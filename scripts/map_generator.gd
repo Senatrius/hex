@@ -10,9 +10,8 @@ extends MultiMeshInstance3D
 @export var height_step: float = 1.0
 @export var heightmap: Texture2D
 
-
 var grid_heights: Dictionary
-# Called when the node enters the scene tree for the first time.
+
 func _ready() -> void:
 	_generate_terrain()
 
@@ -44,8 +43,8 @@ func _generate_terrain() -> void:
 
 	multimesh.instance_count = grid_width * grid_height
 
-	for row in range(grid_width):
-		for col in range(grid_height):
+	for row in range(grid_height):
+		for col in range(grid_width):
 			var u: float = 0.0 if grid_height <= 1 else float(col) / float(grid_height - 1)
 			var v: float = 0.0 if grid_width  <= 1 else float(row) / float(grid_width  - 1)
 
@@ -64,7 +63,7 @@ func _generate_terrain() -> void:
 			var q = col - floori(float(row) / 2.0)
 			var r = row
 
-			if height > min_height:
+			if height > 0:
 				grid_heights[Vector2i(q, r)] = height
 
 				instance_index += 1
