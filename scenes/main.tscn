@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://8iadjwiat8l3"]
+
+[ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
+[ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
+
+[node name="Main" type="Node3D" unique_id=2004134059]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=548151206]
+transform = Transform3D(-0.5664062, 0.32597944, -0.75691575, 0, 0.91844636, 0.3955455, 0.82412624, 0.22403942, -0.5202137, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
+grid_width = 154
+grid_height = 145
+max_height = 10.0
+height_step = 0.26
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
+transform = Transform3D(-0.4108467, 0.2580751, -0.8744154, 0, 0.9590996, 0.28306884, 0.9117044, 0.11629789, -0.39404294, -9.386517, 6.127589, 0)
+script = ExtResource("3_sugp2")

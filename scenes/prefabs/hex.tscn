@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://fceyewl5j0ff"]
+
+[ext_resource type="PackedScene" uid="uid://dnc7vmcelck6a" path="res://assets/meshes/hex.gltf" id="1_a5bq2"]
+
+[node name="Hex" unique_id=2094428507 instance=ExtResource("1_a5bq2")]
