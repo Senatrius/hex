@@ -1,5 +1,5 @@
 @tool
-extends MultiMeshInstance3D
+extends Node3D
 
 @export_category("Grid")
 @export var grid_width: int = 30
@@ -12,13 +12,16 @@ extends MultiMeshInstance3D
 @export_category("Smoothing")
 @export_range(0, 20) var smoothing_iterations: int = 10
 @export_range(0.0, 1.0) var smoothing_max_offset: float = 0.5
-@export_range(0, 4) var smoothing_subdivisions: int = 3
+@export_range(0, 4) var smoothing_subdivisions: int = 2
 
 @export_category("Look")
+@export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
+@export_range(0.0, 0.5) var bevel_size: float = 0.08
+@export_range(1, 8) var bevel_segments: int = 3
 
 @export_category("Debug")
-@export var show_level_outlines: bool = true
+@export var show_level_outlines: bool = false
 
 @export_tool_button("Regenerate map")
 var regen = _generate_terrain
@@ -27,17 +30,13 @@ var grid: HexGrid
 var outlines: Array = []
 var smooth_outlines: Array = []
 
-var _walls: MeshInstance3D
+var _terrain: MeshInstance3D
 var _outline_debug: MeshInstance3D
 
 func _ready() -> void:
 	_generate_terrain()
 
 func _generate_terrain() -> void:
-	if multimesh == null or multimesh.mesh == null:
-		printerr("Mesh not found")
-		return
-
 	if heightmap == null:
 		printerr("Missing heightmap")
 		return
@@ -54,43 +53,26 @@ func _generate_terrain() -> void:
 	smooth_outlines = TerrainGenerator.smooth_outlines(outlines, smoothing_iterations,
 		smoothing_max_offset * hex_size, smoothing_subdivisions)
 
-	_place_hex_caps()
-	_build_walls()
+	_build_terrain()
 	_draw_level_outlines()
 
 
-func _place_hex_caps() -> void:
-	multimesh.instance_count = grid.heights.size()
-
-	var instance_index := 0
-
-	for hex: Vector2i in grid.heights:
-		var level := grid.heights[hex]
-
-		if level <= 0:
-			continue
-
-		var cap_position := grid.axial_to_world(hex)
-		cap_position.y = grid.level_to_y(level)
-		multimesh.set_instance_transform(instance_index, Transform3D(Basis(), cap_position))
-		instance_index += 1
-
-	multimesh.visible_instance_count = instance_index
-
-func _build_walls() -> void:
-	if _walls != null:
-		_walls.queue_free()
+func _build_terrain() -> void:
+	if _terrain != null:
+		_terrain.queue_free()
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = wall_color
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
 	material.roughness = 0.9
 
-	_walls = MeshInstance3D.new()
-	_walls.name = "TerrainWalls"
-	_walls.mesh = TerrainGenerator.build_walls(grid, smooth_outlines)
-	_walls.material_override = material
+	_terrain = MeshInstance3D.new()
+	_terrain.name = "Terrain"
+	_terrain.mesh = TerrainGenerator.build_terrain(grid, smooth_outlines, bevel_size,
+			bevel_segments, top_color, wall_color)
+	_terrain.material_override = material
 
-	add_child(_walls)
+	add_child(_terrain)
 
 func _draw_level_outlines() -> void:
 	if _outline_debug != null:
