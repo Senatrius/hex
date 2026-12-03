@@ -4,46 +4,71 @@ class_name TerrainGenerator
 const TAUBIN_SHRINK: float = 0.5
 const TAUBIN_INFLATE: float = -0.53
 
-static func extract_outlines(grid: HexGrid, level: int) -> Array[PackedVector2Array]:
-	var next_corner: Dictionary[Vector2i, Vector2i] = {}
+class MeshData:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	func to_mesh() -> ArrayMesh:
+		var mesh := ArrayMesh.new()
+
+		if indices.is_empty():
+			return mesh
+
+		var arrays := []
+
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+		return mesh
+
+static func extract_all_outlines(grid: HexGrid, level_count: int) -> Array:
+	var edges: Array[Dictionary] = []
+	for level in level_count + 1:
+		var level_edges: Dictionary[Vector2i, Vector2i] = {}
+		edges.append(level_edges)
 
 	for hex: Vector2i in grid.heights:
-		if grid.heights[hex] < level:
+		var height := mini(grid.heights[hex], level_count)
+		if height < 1:
 			continue
-
 		for direction in 6:
-			if grid.get_height(grid.neighbour(hex, direction)) >= level:
+			var neighbour_height := grid.get_height(grid.neighbour(hex, direction))
+			if neighbour_height >= height:
 				continue
-
 			var start := grid.corner_key(hex, direction)
 			var end := grid.corner_key(hex, (direction + 1) % 6)
-			next_corner[start] = end
+			for level in range(maxi(neighbour_height + 1, 1), height + 1):
+				edges[level][start] = end
 
+	var outlines: Array = []
+	outlines.resize(level_count + 1)
+	for level in range(1, level_count + 1):
+		outlines[level] = _chain_loops(grid, edges[level])
+	return outlines
+
+static func _chain_loops(grid: HexGrid, next_corner: Dictionary) -> Array[PackedVector2Array]:
 	var loops: Array[PackedVector2Array] = []
-
 	for first: Vector2i in next_corner.keys():
 		if not next_corner.has(first):
-			continue
-
+			continue  # Already used by an earlier loop.
 		var loop := PackedVector2Array()
 		var corner := first
-
 		while next_corner.has(corner):
 			loop.append(grid.corner_to_world(corner))
 			var next: Vector2i = next_corner[corner]
 			next_corner.erase(corner)
 			corner = next
-
 		loops.append(loop)
-
 	return loops
 
-static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float,
-		bevel_segments: int, top_color: Color, wall_color: Color) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var has_geometry := false
-
+static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float, bevel_segments: int, top_color: Color, wall_color: Color) -> ArrayMesh:
+	var data := MeshData.new()
 	for level in range(1, outlines.size()):
 		var top := grid.level_to_y(level)
 		var has_bottom_bevel := level > 1
@@ -51,24 +76,16 @@ static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float,
 		var bevel := minf(bevel_size, grid.height_step * 0.5)
 		var profile := _slab_profile(top, bottom, bevel, bevel_segments, has_bottom_bevel, top_color, wall_color)
 
-		var top_loops: Array[PackedVector2Array] = []
-
-		for loop: PackedVector2Array in outlines[level]:
-			var normals := _outline_normals(loop)
-			var widths := _bevel_widths(loop, bevel)
-
-			_add_slab_side(surface, loop, normals, widths, bevel, profile)
-			top_loops.append(loop)
-
-			has_geometry = true
-
-		_add_top_face(surface, top_loops, top, top_color)
-
-	if not has_geometry:
-		return ArrayMesh.new()
-
-	surface.index()
-	return surface.commit()
+		var loops: Array[PackedVector2Array] = []
+		loops.assign(outlines[level])
+		for loop in loops:
+			var squeeze := _bevel_widths(loop, bevel)
+			if bevel > 0.0:
+				for i in squeeze.size():
+					squeeze[i] /= bevel
+			_add_slab_side(data, loop, _outline_normals(loop), squeeze, profile)
+		_add_top_face(data, loops, top, top_color)
+	return data.to_mesh()
 
 static func _slab_profile(top: float, bottom: float, bevel: float, segments: int, has_bottom_bevel: bool, top_color: Color, wall_color: Color) -> Array:
 	var strips: Array = []
@@ -98,65 +115,62 @@ static func _bevel_arc(center_offset: float, center_y: float, radius: float, fro
 
 	return rings
 
-static func _add_slab_side(surface: SurfaceTool, loop: PackedVector2Array, normals: PackedVector2Array, widths: PackedFloat32Array, bevel: float, profile: Array) -> void:
-	var squeeze := PackedFloat32Array()
-
-	squeeze.resize(loop.size())
-	for i in loop.size():
-		squeeze[i] = widths[i] / bevel if bevel > 0.0 else 1.0
-
+static func _add_slab_side(data: MeshData, loop: PackedVector2Array, normals: PackedVector2Array, squeeze: PackedFloat32Array, profile: Array) -> void:
 	var count := loop.size()
+	var vertices := data.vertices
+	var vertex_normals := data.normals
+	var colors := data.colors
+	var indices := data.indices
 
 	for strip: Array in profile:
-		for r in strip.size() - 1:
-			var low: Array = strip[r]
-			var high: Array = strip[r + 1]
+		var first_ring := vertices.size()
+		for ring: Array in strip:
+			var offset: float = ring[0]
+			var y: float = ring[1]
+			var up := sin(float(ring[2]))
+			var out := cos(float(ring[2]))
+			var color: Color = ring[3]
+			for i in count:
+				var normal := normals[i]
+				var point := loop[i] + normal * (offset * squeeze[i])
+				vertices.append(Vector3(point.x, y, point.y))
+				vertex_normals.append(Vector3(normal.x * out, up, normal.y * out))
+				colors.append(color)
 
+		for r in strip.size() - 1:
+			var low := first_ring + r * count
+			var high := low + count
 			for i in count:
 				var j := (i + 1) % count
-				var low_a := _ring_vertex(loop, normals, squeeze, i, low)
-				var low_b := _ring_vertex(loop, normals, squeeze, j, low)
-				var high_a := _ring_vertex(loop, normals, squeeze, i, high)
-				var high_b := _ring_vertex(loop, normals, squeeze, j, high)
+				indices.append(high + i)
+				indices.append(low + j)
+				indices.append(high + j)
+				indices.append(high + i)
+				indices.append(low + i)
+				indices.append(low + j)
 
-				_add_vertex(surface, high_a, _ring_normal(normals, i, high), high[3])
-				_add_vertex(surface, low_b, _ring_normal(normals, j, low), low[3])
-				_add_vertex(surface, high_b, _ring_normal(normals, j, high), high[3])
-				_add_vertex(surface, high_a, _ring_normal(normals, i, high), high[3])
-				_add_vertex(surface, low_a, _ring_normal(normals, i, low), low[3])
-				_add_vertex(surface, low_b, _ring_normal(normals, j, low), low[3])
+static func _add_top_face(data: MeshData, loops: Array[PackedVector2Array], y: float, color: Color) -> void:
+	var first := data.vertices.size()
+	var points := PackedVector2Array()
+	for loop in loops:
+		points.append_array(loop)
+	for point in points:
+		data.vertices.append(Vector3(point.x, y, point.y))
+		data.normals.append(Vector3.UP)
+		data.colors.append(color)
 
-static func _ring_vertex(loop: PackedVector2Array, normals: PackedVector2Array, squeeze: PackedFloat32Array, i: int, ring: Array) -> Vector3:
-	var point: Vector2 = loop[i] + normals[i] * float(ring[0]) * squeeze[i]
-
-	return Vector3(point.x, ring[1], point.y)
-
-static func _ring_normal(normals: PackedVector2Array, i: int, ring: Array) -> Vector3:
-	var angle: float = ring[2]
-
-	return Vector3(normals[i].x * cos(angle), sin(angle), normals[i].y * cos(angle))
-
-static func _add_top_face(surface: SurfaceTool, loops: Array[PackedVector2Array], y: float, color: Color) -> void:
 	var triangles := PolygonFill.triangulate(loops)
-
-	for i in range(0, triangles.size(), 3):
-		var a := triangles[i]
-		var b := triangles[i + 1]
-		var c := triangles[i + 2]
-
-		if (b - a).cross(c - a) < 0.0:
+	for t in range(0, triangles.size(), 3):
+		var a := triangles[t]
+		var b := triangles[t + 1]
+		var c := triangles[t + 2]
+		if (points[b] - points[a]).cross(points[c] - points[a]) < 0.0:
 			var swap := b
 			b = c
 			c = swap
-
-		for point in [a, b, c]:
-			_add_vertex(surface, Vector3(point.x, y, point.y), Vector3.UP, color)
-
-
-static func _add_vertex(surface: SurfaceTool, vertex: Vector3, normal: Vector3, color: Color) -> void:
-	surface.set_color(color)
-	surface.set_normal(normal)
-	surface.add_vertex(vertex)
+		data.indices.append(first + a)
+		data.indices.append(first + b)
+		data.indices.append(first + c)
 
 static func _outline_normals(loop: PackedVector2Array) -> PackedVector2Array:
 	var count := loop.size()
@@ -195,7 +209,8 @@ static func _bevel_widths(loop: PackedVector2Array, bevel: float) -> PackedFloat
 
 	return widths
 
-static func smooth_outlines(outlines: Array, iterations: int, max_offset: float, subdivisions: int) -> Array:
+static func smooth_outlines(outlines: Array, iterations: int, max_offset: float,
+		subdivisions: int, simplify_tolerance: float = 0.0) -> Array:
 	var smoothed: Array = []
 	smoothed.resize(outlines.size())
 	var below: Dictionary[Vector2, Vector2] = {}
@@ -211,7 +226,7 @@ static func smooth_outlines(outlines: Array, iterations: int, max_offset: float,
 				current[loop[i]] = points[i]
 			for i in subdivisions:
 				points = _chaikin_step(points)
-			loops.append(points)
+			loops.append(_simplify(points, simplify_tolerance))
 
 		smoothed[level] = loops
 		below = current
@@ -270,4 +285,42 @@ static func _chaikin_step(points: PackedVector2Array) -> PackedVector2Array:
 		result[i * 2] = a.lerp(b, 0.25)
 		result[i * 2 + 1] = a.lerp(b, 0.75)
 
+	return result
+
+static func _simplify(points: PackedVector2Array, tolerance: float) -> PackedVector2Array:
+	var count := points.size()
+	if tolerance <= 0.0 or count < 8:
+		return points
+
+	var furthest := 0
+	for i in count:
+		if points[i].distance_squared_to(points[0]) > points[furthest].distance_squared_to(points[0]):
+			furthest = i
+	var keep := PackedByteArray()
+	keep.resize(count)
+	keep[0] = 1
+	keep[furthest] = 1
+
+	var ranges := PackedInt32Array([0, furthest, furthest, count])
+	while not ranges.is_empty():
+		var end := ranges[ranges.size() - 1]
+		var start := ranges[ranges.size() - 2]
+		ranges.resize(ranges.size() - 2)
+		var a := points[start]
+		var b := points[end % count]
+		var worst := -1
+		var worst_distance := tolerance
+		for i in range(start + 1, end):
+			var distance := Geometry2D.get_closest_point_to_segment(points[i], a, b).distance_to(points[i])
+			if distance > worst_distance:
+				worst_distance = distance
+				worst = i
+		if worst != -1:
+			keep[worst] = 1
+			ranges.append_array(PackedInt32Array([start, worst, worst, end]))
+
+	var result := PackedVector2Array()
+	for i in count:
+		if keep[i] == 1:
+			result.append(points[i])
 	return result

@@ -9,76 +9,85 @@ const WORK_TRANSFORMS: Array[Vector2] = [
 
 const BRIDGE_WIDTH: float = 0.01
 
-static func triangulate(loops: Array[PackedVector2Array]) -> PackedVector2Array:
+## Returns the triangles as indices, three per triangle, into all loop points
+## numbered in order: the first loop's points, then the second loop's, and so on.
+## Callers should not rely on the winding of the triangles.
+static func triangulate(loops: Array[PackedVector2Array]) -> PackedInt32Array:
+	var first_ids := PackedInt32Array()
+	var next_id := 0
 	var outers: Array[PackedVector2Array] = []
+	var outer_loops := PackedInt32Array()
 	var holes: Array[PackedVector2Array] = []
-	for loop in loops:
-		if Geometry2D.is_polygon_clockwise(loop):
-			holes.append(loop)
+	var hole_loops := PackedInt32Array()
+	for i in loops.size():
+		first_ids.append(next_id)
+		next_id += loops[i].size()
+		if Geometry2D.is_polygon_clockwise(loops[i]):
+			holes.append(loops[i])
+			hole_loops.append(i)
 		else:
-			outers.append(loop)
+			outers.append(loops[i])
+			outer_loops.append(i)
 
 	var holes_per_outer := _assign_holes(outers, holes)
 
-	var triangles := PackedVector2Array()
+	var triangles := PackedInt32Array()
 	for i in outers.size():
-		var outer_holes: Array[PackedVector2Array] = []
+		var outer_holes := PackedInt32Array()
 		for hole_index in holes_per_outer[i]:
-			outer_holes.append(holes[hole_index])
+			outer_holes.append(hole_loops[hole_index])
 
-		var filled := PackedVector2Array()
+		var filled := PackedInt32Array()
 		for work_transform in WORK_TRANSFORMS:
-			filled = _fill(outers[i], outer_holes, work_transform.x, work_transform.y)
-
+			filled = _fill(loops, first_ids, outer_loops[i], outer_holes,
+					work_transform.x, work_transform.y)
 			if not filled.is_empty():
 				break
-
 		if filled.is_empty():
 			push_warning("PolygonFill: could not triangulate an outline with %d points" % outers[i].size())
-
 		triangles.append_array(filled)
 	return triangles
 
-static func _fill(outer: PackedVector2Array, holes: Array[PackedVector2Array],scale: float, rotation: float) -> PackedVector2Array:
-	var center := _bounds(outer).get_center()
-	var originals := outer.duplicate()
-	var polygon := _to_work(outer, center, scale, rotation)
-	var ids := PackedInt32Array()
 
-	for i in outer.size():
-		ids.append(i)
+## Triangulates one outline and its holes (all given as indices into `loops`),
+## working in a moved, scaled and turned copy. Returns an empty array if Godot's
+## triangulator gives up.
+static func _fill(loops: Array[PackedVector2Array], first_ids: PackedInt32Array,
+		outer_loop: int, hole_loops: PackedInt32Array, scale: float,
+		rotation: float) -> PackedInt32Array:
+	var outer := loops[outer_loop]
+	var center := _bounds(outer).get_center()
+	var polygon := _to_work(outer, center, scale, rotation)
+	var ids := _id_range(first_ids[outer_loop], outer.size())
 
 	var work_holes: Array[PackedVector2Array] = []
 	var hole_ids: Array[PackedInt32Array] = []
+	for hole_loop in hole_loops:
+		work_holes.append(_to_work(loops[hole_loop], center, scale, rotation))
+		hole_ids.append(_id_range(first_ids[hole_loop], loops[hole_loop].size()))
 
-	for hole in holes:
-		var hole_id_list := PackedInt32Array()
-
-		for i in hole.size():
-			hole_id_list.append(originals.size() + i)
-
-		originals.append_array(hole)
-		work_holes.append(_to_work(hole, center, scale, rotation))
-		hole_ids.append(hole_id_list)
-
-
+	# Rightmost holes first, so each bridge only has to cross already merged parts.
 	var order := range(work_holes.size())
-
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return work_holes[a][_rightmost_index(work_holes[a])].x \
 				> work_holes[b][_rightmost_index(work_holes[b])].x)
-
 	for h: int in order:
 		if not _bridge_hole(polygon, ids, work_holes[h], hole_ids[h]):
 			push_warning("PolygonFill: could not connect a hole, skipping it")
 
-	var indices := Geometry2D.triangulate_polygon(polygon)
-	var triangles := PackedVector2Array()
-
-	for index in indices:
-		triangles.append(originals[ids[index]])
-
+	var triangles := PackedInt32Array()
+	for index in Geometry2D.triangulate_polygon(polygon):
+		triangles.append(ids[index])
 	return triangles
+
+
+static func _id_range(first: int, count: int) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	ids.resize(count)
+	for i in count:
+		ids[i] = first + i
+	return ids
+
 
 static func _to_work(points: PackedVector2Array, center: Vector2, scale: float,rotation: float) -> PackedVector2Array:
 	var result := PackedVector2Array()

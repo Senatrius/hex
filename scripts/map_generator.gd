@@ -13,6 +13,9 @@ extends Node3D
 @export_range(0, 20) var smoothing_iterations: int = 10
 @export_range(0.0, 1.0) var smoothing_max_offset: float = 0.5
 @export_range(0, 4) var smoothing_subdivisions: int = 2
+## Drops outline points that are this close to a straight line through their
+## neighbours, as a fraction of hex_size. 0 keeps every point.
+@export_range(0.0, 0.1, 0.001) var smoothing_simplify: float = 0.01
 
 @export_category("Look")
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
@@ -44,14 +47,10 @@ func _generate_terrain() -> void:
 	grid = HexGrid.from_heightmap(heightmap.get_image(), grid_width, grid_height,
 			level_count, hex_size, height_step)
 
-	outlines.clear()
-	outlines.resize(level_count + 1)
-
-	for level in range(1, level_count + 1):
-		outlines[level] = TerrainGenerator.extract_outlines(grid, level)
-
+	outlines = TerrainGenerator.extract_all_outlines(grid, level_count)
 	smooth_outlines = TerrainGenerator.smooth_outlines(outlines, smoothing_iterations,
-		smoothing_max_offset * hex_size, smoothing_subdivisions)
+		smoothing_max_offset * hex_size, smoothing_subdivisions,
+		smoothing_simplify * hex_size)
 
 	_build_terrain()
 	_draw_level_outlines()

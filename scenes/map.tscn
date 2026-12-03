@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="2_paxxb"]
+[ext_resource type="Texture2D" uid="uid://dyb36ttrc675t" path="res://assets/images/heightmap3.png" id="2_paxxb"]
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
@@ -10,3 +10,4 @@ grid_height = 128
 height_step = 0.2
 heightmap = ExtResource("2_paxxb")
 smoothing_iterations = 4
+smoothing_simplify = 0.0
