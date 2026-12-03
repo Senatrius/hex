@@ -16,24 +16,38 @@ sky_material = SubResource("ProceduralSkyMaterial_0wfyh")
 background_mode = 2
 sky = SubResource("Sky_sugp2")
 
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_sugp2"]
+frequency = 0.4
+fractal_octaves = 3
+fractal_gain = 0.45
+
 [node name="Main" type="Node3D" unique_id=2004134059]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
 environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
-transform = Transform3D(-0.43051097, 0.19996643, -0.8801555, 0, 0.97514933, 0.2215485, 0.9025853, 0.095379055, -0.41981247, 0, 0, 0)
+transform = Transform3D(-0.6538872, 0.07438557, -0.7529265, -0.21114223, 0.9376775, 0.27600655, 0.72653323, 0.3394518, -0.59742945, 0, 0, 0)
 light_color = Color(0.86509967, 0.79280955, 0.58789855, 1)
 shadow_enabled = true
+shadow_contact_shadows_allow = false
+shadow_contact_shadows_blur = 10.0
+directional_shadow_mode = 0
+directional_shadow_blend_splits = true
+directional_shadow_fade_start = 1.0
+directional_shadow_max_distance = 43.5
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
+warp_noise = SubResource("FastNoiseLite_sugp2")
 edge_noise_amplitude = 0.0
 edge_layer_variation = 0.0
+bevel_size = 0.0
+bevel_segments = 0
 wall_shade = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
-transform = Transform3D(-0.3839052, 0.582746, -0.71625686, 0.14632778, 0.8042897, 0.57593954, 0.9117044, 0.11629791, -0.39404297, -9.386517, 11.498874, 0)
+transform = Transform3D(-0.9887636, 0.13690722, 0.06002453, 0.14632776, 0.8042897, 0.57593954, 0.03057319, 0.5782512, -0.8152856, -9.386517, 11.498874, 0)
 script = ExtResource("3_sugp2")
 
 [node name="HexSelector" type="Node3D" parent="." unique_id=244489051 node_paths=PackedStringArray("map")]

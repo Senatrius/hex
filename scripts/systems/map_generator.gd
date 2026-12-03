@@ -3,11 +3,11 @@ class_name MapGenerator
 extends Node3D
 
 @export_category("Grid")
-@export var grid_width: int = 30
-@export var grid_height: int = 45
-@export var hex_size: float = 0.5
+@export var grid_width: int = 160
+@export var grid_height: int = 160
+@export var hex_size: float = 1.5
 @export var level_count: int = 20
-@export var height_step: float = 1.0
+@export var height_step: float = 0.3
 @export var heightmap: Texture2D
 
 @export_category("Terrain style")
@@ -18,7 +18,7 @@ extends Node3D
 
 @export_category("Height field")
 ## Thin slices per height level; more give finer terraces.
-@export_range(1, 8) var slices_per_level: int = 3
+@export_range(1, 8) var slices_per_level: int = 1
 ## Smooth noise that bends hex borders into irregular, lobed shapes. Its
 ## frequency is per world unit.
 @export var warp_noise: FastNoiseLite = _default_warp_noise()
@@ -64,7 +64,7 @@ extends Node3D
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 @export_range(0.0, 0.5) var bevel_size: float = 0.08
-@export_range(1, 8) var bevel_segments: int = 3
+@export_range(0, 8) var bevel_segments: int = 3
 ## Darkens walls towards their foot, like ambient occlusion.
 @export_range(0.0, 1.0) var wall_shade: float = 0.4
 
