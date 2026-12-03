@@ -67,30 +67,96 @@ static func _chain_loops(grid: HexGrid, next_corner: Dictionary) -> Array[Packed
 		loops.append(loop)
 	return loops
 
-## `wall_shade` (0..1) darkens walls towards their foot, a cheap stand-in for
-## ambient occlusion where a layer meets the one below.
-static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float,
-		bevel_segments: int, top_color: Color, wall_color: Color,
-		wall_shade: float = 0.0) -> ArrayMesh:
-	var data := MeshData.new()
-	for level in range(1, outlines.size()):
-		var top := grid.level_to_y(level)
-		var has_bottom_bevel := level > 1
-		var bottom := grid.level_to_y(level - 1) if has_bottom_bevel else -grid.height_step
-		var bevel := minf(bevel_size, grid.height_step * 0.5)
-		var profile := _slab_profile(top, bottom, bevel, bevel_segments, has_bottom_bevel,
-				top_color, wall_color, wall_color.darkened(wall_shade))
+## How the terrain mesh looks. Bundled so a chunk can be built with one call.
+class Style:
+	## Radius of the rounded edge along the top and bottom of every level.
+	var bevel_size := 0.0
+	var bevel_segments := 1
+	var top_color := Color.WHITE
+	var wall_color := Color.GRAY
+	## 0..1: darkens walls towards their foot, a cheap stand-in for ambient
+	## occlusion where a layer meets the one below.
+	var wall_shade := 0.0
 
-		var loops: Array[PackedVector2Array] = []
-		loops.assign(outlines[level])
-		for loop in loops:
+
+## Cuts the outlines (from smooth_outlines() or extract_all_outlines()) into
+## square chunks of `chunk_size` world units. Then build each chunk listed by
+## OutlineChunks.chunks() with build_chunk(), in any order.
+static func split_into_chunks(grid: HexGrid, outlines: Array, chunk_size: float,
+		style: Style) -> OutlineChunks:
+	var level_count := outlines.size() - 1
+	var bounds := _outline_bounds(outlines)
+	# Shift the chunk grid by an odd amount so chunk borders never line up with
+	# hex corners exactly; an outline point right on a border is a special case
+	# not worth handling.
+	var origin := bounds.position - Vector2.ONE + Vector2(0.0137, 0.0291)
+	var count := Vector2i(ceili((bounds.size.x + 2.0) / chunk_size),
+			ceili((bounds.size.y + 2.0) / chunk_size))
+	var chunks := OutlineChunks.new(origin, chunk_size, count, level_count)
+
+	var bevel := _bevel_for(grid, style)
+	for level in range(1, level_count + 1):
+		for loop: PackedVector2Array in outlines[level]:
+			# Normals and bevel widths come from the whole loop, before cutting,
+			# so they match on both sides of a chunk border.
 			var squeeze := _bevel_widths(loop, bevel)
 			if bevel > 0.0:
 				for i in squeeze.size():
 					squeeze[i] /= bevel
-			_add_slab_side(data, loop, _outline_normals(loop), squeeze, profile)
-		_add_top_face(data, loops, top, top_color)
+			chunks.add_loop(level, loop, _outline_normals(loop), squeeze)
+	return chunks
+
+
+## Builds the mesh of one chunk. Every level is a slab: a flat top filling the
+## outline, a rounded bevel curving outwards and down from its edge, a wall,
+## and a bevel curving back in at the bottom. Where a cliff spans several
+## levels, the bevels of neighbouring slabs meet on the shared outline, which
+## shows every level as its own layer. Tops are also filled underneath higher
+## slabs; that hidden part costs little and guarantees there are no gaps.
+## Returns an empty mesh for a chunk with nothing in it (open sea).
+static func build_chunk(grid: HexGrid, chunks: OutlineChunks, chunk: Vector2i,
+		style: Style) -> ArrayMesh:
+	var data := MeshData.new()
+	var bevel := _bevel_for(grid, style)
+	for level in range(1, chunks.level_count + 1):
+		var pieces := chunks.pieces(chunk, level)
+		var top_loops := chunks.top_loops(chunk, level)
+		if pieces.is_empty() and top_loops.is_empty():
+			continue
+
+		var top := grid.level_to_y(level)
+		# The lowest slab reaches below water level so the water plane cuts it,
+		# and it gets no bottom bevel since that is never seen.
+		var has_bottom_bevel := level > 1
+		var bottom := grid.level_to_y(level - 1) if has_bottom_bevel else -grid.height_step
+		var profile := _slab_profile(top, bottom, bevel, style.bevel_segments,
+				has_bottom_bevel, style.top_color, style.wall_color,
+				style.wall_color.darkened(style.wall_shade))
+
+		for piece: OutlineChunks.Piece in pieces:
+			_add_slab_side(data, piece.points, piece.normals, piece.widths, profile, piece.closed)
+		if not top_loops.is_empty():
+			_add_top_face(data, top_loops, top, style.top_color)
 	return data.to_mesh()
+
+
+static func _bevel_for(grid: HexGrid, style: Style) -> float:
+	return minf(style.bevel_size, grid.height_step * 0.5)
+
+
+static func _outline_bounds(outlines: Array) -> Rect2:
+	var bounds := Rect2()
+	var first := true
+	for level in range(1, outlines.size()):
+		for loop: PackedVector2Array in outlines[level]:
+			for point in loop:
+				if first:
+					bounds = Rect2(point, Vector2.ZERO)
+					first = false
+				else:
+					bounds = bounds.expand(point)
+	return bounds
+
 
 static func _slab_profile(top: float, bottom: float, bevel: float, segments: int,
 		has_bottom_bevel: bool, top_color: Color, wall_color: Color,
@@ -122,8 +188,15 @@ static func _bevel_arc(center_offset: float, center_y: float, radius: float, fro
 
 	return rings
 
-static func _add_slab_side(data: MeshData, loop: PackedVector2Array, normals: PackedVector2Array, squeeze: PackedFloat32Array, profile: Array) -> void:
+## Adds one ring of vertices per profile ring, then joins neighbouring rings of
+## the same strip with quads. `squeeze` scales the profile's sideways offsets per
+## point (see _bevel_widths()). Open pieces (cut at a chunk border) do not join
+## their last point back to the first.
+static func _add_slab_side(data: MeshData, loop: PackedVector2Array,
+		normals: PackedVector2Array, squeeze: PackedFloat32Array, profile: Array,
+		closed: bool = true) -> void:
 	var count := loop.size()
+	var segments := count if closed else count - 1
 	var vertices := data.vertices
 	var vertex_normals := data.normals
 	var colors := data.colors
@@ -147,7 +220,7 @@ static func _add_slab_side(data: MeshData, loop: PackedVector2Array, normals: Pa
 		for r in strip.size() - 1:
 			var low := first_ring + r * count
 			var high := low + count
-			for i in count:
+			for i in segments:
 				var j := (i + 1) % count
 				indices.append(high + i)
 				indices.append(low + j)

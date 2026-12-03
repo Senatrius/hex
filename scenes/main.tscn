@@ -27,7 +27,9 @@ shadow_enabled = true
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
-wall_color = Color(0.54901963, 0.6784314, 0.38039216, 1)
+edge_noise_amplitude = 0.0
+edge_layer_variation = 0.0
+wall_shade = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
 transform = Transform3D(-0.4108467, 0.2580751, -0.8744154, 0, 0.9590996, 0.28306884, 0.9117044, 0.11629789, -0.39404294, -9.386517, 6.127589, 0)

@@ -34,6 +34,11 @@ extends Node3D
 ## Darkens walls towards their foot, like ambient occlusion.
 @export_range(0.0, 1.0) var wall_shade: float = 0.4
 
+@export_category("Chunks")
+## Side length of a terrain chunk in world units. Every chunk is its own mesh,
+## so chunks outside the camera view are not drawn.
+@export_range(4.0, 128.0) var chunk_size: float = 32.0
+
 @export_category("Debug")
 @export var show_level_outlines: bool = false
 
@@ -44,7 +49,7 @@ var grid: HexGrid
 var outlines: Array = []
 var smooth_outlines: Array = []
 
-var _terrain: MeshInstance3D
+var _terrain: Node3D
 var _outline_debug: MeshInstance3D
 
 static func _default_edge_noise() -> FastNoiseLite:
@@ -91,13 +96,29 @@ func _build_terrain() -> void:
 	material.vertex_color_is_srgb = true
 	material.roughness = 0.9
 
-	_terrain = MeshInstance3D.new()
-	_terrain.name = "Terrain"
-	_terrain.mesh = TerrainGenerator.build_terrain(grid, smooth_outlines, bevel_size,
-			bevel_segments, top_color, wall_color, wall_shade)
-	_terrain.material_override = material
+	var style := TerrainGenerator.Style.new()
+	style.bevel_size = bevel_size
+	style.bevel_segments = bevel_segments
+	style.top_color = top_color
+	style.wall_color = wall_color
+	style.wall_shade = wall_shade
 
+	_terrain = Node3D.new()
+	_terrain.name = "Terrain"
+	# No owner is set, so the generated nodes are never saved into the scene file.
 	add_child(_terrain)
+
+	var chunks := TerrainGenerator.split_into_chunks(grid, smooth_outlines, chunk_size, style)
+	for chunk in chunks.chunks():
+		var mesh := TerrainGenerator.build_chunk(grid, chunks, chunk, style)
+		if mesh.get_surface_count() == 0:
+			continue  # Open sea.
+		var instance := MeshInstance3D.new()
+		instance.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
+		instance.mesh = mesh
+		instance.material_override = material
+		_terrain.add_child(instance)
+
 
 func _draw_level_outlines() -> void:
 	if _outline_debug != null:
