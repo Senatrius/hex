@@ -9,6 +9,11 @@ extends MultiMeshInstance3D
 @export var height_step: float = 1.0
 @export var heightmap: Texture2D
 
+@export_category("Smoothing")
+@export_range(0, 20) var smoothing_iterations: int = 10
+@export_range(0.0, 1.0) var smoothing_max_offset: float = 0.5
+@export_range(0, 4) var smoothing_subdivisions: int = 3
+
 @export_category("Look")
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 
@@ -20,6 +25,8 @@ var regen = _generate_terrain
 
 var grid: HexGrid
 var outlines: Array = []
+var smooth_outlines: Array = []
+
 var _walls: MeshInstance3D
 var _outline_debug: MeshInstance3D
 
@@ -44,9 +51,13 @@ func _generate_terrain() -> void:
 	for level in range(1, level_count + 1):
 		outlines[level] = TerrainGenerator.extract_outlines(grid, level)
 
+	smooth_outlines = TerrainGenerator.smooth_outlines(outlines, smoothing_iterations,
+		smoothing_max_offset * hex_size, smoothing_subdivisions)
+
 	_place_hex_caps()
 	_build_walls()
 	_draw_level_outlines()
+
 
 func _place_hex_caps() -> void:
 	multimesh.instance_count = grid.heights.size()
@@ -76,7 +87,7 @@ func _build_walls() -> void:
 
 	_walls = MeshInstance3D.new()
 	_walls.name = "TerrainWalls"
-	_walls.mesh = TerrainGenerator.build_walls(grid, outlines)
+	_walls.mesh = TerrainGenerator.build_walls(grid, smooth_outlines)
 	_walls.material_override = material
 
 	add_child(_walls)
@@ -99,7 +110,7 @@ func _draw_level_outlines() -> void:
 	for level in range(1, level_count + 1):
 		var y := grid.level_to_y(level) + 0.08
 
-		for loop: PackedVector2Array in outlines[level]:
+		for loop: PackedVector2Array in smooth_outlines[level]:
 			var color := Color.CYAN if Geometry2D.is_polygon_clockwise(loop) else Color.YELLOW
 
 			for i in loop.size():
