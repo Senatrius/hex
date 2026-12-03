@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://8iadjwiat8l3"]
 
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
+[ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_0wfyh"]
@@ -32,5 +33,9 @@ edge_layer_variation = 0.0
 wall_shade = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
-transform = Transform3D(-0.4108467, 0.2580751, -0.8744154, 0, 0.9590996, 0.28306884, 0.9117044, 0.11629789, -0.39404294, -9.386517, 6.127589, 0)
+transform = Transform3D(-0.3839052, 0.582746, -0.71625686, 0.14632778, 0.8042897, 0.57593954, 0.9117044, 0.11629791, -0.39404297, -9.386517, 11.498874, 0)
 script = ExtResource("3_sugp2")
+
+[node name="HexSelector" type="Node3D" parent="." unique_id=244489051 node_paths=PackedStringArray("map")]
+script = ExtResource("3_jyhfs")
+map = NodePath("../Map")

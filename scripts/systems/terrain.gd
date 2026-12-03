@@ -77,12 +77,18 @@ class Style:
 	## 0..1: darkens walls towards their foot, a cheap stand-in for ambient
 	## occlusion where a layer meets the one below.
 	var wall_shade := 0.0
+	## Thickness of one slab: outlines[n] gets its top at n * layer_height.
+	## HexGrid.height_step for hex outlines, less for height field slices.
+	var layer_height := 1.0
+	## How far below y = 0 the lowest slab reaches.
+	var base_depth := 1.0
 
 
-## Cuts the outlines (from smooth_outlines() or extract_all_outlines()) into
-## square chunks of `chunk_size` world units. Then build each chunk listed by
-## OutlineChunks.chunks() with build_chunk(), in any order.
-static func split_into_chunks(grid: HexGrid, outlines: Array, chunk_size: float,
+## Cuts the outlines (from smooth_outlines(), extract_all_outlines() or
+## TerrainField.outlines()) into square chunks of `chunk_size` world units. Then
+## build each chunk listed by OutlineChunks.chunks() with build_chunk(), in any
+## order.
+static func split_into_chunks(outlines: Array, chunk_size: float,
 		style: Style) -> OutlineChunks:
 	var level_count := outlines.size() - 1
 	var bounds := _outline_bounds(outlines)
@@ -94,7 +100,7 @@ static func split_into_chunks(grid: HexGrid, outlines: Array, chunk_size: float,
 			ceili((bounds.size.y + 2.0) / chunk_size))
 	var chunks := OutlineChunks.new(origin, chunk_size, count, level_count)
 
-	var bevel := _bevel_for(grid, style)
+	var bevel := _bevel_for(style)
 	for level in range(1, level_count + 1):
 		for loop: PackedVector2Array in outlines[level]:
 			# Normals and bevel widths come from the whole loop, before cutting,
@@ -107,28 +113,34 @@ static func split_into_chunks(grid: HexGrid, outlines: Array, chunk_size: float,
 	return chunks
 
 
-## Builds the mesh of one chunk. Every level is a slab: a flat top filling the
-## outline, a rounded bevel curving outwards and down from its edge, a wall,
-## and a bevel curving back in at the bottom. Where a cliff spans several
-## levels, the bevels of neighbouring slabs meet on the shared outline, which
-## shows every level as its own layer. Tops are also filled underneath higher
-## slabs; that hidden part costs little and guarantees there are no gaps.
-## Returns an empty mesh for a chunk with nothing in it (open sea).
-static func build_chunk(grid: HexGrid, chunks: OutlineChunks, chunk: Vector2i,
-		style: Style) -> ArrayMesh:
+## Builds the mesh of one chunk. Every outline level is a slab, style.layer_height
+## thick: a flat top filling the outline, a rounded bevel curving outwards and
+## down from its edge, a wall, and a bevel curving back in at the bottom. Where
+## a cliff spans several levels, the bevels of neighbouring slabs meet on the
+## shared outline, which shows every level as its own layer. Tops are also
+## filled underneath higher slabs; that hidden part costs little and guarantees
+## there are no gaps. Returns an empty mesh for a chunk with nothing in it
+## (open sea).
+static func build_chunk(chunks: OutlineChunks, chunk: Vector2i, style: Style) -> ArrayMesh:
+	return build_chunk_data(chunks, chunk, style).to_mesh()
+
+
+## build_chunk() without making the mesh. It only reads `chunks`, so worker
+## threads can build several chunks at once; call to_mesh() on the result.
+static func build_chunk_data(chunks: OutlineChunks, chunk: Vector2i, style: Style) -> MeshData:
 	var data := MeshData.new()
-	var bevel := _bevel_for(grid, style)
+	var bevel := _bevel_for(style)
 	for level in range(1, chunks.level_count + 1):
 		var pieces := chunks.pieces(chunk, level)
 		var top_loops := chunks.top_loops(chunk, level)
 		if pieces.is_empty() and top_loops.is_empty():
 			continue
 
-		var top := grid.level_to_y(level)
+		var top := level * style.layer_height
 		# The lowest slab reaches below water level so the water plane cuts it,
 		# and it gets no bottom bevel since that is never seen.
 		var has_bottom_bevel := level > 1
-		var bottom := grid.level_to_y(level - 1) if has_bottom_bevel else -grid.height_step
+		var bottom := top - style.layer_height if has_bottom_bevel else -style.base_depth
 		var profile := _slab_profile(top, bottom, bevel, style.bevel_segments,
 				has_bottom_bevel, style.top_color, style.wall_color,
 				style.wall_color.darkened(style.wall_shade))
@@ -137,11 +149,11 @@ static func build_chunk(grid: HexGrid, chunks: OutlineChunks, chunk: Vector2i,
 			_add_slab_side(data, piece.points, piece.normals, piece.widths, profile, piece.closed)
 		if not top_loops.is_empty():
 			_add_top_face(data, top_loops, top, style.top_color)
-	return data.to_mesh()
+	return data
 
 
-static func _bevel_for(grid: HexGrid, style: Style) -> float:
-	return minf(style.bevel_size, grid.height_step * 0.5)
+static func _bevel_for(style: Style) -> float:
+	return minf(style.bevel_size, style.layer_height * 0.5)
 
 
 static func _outline_bounds(outlines: Array) -> Rect2:
@@ -325,6 +337,11 @@ static func simplify_outlines(outlines: Array, tolerance: float) -> Array:
 			loops.append(_simplify(loop, tolerance))
 		simplified[level] = loops
 	return simplified
+
+
+## simplify_outlines() for one loop.
+static func simplify_loop(loop: PackedVector2Array, tolerance: float) -> PackedVector2Array:
+	return _simplify(loop, tolerance)
 
 
 ## Where in the noise each level reads its own variation (see roughen_outlines()).

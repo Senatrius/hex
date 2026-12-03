@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
-[ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/map_generator.gd" id="1_4xfga"]
+[ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
 [ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="2_paxxb"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_paxxb"]
