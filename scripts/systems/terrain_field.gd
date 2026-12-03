@@ -20,17 +20,16 @@ extends RefCounted
 ## hex_size * (0.866 - SKIRT_WIDTH) - warp_amount of its centre, for towers and
 ## units: at the largest warp (0.4 * hex_size) that is about a quarter of a hex.
 ##
-## Usage: TerrainField.new(grid, settings), build(), then outlines().
+## Usage: TerrainField.new(grid, settings), build(), then outlines(). Keep it
+## around afterwards for level_at(), the terrain height anywhere.
 
 ## Distances are in world units.
 class Settings:
 	## Distance between field samples. Smaller traces finer detail, but the
 	## work grows with the square of 1 / sample_spacing.
 	var sample_spacing := 0.2
-	## Bends hex borders; its frequency is per world unit.
-	var warp_noise: Noise
-	## How far the warp may move a hex border.
-	var warp_amount := 0.3
+	## Bends hex borders (see CellWarp). Required.
+	var warp: CellWarp
 	## Outline points closer than this to a straight line through their
 	## neighbours are dropped. 0 keeps every point.
 	var simplify := 0.02
@@ -50,9 +49,6 @@ const ISO_OFFSET: float = 0.0137
 ## Most the field rises past a border with a lower hex, in levels. Below 1, so
 ## it never reaches the next level up.
 const EDGE_LIFT: float = 0.45
-## Noise rarely gets near -1 or 1, so the warp scales it up by this much (and
-## caps its length) to reach warp_amount over a fair share of the map.
-const WARP_GAIN: float = 1.75
 
 ## Marching squares. A cell's corners are samples (i, j) = 1, (i+1, j) = 2,
 ## (i+1, j+1) = 4 and (i, j+1) = 8; a case adds the bits of the corners at or
@@ -110,14 +106,14 @@ func _init(p_grid: HexGrid, p_settings: Settings) -> void:
 func build() -> void:
 	_build_hex_table()
 	var spacing := settings.sample_spacing
-	var margin := grid.hex_size * (1.0 + SKIRT_WIDTH) + settings.warp_amount + 2.0 * spacing
+	var margin := grid.hex_size * (1.0 + SKIRT_WIDTH) + settings.warp.amount + 2.0 * spacing
 	var bounds := _hex_centre_bounds().grow(margin)
 	origin = bounds.position
 	columns = ceili(bounds.size.x / spacing) + 1
 	rows = ceili(bounds.size.y / spacing) + 1
 
 	_warp_x = _noise_bytes(Vector2.ZERO)
-	_warp_z = _noise_bytes(Vector2(1031.7, -517.3))
+	_warp_z = _noise_bytes(CellWarp.Z_SHIFT)
 
 	var band_count := ceili(float(rows) / BAND_ROWS)
 	_bands.resize(band_count)
@@ -148,6 +144,26 @@ func outlines() -> Array:
 	var result := _outlines
 	_outlines = []
 	return result
+
+
+## The level of the terrain's top at a map-space XZ position: the highest
+## level whose outline contains it, 0 for water, or -1 outside the field.
+## Reads the field between its samples, so it follows the traced outlines
+## closely. Call build() first.
+func level_at(position: Vector2) -> int:
+	var x := (position.x - origin.x) / settings.sample_spacing
+	var z := (position.y - origin.y) / settings.sample_spacing
+	var i := floori(x)
+	var j := floori(z)
+	if i < 0 or j < 0 or i >= columns - 1 or j >= rows - 1:
+		return -1
+	var k := j * columns + i
+	var near := lerpf(values[k], values[k + 1], x - i)
+	var far := lerpf(values[k + columns], values[k + columns + 1], x - i)
+	var value := lerpf(near, far, z - j)
+	if value < 0.0:
+		return -1
+	return mini(floori(value + ISO_OFFSET), grid.level_count)
 
 
 func _build_hex_table() -> void:
@@ -207,7 +223,7 @@ func _hex_centre_bounds() -> Rect2:
 ## -1..1. Noise.get_image() reads the noise at whole pixels, so a copy of the
 ## noise is scaled to make pixel (i, j) land on sample (i, j).
 func _noise_bytes(shift: Vector2) -> PackedByteArray:
-	var noise: Noise = settings.warp_noise.duplicate()
+	var noise: Noise = settings.warp.noise.duplicate()
 	var spacing := settings.sample_spacing
 	if noise is FastNoiseLite:
 		var fast := noise as FastNoiseLite
@@ -225,8 +241,9 @@ func _fill_band(band: int) -> void:
 
 	var hex_size := grid.hex_size
 	var spacing := settings.sample_spacing
-	var warp_amount := settings.warp_amount
-	var warp_scale := warp_amount / 127.5 * WARP_GAIN
+	# Same offsets as CellWarp.offset_at(), from the bytes.
+	var warp_amount := settings.warp.amount
+	var warp_scale := warp_amount / 127.5 * CellWarp.GAIN
 	var width := SKIRT_WIDTH * hex_size
 	# A drop of `steepness` levels needs half the skirt; see the cone below.
 	var steepness := 1.0 / STEP_SPREAD - 1.0

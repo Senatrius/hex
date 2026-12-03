@@ -70,6 +70,9 @@ func _generate_terrain() -> void:
 
 	grid = HexGrid.from_heightmap(heightmap.get_image(), grid_width, grid_height,
 			level_count, hex_size, height_step)
+	# The terrain bends hex borders with this warp; the grid knows it too, so
+	# picking and outlines match the cells the player sees.
+	grid.warp = CellWarp.new(warp_noise, warp_amount * hex_size)
 
 	_trace_height_field()
 	_build_terrain()
@@ -79,13 +82,13 @@ func _generate_terrain() -> void:
 func _trace_height_field() -> void:
 	var settings := TerrainField.Settings.new()
 	settings.sample_spacing = sample_spacing * hex_size
-	settings.warp_noise = warp_noise
-	settings.warp_amount = warp_amount * hex_size
+	settings.warp = grid.warp
 	settings.simplify = contour_simplify * hex_size
 
 	var field := TerrainField.new(grid, settings)
 	field.build()
 	outlines = field.outlines()
+	grid.surface = field
 
 
 func _build_terrain() -> void:

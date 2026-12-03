@@ -11,6 +11,11 @@ const PICK_STEP: float = 0.05
 ## inside it.
 const PICK_REFINE_STEPS: int = 8
 
+## How far cell_outline() steps out from a hex's centre at a time, as a
+## fraction of hex_size, and how many halvings then find the border.
+const OUTLINE_STEP: float = 0.05
+const OUTLINE_REFINE_STEPS: int = 8
+
 ## Returned by pick() when the ray does not hit the map.
 const NO_HEX := Vector2i(-2147483648, -2147483648)
 
@@ -23,6 +28,11 @@ var hex_size: float
 var height_step: float
 var origin: Vector3 = Vector3.ZERO
 var heights: Dictionary[Vector2i, int] = {}
+## The warp the terrain bends hex borders with, or null for straight borders.
+var warp: CellWarp
+## The terrain's height field, so pick() hits the real surface (slopes and
+## all). Without it, pick() treats every hex as a column up to its level.
+var surface: TerrainField
 ## Highest level any hex can have.
 var level_count: int = 0
 
@@ -74,11 +84,56 @@ func world_to_axial(position: Vector3) -> Vector2i:
 	return _round_axial(q, r)
 
 
-## The hex a ray (in map space) hits first, treating every hex as a solid
-## column up to its level. Returns NO_HEX if the ray misses the map.
+## The hex the terrain shows at a map-space position (only X and Z matter):
+## world_to_axial() of the position moved by the warp. May be a hex outside
+## the map; check with has_hex().
+func hex_at(position: Vector3) -> Vector2i:
+	if warp == null:
+		return world_to_axial(position)
+	var offset := warp.offset_at(Vector2(position.x, position.z))
+	return world_to_axial(position + Vector3(offset.x, 0.0, offset.y))
+
+
+## The border of a hex as the terrain shows it, bent by the warp: map-space XZ
+## points going round counter-clockwise. Traced from the hex's centre, which
+## is always inside its cell (the warp is shorter than the hex's inradius):
+## along each of `point_count` directions, step out until hex_at() changes,
+## then narrow the crossing down. That uses the same lookup as picking, so the
+## outline matches what clicks select.
+func cell_outline(hex: Vector2i, point_count: int = 48) -> PackedVector2Array:
+	var center_3d := axial_to_world(hex)
+	var center := Vector2(center_3d.x, center_3d.z)
+	var step := OUTLINE_STEP * hex_size
+	var reach := hex_size + (warp.amount if warp != null else 0.0) + step
+	var points := PackedVector2Array()
+	for k in point_count:
+		# Direction 0 is +X, turning towards +Z. Multiples of 60 degrees hit the
+		# corners of an unwarped hex.
+		var direction := Vector2.from_angle(TAU * k / point_count)
+		var inside := 0.0
+		var outside := step
+		while outside < reach and _shows(hex, center + direction * outside):
+			inside = outside
+			outside += step
+		for i in OUTLINE_REFINE_STEPS:
+			var middle := (inside + outside) * 0.5
+			if _shows(hex, center + direction * middle):
+				inside = middle
+			else:
+				outside = middle
+		points.append(center + direction * inside)
+	return points
+
+
+func _shows(hex: Vector2i, point: Vector2) -> bool:
+	return hex_at(Vector3(point.x, 0.0, point.y)) == hex
+
+
+## The hex a ray (in map space) hits first: the cell under the point where it
+## enters the terrain (see `surface`). Returns NO_HEX if the ray misses the map.
 ## Walks along the ray in small steps, from where it comes down to the highest
-## level until it reaches water level; the first step inside a column is the
-## hit. Hitting a cliff wall therefore picks the hex on top of that cliff.
+## level until it reaches water level; the first step inside the terrain is
+## the hit. Hitting a cliff wall therefore picks the cell on top of that cliff.
 func pick(ray_origin: Vector3, ray_direction: Vector3) -> Vector2i:
 	if ray_direction.y >= 0.0:
 		return NO_HEX  # Looking level or upwards never comes down onto the map.
@@ -105,15 +160,17 @@ func pick(ray_origin: Vector3, ray_direction: Vector3) -> Vector2i:
 					distance = middle
 				else:
 					outside = middle
-			return world_to_axial(ray_origin + ray_direction * distance)
+			return hex_at(ray_origin + ray_direction * distance)
 		outside = distance
 		distance += step
 	return NO_HEX
 
 
 func _is_inside_terrain(point: Vector3) -> bool:
-	var height := get_height(world_to_axial(point))
-	return height >= 0 and point.y <= level_to_y(height)
+	var level := get_height(hex_at(point))
+	if surface != null:
+		level = surface.level_at(Vector2(point.x, point.z))
+	return level >= 0 and point.y <= level_to_y(level)
 
 
 ## Rounds fractional axial coordinates to the hex that contains them. Rounding

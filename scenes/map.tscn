@@ -5,7 +5,7 @@
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gldc4"]
 frequency = 0.1044
-fractal_type = 2
+fractal_type = 3
 fractal_octaves = 4
 fractal_lacunarity = 2.745
 fractal_gain = 0.36
@@ -18,12 +18,12 @@ hex_size = 1.5
 height_step = 0.5
 heightmap = ExtResource("2_paxxb")
 warp_noise = SubResource("FastNoiseLite_gldc4")
-warp_amount = 0.356
+warp_amount = 0.258
 sample_spacing = 0.25
 contour_simplify = 0.04
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.2189945, 0.22625786, 0.21166852, 1)
-bevel_size = 0.059
+bevel_size = 0.1
 bevel_segments = 1
 wall_shade = 0.727
 chunk_size = 16.0

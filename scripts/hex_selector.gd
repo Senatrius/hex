@@ -1,59 +1,73 @@
 class_name HexSelector
 extends Node3D
-## Selects the hex under the mouse on left click and outlines it.
+## Outlines the hex under the mouse, and selects a hex on left click.
 ## Picking is pure math against the map's HexGrid (see HexGrid.pick()), so the
-## terrain needs no collision shapes.
+## terrain needs no collision shapes. Outlines follow the cell shapes the
+## terrain shows (see HexGrid.cell_outline()).
 
 signal hex_selected(hex: Vector2i)
 signal selection_cleared
+## The hex under the mouse changed. `hex` is HexGrid.NO_HEX when it left the map.
+signal hex_hovered(hex: Vector2i)
 
 @export var map: MapGenerator
-@export var outline_color: Color = Color(1.0, 0.92, 0.55)
+@export var selection_color: Color = Color(1.0, 0.92, 0.55)
+@export var hover_color: Color = Color(1.0, 1.0, 1.0, 0.45)
 ## Width of the outline band, as a fraction of hex_size.
 @export_range(0.01, 0.5) var outline_width: float = 0.08
-## How far the outline floats above the terrain top, to avoid flickering.
+## How far outlines float above the terrain top, to avoid flickering.
 @export var outline_lift: float = 0.01
 
 ## The selected hex, or HexGrid.NO_HEX when nothing is selected.
 var selected_hex: Vector2i = HexGrid.NO_HEX
+## The hex under the mouse, or HexGrid.NO_HEX.
+var hovered_hex: Vector2i = HexGrid.NO_HEX
 
-var _outline: MeshInstance3D
+var _selection_outline: MeshInstance3D
+var _hover_outline: MeshInstance3D
+## Mouse movement only marks the hover as stale; it is picked once per frame
+## in _process(), however many motion events arrive.
+var _hover_stale := false
 
 
 func _ready() -> void:
-	_outline = MeshInstance3D.new()
-	_outline.name = "SelectionOutline"
-	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outline.visible = false
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = outline_color
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_outline.material_override = material
-	add_child(_outline)
+	_hover_outline = _make_outline("HoverOutline", hover_color)
+	_selection_outline = _make_outline("SelectionOutline", selection_color)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_hover_stale = true
+		return
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		select_at(click.position)
 		get_viewport().set_input_as_handled()
 
 
-## Selects whatever hex is under a screen position, or clears the selection if
-## there is none (sky, or outside the map).
-func select_at(screen_position: Vector2) -> void:
+func _process(_delta: float) -> void:
+	if _hover_stale:
+		_hover_stale = false
+		_set_hovered(pick(get_viewport().get_mouse_position()))
+
+
+## The hex under a screen position, or HexGrid.NO_HEX (sky, outside the map).
+func pick(screen_position: Vector2) -> Vector2i:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or map == null or map.grid == null:
-		return
-
+		return HexGrid.NO_HEX
 	# HexGrid works in the map's own space, so bring the ray into it. That way
 	# the map node can be moved, rotated or scaled freely.
 	var to_map := map.global_transform.affine_inverse()
 	var ray_origin := to_map * camera.project_ray_origin(screen_position)
 	var ray_direction := (to_map.basis * camera.project_ray_normal(screen_position)).normalized()
+	return map.grid.pick(ray_origin, ray_direction)
 
-	var hex := map.grid.pick(ray_origin, ray_direction)
+
+## Selects whatever hex is under a screen position, or clears the selection if
+## there is none.
+func select_at(screen_position: Vector2) -> void:
+	var hex := pick(screen_position)
 	if hex == HexGrid.NO_HEX:
 		clear_selection()
 	else:
@@ -61,14 +75,9 @@ func select_at(screen_position: Vector2) -> void:
 
 
 func select(hex: Vector2i) -> void:
-	var grid := map.grid
 	selected_hex = hex
-	if _outline.mesh == null:
-		_outline.mesh = _build_outline_mesh(grid)
-	var center := grid.axial_to_world(hex)
-	center.y = grid.level_to_y(grid.get_height(hex)) + outline_lift
-	_outline.global_transform = map.global_transform * Transform3D(Basis(), center)
-	_outline.visible = true
+	_show_outline(_selection_outline, hex)
+	_update_hover_visibility()
 	hex_selected.emit(hex)
 
 
@@ -76,28 +85,67 @@ func clear_selection() -> void:
 	if selected_hex == HexGrid.NO_HEX:
 		return
 	selected_hex = HexGrid.NO_HEX
-	_outline.visible = false
+	_selection_outline.visible = false
+	_update_hover_visibility()
 	selection_cleared.emit()
 
 
-## A flat hexagonal band around (0, 0, 0), just inside the hex's edge.
-func _build_outline_mesh(grid: HexGrid) -> ArrayMesh:
-	var outer_radius := grid.hex_size * 0.97
-	var inner_radius := outer_radius - grid.hex_size * outline_width
+func _set_hovered(hex: Vector2i) -> void:
+	if hex == hovered_hex:
+		return
+	hovered_hex = hex
+	if hex != HexGrid.NO_HEX:
+		_show_outline(_hover_outline, hex)
+	_update_hover_visibility()
+	hex_hovered.emit(hex)
+
+
+## The hover outline hides over the selected hex, which has its own outline.
+func _update_hover_visibility() -> void:
+	_hover_outline.visible = hovered_hex != HexGrid.NO_HEX and hovered_hex != selected_hex
+
+
+func _make_outline(outline_name: String, color: Color) -> MeshInstance3D:
+	var outline := MeshInstance3D.new()
+	outline.name = outline_name
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	outline.visible = false
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	if color.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	outline.material_override = material
+	add_child(outline)
+	return outline
+
+
+func _show_outline(outline: MeshInstance3D, hex: Vector2i) -> void:
+	var grid := map.grid
+	var y := grid.level_to_y(grid.get_height(hex)) + outline_lift
+	var center := grid.axial_to_world(hex)
+	outline.mesh = _build_outline_mesh(grid.cell_outline(hex), Vector2(center.x, center.z),
+			grid.hex_size * outline_width, y)
+	# The mesh is built in map space.
+	outline.global_transform = map.global_transform
+	outline.visible = true
+
+
+## A flat band just inside a cell's border, at height `y`.
+static func _build_outline_mesh(border: PackedVector2Array, center: Vector2, width: float,
+		y: float) -> ArrayMesh:
+	var count := border.size()
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
-	for corner in 6:
-		# Hex corners are 60 degrees apart,
-		# starting at +X and turning towards +Z.
-		var direction := Vector3(cos(corner * PI / 3.0), 0.0, sin(corner * PI / 3.0))
-		vertices.append(direction * outer_radius)
-		vertices.append(direction * inner_radius)
-	for corner in 6:
-		var outer := corner * 2
-		var inner := outer + 1
-		var next_outer := (outer + 2) % 12
-		var next_inner := next_outer + 1
-		indices.append_array([outer, next_outer, inner, inner, next_outer, next_inner])
+	for point in border:
+		var inner := point + (center - point).limit_length(width)
+		vertices.append(Vector3(point.x, y, point.y))
+		vertices.append(Vector3(inner.x, y, inner.y))
+	for i in count:
+		var outer := i * 2
+		var next_outer := ((i + 1) % count) * 2
+		indices.append_array([outer, next_outer, outer + 1, outer + 1, next_outer, next_outer + 1])
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
