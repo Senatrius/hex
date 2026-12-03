@@ -1,12 +1,15 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="2_paxxb"]
+[ext_resource type="Texture2D" uid="uid://dyb36ttrc675t" path="res://assets/images/heightmap3.png" id="2_paxxb"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_gldc4"]
+frequency = 0.1833
+fractal_type = 2
+fractal_octaves = 4
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_paxxb"]
-noise_type = 0
-frequency = 0.2099
-fractal_type = 2
+frequency = 1.0
 fractal_octaves = 4
 fractal_lacunarity = 2.425
 fractal_gain = 1.94
@@ -15,19 +18,28 @@ domain_warp_frequency = 0.24
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-grid_width = 200
-grid_height = 200
-hex_size = 1.0
-height_step = 0.25
+grid_width = 160
+grid_height = 160
+hex_size = 1.5
+height_step = 0.5
 heightmap = ExtResource("2_paxxb")
+slices_per_level = 1
+warp_noise = SubResource("FastNoiseLite_gldc4")
+warp_amount = 0.4
+skirt_width = 0.204
+step_spread = 0.14800000000000002
+flat_radius = 0.229
+skirt_variation = 1.937
+sample_spacing = 0.33799999999999997
+contour_simplify = 0.04
 smoothing_iterations = 3
 smoothing_max_offset = 0.3
-smoothing_simplify = 0.069
+smoothing_simplify = 0.04
 edge_noise = SubResource("FastNoiseLite_paxxb")
 edge_layer_variation = 1.0
 top_color = Color(0.2513957, 0.19965926, 0.12275515, 1)
 wall_color = Color(0.2189945, 0.22625786, 0.21166852, 1)
-bevel_size = 0.05
-bevel_segments = 2
-wall_shade = 1.0
-chunk_size = 16.4
+bevel_size = 0.2
+bevel_segments = 1
+wall_shade = 0.727
+chunk_size = 16.0

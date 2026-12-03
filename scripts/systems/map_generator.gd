@@ -64,7 +64,7 @@ extends Node3D
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 @export_range(0.0, 0.5) var bevel_size: float = 0.08
-@export_range(1, 8) var bevel_segments: int = 3
+@export_range(0, 8) var bevel_segments: int = 3
 ## Darkens walls towards their foot, like ambient occlusion.
 @export_range(0.0, 1.0) var wall_shade: float = 0.4
 
