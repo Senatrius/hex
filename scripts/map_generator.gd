@@ -5,9 +5,12 @@ extends MultiMeshInstance3D
 @export var grid_width: int = 30
 @export var grid_height: int = 45
 @export var hex_size: float = 0.5
-@export var level_count: int = 5
+@export var level_count: int = 20
 @export var height_step: float = 1.0
 @export var heightmap: Texture2D
+
+@export_category("Look")
+@export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 
 @export_category("Debug")
 @export var show_level_outlines: bool = true
@@ -16,6 +19,8 @@ extends MultiMeshInstance3D
 var regen = _generate_terrain
 
 var grid: HexGrid
+var outlines: Array = []
+var _walls: MeshInstance3D
 var _outline_debug: MeshInstance3D
 
 func _ready() -> void:
@@ -33,7 +38,14 @@ func _generate_terrain() -> void:
 	grid = HexGrid.from_heightmap(heightmap.get_image(), grid_width, grid_height,
 			level_count, hex_size, height_step)
 
+	outlines.clear()
+	outlines.resize(level_count + 1)
+
+	for level in range(1, level_count + 1):
+		outlines[level] = TerrainGenerator.extract_outlines(grid, level)
+
 	_place_hex_caps()
+	_build_walls()
 	_draw_level_outlines()
 
 func _place_hex_caps() -> void:
@@ -54,6 +66,21 @@ func _place_hex_caps() -> void:
 
 	multimesh.visible_instance_count = instance_index
 
+func _build_walls() -> void:
+	if _walls != null:
+		_walls.queue_free()
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = wall_color
+	material.roughness = 0.9
+
+	_walls = MeshInstance3D.new()
+	_walls.name = "TerrainWalls"
+	_walls.mesh = TerrainGenerator.build_walls(grid, outlines)
+	_walls.material_override = material
+
+	add_child(_walls)
+
 func _draw_level_outlines() -> void:
 	if _outline_debug != null:
 		_outline_debug.queue_free()
@@ -72,7 +99,7 @@ func _draw_level_outlines() -> void:
 	for level in range(1, level_count + 1):
 		var y := grid.level_to_y(level) + 0.08
 
-		for loop in TerrainGenerator.extract_outlines(grid, level):
+		for loop: PackedVector2Array in outlines[level]:
 			var color := Color.CYAN if Geometry2D.is_polygon_clockwise(loop) else Color.YELLOW
 
 			for i in loop.size():
