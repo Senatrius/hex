@@ -11,3 +11,7 @@ height_step = 0.2
 heightmap = ExtResource("2_paxxb")
 smoothing_iterations = 4
 smoothing_simplify = 0.0
+top_color = Color(0.2513957, 0.19965926, 0.12275515, 1)
+wall_color = Color(0.2189945, 0.22625786, 0.21166852, 1)
+bevel_size = 0.05
+bevel_segments = 2

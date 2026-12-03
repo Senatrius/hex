@@ -17,11 +17,22 @@ extends Node3D
 ## neighbours, as a fraction of hex_size. 0 keeps every point.
 @export_range(0.0, 0.1, 0.001) var smoothing_simplify: float = 0.01
 
+@export_category("Edges")
+## Noise that roughens outline edges into a jagged, cut-paper look. Leave it
+## empty for clean curves. Its frequency is per world unit.
+@export var edge_noise: FastNoiseLite = _default_edge_noise()
+## How far the noise can push an edge in or out, as a fraction of hex_size.
+@export_range(0.0, 0.5) var edge_noise_amplitude: float = 0.3
+## 0: the layers of a cliff stay stacked exactly. 1: every layer gets its own edge.
+@export_range(0.0, 1.0) var edge_layer_variation: float = 0.5
+
 @export_category("Look")
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 @export_range(0.0, 0.5) var bevel_size: float = 0.08
 @export_range(1, 8) var bevel_segments: int = 3
+## Darkens walls towards their foot, like ambient occlusion.
+@export_range(0.0, 1.0) var wall_shade: float = 0.4
 
 @export_category("Debug")
 @export var show_level_outlines: bool = false
@@ -36,6 +47,17 @@ var smooth_outlines: Array = []
 var _terrain: MeshInstance3D
 var _outline_debug: MeshInstance3D
 
+static func _default_edge_noise() -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 1.2
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 4
+	noise.fractal_lacunarity = 2.5
+	noise.fractal_gain = 0.6
+	return noise
+
+
 func _ready() -> void:
 	_generate_terrain()
 
@@ -49,8 +71,12 @@ func _generate_terrain() -> void:
 
 	outlines = TerrainGenerator.extract_all_outlines(grid, level_count)
 	smooth_outlines = TerrainGenerator.smooth_outlines(outlines, smoothing_iterations,
-		smoothing_max_offset * hex_size, smoothing_subdivisions,
-		smoothing_simplify * hex_size)
+		smoothing_max_offset * hex_size, smoothing_subdivisions)
+	if edge_noise != null and edge_noise_amplitude > 0.0:
+		smooth_outlines = TerrainGenerator.roughen_outlines(smooth_outlines, edge_noise,
+				edge_noise_amplitude * hex_size, edge_layer_variation)
+	smooth_outlines = TerrainGenerator.simplify_outlines(smooth_outlines,
+			smoothing_simplify * hex_size)
 
 	_build_terrain()
 	_draw_level_outlines()
@@ -68,7 +94,7 @@ func _build_terrain() -> void:
 	_terrain = MeshInstance3D.new()
 	_terrain.name = "Terrain"
 	_terrain.mesh = TerrainGenerator.build_terrain(grid, smooth_outlines, bevel_size,
-			bevel_segments, top_color, wall_color)
+			bevel_segments, top_color, wall_color, wall_shade)
 	_terrain.material_override = material
 
 	add_child(_terrain)

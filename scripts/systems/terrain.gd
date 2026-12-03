@@ -67,14 +67,19 @@ static func _chain_loops(grid: HexGrid, next_corner: Dictionary) -> Array[Packed
 		loops.append(loop)
 	return loops
 
-static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float, bevel_segments: int, top_color: Color, wall_color: Color) -> ArrayMesh:
+## `wall_shade` (0..1) darkens walls towards their foot, a cheap stand-in for
+## ambient occlusion where a layer meets the one below.
+static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float,
+		bevel_segments: int, top_color: Color, wall_color: Color,
+		wall_shade: float = 0.0) -> ArrayMesh:
 	var data := MeshData.new()
 	for level in range(1, outlines.size()):
 		var top := grid.level_to_y(level)
 		var has_bottom_bevel := level > 1
 		var bottom := grid.level_to_y(level - 1) if has_bottom_bevel else -grid.height_step
 		var bevel := minf(bevel_size, grid.height_step * 0.5)
-		var profile := _slab_profile(top, bottom, bevel, bevel_segments, has_bottom_bevel, top_color, wall_color)
+		var profile := _slab_profile(top, bottom, bevel, bevel_segments, has_bottom_bevel,
+				top_color, wall_color, wall_color.darkened(wall_shade))
 
 		var loops: Array[PackedVector2Array] = []
 		loops.assign(outlines[level])
@@ -87,16 +92,18 @@ static func build_terrain(grid: HexGrid, outlines: Array, bevel_size: float, bev
 		_add_top_face(data, loops, top, top_color)
 	return data.to_mesh()
 
-static func _slab_profile(top: float, bottom: float, bevel: float, segments: int, has_bottom_bevel: bool, top_color: Color, wall_color: Color) -> Array:
+static func _slab_profile(top: float, bottom: float, bevel: float, segments: int,
+		has_bottom_bevel: bool, top_color: Color, wall_color: Color,
+		wall_foot_color: Color) -> Array:
 	var strips: Array = []
 	var wall_bottom := bottom
 	var wall_top := top - bevel
 
 	if has_bottom_bevel and bevel > 0.0:
 		wall_bottom = bottom + bevel
-		strips.append(_bevel_arc(0.0, wall_bottom, bevel, -PI * 0.5, 0.0, segments, wall_color))
+		strips.append(_bevel_arc(0.0, wall_bottom, bevel, -PI * 0.5, 0.0, segments, wall_foot_color))
 
-	strips.append([[bevel, wall_bottom, 0.0, wall_color], [bevel, wall_top, 0.0, wall_color]])
+	strips.append([[bevel, wall_bottom, 0.0, wall_foot_color], [bevel, wall_top, 0.0, wall_color]])
 
 	if bevel > 0.0:
 		strips.append(_bevel_arc(0.0, wall_top, bevel, 0.0, PI * 0.5, segments, top_color))
@@ -210,7 +217,7 @@ static func _bevel_widths(loop: PackedVector2Array, bevel: float) -> PackedFloat
 	return widths
 
 static func smooth_outlines(outlines: Array, iterations: int, max_offset: float,
-		subdivisions: int, simplify_tolerance: float = 0.0) -> Array:
+		subdivisions: int) -> Array:
 	var smoothed: Array = []
 	smoothed.resize(outlines.size())
 	var below: Dictionary[Vector2, Vector2] = {}
@@ -226,12 +233,93 @@ static func smooth_outlines(outlines: Array, iterations: int, max_offset: float,
 				current[loop[i]] = points[i]
 			for i in subdivisions:
 				points = _chaikin_step(points)
-			loops.append(_simplify(points, simplify_tolerance))
+			loops.append(points)
 
 		smoothed[level] = loops
 		below = current
 
 	return smoothed
+
+
+## Drops points that lie within `tolerance` of a straight line through their
+## neighbours (see _simplify()). Returns the same layout as `outlines`.
+static func simplify_outlines(outlines: Array, tolerance: float) -> Array:
+	var simplified: Array = []
+	simplified.resize(outlines.size())
+	for level in range(1, outlines.size()):
+		var loops: Array[PackedVector2Array] = []
+		for loop: PackedVector2Array in outlines[level]:
+			loops.append(_simplify(loop, tolerance))
+		simplified[level] = loops
+	return simplified
+
+
+## Where in the noise each level reads its own variation (see roughen_outlines()).
+## Far enough apart that neighbouring levels get unrelated values.
+const LAYER_NOISE_SPACING: float = 37.0
+
+
+## Roughens outlines into a jagged, cut-paper edge: every point is pushed in or
+## out along its normal by `noise` read at its world position, by up to
+## `amplitude`. Run it on subdivided outlines; the point spacing is the
+## finest detail the noise can draw.
+##
+## Points at the same place on different levels read the same noise, so the
+## layers of a cliff stay stacked. `layer_variation` (0..1) blends in noise
+## that differs per level, so those layers stop lining up exactly, like stacked
+## sheets of paper. Pushes are limited at tight curves so outlines never fold.
+static func roughen_outlines(outlines: Array, noise: Noise, amplitude: float,
+		layer_variation: float) -> Array:
+	var roughened: Array = []
+	roughened.resize(outlines.size())
+	for level in range(1, outlines.size()):
+		var layer := level * LAYER_NOISE_SPACING
+		var loops: Array[PackedVector2Array] = []
+		for loop: PackedVector2Array in outlines[level]:
+			var normals := _outline_normals(loop)
+			var limits := _push_limits(loop)
+			var points := PackedVector2Array()
+			points.resize(loop.size())
+			for i in loop.size():
+				var point := loop[i]
+				var shared := noise.get_noise_2d(point.x, point.y)
+				var own := noise.get_noise_3d(point.x, point.y, layer)
+				var push := clampf(amplitude * lerpf(shared, own, layer_variation),
+						-limits[i].y, limits[i].x)
+				points[i] = point + normals[i] * push
+			loops.append(points)
+		roughened[level] = loops
+	return roughened
+
+
+## How far each point may be pushed outwards (x) and inwards (y) before the
+## outline folds over itself: half the curve radius on the side the curve bends
+## towards, unlimited on the other side. Each point also takes the smaller limit
+## of its neighbours, so a limited spot fades in over a few points.
+static func _push_limits(loop: PackedVector2Array) -> PackedVector2Array:
+	var count := loop.size()
+	var limits := PackedVector2Array()
+	limits.resize(count)
+	for i in count:
+		var to_point := loop[i] - loop[(i - 1 + count) % count]
+		var from_point := loop[(i + 1) % count] - loop[i]
+		var turn := to_point.angle_to(from_point)
+		var half_radius := INF
+		if absf(turn) > 0.0001:
+			half_radius = (to_point.length() + from_point.length()) * 0.25 / absf(turn)
+		# Positive turns bend towards the land (a tip): pushing in is what folds.
+		# Negative turns bend away from it (a notch): pushing out is what folds.
+		limits[i] = Vector2(INF, half_radius) if turn > 0.0 else Vector2(half_radius, INF)
+
+	var result := PackedVector2Array()
+	result.resize(count)
+	for i in count:
+		var previous := limits[(i - 1 + count) % count]
+		var next := limits[(i + 1) % count]
+		result[i] = Vector2(minf(limits[i].x, minf(previous.x, next.x)),
+				minf(limits[i].y, minf(previous.y, next.y)))
+	return result
+
 
 static func _smooth_loop(loop: PackedVector2Array, iterations: int, max_offset: float, pinned: Dictionary[Vector2, Vector2]) -> PackedVector2Array:
 	var pinned_indices := PackedInt32Array()
