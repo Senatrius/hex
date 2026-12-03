@@ -40,8 +40,6 @@ directional_shadow_max_distance = 43.5
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 warp_noise = SubResource("FastNoiseLite_sugp2")
-edge_noise_amplitude = 0.0
-edge_layer_variation = 0.0
 bevel_size = 0.0
 bevel_segments = 0
 wall_shade = 0.0

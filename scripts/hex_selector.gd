@@ -87,7 +87,7 @@ func _build_outline_mesh(grid: HexGrid) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for corner in 6:
-		# Same corner directions as HexGrid.CORNER_OFFSETS: 60 degrees apart,
+		# Hex corners are 60 degrees apart,
 		# starting at +X and turning towards +Z.
 		var direction := Vector3(cos(corner * PI / 3.0), 0.0, sin(corner * PI / 3.0))
 		vertices.append(direction * outer_radius)

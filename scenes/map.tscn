@@ -10,34 +10,20 @@ fractal_octaves = 4
 fractal_lacunarity = 2.745
 fractal_gain = 0.36
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_paxxb"]
-frequency = 1.0
-fractal_octaves = 4
-fractal_lacunarity = 2.425
-fractal_gain = 1.94
-fractal_weighted_strength = 0.51
-domain_warp_frequency = 0.24
-
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
+grid_width = 160
+grid_height = 160
+hex_size = 1.5
 height_step = 0.5
 heightmap = ExtResource("2_paxxb")
 warp_noise = SubResource("FastNoiseLite_gldc4")
 warp_amount = 0.356
-skirt_width = 0.204
-step_spread = 0.14800000000000002
-flat_radius = 0.7
-skirt_variation = 1.25
-sample_spacing = 0.3
+sample_spacing = 0.25
 contour_simplify = 0.04
-smoothing_iterations = 3
-smoothing_max_offset = 0.3
-smoothing_simplify = 0.025
-edge_noise = SubResource("FastNoiseLite_paxxb")
-edge_layer_variation = 1.0
-top_color = Color(0.2513957, 0.19965926, 0.12275515, 1)
+top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.2189945, 0.22625786, 0.21166852, 1)
-bevel_size = 0.2
+bevel_size = 0.059
 bevel_segments = 1
 wall_shade = 0.727
 chunk_size = 16.0

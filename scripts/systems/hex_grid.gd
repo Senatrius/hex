@@ -19,11 +19,6 @@ const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 1),
 ]
 
-const CORNER_OFFSETS: Array[Vector2i] = [
-	Vector2i(2, 0), Vector2i(1, 1), Vector2i(-1, 1),
-	Vector2i(-2, 0), Vector2i(-1, -1), Vector2i(1, -1),
-]
-
 var hex_size: float
 var height_step: float
 var origin: Vector3 = Vector3.ZERO
@@ -141,11 +136,3 @@ static func _round_axial(q: float, r: float) -> Vector2i:
 
 func level_to_y(level: int) -> float:
 	return level * height_step
-
-func corner_key(hex: Vector2i, corner: int) -> Vector2i:
-	return Vector2i(3 * hex.y, 2 * hex.x + hex.y) + CORNER_OFFSETS[corner]
-
-func corner_to_world(key: Vector2i) -> Vector2:
-	return Vector2(
-		key.x * 0.5 * hex_size - origin.x,
-		key.y * SQRT3 * 0.5 * hex_size - origin.z)

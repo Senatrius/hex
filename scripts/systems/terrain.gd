@@ -1,8 +1,6 @@
 extends RefCounted
 class_name TerrainGenerator
 
-const TAUBIN_SHRINK: float = 0.5
-const TAUBIN_INFLATE: float = -0.53
 
 class MeshData:
 	var vertices := PackedVector3Array()
@@ -27,46 +25,6 @@ class MeshData:
 
 		return mesh
 
-static func extract_all_outlines(grid: HexGrid, level_count: int) -> Array:
-	var edges: Array[Dictionary] = []
-	for level in level_count + 1:
-		var level_edges: Dictionary[Vector2i, Vector2i] = {}
-		edges.append(level_edges)
-
-	for hex: Vector2i in grid.heights:
-		var height := mini(grid.heights[hex], level_count)
-		if height < 1:
-			continue
-		for direction in 6:
-			var neighbour_height := grid.get_height(grid.neighbour(hex, direction))
-			if neighbour_height >= height:
-				continue
-			var start := grid.corner_key(hex, direction)
-			var end := grid.corner_key(hex, (direction + 1) % 6)
-			for level in range(maxi(neighbour_height + 1, 1), height + 1):
-				edges[level][start] = end
-
-	var outlines: Array = []
-	outlines.resize(level_count + 1)
-	for level in range(1, level_count + 1):
-		outlines[level] = _chain_loops(grid, edges[level])
-	return outlines
-
-static func _chain_loops(grid: HexGrid, next_corner: Dictionary) -> Array[PackedVector2Array]:
-	var loops: Array[PackedVector2Array] = []
-	for first: Vector2i in next_corner.keys():
-		if not next_corner.has(first):
-			continue  # Already used by an earlier loop.
-		var loop := PackedVector2Array()
-		var corner := first
-		while next_corner.has(corner):
-			loop.append(grid.corner_to_world(corner))
-			var next: Vector2i = next_corner[corner]
-			next_corner.erase(corner)
-			corner = next
-		loops.append(loop)
-	return loops
-
 ## How the terrain mesh looks. Bundled so a chunk can be built with one call.
 class Style:
 	## Radius of the rounded edge along the top and bottom of every level.
@@ -77,24 +35,22 @@ class Style:
 	## 0..1: darkens walls towards their foot, a cheap stand-in for ambient
 	## occlusion where a layer meets the one below.
 	var wall_shade := 0.0
-	## Thickness of one slab: outlines[n] gets its top at n * layer_height.
-	## HexGrid.height_step for hex outlines, less for height field slices.
+	## Thickness of one slab, HexGrid.height_step: outlines[n] gets its top at
+	## n * layer_height.
 	var layer_height := 1.0
 	## How far below y = 0 the lowest slab reaches.
 	var base_depth := 1.0
 
 
-## Cuts the outlines (from smooth_outlines(), extract_all_outlines() or
-## TerrainField.outlines()) into square chunks of `chunk_size` world units. Then
-## build each chunk listed by OutlineChunks.chunks() with build_chunk(), in any
-## order.
+## Cuts the outlines (from TerrainField.outlines()) into square chunks of
+## `chunk_size` world units. Then build each chunk listed by
+## OutlineChunks.chunks() with build_chunk(), in any order.
 static func split_into_chunks(outlines: Array, chunk_size: float,
 		style: Style) -> OutlineChunks:
 	var level_count := outlines.size() - 1
 	var bounds := _outline_bounds(outlines)
-	# Shift the chunk grid by an odd amount so chunk borders never line up with
-	# hex corners exactly; an outline point right on a border is a special case
-	# not worth handling.
+	# Shift the chunk grid by an odd amount so chunk borders are unlikely to pass
+	# exactly through an outline point; that is a special case not worth handling.
 	var origin := bounds.position - Vector2.ONE + Vector2(0.0137, 0.0291)
 	var count := Vector2i(ceili((bounds.size.x + 2.0) / chunk_size),
 			ceili((bounds.size.y + 2.0) / chunk_size))
@@ -130,7 +86,9 @@ static func build_chunk(chunks: OutlineChunks, chunk: Vector2i, style: Style) ->
 static func build_chunk_data(chunks: OutlineChunks, chunk: Vector2i, style: Style) -> MeshData:
 	var data := MeshData.new()
 	var bevel := _bevel_for(style)
-	for level in range(1, chunks.level_count + 1):
+	# Highest level first: viewed from above, the GPU can then skip the parts of
+	# lower tops hidden under higher ones instead of shading them first.
+	for level in range(chunks.level_count, 0, -1):
 		var pieces := chunks.pieces(chunk, level)
 		var top_loops := chunks.top_loops(chunk, level)
 		if pieces.is_empty() and top_loops.is_empty():
@@ -301,171 +259,10 @@ static func _bevel_widths(loop: PackedVector2Array, bevel: float) -> PackedFloat
 
 	return widths
 
-static func smooth_outlines(outlines: Array, iterations: int, max_offset: float,
-		subdivisions: int) -> Array:
-	var smoothed: Array = []
-	smoothed.resize(outlines.size())
-	var below: Dictionary[Vector2, Vector2] = {}
-
-	for level in range(1, outlines.size()):
-		var current: Dictionary[Vector2, Vector2] = {}
-		var loops: Array[PackedVector2Array] = []
-
-		for loop: PackedVector2Array in outlines[level]:
-			var points := _smooth_loop(loop, iterations, max_offset, below)
-
-			for i in loop.size():
-				current[loop[i]] = points[i]
-			for i in subdivisions:
-				points = _chaikin_step(points)
-			loops.append(points)
-
-		smoothed[level] = loops
-		below = current
-
-	return smoothed
-
-
 ## Drops points that lie within `tolerance` of a straight line through their
-## neighbours (see _simplify()). Returns the same layout as `outlines`.
-static func simplify_outlines(outlines: Array, tolerance: float) -> Array:
-	var simplified: Array = []
-	simplified.resize(outlines.size())
-	for level in range(1, outlines.size()):
-		var loops: Array[PackedVector2Array] = []
-		for loop: PackedVector2Array in outlines[level]:
-			loops.append(_simplify(loop, tolerance))
-		simplified[level] = loops
-	return simplified
-
-
-## simplify_outlines() for one loop.
-static func simplify_loop(loop: PackedVector2Array, tolerance: float) -> PackedVector2Array:
-	return _simplify(loop, tolerance)
-
-
-## Where in the noise each level reads its own variation (see roughen_outlines()).
-## Far enough apart that neighbouring levels get unrelated values.
-const LAYER_NOISE_SPACING: float = 37.0
-
-
-## Roughens outlines into a jagged, cut-paper edge: every point is pushed in or
-## out along its normal by `noise` read at its world position, by up to
-## `amplitude`. Run it on subdivided outlines; the point spacing is the
-## finest detail the noise can draw.
-##
-## Points at the same place on different levels read the same noise, so the
-## layers of a cliff stay stacked. `layer_variation` (0..1) blends in noise
-## that differs per level, so those layers stop lining up exactly, like stacked
-## sheets of paper. Pushes are limited at tight curves so outlines never fold.
-static func roughen_outlines(outlines: Array, noise: Noise, amplitude: float,
-		layer_variation: float) -> Array:
-	var roughened: Array = []
-	roughened.resize(outlines.size())
-	for level in range(1, outlines.size()):
-		var layer := level * LAYER_NOISE_SPACING
-		var loops: Array[PackedVector2Array] = []
-		for loop: PackedVector2Array in outlines[level]:
-			var normals := _outline_normals(loop)
-			var limits := _push_limits(loop)
-			var points := PackedVector2Array()
-			points.resize(loop.size())
-			for i in loop.size():
-				var point := loop[i]
-				var shared := noise.get_noise_2d(point.x, point.y)
-				var own := noise.get_noise_3d(point.x, point.y, layer)
-				var push := clampf(amplitude * lerpf(shared, own, layer_variation),
-						-limits[i].y, limits[i].x)
-				points[i] = point + normals[i] * push
-			loops.append(points)
-		roughened[level] = loops
-	return roughened
-
-
-## How far each point may be pushed outwards (x) and inwards (y) before the
-## outline folds over itself: half the curve radius on the side the curve bends
-## towards, unlimited on the other side. Each point also takes the smaller limit
-## of its neighbours, so a limited spot fades in over a few points.
-static func _push_limits(loop: PackedVector2Array) -> PackedVector2Array:
-	var count := loop.size()
-	var limits := PackedVector2Array()
-	limits.resize(count)
-	for i in count:
-		var to_point := loop[i] - loop[(i - 1 + count) % count]
-		var from_point := loop[(i + 1) % count] - loop[i]
-		var turn := to_point.angle_to(from_point)
-		var half_radius := INF
-		if absf(turn) > 0.0001:
-			half_radius = (to_point.length() + from_point.length()) * 0.25 / absf(turn)
-		# Positive turns bend towards the land (a tip): pushing in is what folds.
-		# Negative turns bend away from it (a notch): pushing out is what folds.
-		limits[i] = Vector2(INF, half_radius) if turn > 0.0 else Vector2(half_radius, INF)
-
-	var result := PackedVector2Array()
-	result.resize(count)
-	for i in count:
-		var previous := limits[(i - 1 + count) % count]
-		var next := limits[(i + 1) % count]
-		result[i] = Vector2(minf(limits[i].x, minf(previous.x, next.x)),
-				minf(limits[i].y, minf(previous.y, next.y)))
-	return result
-
-
-static func _smooth_loop(loop: PackedVector2Array, iterations: int, max_offset: float, pinned: Dictionary[Vector2, Vector2]) -> PackedVector2Array:
-	var pinned_indices := PackedInt32Array()
-	for i in loop.size():
-		if pinned.has(loop[i]):
-			pinned_indices.append(i)
-
-	var points := loop.duplicate()
-	_apply_pins(points, loop, pinned_indices, pinned)
-
-	for i in iterations:
-		points = _laplacian_step(points, TAUBIN_SHRINK)
-		_apply_pins(points, loop, pinned_indices, pinned)
-
-		points = _laplacian_step(points, TAUBIN_INFLATE)
-		_apply_pins(points, loop, pinned_indices, pinned)
-
-	for i in points.size():
-		points[i] = loop[i] + (points[i] - loop[i]).limit_length(max_offset)
-
-	_apply_pins(points, loop, pinned_indices, pinned)
-
-	return points
-
-static func _apply_pins(points: PackedVector2Array, loop: PackedVector2Array, pinned_indices: PackedInt32Array, pinned: Dictionary[Vector2, Vector2]) -> void:
-	for i in pinned_indices:
-		points[i] = pinned[loop[i]]
-
-static func _laplacian_step(points: PackedVector2Array, factor: float) -> PackedVector2Array:
-	var count := points.size()
-	var result := PackedVector2Array()
-
-	result.resize(count)
-
-	for i in count:
-		var previous := points[(i - 1 + count) % count]
-		var next := points[(i + 1) % count]
-		result[i] = points[i] + factor * ((previous + next) * 0.5 - points[i])
-
-	return result
-
-static func _chaikin_step(points: PackedVector2Array) -> PackedVector2Array:
-	var count := points.size()
-	var result := PackedVector2Array()
-
-	result.resize(count * 2)
-
-	for i in count:
-		var a := points[i]
-		var b := points[(i + 1) % count]
-		result[i * 2] = a.lerp(b, 0.25)
-		result[i * 2 + 1] = a.lerp(b, 0.75)
-
-	return result
-
-static func _simplify(points: PackedVector2Array, tolerance: float) -> PackedVector2Array:
+## neighbours (Ramer-Douglas-Peucker on a closed loop). Straight stretches lose
+## almost all of their points; tight curves keep theirs.
+static func simplify_loop(points: PackedVector2Array, tolerance: float) -> PackedVector2Array:
 	var count := points.size()
 	if tolerance <= 0.0 or count < 8:
 		return points
