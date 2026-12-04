@@ -1,21 +1,24 @@
 [gd_scene format=3 uid="uid://8iadjwiat8l3"]
 
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
+[ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
+[ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_0wfyh"]
-sky_top_color = Color(0.4773407, 0.41904914, 0.548952, 1)
-sky_horizon_color = Color(0.68079436, 0.65847147, 0.6819472, 1)
-ground_horizon_color = Color(0.68079436, 0.65847147, 0.6819472, 1)
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
+panorama = ExtResource("1_tefeu")
+energy_multiplier = 3.78
 
 [sub_resource type="Sky" id="Sky_sugp2"]
-sky_material = SubResource("ProceduralSkyMaterial_0wfyh")
+sky_material = SubResource("PanoramaSkyMaterial_tefeu")
+radiance_size = 2
 
 [sub_resource type="Environment" id="Environment_jyhfs"]
 background_mode = 2
 sky = SubResource("Sky_sugp2")
+ambient_light_source = 3
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_sugp2"]
 frequency = 0.4
@@ -36,14 +39,11 @@ shadow_contact_shadows_blur = 10.0
 directional_shadow_mode = 0
 directional_shadow_blend_splits = true
 directional_shadow_fade_start = 1.0
-directional_shadow_max_distance = 43.5
+directional_shadow_max_distance = 79.8
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 warp_noise = SubResource("FastNoiseLite_sugp2")
-bevel_size = 0.0
-bevel_segments = 0
-wall_shade = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
@@ -57,3 +57,7 @@ map = NodePath("../Map")
 script = ExtResource("4_jyhfs")
 map = NodePath("../Map")
 selector = NodePath("../HexSelector")
+
+[node name="WaveSpawner" type="Node3D" parent="." unique_id=999800809 node_paths=PackedStringArray("road_builder")]
+script = ExtResource("5_tbgi4")
+road_builder = NodePath("../RoadBuilder")

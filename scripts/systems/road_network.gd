@@ -147,6 +147,32 @@ func route_to_camp(start: Vector2i) -> Array[Vector2i]:
 	return route
 
 
+## The path an enemy walks from `start` to the camp, as a curve in map space
+## along the road's centre line on top of the terrain: from cell centre to
+## cell centre, stepping straight up or down halfway between cells on
+## different levels (the same line RoadMesh draws).
+func route_curve(start: Vector2i) -> Curve3D:
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.05 * grid.hex_size
+	var route := route_to_camp(start)
+	for i in route.size():
+		var center := _surface_center(route[i])
+		if i > 0:
+			var previous := _surface_center(route[i - 1])
+			var middle := (previous + center) * 0.5
+			curve.add_point(Vector3(middle.x, previous.y, middle.z))
+			if not is_equal_approx(previous.y, center.y):
+				curve.add_point(Vector3(middle.x, center.y, middle.z))
+		curve.add_point(center)
+	return curve
+
+
+func _surface_center(hex: Vector2i) -> Vector3:
+	var center := grid.axial_to_world(hex)
+	center.y = grid.level_to_y(grid.get_height(hex))
+	return center
+
+
 ## The direction index from one hex to a neighbouring hex, or -1 if they are
 ## not neighbours.
 static func direction_between(from: Vector2i, to: Vector2i) -> int:

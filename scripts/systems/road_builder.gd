@@ -42,6 +42,12 @@ const PIECE_LABELS: Dictionary[int, String] = {
 
 var network: RoadNetwork
 var hand: RoadHand
+## Off while a wave runs: no cards can be played and the road cannot change.
+var building_enabled := true:
+	set(value):
+		building_enabled = value
+		if is_node_ready():
+			_refresh()
 
 var _road: MeshInstance3D
 var _preview: MeshInstance3D
@@ -84,6 +90,8 @@ func _network() -> RoadNetwork:
 
 
 func _on_hex_selected(hex: Vector2i) -> void:
+	if not building_enabled:
+		return
 	var road := _network()
 	if not road.has_camp():
 		road.set_camp(hex)
@@ -96,6 +104,8 @@ func _on_hex_selected(hex: Vector2i) -> void:
 
 ## Plays the card at `index` in the hand: places its piece at the open end.
 func _play_card(index: int) -> void:
+	if not building_enabled:
+		return
 	var road := _network()
 	var ends := road.open_ends()
 	if ends.is_empty() or not road.can_place(ends[0], hand.cards[index]):
@@ -106,6 +116,8 @@ func _play_card(index: int) -> void:
 
 
 func _redraw() -> void:
+	if not building_enabled:
+		return
 	hand.redraw()
 	_refresh()
 
@@ -123,12 +135,14 @@ func _is_stuck() -> bool:
 
 
 func _undo() -> void:
-	if _network().undo():
+	if building_enabled and _network().undo():
 		_preview.visible = false
 		_refresh()
 
 
 func _show_preview(piece: RoadNetwork.Piece) -> void:
+	if not building_enabled:
+		return
 	var road := _network()
 	var ends := road.open_ends()
 	if ends.is_empty() or not road.can_place(ends[0], piece):
@@ -160,8 +174,10 @@ func _refresh() -> void:
 		marker.global_transform = map.global_transform * _marker_transform(end)
 
 	_refresh_hand_ui()
-	_undo_button.disabled = not road.has_camp()
-	if not road.has_camp():
+	_undo_button.disabled = not building_enabled or not road.has_camp()
+	if not building_enabled:
+		_hint.text = "Wave in progress: the road is locked."
+	elif not road.has_camp():
 		_hint.text = "Click a land hex to place the camp."
 	elif not road.has_road():
 		_hint.text = "Click a hex next to the camp to start the road."
@@ -250,9 +266,10 @@ func _refresh_hand_ui() -> void:
 		var button := Button.new()
 		button.text = PIECE_LABELS[piece]
 		button.custom_minimum_size = Vector2(96, 64)
-		button.disabled = ends.is_empty() or not road.can_place(ends[0], piece)
+		button.disabled = not building_enabled or ends.is_empty() \
+				or not road.can_place(ends[0], piece)
 		button.pressed.connect(_play_card.bind(index))
 		button.mouse_entered.connect(_show_preview.bind(piece))
 		button.mouse_exited.connect(func() -> void: _preview.visible = false)
 		_card_row.add_child(button)
-	_redraw_button.disabled = not _is_stuck()
+	_redraw_button.disabled = not building_enabled or not _is_stuck()
