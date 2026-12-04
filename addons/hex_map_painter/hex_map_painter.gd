@@ -1,10 +1,11 @@
 @tool
 extends EditorPlugin
 ## Paints a MapGenerator's map data in the 3D viewport. Select the Map node and
-## press Paint in the panel on the right of the 3D editor: the terrain is
-## swapped for a quick preview of plain hex columns that follows the brush, and
-## Build terrain turns the result into the real terrain. Each stroke is one
-## undo step, and the map data file is saved with the scene.
+## press Paint in the panel on the right of the 3D editor. With Live terrain on,
+## the real terrain is rebuilt around the brush as you paint; with it off, the
+## terrain is swapped for a quick preview of plain hex columns, and is brought
+## up to date when you stop painting. Each stroke is one undo step, and the map
+## data file is saved with the scene.
 
 const PainterPanel := preload("painter_panel.gd")
 const HexMapPreview := preload("hex_map_preview.gd")
@@ -22,9 +23,15 @@ var _data_dirty := false
 ## While painting: the preview and an unwarped grid of the data to pick on.
 var _preview: HexMapPreview
 var _grid: HexGrid
-## During a stroke: each touched cell's level before the stroke, by index.
+## During a stroke: each touched cell's level (and feature) before the
+## stroke, by index.
 var _stroke: Dictionary = {}
+var _feature_stroke: Dictionary = {}
 var _stroking := false
+## Painting on the real terrain (see the panel's Live terrain).
+var _live := false
+## Hexes changed while the column preview hid the terrain, to update it after.
+var _stale_cells: Dictionary[Vector2i, bool] = {}
 ## The brush's last hex in this stroke, to fill in hexes a fast drag skips.
 var _last_centre := HexGrid.NO_HEX
 ## Flatten: the level of the hex the stroke started on.
@@ -38,6 +45,11 @@ func _enter_tree() -> void:
 	_panel = PainterPanel.new()
 	_panel.paint_mode_toggled.connect(_set_painting)
 	_panel.build_requested.connect(_build_terrain)
+	_panel.live_toggled.connect(func(_on: bool) -> void:
+		# Start paint mode over in the other kind.
+		if _preview != null:
+			_set_painting(false)
+			_set_painting(true))
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_SIDE_RIGHT, _panel)
 	_panel.hide()
 
@@ -102,6 +114,7 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 		else:
 			_stroking = true
 			_stroke.clear()
+			_feature_stroke.clear()
 			_last_centre = HexGrid.NO_HEX
 			_flatten_level = maxi(_grid.get_height(hex), 0)
 			_stroke_to(hex)
@@ -138,34 +151,41 @@ func _set_painting(on: bool) -> void:
 		return
 	if on:
 		_watch(_map.map_data)
+		_live = _panel.live
 		_grid = HexGrid.from_data(_data, _map.level_count, _map.hex_size, _map.height_step)
 		_preview = HexMapPreview.new()
 		_preview.name = "HexMapPreview"
 		# No owner, so it is never saved into the scene.
 		_map.add_child(_preview)
-		_preview.setup(_map, _grid)
-		_map.set_terrain_visible(false)
+		_preview.setup(_map, _grid, not _live)
+		if _map.grid == null:
+			_map.regenerate()
+		_map.set_terrain_visible(_live)
 	else:
 		_preview.queue_free()
 		_preview = null
 		_grid = null
 		if is_instance_valid(_map):
 			_map.set_terrain_visible(true)
+			_flush_stale_cells()
 
 
 func _build_terrain() -> void:
 	if _map == null:
 		return
 	_set_painting(false)
+	_stale_cells.clear()
 	_map.regenerate()
 
 
-## The hex under the mouse, picked on the preview's columns. NO_HEX if none.
+## The hex under the mouse, picked on what is shown: the real terrain or the
+## preview's columns. NO_HEX if none.
 func _pick(camera: Camera3D, screen_position: Vector2) -> Vector2i:
 	var to_map := _map.global_transform.affine_inverse()
 	var origin := to_map * camera.project_ray_origin(screen_position)
 	var direction := (to_map.basis * camera.project_ray_normal(screen_position)).normalized()
-	var hex := _grid.pick(origin, direction)
+	var on := _map.grid if _live and _map.grid != null else _grid
+	var hex := on.pick(origin, direction)
 	return hex if _grid.has_hex(hex) else HexGrid.NO_HEX
 
 
@@ -197,7 +217,23 @@ func _stroke_to(centre: Vector2i) -> void:
 		path = HexGrid.line(_last_centre, centre).slice(1)
 	_last_centre = centre
 	for hex in path:
-		_data.set_levels(_brush_changes(hex))
+		if _panel.mode == PainterPanel.Mode.FEATURE:
+			_data.set_features(_feature_changes(hex))
+		else:
+			_data.set_levels(_brush_changes(hex))
+
+
+## The new feature of every cell under the brush at `centre`, by index.
+## Water gets none.
+func _feature_changes(centre: Vector2i) -> Dictionary:
+	var changes := {}
+	for hex in _brush_cells(centre):
+		var index := _index(hex)
+		var feature := _panel.feature if _data.levels[index] > 0 else 0
+		if not _feature_stroke.has(index):
+			_feature_stroke[index] = _data.get_feature(index % _data.width, index / _data.width)
+		changes[index] = feature
+	return changes
 
 
 ## The new level of every cell the brush changes at `centre`, by index.
@@ -232,7 +268,37 @@ func _brush_changes(centre: Vector2i) -> Dictionary:
 				_change(changes, hex, targets[hex])
 		PainterPanel.Mode.MOUNTAIN, PainterPanel.Mode.VALLEY:
 			_slope_changes(changes, centre, _panel.mode == PainterPanel.Mode.MOUNTAIN)
+		PainterPanel.Mode.ERODE:
+			_erode_changes(changes, centre)
 	return changes
+
+
+## One pass of erosion (as in Catlike Coding's Hex Map, part 24): every cliff
+## top under the brush, a hex with a neighbour two or more levels lower, moves
+## one level down onto one of those neighbours. Material is moved, not lost.
+## The highest hexes go first, and the neighbour is picked by position, so the
+## same stroke always erodes the same way.
+func _erode_changes(changes: Dictionary, centre: Vector2i) -> void:
+	var cells := _brush_cells(centre)
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _level_now(changes, a) > _level_now(changes, b))
+	for hex in cells:
+		var level := _level_now(changes, hex)
+		var lower: Array[Vector2i] = []
+		for direction in 6:
+			var next := _grid.neighbour(hex, direction)
+			if _grid.has_hex(next) and _level_now(changes, next) <= level - 2:
+				lower.append(next)
+		if lower.is_empty():
+			continue
+		var target := lower[absi(hash(hex)) % lower.size()]
+		_change(changes, hex, level - 1)
+		_change(changes, target, _level_now(changes, target) + 1)
+
+
+## A hex's level, counting changes not applied yet.
+func _level_now(changes: Dictionary, hex: Vector2i) -> int:
+	var index := _index(hex)
+	return changes[index] if changes.has(index) else _data.levels[index]
 
 
 ## A flat top (or floor) the size of the brush at Level, with slopes falling
@@ -306,14 +372,25 @@ func _end_stroke() -> void:
 			before[index] = _stroke[index]
 			after[index] = _data.levels[index]
 	_stroke.clear()
-	if after.is_empty():
+	var features_before := {}
+	var features_after := {}
+	for index: int in _feature_stroke:
+		if _data.features[index] != _feature_stroke[index]:
+			features_before[index] = _feature_stroke[index]
+			features_after[index] = _data.features[index]
+	_feature_stroke.clear()
+	if after.is_empty() and features_after.is_empty():
 		return
 	var undo_redo := get_undo_redo()
 	# The map node as context puts the step in its scene's history, which also
 	# marks the scene as changed.
 	undo_redo.create_action("Paint hexes", UndoRedo.MERGE_DISABLE, _map)
-	undo_redo.add_do_method(_data, &"set_levels", after)
-	undo_redo.add_undo_method(_data, &"set_levels", before)
+	if not after.is_empty():
+		undo_redo.add_do_method(_data, &"set_levels", after)
+		undo_redo.add_undo_method(_data, &"set_levels", before)
+	if not features_after.is_empty():
+		undo_redo.add_do_method(_data, &"set_features", features_after)
+		undo_redo.add_undo_method(_data, &"set_features", features_before)
 	# Already painted, so not executed again now.
 	undo_redo.commit_action(false)
 
@@ -324,16 +401,47 @@ func _watch(data: HexMapData) -> void:
 		return
 	if _data != null:
 		_data.cells_changed.disconnect(_on_cells_changed)
+		_data.features_changed.disconnect(_on_features_changed)
 	_data = data
 	if _data != null:
 		_data.cells_changed.connect(_on_cells_changed)
+		_data.features_changed.connect(_on_features_changed)
 
 
 func _on_cells_changed(indices: PackedInt32Array) -> void:
 	_data_dirty = true
-	if _preview == null:
-		return
+	var hexes: Array[Vector2i] = []
 	for index in indices:
-		var hex := HexGrid.offset_to_axial(index % _data.width, index / _data.width)
-		_grid.heights[hex] = mini(_data.levels[index], _map.level_count)
-	_preview.update_cells(indices)
+		hexes.append(HexGrid.offset_to_axial(index % _data.width, index / _data.width))
+	if _grid != null:
+		for i in hexes.size():
+			_grid.heights[hexes[i]] = mini(_data.levels[indices[i]], _map.level_count)
+	if _preview != null:
+		_preview.update_cells(indices)
+	if _map == null or _map.map_data != _data:
+		return
+	if _preview != null and not _live:
+		# The terrain is hidden behind the columns: catch up when they go.
+		for hex in hexes:
+			_stale_cells[hex] = true
+	else:
+		_map.update_cells(hexes)
+
+
+func _on_features_changed(indices: PackedInt32Array) -> void:
+	_data_dirty = true
+	if _map == null or _map.map_data != _data:
+		return
+	var hexes: Array[Vector2i] = []
+	for index in indices:
+		hexes.append(HexGrid.offset_to_axial(index % _data.width, index / _data.width))
+	_map.update_features(hexes)
+
+
+func _flush_stale_cells() -> void:
+	if _stale_cells.is_empty():
+		return
+	var hexes: Array[Vector2i] = []
+	hexes.assign(_stale_cells.keys())
+	_stale_cells.clear()
+	_map.update_cells(hexes)

@@ -5,8 +5,9 @@ extends VBoxContainer
 
 signal paint_mode_toggled(on: bool)
 signal build_requested
+signal live_toggled(on: bool)
 
-enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY }
+enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY, ERODE, FEATURE }
 
 ## What each tool does, shown under the tool list.
 const MODE_HELP := {
@@ -17,6 +18,8 @@ const MODE_HELP := {
 	Mode.SMOOTH: "Evens out each hex towards its neighbours. Drag over an area to soften it.",
 	Mode.MOUNTAIN: "Raises the brush to Level with slopes all around it, never lowering anything. Drag for a ridge.",
 	Mode.VALLEY: "Lowers the brush to Level with slopes all around it, never raising anything. Drag for a valley or river bed.",
+	Mode.ERODE: "Wears cliffs down: each cliff top under the brush gives one level to the hex below it. Drag over an area again to keep eroding.",
+	Mode.FEATURE: "Paints the chosen feature (forest, rocks...) on hexes, or clears it with None. Leaves levels alone.",
 }
 
 const MAX_BRUSH_SIZE := 12
@@ -46,6 +49,14 @@ var steepness: float:
 var roughness: float:
 	get:
 		return _roughness.value
+## Feature brush: 0 for none, otherwise the map's features[feature - 1].
+var feature: int:
+	get:
+		return _feature.get_selected_id()
+## Paint on the real terrain, rebuilt as you go, instead of the column preview.
+var live: bool:
+	get:
+		return _live.button_pressed
 
 var _paint: Button
 var _level: SpinBox
@@ -55,6 +66,8 @@ var _mode_help: Label
 var _steepness: SpinBox
 var _roughness: SpinBox
 var _status: Label
+var _live: CheckBox
+var _feature: OptionButton
 
 
 func _init() -> void:
@@ -73,6 +86,13 @@ func _init() -> void:
 	_paint.toggled.connect(func(on: bool) -> void: paint_mode_toggled.emit(on))
 	add_child(_paint)
 
+	_live = CheckBox.new()
+	_live.text = "Live terrain"
+	_live.button_pressed = true
+	_live.tooltip_text = "On: paint on the real terrain, rebuilt around the brush as you go.\nOff: paint on plain hex columns, and build the terrain afterwards."
+	_live.toggled.connect(func(on: bool) -> void: live_toggled.emit(on))
+	add_child(_live)
+
 	_mode = OptionButton.new()
 	_mode.add_item("Set level", Mode.SET)
 	_mode.add_item("Raise by 1", Mode.RAISE)
@@ -81,6 +101,8 @@ func _init() -> void:
 	_mode.add_item("Smooth", Mode.SMOOTH)
 	_mode.add_item("Mountain", Mode.MOUNTAIN)
 	_mode.add_item("Valley", Mode.VALLEY)
+	_mode.add_item("Erode", Mode.ERODE)
+	_mode.add_item("Feature", Mode.FEATURE)
 	_mode.item_selected.connect(_on_mode_selected)
 	add_child(_mode)
 
@@ -93,6 +115,10 @@ func _init() -> void:
 	_size = _spin_row("Brush size", 1, MAX_BRUSH_SIZE,
 			"1 is a single hex. For Mountain and Valley, the size of the flat top or floor.\n[ and ] change it while painting.")
 	_size.value = 2
+	_feature = OptionButton.new()
+	_feature.tooltip_text = "The feature the Feature brush paints."
+	_feature.add_item("None", 0)
+	add_child(_feature)
 	_steepness = _spin_row("Steepness", 0.25, 4, "Levels the slope drops per hex. 1 drops a level each hex.")
 	_steepness.step = 0.25
 	_steepness.rounded = false
@@ -109,8 +135,8 @@ func _init() -> void:
 	add_child(help)
 
 	var build := Button.new()
-	build.text = "Build terrain"
-	build.tooltip_text = "Leave paint mode and generate the real terrain from the hexes."
+	build.text = "Rebuild terrain"
+	build.tooltip_text = "Leave paint mode and generate the whole terrain from the hexes again."
 	build.pressed.connect(func() -> void: build_requested.emit())
 	add_child(build)
 
@@ -126,6 +152,13 @@ func set_map(map: MapGenerator) -> void:
 		_level.max_value = map.level_count
 		if _level.value == 0:
 			_level.value = 1
+		var chosen := feature
+		_feature.clear()
+		_feature.add_item("None", 0)
+		for i in map.features.size():
+			var item := map.features[i]
+			_feature.add_item(item.display_name if item != null else "(empty)", i + 1)
+		_feature.select(maxi(_feature.get_item_index(chosen), 0))
 	_status.text = ""
 
 
@@ -143,6 +176,7 @@ func _on_mode_selected(index: int) -> void:
 	_mode_help.text = MODE_HELP[selected]
 	var sloped := selected == Mode.MOUNTAIN or selected == Mode.VALLEY
 	_level.get_parent().visible = selected == Mode.SET or sloped
+	_feature.visible = selected == Mode.FEATURE
 	_steepness.get_parent().visible = sloped
 	_roughness.get_parent().visible = sloped
 

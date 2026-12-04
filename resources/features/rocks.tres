@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="HexFeature" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.55, 0.53, 0.5, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_rock"]
+material = SubResource("StandardMaterial3D_rock")
+radius = 0.08
+height = 0.1
+radial_segments = 6
+rings = 3
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Rocks"
+mesh = SubResource("SphereMesh_rock")
+min_count = 2
+max_count = 5
+min_scale = 0.6
+max_scale = 1.6
+color_variation = 0.1

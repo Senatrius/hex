@@ -1,6 +1,11 @@
 @tool
 class_name MapGenerator
 extends Node3D
+## Builds the map from its map data: the hex grid gameplay uses, and the
+## terrain mesh (see HexTerrain) in chunks, plus the features painted on hexes.
+## When hexes change, update_cells() rebuilds only the chunks around them.
+
+const TERRAIN_SHADER := preload("res://assets/shaders/hex_terrain.gdshader")
 
 @export_category("Grid")
 ## The painted map (see the Hex Map Painter plugin). When set, it decides the
@@ -21,60 +26,84 @@ extends Node3D
 var import_heightmap = _import_heightmap
 @export_group("")
 
-@export_category("Height field")
-## Smooth noise that bends hex borders into irregular, lobed shapes. Its
-## frequency is per world unit.
-@export var warp_noise: FastNoiseLite = _default_warp_noise()
-## How far the warp may move a hex border, as a fraction of hex_size.
-@export_range(0.0, 0.4) var warp_amount: float = 0.3
-## Distance between field samples, as a fraction of hex_size. Smaller traces
-## finer detail; the time it takes grows with the square of 1 / spacing.
-@export_range(0.05, 0.5) var sample_spacing: float = 0.2
-## Drops outline points this close to a straight line through their
-## neighbours, as a fraction of hex_size. Smaller gives smoother curves up close
-## but more triangles.
-@export_range(0.0, 0.1, 0.001) var contour_simplify: float = 0.02
+@export_category("Shape")
+## How far hex corners wobble, as a part of hex_size, so hexes are a little
+## irregular. 0 gives perfect hexagons.
+@export_range(0.0, 0.25, 0.005) var corner_wobble: float = 0.08
+## The noise corners wobble by. Its frequency is per world unit.
+@export var wobble_noise: FastNoiseLite = _default_wobble_noise()
+## Width of the ledge between two hexes two levels apart, as a part of
+## hex_size. Half of it lies on each hex.
+@export_range(0.0, 0.6, 0.01) var ledge_width: float = 0.3
+## Height differences of this many levels or more are one cliff wall; smaller
+## ones are steps.
+@export_range(2, 10) var cliff_levels: int = 3
 
 @export_category("Look")
-## Colors levels from the bottom of the gradient (level 1) to its top (the
+## Colours levels from the bottom of the gradient (level 1) to its top (the
 ## highest level), evenly spaced. Set the gradient's interpolation to Constant
-## for hard bands. Empty: every level uses top_color and wall_color.
+## for hard bands. Empty: every level uses top_color.
 @export var layer_colors: Gradient
-## With layer_colors: how much darker walls are than their level's top.
-## 0 gives every layer one single color.
-@export_range(0.0, 1.0) var layer_wall_darkening: float = 0.0
+## How much darker step walls are than their level's colour.
+@export_range(0.0, 1.0) var layer_wall_darkening: float = 0.3
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
+## Mixed into step walls' colour, half and half.
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
-@export_range(0.0, 0.5) var bevel_size: float = 0.08
-@export_range(0, 8) var bevel_segments: int = 3
+@export var cliff_color: Color = Color(0.45, 0.43, 0.4)
+## Rounded edge where terrain drops, in world units. 0 gives sharp edges.
+@export_range(0.0, 2.0, 0.01) var bevel_size: float = 0.08
+@export_range(1, 8) var bevel_segments: int = 2
 ## Darkens walls towards their foot, like ambient occlusion.
 @export_range(0.0, 1.0) var wall_shade: float = 0.4
+@export_group("Textures")
+## Each texture is multiplied by the colours above, so they act as a tint.
+## Empty textures leave the plain colours.
+@export var ground_texture: Texture2D
+@export var wall_texture: Texture2D
+@export var cliff_texture: Texture2D
+## World units one texture repeat covers.
+@export var texture_size: float = 4.0
+## 0: plain colours, 1: full texture.
+@export_range(0.0, 1.0) var texture_strength: float = 1.0
+@export_group("")
+
+@export_category("Features")
+## What can be painted on hexes: map data feature 1 is the first of these, and
+## so on. Items are placed the same way every time (see HexFeature).
+@export var features: Array[HexFeature] = [
+	preload("res://resources/features/forest.tres"),
+	preload("res://resources/features/rocks.tres"),
+]
 
 @export_category("Chunks")
 ## Side length of a terrain chunk in world units. Every chunk is its own mesh,
-## so chunks outside the camera view are not drawn.
-@export_range(4.0, 128.0) var chunk_size: float = 32.0
-
-@export_category("Debug")
-@export var show_level_outlines: bool = false
+## so chunks outside the camera view are not drawn, and painting rebuilds only
+## the chunks it touches. Fewer, bigger chunks mean fewer draw calls.
+@export_range(8.0, 256.0) var chunk_size: float = 64.0
 
 @export_tool_button("Regenerate map")
 var regen = regenerate
 
 var grid: HexGrid
-## Outlines of every level (index = level, 0 unused), from TerrainField.outlines().
-var outlines: Array = []
 
 var _terrain: Node3D
-var _outline_debug: MeshInstance3D
+var _style: HexTerrain.Style
+var _material: ShaderMaterial
+## Chunk width in hexes, the hexes of each chunk, and each chunk's nodes.
+var _chunk_hexes_wide := 8
+var _chunk_hexes: Dictionary[Vector2i, Array] = {}
+var _chunk_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
+var _feature_nodes: Dictionary[Vector2i, Node3D] = {}
+## Hexes waiting for update_cells() or update_features().
+var _pending_cells: Dictionary[Vector2i, bool] = {}
+var _pending_features: Dictionary[Vector2i, bool] = {}
+var _update_queued := false
 
-static func _default_warp_noise() -> FastNoiseLite:
+
+static func _default_wobble_noise() -> FastNoiseLite:
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.4
-	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	noise.fractal_octaves = 3
-	noise.fractal_gain = 0.45
+	noise.frequency = 0.25
 	return noise
 
 
@@ -82,7 +111,7 @@ func _ready() -> void:
 	regenerate()
 
 
-## Builds the grid and the terrain from map_data (or the heightmap).
+## Builds the grid and the whole terrain from map_data (or the heightmap).
 func regenerate() -> void:
 	if map_data != null:
 		grid = HexGrid.from_data(map_data, level_count, hex_size, height_step)
@@ -92,21 +121,286 @@ func regenerate() -> void:
 	else:
 		printerr("MapGenerator: set map_data or a heightmap.")
 		return
-	# The terrain bends hex borders with this warp; the grid knows it too, so
-	# picking and outlines match the cells the player sees.
-	grid.warp = CellWarp.new(warp_noise, warp_amount * hex_size)
-
-	_trace_height_field()
+	grid.wobble_noise = wobble_noise
+	grid.wobble = corner_wobble * hex_size
 	_build_terrain()
-	_draw_level_outlines()
 
 
 ## Shows or hides the generated terrain, for the painter's preview.
 func set_terrain_visible(shown: bool) -> void:
 	if _terrain != null:
 		_terrain.visible = shown
-	if _outline_debug != null:
-		_outline_debug.visible = shown
+
+
+## Rebuilds the terrain around these hexes after their levels changed in
+## map_data. Only the chunks they touch are rebuilt, so it is quick enough to
+## follow a brush. Several calls in one frame are done together at its end.
+func update_cells(hexes: Array[Vector2i]) -> void:
+	if grid == null:
+		return
+	for hex in hexes:
+		_pending_cells[hex] = true
+	_queue_update()
+
+
+## Places the feature items of these hexes again after their features changed
+## in map_data. Several calls in one frame are done together at its end.
+func update_features(hexes: Array[Vector2i]) -> void:
+	if grid == null:
+		return
+	for hex in hexes:
+		_pending_features[hex] = true
+	_queue_update()
+
+
+## One colour per level from layer_colors (index = level, 0 unused), or none
+## without a gradient.
+func level_colors() -> PackedColorArray:
+	var colors := PackedColorArray()
+	if layer_colors == null:
+		return colors
+	colors.resize(level_count + 1)
+	for level in range(1, level_count + 1):
+		var offset := 0.0
+		if level_count > 1:
+			offset = float(level - 1) / (level_count - 1)
+		colors[level] = layer_colors.sample(offset)
+	return colors
+
+
+func _build_terrain() -> void:
+	if _terrain != null:
+		_terrain.queue_free()
+	_chunk_nodes.clear()
+	_feature_nodes.clear()
+	_style = _make_style()
+	_material = _make_material()
+
+	_terrain = Node3D.new()
+	_terrain.name = "Terrain"
+	# No owner is set, so the generated nodes are never saved into the scene file.
+	add_child(_terrain)
+
+	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
+	_chunk_hexes.clear()
+	for hex: Vector2i in grid.heights:
+		var chunk := _chunk_of(hex)
+		if not _chunk_hexes.has(chunk):
+			_chunk_hexes[chunk] = []
+		_chunk_hexes[chunk].append(hex)
+	var chunks: Array[Vector2i] = []
+	chunks.assign(_chunk_hexes.keys())
+	_build_chunks(chunks)
+	_build_features(chunks)
+
+
+func _make_style() -> HexTerrain.Style:
+	var style := HexTerrain.Style.new()
+	style.level_height = height_step
+	style.base_depth = height_step
+	style.ledge_width = ledge_width * hex_size
+	style.bevel = minf(bevel_size, 0.45 * height_step)
+	style.bevel_segments = bevel_segments
+	style.cliff_levels = cliff_levels
+	# The shader takes vertex colours as linear.
+	var colors := level_colors()
+	for i in colors.size():
+		colors[i] = colors[i].srgb_to_linear()
+	style.level_colors = colors
+	style.top_color = top_color.srgb_to_linear()
+	style.wall_color = wall_color.srgb_to_linear()
+	style.cliff_color = cliff_color.srgb_to_linear()
+	style.wall_darkening = layer_wall_darkening
+	style.wall_shade = wall_shade
+	return style
+
+
+func _make_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TERRAIN_SHADER
+	material.set_shader_parameter(&"ground_texture", ground_texture)
+	material.set_shader_parameter(&"wall_texture", wall_texture)
+	material.set_shader_parameter(&"cliff_texture", cliff_texture)
+	material.set_shader_parameter(&"texture_scale", 1.0 / maxf(texture_size, 0.01))
+	material.set_shader_parameter(&"texture_strength", texture_strength)
+	return material
+
+
+## The chunk a hex belongs to, by its column and row.
+func _chunk_of(hex: Vector2i) -> Vector2i:
+	var offset := HexGrid.axial_to_offset(hex)
+	return Vector2i(floori(float(offset.x) / _chunk_hexes_wide),
+			floori(float(offset.y) / _chunk_hexes_wide))
+
+
+## Builds (or rebuilds) these chunks' meshes on all CPU cores; meshes and nodes
+## are made here on the main thread.
+func _build_chunks(chunks: Array[Vector2i]) -> void:
+	var results: Array = []
+	results.resize(chunks.size())
+	var mutex := Mutex.new()
+	var built_grid := grid
+	var style := _style
+	var hexes_of := _chunk_hexes
+	var build_one := func(index: int) -> void:
+		var data := HexTerrain.build_chunk(built_grid, hexes_of.get(chunks[index], []), style)
+		mutex.lock()
+		results[index] = data
+		mutex.unlock()
+	var task := WorkerThreadPool.add_group_task(build_one, chunks.size(), -1, false,
+			"Terrain chunks")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+
+	for index in chunks.size():
+		var chunk := chunks[index]
+		var mesh: ArrayMesh = results[index].to_mesh()
+		var instance: MeshInstance3D = _chunk_nodes.get(chunk)
+		if mesh.get_surface_count() == 0:
+			if instance != null:
+				instance.queue_free()
+				_chunk_nodes.erase(chunk)
+			continue
+		if instance == null:
+			instance = MeshInstance3D.new()
+			instance.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
+			instance.material_override = _material
+			_terrain.add_child(instance)
+			_chunk_nodes[chunk] = instance
+		instance.mesh = mesh
+
+
+func _queue_update() -> void:
+	if not _update_queued:
+		_update_queued = true
+		_apply_pending.call_deferred()
+
+
+func _apply_pending() -> void:
+	_update_queued = false
+	if grid == null or _terrain == null:
+		_pending_cells.clear()
+		_pending_features.clear()
+		return
+	var terrain_chunks := {}
+	var feature_chunks := {}
+	for hex: Vector2i in _pending_features:
+		feature_chunks[_chunk_of(hex)] = true
+	_pending_features.clear()
+	for hex: Vector2i in _pending_cells:
+		if not grid.has_hex(hex):
+			continue
+		var offset := HexGrid.axial_to_offset(hex)
+		grid.heights[hex] = mini(map_data.get_level(offset.x, offset.y), level_count) \
+				if map_data != null else grid.get_height(hex)
+		# A hex's pieces depend on its neighbours, and the walls along a
+		# neighbour's border on theirs: everything within two steps changes.
+		for dq in range(-2, 3):
+			for dr in range(maxi(-2, -dq - 2), mini(2, -dq + 2) + 1):
+				var near := hex + Vector2i(dq, dr)
+				if grid.has_hex(near):
+					terrain_chunks[_chunk_of(near)] = true
+	_pending_cells.clear()
+	var chunks: Array[Vector2i] = []
+	chunks.assign(terrain_chunks.keys())
+	if not chunks.is_empty():
+		_build_chunks(chunks)
+	# Items stand on the terrain, so rebuilt chunks get theirs again too.
+	for chunk in chunks:
+		feature_chunks[chunk] = true
+	var feature_list: Array[Vector2i] = []
+	feature_list.assign(feature_chunks.keys())
+	_build_features(feature_list)
+
+
+## Places the feature items of these chunks, one MultiMesh per chunk and
+## feature. Positions are worked out on all CPU cores.
+func _build_features(chunks: Array[Vector2i]) -> void:
+	if map_data == null or features.is_empty() or chunks.is_empty():
+		return
+	var results: Array = []
+	results.resize(chunks.size())
+	var mutex := Mutex.new()
+	var place := func(index: int) -> void:
+		var items := _place_features(_chunk_hexes.get(chunks[index], []))
+		mutex.lock()
+		results[index] = items
+		mutex.unlock()
+	var task := WorkerThreadPool.add_group_task(place, chunks.size(), -1, false, "Features")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+
+	for index in chunks.size():
+		var chunk := chunks[index]
+		var old: Node3D = _feature_nodes.get(chunk)
+		if old != null:
+			old.queue_free()
+			_feature_nodes.erase(chunk)
+		var items: Array = results[index]
+		var holder: Node3D = null
+		for kind in features.size():
+			var transforms: Array = items[kind][0]
+			if transforms.is_empty():
+				continue
+			if holder == null:
+				holder = Node3D.new()
+				holder.name = "Features_%d_%d" % [chunk.x, chunk.y]
+				_terrain.add_child(holder)
+				_feature_nodes[chunk] = holder
+			var multimesh := MultiMesh.new()
+			multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			multimesh.use_colors = true
+			multimesh.mesh = features[kind].mesh
+			multimesh.instance_count = transforms.size()
+			var shades: PackedFloat32Array = items[kind][1]
+			for i in transforms.size():
+				multimesh.set_instance_transform(i, transforms[i])
+				multimesh.set_instance_color(i, Color(shades[i], shades[i], shades[i]))
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = multimesh
+			holder.add_child(instance)
+
+
+## Where the items of these hexes' features go: per feature, [transforms,
+## brightness per item]. Each hex's items come from a random generator seeded
+## by the hex alone and are tried in the same order every time, so they only
+## move if this hex or its neighbours change.
+func _place_features(hexes: Array) -> Array:
+	var items: Array = []
+	for kind in features.size():
+		items.append([[], PackedFloat32Array()])
+	var rng := RandomNumberGenerator.new()
+	for hex: Vector2i in hexes:
+		var offset := HexGrid.axial_to_offset(hex)
+		var kind := map_data.get_feature(offset.x, offset.y) - 1
+		var level := grid.get_height(hex)
+		if kind < 0 or kind >= features.size() or level <= 0:
+			continue
+		var feature := features[kind]
+		if feature == null or feature.mesh == null:
+			continue
+		# Only on the hex's flat top, inside any ledges and bevels.
+		var top := HexTerrain.top_polygon(grid, hex, _style)
+		var centre := grid.axial_to_world(hex)
+		var ground := grid.level_to_y(level)
+		var foot := -feature.mesh.get_aabb().position.y
+		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
+		var count := rng.randi_range(feature.min_count, maxi(feature.max_count, feature.min_count))
+		var placed := 0
+		for attempt in count * 4:
+			if placed == count:
+				break
+			var angle := rng.randf() * TAU
+			var reach := sqrt(rng.randf()) * feature.spread * hex_size
+			var scale := rng.randf_range(feature.min_scale, feature.max_scale) * hex_size
+			var turn := rng.randf() * TAU if feature.random_turn else 0.0
+			var shade := 1.0 + rng.randf_range(-feature.color_variation, feature.color_variation)
+			var point := Vector2(centre.x + cos(angle) * reach, centre.z + sin(angle) * reach)
+			if not Geometry2D.is_point_in_polygon(point, top):
+				continue
+			items[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
+					Vector3(point.x, ground + foot * scale, point.y)))
+			items[kind][1].append(shade)
+			placed += 1
+	return items
 
 
 func _import_heightmap() -> void:
@@ -133,132 +427,3 @@ func _import_heightmap() -> void:
 		Engine.get_singleton(&"EditorInterface").mark_scene_as_unsaved()
 	print("MapGenerator: imported the heightmap into %s." % path)
 	regenerate()
-
-
-func _trace_height_field() -> void:
-	var settings := TerrainField.Settings.new()
-	settings.sample_spacing = sample_spacing * hex_size
-	settings.warp = grid.warp
-	settings.simplify = contour_simplify * hex_size
-
-	var field := TerrainField.new(grid, settings)
-	field.build()
-	outlines = field.outlines()
-	grid.surface = field
-
-
-func _build_terrain() -> void:
-	if _terrain != null:
-		_terrain.queue_free()
-
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 0.9
-
-	var style := TerrainGenerator.Style.new()
-	style.bevel_size = bevel_size
-	style.bevel_segments = bevel_segments
-	style.top_color = top_color
-	style.wall_color = wall_color
-	style.wall_shade = wall_shade
-	style.level_colors = level_colors()
-	style.level_wall_darkening = layer_wall_darkening
-	style.layer_height = height_step
-	style.base_depth = height_step
-
-	_terrain = Node3D.new()
-	_terrain.name = "Terrain"
-	# No owner is set, so the generated nodes are never saved into the scene file.
-	add_child(_terrain)
-
-	var chunks := TerrainGenerator.split_into_chunks(outlines, chunk_size, style)
-	var chunk_list := chunks.chunks()
-	# Build the chunks' geometry on all CPU cores; meshes and nodes are made
-	# here on the main thread.
-	var chunk_data: Array[TerrainGenerator.MeshData] = []
-	chunk_data.resize(chunk_list.size())
-	var mutex := Mutex.new()
-	var build_one := func(index: int) -> void:
-		var data := TerrainGenerator.build_chunk_data(chunks, chunk_list[index], style)
-		mutex.lock()
-		chunk_data[index] = data
-		mutex.unlock()
-	var task := WorkerThreadPool.add_group_task(build_one, chunk_list.size(), -1, false,
-			"Terrain chunks")
-	WorkerThreadPool.wait_for_group_task_completion(task)
-
-	for index in chunk_list.size():
-		var chunk := chunk_list[index]
-		var mesh := chunk_data[index].to_mesh()
-		if mesh.get_surface_count() == 0:
-			continue  # Open sea.
-		var instance := MeshInstance3D.new()
-		instance.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
-		instance.mesh = mesh
-		instance.material_override = material
-		_terrain.add_child(instance)
-
-
-## One color per level from layer_colors (index = level, 0 unused), or none
-## without a gradient.
-func level_colors() -> PackedColorArray:
-	var colors := PackedColorArray()
-	if layer_colors == null:
-		return colors
-	colors.resize(level_count + 1)
-	for level in range(1, level_count + 1):
-		var offset := 0.0
-		if level_count > 1:
-			offset = float(level - 1) / (level_count - 1)
-		colors[level] = layer_colors.sample(offset)
-	return colors
-
-
-func _draw_level_outlines() -> void:
-	if _outline_debug != null:
-		_outline_debug.queue_free()
-		_outline_debug = null
-
-	if not show_level_outlines:
-		return
-
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-
-	var points := PackedVector3Array()
-	var colors := PackedColorArray()
-
-	for level in range(1, outlines.size()):
-		var y := grid.level_to_y(level) + 0.08  # Just above the top.
-
-		for loop: PackedVector2Array in outlines[level]:
-			var color := Color.CYAN if Geometry2D.is_polygon_clockwise(loop) else Color.YELLOW
-
-			for i in loop.size():
-				var a := loop[i]
-				var b := loop[(i + 1) % loop.size()]
-				points.append(Vector3(a.x, y, a.y))
-				points.append(Vector3(b.x, y, b.y))
-				colors.append(color)
-				colors.append(color)
-
-	if points.is_empty():
-		return
-
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
-
-	for i in points.size():
-		mesh.surface_set_color(colors[i])
-		mesh.surface_add_vertex(points[i])
-
-	mesh.surface_end()
-
-	_outline_debug = MeshInstance3D.new()
-	_outline_debug.name = "LevelOutlinesDebug"
-	_outline_debug.mesh = mesh
-	_outline_debug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	add_child(_outline_debug)

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="HexFeature" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tree"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.22, 0.42, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tree"]
+material = SubResource("StandardMaterial3D_tree")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.32
+radial_segments = 7
+rings = 1
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Forest"
+mesh = SubResource("CylinderMesh_tree")
+min_count = 6
+max_count = 10
+min_scale = 0.7
+max_scale = 1.3

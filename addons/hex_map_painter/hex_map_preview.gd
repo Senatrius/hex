@@ -1,9 +1,9 @@
 @tool
 extends Node3D
-## The painter's quick look at a map: water with the hex grid on it and a plain
-## hex column for every land cell, coloured by level. Cheap to change one cell
-## at a time, so it follows the brush live. Lives under the MapGenerator in map
-## space and is never saved.
+## The painter's helpers in the viewport: the brush outline, and optionally a
+## quick look at the map instead of the real terrain: water with the hex grid
+## on it and a plain hex column for every land cell, coloured by level. Lives
+## under the MapGenerator in map space and is never saved.
 
 const WATER_SHADER := preload("water_grid.gdshader")
 ## Column width as a part of a full hex, so the grid shows between columns.
@@ -21,7 +21,8 @@ var _brush_material: StandardMaterial3D
 
 
 ## `grid` is a plain, unwarped grid of the same data, matching the columns.
-func setup(map: MapGenerator, grid: HexGrid) -> void:
+## Without `columns`, only the brush outline is shown, over the real terrain.
+func setup(map: MapGenerator, grid: HexGrid, columns: bool = true) -> void:
 	_map = map
 	_grid = grid
 	_data = map.map_data
@@ -29,6 +30,17 @@ func setup(map: MapGenerator, grid: HexGrid) -> void:
 	if _level_colors.is_empty():
 		_level_colors.resize(map.level_count + 1)
 		_level_colors.fill(map.top_color)
+
+	_brush_material = StandardMaterial3D.new()
+	_brush_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_brush_material.no_depth_test = true
+	_brush_material.albedo_color = Color.WHITE
+	_brush = MeshInstance3D.new()
+	_brush.name = "Brush"
+	_brush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_brush)
+	if not columns:
+		return
 
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -49,18 +61,11 @@ func setup(map: MapGenerator, grid: HexGrid) -> void:
 
 	add_child(_water_plane())
 
-	_brush_material = StandardMaterial3D.new()
-	_brush_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_brush_material.no_depth_test = true
-	_brush_material.albedo_color = Color.WHITE
-	_brush = MeshInstance3D.new()
-	_brush.name = "Brush"
-	_brush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_brush)
-
 
 ## Redraws the columns of these cells (indices into the map data's levels).
 func update_cells(indices: PackedInt32Array) -> void:
+	if _columns == null:
+		return
 	for index in indices:
 		_update_column(index)
 

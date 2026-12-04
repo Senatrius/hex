@@ -3,11 +3,14 @@ class_name HexMapData
 extends Resource
 ## A hand-made map: the level of every hex, stored by offset coordinates
 ## (column and row, like the grid's layout; HexGrid.offset_to_axial converts).
-## Level 0 is water. Painted in the editor with the Hex Map Painter plugin.
-## Later layers (forests, rocks, rivers...) can sit beside `levels`.
+## Level 0 is water. Each cell can also hold one feature (a forest, rocks...):
+## an index into the MapGenerator's `features` list, plus one, 0 for none.
+## Painted in the editor with the Hex Map Painter plugin.
 
-## Emitted when cells change, with their indices into `levels`.
+## Emitted when cells change level, with their indices into `levels`.
 signal cells_changed(indices: PackedInt32Array)
+## Emitted when cells change feature, with their indices into `features`.
+signal features_changed(indices: PackedInt32Array)
 
 ## Columns. Changing it keeps what is painted, anchored at column 0.
 @export_range(1, 1024) var width: int = 64:
@@ -24,6 +27,9 @@ signal cells_changed(indices: PackedInt32Array)
 ## One level per cell, row by row: index = row * width + column. Declared after
 ## width and height so it loads after them.
 @export_storage var levels: PackedByteArray = PackedByteArray()
+## One feature per cell, laid out like `levels`: 0 for none, otherwise the
+## MapGenerator's features[value - 1].
+@export_storage var features: PackedByteArray = PackedByteArray()
 
 var _width := 64
 var _height := 64
@@ -31,6 +37,7 @@ var _height := 64
 
 func _init() -> void:
 	levels.resize(_width * _height)
+	features.resize(_width * _height)
 
 
 func index_of(column: int, row: int) -> int:
@@ -43,6 +50,29 @@ func has_cell(column: int, row: int) -> bool:
 
 func get_level(column: int, row: int) -> int:
 	return levels[index_of(column, row)] if has_cell(column, row) else -1
+
+
+func get_feature(column: int, row: int) -> int:
+	if not has_cell(column, row) or features.size() != levels.size():
+		return 0
+	return features[index_of(column, row)]
+
+
+## Sets cells' features by index ({index: feature}) and tells listeners which
+## changed.
+func set_features(changes: Dictionary) -> void:
+	# Maps saved before features existed load without any.
+	if features.size() != levels.size():
+		features.resize(levels.size())
+	var changed := PackedInt32Array()
+	for index: int in changes:
+		var feature: int = changes[index]
+		if features[index] != feature:
+			features[index] = feature
+			changed.append(index)
+	if not changed.is_empty():
+		features_changed.emit(changed)
+		emit_changed()
 
 
 ## Sets cells by index ({index: level}) and tells listeners which changed.
@@ -83,13 +113,20 @@ func _resize(new_width: int, new_height: int) -> void:
 	if new_width == _width and new_height == _height \
 			and levels.size() == new_width * new_height:
 		return
-	var resized := PackedByteArray()
-	resized.resize(new_width * new_height)
-	if levels.size() == _width * _height:
-		for row in mini(_height, new_height):
-			for column in mini(_width, new_width):
-				resized[row * new_width + column] = levels[index_of(column, row)]
+	levels = _resized(levels, new_width, new_height)
+	features = _resized(features, new_width, new_height)
 	_width = new_width
 	_height = new_height
-	levels = resized
 	emit_changed()
+
+
+## A copy of a per-cell array for a new size, keeping the cells both share.
+func _resized(cells: PackedByteArray, new_width: int, new_height: int) -> PackedByteArray:
+	var resized := PackedByteArray()
+	resized.resize(new_width * new_height)
+	# On load the arrays are still empty here and get filled right after.
+	if cells.size() == _width * _height:
+		for row in mini(_height, new_height):
+			for column in mini(_width, new_width):
+				resized[row * new_width + column] = cells[index_of(column, row)]
+	return resized
