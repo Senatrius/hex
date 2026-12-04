@@ -2,9 +2,12 @@
 
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
 [ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="3_eb6dy"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
+[ext_resource type="Resource" uid="uid://cq5xcnjyhgonn" path="res://resources/features/forest.tres" id="4_a8y0u"]
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
+[ext_resource type="Resource" uid="uid://cgu0nq7a7enut" path="res://resources/features/rocks.tres" id="5_jkv2x"]
 [ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
 [ext_resource type="Script" uid="uid://di1tqaci73js0" path="res://scripts/systems/tower_builder.gd" id="8_85g3d"]
 [ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="8_choun"]
@@ -25,17 +28,13 @@ background_mode = 2
 sky = SubResource("Sky_sugp2")
 ambient_light_source = 3
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ya4ey"]
-noise_type = 4
-frequency = 0.1241
-fractal_octaves = 4
-fractal_lacunarity = 0.435
-fractal_gain = 0.69
-fractal_weighted_strength = 0.57
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
+frequency = 0.25
 
-[sub_resource type="Gradient" id="Gradient_tefeu"]
-offsets = PackedFloat32Array(0, 0.10555556, 0.24444444, 0.5888889, 0.8111111, 1)
-colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.7408053, 0.7902936, 0.35285324, 1, 0.64658016, 0.70746964, 0.3033728, 1, 0.5515514, 0.61499923, 0.27009082, 1, 0.4804278, 0.6349633, 0.3872706, 1, 1, 1, 1, 1)
+[sub_resource type="Gradient" id="Gradient_0cso3"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.24444444, 0.5102041, 0.78571427)
+colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.17919998, 1, 0.46336156, 0.5843446, 0.21654761, 1, 0.31631887, 0.5471057, 0.3092097, 1)
 
 [node name="Main" type="Node3D" unique_id=2004134059]
 
@@ -55,8 +54,10 @@ directional_shadow_max_distance = 292.5
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
-warp_noise = SubResource("FastNoiseLite_ya4ey")
-layer_colors = SubResource("Gradient_tefeu")
+wobble_noise = SubResource("FastNoiseLite_trceg")
+layer_colors = SubResource("Gradient_0cso3")
+layer_wall_darkening = 0.1
+features = Array[ExtResource("3_eb6dy")]([ExtResource("4_a8y0u"), ExtResource("5_jkv2x")])
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)

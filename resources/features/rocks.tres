@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="HexFeature" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cgu0nq7a7enut"]
 
-[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.55, 0.53, 0.5, 1)
-roughness = 1.0
 
 [sub_resource type="SphereMesh" id="SphereMesh_rock"]
 material = SubResource("StandardMaterial3D_rock")

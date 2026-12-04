@@ -39,6 +39,20 @@ var import_heightmap = _import_heightmap
 ## ones are steps.
 @export_range(2, 10) var cliff_levels: int = 3
 
+@export_group("Terraced style")
+## Catlike Coding style: flat cores with terraced slopes between them, instead
+## of flat hexes with steps and walls. The settings below are for this style.
+@export var terraced: bool = false
+## Share of the hex its flat core covers; the rest is slopes between hexes.
+@export_range(0.4, 0.95, 0.01) var core_size: float = 0.8
+## Flat steps per level on a slope. 0 gives smooth ramps.
+@export_range(0, 6) var terraces_per_level: int = 2
+## Pieces every hex edge is split into, so edges can wobble.
+@export_range(1, 8) var edge_segments: int = 3
+## How far edge points are pushed sideways, as a part of hex_size.
+@export_range(0.0, 0.2, 0.005) var edge_wobble: float = 0.06
+@export_group("")
+
 @export_category("Look")
 ## Colours levels from the bottom of the gradient (level 1) to its top (the
 ## highest level), evenly spaced. Set the gradient's interpolation to Constant
@@ -70,10 +84,7 @@ var import_heightmap = _import_heightmap
 @export_category("Features")
 ## What can be painted on hexes: map data feature 1 is the first of these, and
 ## so on. Items are placed the same way every time (see HexFeature).
-@export var features: Array[HexFeature] = [
-	preload("res://resources/features/forest.tres"),
-	preload("res://resources/features/rocks.tres"),
-]
+@export var features: Array[HexFeature] = []
 
 @export_category("Chunks")
 ## Side length of a terrain chunk in world units. Every chunk is its own mesh,
@@ -212,6 +223,11 @@ func _make_style() -> HexTerrain.Style:
 	style.cliff_color = cliff_color.srgb_to_linear()
 	style.wall_darkening = layer_wall_darkening
 	style.wall_shade = wall_shade
+	style.core_size = core_size
+	style.terraces = terraces_per_level
+	style.edge_segments = edge_segments
+	style.edge_wobble = edge_wobble * hex_size
+	style.wobble_noise = wobble_noise
 	return style
 
 
@@ -242,8 +258,11 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 	var built_grid := grid
 	var style := _style
 	var hexes_of := _chunk_hexes
+	var use_terraces := terraced
 	var build_one := func(index: int) -> void:
-		var data := HexTerrain.build_chunk(built_grid, hexes_of.get(chunks[index], []), style)
+		var hexes: Array = hexes_of.get(chunks[index], [])
+		var data := HexTerraces.build_chunk(built_grid, hexes, style) if use_terraces \
+				else HexTerrain.build_chunk(built_grid, hexes, style)
 		mutex.lock()
 		results[index] = data
 		mutex.unlock()
@@ -378,7 +397,8 @@ func _place_features(hexes: Array) -> Array:
 		if feature == null or feature.mesh == null:
 			continue
 		# Only on the hex's flat top, inside any ledges and bevels.
-		var top := HexTerrain.top_polygon(grid, hex, _style)
+		var top := HexTerraces.top_polygon(grid, hex, _style) if terraced \
+				else HexTerrain.top_polygon(grid, hex, _style)
 		var centre := grid.axial_to_world(hex)
 		var ground := grid.level_to_y(level)
 		var foot := -feature.mesh.get_aabb().position.y

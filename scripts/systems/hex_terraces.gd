@@ -1,0 +1,313 @@
+class_name HexTerraces
+extends RefCounted
+## The terraced terrain style, after Catlike Coding's Hex Map: every hex has a
+## flat core (style.core_size of the hex), and the band between two cores is a
+## bridge that carries the difference:
+## - equal levels: flat;
+## - a slope (fewer levels than style.cliff_levels): terraces, with
+##   style.terraces flat steps per level and ramps between them;
+## - a cliff: one steep face.
+## Where three hexes meet, a corner triangle joins their bridges; terraces fan
+## around it. Hex edges are split into style.edge_segments pieces and every
+## point is pushed sideways a little by noise (style.edge_wobble), so edges are
+## not ruler-straight. Heights are never pushed, so cores stay flat.
+##
+## Each hex builds its core, the bridges towards DIRECTIONS 0 to 2 and the
+## corners between 0-1 and 1-2, so everything is built once and chunks can be
+## built separately. Usage: build_chunk(grid, hexes, style).
+
+enum Edge { FLAT, SLOPE, CLIFF }
+
+
+static func build_chunk(grid: HexGrid, hexes: Array, style: HexTerrain.Style) -> HexTerrain.MeshData:
+	var builder := Builder.new(grid, style)
+	for hex: Vector2i in hexes:
+		builder.add_hex(hex)
+	return builder.data
+
+
+## The flat core of a hex, in map space X/Z, shrunk by the edge wobble so
+## things placed inside stay on flat ground.
+static func top_polygon(grid: HexGrid, hex: Vector2i, style: HexTerrain.Style) -> PackedVector2Array:
+	var builder := Builder.new(grid, style)
+	var centre := builder.centre_of(hex)
+	var core := builder.core_corners(hex)
+	var shrink := 1.0 - style.edge_wobble / maxf(grid.hex_size * style.core_size * 0.866, 0.001)
+	for k in core.size():
+		core[k] = centre + (core[k] - centre) * maxf(shrink, 0.1)
+	return core
+
+
+class Builder:
+	var grid: HexGrid
+	var style: HexTerrain.Style
+	var data := HexTerrain.MeshData.new()
+	var _cores := {}
+
+	func _init(p_grid: HexGrid, p_style: HexTerrain.Style) -> void:
+		grid = p_grid
+		style = p_style
+
+	func add_hex(hex: Vector2i) -> void:
+		var level := _level(hex)
+		var centre := centre_of(hex)
+		for k in 6:
+			var edge := _edge_points(hex, k)
+			for i in edge.size() - 1:
+				_triangle([centre, level], [edge[i], level], [edge[i + 1], level])
+		for d in 3:
+			var other := hex + HexGrid.DIRECTIONS[d]
+			if grid.has_hex(other):
+				_add_bridge(hex, d, other)
+		for d in 2:
+			var a := hex + HexGrid.DIRECTIONS[d]
+			var b := hex + HexGrid.DIRECTIONS[d + 1]
+			if grid.has_hex(a) and grid.has_hex(b):
+				_add_corner(hex, d, a, b)
+
+	func centre_of(hex: Vector2i) -> Vector2:
+		var centre := grid.axial_to_world(hex)
+		return Vector2(centre.x, centre.z)
+
+	## The six corners of a hex's flat core (unwobbled by the edge noise).
+	func core_corners(hex: Vector2i) -> PackedVector2Array:
+		if _cores.has(hex):
+			return _cores[hex]
+		var centre := centre_of(hex)
+		var corners := grid.corners_2d(hex)
+		for k in 6:
+			corners[k] = centre + (corners[k] - centre) * style.core_size
+		_cores[hex] = corners
+		return corners
+
+	func _level(hex: Vector2i) -> int:
+		return maxi(grid.get_height(hex), 0)
+
+	## Points along edge k of a hex's core, from corner k to corner k + 1.
+	func _edge_points(hex: Vector2i, k: int) -> PackedVector2Array:
+		var core := core_corners(hex)
+		var start := core[k]
+		var end := core[(k + 1) % 6]
+		var points := PackedVector2Array()
+		var segments := maxi(style.edge_segments, 1)
+		for i in segments + 1:
+			points.append(start.lerp(end, float(i) / segments))
+		return points
+
+	func _edge_type(a: int, b: int) -> Edge:
+		var difference := absi(a - b)
+		if difference == 0:
+			return Edge.FLAT
+		return Edge.CLIFF if difference >= style.cliff_levels else Edge.SLOPE
+
+	## The bridge between a hex's core edge d and its neighbour's.
+	func _add_bridge(hex: Vector2i, d: int, other: Vector2i) -> void:
+		var near := _edge_points(hex, d)
+		var far := _edge_points(other, (d + 3) % 6)
+		far.reverse()
+		var a := _level(hex)
+		var b := _level(other)
+		if _edge_type(a, b) == Edge.CLIFF:
+			for i in near.size() - 1:
+				_quad([near[i], a], [near[i + 1], a], [far[i + 1], b], [far[i], b], true)
+			return
+		var cuts := _cuts(a, b)
+		for c in cuts.size() - 1:
+			var u0 := cuts[c]
+			var u1 := cuts[c + 1]
+			var e0 := lerpf(a, b, u0)
+			var e1 := lerpf(a, b, u1)
+			for i in near.size() - 1:
+				_quad([near[i].lerp(far[i], u0), e0], [near[i + 1].lerp(far[i + 1], u0), e0],
+						[near[i + 1].lerp(far[i + 1], u1), e1], [near[i].lerp(far[i], u1), e1])
+
+	## Where (0..1 from level a to b) the terrace shape changes between flat and
+	## ramp, ends included.
+	func _cuts(a: float, b: float) -> PackedFloat32Array:
+		var cuts := PackedFloat32Array([0.0])
+		if a != b:
+			var low := minf(a, b)
+			var high := maxf(a, b)
+			var steps := 2 * style.terraces + 1
+			for level in range(floori(low), ceili(high) + 1):
+				for k in steps + 1:
+					var value := level + float(k) / steps
+					if value > low + 1e-5 and value < high - 1e-5:
+						cuts.append((value - a) / (b - a))
+			cuts.sort()
+		cuts.append(1.0)
+		return cuts
+
+	## The corner triangle where a hex and its neighbours in directions d and
+	## d + 1 meet.
+	func _add_corner(hex: Vector2i, d: int, a_hex: Vector2i, b_hex: Vector2i) -> void:
+		var corner: Array = [core_corners(hex)[(d + 1) % 6], _level(hex)]
+		var a: Array = [core_corners(a_hex)[(d + 3) % 6], _level(a_hex)]
+		var b: Array = [core_corners(b_hex)[(d + 5) % 6], _level(b_hex)]
+		# Lowest first, keeping the order around the triangle.
+		if corner[1] <= a[1]:
+			if corner[1] <= b[1]:
+				_corner(corner, a, b)
+			else:
+				_corner(b, corner, a)
+		elif a[1] <= b[1]:
+			_corner(a, b, corner)
+		else:
+			_corner(b, corner, a)
+
+	## bottom is the lowest of the three. Without cliffs, the triangle is cut
+	## along the terrace lines, so terraces fan around it. With a cliff, the
+	## terraces of the slopes meet one point on the cliff, as in Catlike Coding's
+	## Hex Map part 3.
+	func _corner(bottom: Array, left: Array, right: Array) -> void:
+		var left_type := _edge_type(bottom[1], left[1])
+		var right_type := _edge_type(bottom[1], right[1])
+		var top_type := _edge_type(left[1], right[1])
+		if left_type != Edge.CLIFF and right_type != Edge.CLIFF and top_type != Edge.CLIFF:
+			_terraced_triangle([bottom, left, right])
+		elif left_type == Edge.SLOPE and right_type == Edge.CLIFF:
+			_slope_meets_cliff(bottom, left, right)
+		elif left_type == Edge.CLIFF and right_type == Edge.SLOPE:
+			_slope_meets_cliff(bottom, right, left)
+		elif left_type == Edge.CLIFF and right_type == Edge.CLIFF and top_type == Edge.SLOPE:
+			# The slope's higher end meets the cliff down to the bottom.
+			if left[1] < right[1]:
+				_slope_meets_cliff(right, left, bottom)
+			else:
+				_slope_meets_cliff(left, right, bottom)
+		else:
+			_triangle(bottom, left, right, true)
+
+	## begin -> slope_end is a slope; begin -> cliff_end a cliff, with
+	## slope_end's level between the other two. The slope's terraces all run to
+	## one point on the cliff edge at slope_end's level; from there the rest of
+	## the triangle closes up.
+	func _slope_meets_cliff(begin: Array, slope_end: Array, cliff_end: Array) -> void:
+		var t := float(slope_end[1] - begin[1]) / float(cliff_end[1] - begin[1])
+		# On the cliff edge as built, after the wobble moved its ends, so it
+		# lies exactly on the cliff bridge's side.
+		var start: Vector2 = begin[0]
+		var placed := _wobble(start).lerp(_wobble(cliff_end[0]), t)
+		var boundary: Array = [start.lerp(cliff_end[0], t), lerpf(begin[1], cliff_end[1], t), placed]
+		_fan(begin, slope_end, boundary)
+		if _edge_type(slope_end[1], cliff_end[1]) == Edge.SLOPE:
+			_fan(slope_end, cliff_end, boundary)
+		else:
+			_triangle(slope_end, cliff_end, boundary, true)
+
+	## Triangles from every terrace step along from -> to, to one point.
+	func _fan(from: Array, to: Array, point: Array) -> void:
+		var cuts := _cuts(from[1], to[1])
+		var start: Vector2 = from[0]
+		for c in cuts.size() - 1:
+			var a := [start.lerp(to[0], cuts[c]), lerpf(from[1], to[1], cuts[c])]
+			var b := [start.lerp(to[0], cuts[c + 1]), lerpf(from[1], to[1], cuts[c + 1])]
+			_triangle(a, b, point)
+
+	## A triangle whose level changes evenly across it, cut into slices along
+	## the terrace lines so each slice is flat or one ramp.
+	func _terraced_triangle(corners: Array) -> void:
+		var low := minf(minf(corners[0][1], corners[1][1]), corners[2][1])
+		var high := maxf(maxf(corners[0][1], corners[1][1]), corners[2][1])
+		if high - low < 1e-5:
+			_triangle(corners[0], corners[1], corners[2])
+			return
+		var cuts := _cuts(low, high)
+		for c in cuts.size() - 1:
+			var slice := _clip(corners, lerpf(low, high, cuts[c]), lerpf(low, high, cuts[c + 1]))
+			for i in range(1, slice.size() - 1):
+				_triangle(slice[0], slice[i], slice[i + 1])
+
+	## The part of a polygon (of [point, level] corners, level changing
+	## evenly) with level between low and high.
+	static func _clip(polygon: Array, low: float, high: float) -> Array:
+		var clipped := _clip_side(polygon, low, true)
+		return _clip_side(clipped, high, false)
+
+	static func _clip_side(polygon: Array, limit: float, keep_above: bool) -> Array:
+		var result: Array = []
+		for i in polygon.size():
+			var a: Array = polygon[i]
+			var b: Array = polygon[(i + 1) % polygon.size()]
+			var a_in: bool = (a[1] >= limit - 1e-6) if keep_above else (a[1] <= limit + 1e-6)
+			var b_in: bool = (b[1] >= limit - 1e-6) if keep_above else (b[1] <= limit + 1e-6)
+			if a_in:
+				result.append(a)
+			if a_in != b_in:
+				var t: float = (limit - a[1]) / (b[1] - a[1])
+				var point: Vector2 = a[0]
+				result.append([point.lerp(b[0], t), limit])
+		return result
+
+	func _quad(a: Array, b: Array, c: Array, d: Array, cliff: bool = false) -> void:
+		_triangle(a, b, c, cliff)
+		_triangle(a, c, d, cliff)
+
+	## A triangle of [point, level] corners. Points are pushed by the edge
+	## wobble, unless a third entry gives where the point goes instead;
+	## heights follow the terrace shape of the level. Which side is the front
+	## comes from the points before the wobble, where the terrain is one
+	## surface over the ground; so a steep face the wobble tips over still
+	## faces the same way as its neighbours.
+	func _triangle(a: Array, b: Array, c: Array, cliff: bool = false) -> void:
+		var flat_a: Vector2 = a[0]
+		if (b[0] - flat_a).cross(c[0] - flat_a) < 0.0:
+			var swap := b
+			b = c
+			c = swap
+		var pa := _place(a)
+		var pb := _place(b)
+		var pc := _place(c)
+		var ca: Color
+		var cb: Color
+		var cc: Color
+		var kind := HexTerrain.KIND_GROUND
+		if cliff:
+			ca = style.cliff_color
+			cb = ca
+			cc = ca
+			kind = HexTerrain.KIND_CLIFF
+		else:
+			ca = _color_at(a[1])
+			cb = _color_at(b[1])
+			cc = _color_at(c[1])
+		data.add_triangle(pa, pb, pc, ca, cb, cc, kind)
+
+	func _place(corner: Array) -> Vector3:
+		var point: Vector2 = corner[2] if corner.size() > 2 else _wobble(corner[0])
+		var level: float = corner[1]
+		return Vector3(point.x, _terrace_height(level) * style.level_height, point.y)
+
+	func _wobble(point: Vector2) -> Vector2:
+		if style.edge_wobble <= 0.0 or style.wobble_noise == null:
+			return point
+		var noise := style.wobble_noise
+		return point + Vector2(noise.get_noise_2d(point.x * 3.0, point.y * 3.0),
+				noise.get_noise_2d(point.x * 3.0 + 517.0, point.y * 3.0 - 211.0)) * style.edge_wobble
+
+	## Terraces: within every level, ramps and flat steps take turns, starting
+	## and ending with a ramp; style.terraces flat steps per level.
+	func _terrace_height(level: float) -> float:
+		var whole := floorf(level)
+		var steps := 2 * style.terraces + 1
+		var position := (level - whole) * steps
+		var part := mini(floori(position), steps - 1)
+		var rise := 1.0 / (style.terraces + 1)
+		@warning_ignore("integer_division")
+		var ramps_before := (part + 1) / 2
+		if part % 2 == 0:
+			return whole + (ramps_before + (position - part)) * rise
+		return whole + ramps_before * rise
+
+	func _color_at(level: float) -> Color:
+		var below := floori(level)
+		var above := ceili(level)
+		var low_color := _level_color(below)
+		if above == below:
+			return low_color
+		return low_color.lerp(_level_color(above), level - below)
+
+	func _level_color(level: int) -> Color:
+		if level <= 0:
+			return style.cliff_color.darkened(0.3)
+		return style.color_of(level)

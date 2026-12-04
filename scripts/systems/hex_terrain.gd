@@ -47,6 +47,16 @@ class Style:
 	var wall_darkening := 0.3
 	## 0..1: darkens walls towards their foot.
 	var wall_shade := 0.3
+	## Terraced style only (see HexTerraces).
+	## Share of the hex its flat core covers; the rest is bridges and corners.
+	var core_size := 0.8
+	## Flat steps per level on a slope.
+	var terraces := 2
+	## Pieces each core edge is split into, and how far their points are pushed
+	## sideways by wobble_noise.
+	var edge_segments := 3
+	var edge_wobble := 0.0
+	var wobble_noise: Noise
 
 	func color_of(level: int) -> Color:
 		return level_colors[level] if level > 0 and level < level_colors.size() else top_color
@@ -70,6 +80,25 @@ class MeshData:
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		return mesh
+
+	## A triangle in the given order, which must wind clockwise seen from its
+	## front (Godot's front faces), flat shaded.
+	func add_triangle(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color,
+			kind: float) -> void:
+		var normal := (b - a).cross(c - a)
+		if normal.length_squared() < 1e-12:
+			return
+		normal = -normal.normalized()
+		var uv := Vector2(kind, 0.0)
+		vertices.append(a)
+		vertices.append(b)
+		vertices.append(c)
+		for i in 3:
+			normals.append(normal)
+			uvs.append(uv)
+		colors.append(ca)
+		colors.append(cb)
+		colors.append(cc)
 
 	## A triangle facing `facing` (any vector on its front side), flat shaded.
 	func triangle(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color,
