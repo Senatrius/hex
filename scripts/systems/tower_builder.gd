@@ -2,11 +2,15 @@ class_name TowerBuilder
 extends Node3D
 ## Places towers. Press the Tower button (or T), then click a free land hex:
 ## not water, not road, not the camp and not another tower. Right-click or Esc
-## cancels. Towers can be built once the road has started, during waves too,
-## and the road cannot grow through them. The UI is a placeholder.
+## cancels (a right drag moves the camera instead). Towers can be built once
+## the road has started, during waves too, and the road cannot grow through
+## them. The UI is a placeholder.
 
 signal tower_built(tower: Tower)
 
+## How far, in pixels, the mouse may move between pressing and releasing the
+## right button for it to count as a click, not a camera drag.
+const CLICK_SLOP := 6.0
 ## Input action that toggles placing. Added with a T binding if the project
 ## does not define it, so it can be rebound in Project Settings > Input Map.
 const PLACE_ACTION := &"place_tower"
@@ -36,6 +40,7 @@ var _towers: Node3D
 var _ring: MeshInstance3D
 var _ring_material: StandardMaterial3D
 var _range_cells := 0.0
+var _right_press_position := Vector2.INF
 var _button: Button
 var _hint: Label
 
@@ -80,6 +85,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif placing and (event.is_action_pressed("ui_cancel") or _is_right_click(event)):
 		placing = false
 		get_viewport().set_input_as_handled()
+
+
+## Whether `event` ends a right click: released close to where it was pressed.
+## Dragging with the right button moves the camera instead.
+func _is_right_click(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_RIGHT:
+		return false
+	if click.pressed:
+		_right_press_position = click.position
+		return false
+	return click.position.distance_to(_right_press_position) <= CLICK_SLOP
 
 
 func can_start_placing() -> bool:
@@ -155,11 +172,6 @@ func _refresh() -> void:
 	_button.set_pressed_no_signal(placing)
 	_hint.text = "Click a free land hex. Right-click or Esc cancels." if placing else ""
 	_update_ring(selector.hovered_hex)
-
-
-static func _is_right_click(event: InputEvent) -> bool:
-	var click := event as InputEventMouseButton
-	return click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 
 
 ## A flat ring of `radius` around the origin, `width` wide, facing up.

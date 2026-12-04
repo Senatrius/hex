@@ -4,26 +4,32 @@
 [ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="2_paxxb"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gldc4"]
-frequency = 0.1044
-fractal_type = 3
+noise_type = 4
+frequency = 0.1241
 fractal_octaves = 4
-fractal_lacunarity = 2.745
-fractal_gain = 0.36
+fractal_lacunarity = 0.435
+fractal_gain = 0.69
+fractal_weighted_strength = 0.57
+
+[sub_resource type="Gradient" id="Gradient_paxxb"]
+offsets = PackedFloat32Array(0, 0.10555556, 0.24444444, 0.5888889, 0.8111111, 1)
+colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.7408053, 0.7902936, 0.35285324, 1, 0.64658016, 0.70746964, 0.3033728, 1, 0.5515514, 0.61499923, 0.27009082, 1, 0.4804278, 0.6349633, 0.3872706, 1, 1, 1, 1, 1)
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-grid_width = 160
-grid_height = 160
-hex_size = 1.5
-height_step = 0.5
+grid_width = 65
+grid_height = 65
+hex_size = 5.0
 heightmap = ExtResource("2_paxxb")
 warp_noise = SubResource("FastNoiseLite_gldc4")
 warp_amount = 0.258
 sample_spacing = 0.25
 contour_simplify = 0.04
+layer_colors = SubResource("Gradient_paxxb")
+layer_wall_darkening = 0.354
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.2189945, 0.22625786, 0.21166852, 1)
 bevel_size = 0.1
 bevel_segments = 1
-wall_shade = 0.727
+wall_shade = 0.345
 chunk_size = 16.0

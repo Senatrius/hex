@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
 [ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
-[ext_resource type="Texture2D" uid="uid://dyb36ttrc675t" path="res://assets/images/heightmap3.png" id="3_o6xl0"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
 [ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
@@ -23,10 +22,13 @@ background_mode = 2
 sky = SubResource("Sky_sugp2")
 ambient_light_source = 3
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_sugp2"]
-frequency = 0.4
-fractal_octaves = 3
-fractal_gain = 0.45
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ya4ey"]
+noise_type = 4
+frequency = 0.1241
+fractal_octaves = 4
+fractal_lacunarity = 0.435
+fractal_gain = 0.69
+fractal_weighted_strength = 0.57
 
 [sub_resource type="Gradient" id="Gradient_tefeu"]
 offsets = PackedFloat32Array(0, 0.10555556, 0.24444444, 0.5888889, 0.8111111, 1)
@@ -42,28 +44,26 @@ transform = Transform3D(-0.6538872, 0.07438557, -0.7529265, -0.21114223, 0.93767
 light_color = Color(0.86509967, 0.79280955, 0.58789855, 1)
 shadow_enabled = true
 shadow_contact_shadows_allow = false
-shadow_contact_shadows_blur = 10.0
+shadow_contact_shadows_blur = 2.143
 directional_shadow_mode = 0
-directional_shadow_blend_splits = true
-directional_shadow_fade_start = 1.0
-directional_shadow_max_distance = 79.8
+directional_shadow_split_1 = 0.379
+directional_shadow_fade_start = 0.962
+directional_shadow_max_distance = 292.5
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
-grid_width = 45
-grid_height = 60
-level_count = 12
-heightmap = ExtResource("3_o6xl0")
-warp_noise = SubResource("FastNoiseLite_sugp2")
-sample_spacing = 0.14800000000000002
-contour_simplify = 0.046
+warp_noise = SubResource("FastNoiseLite_ya4ey")
 layer_colors = SubResource("Gradient_tefeu")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
 fov = 44.3
 near = 0.004
 script = ExtResource("3_sugp2")
+map = NodePath("../Map")
+edge_scroll = true
+edge_margin = 8
+max_distance = 120.0
 
 [node name="HexSelector" type="Node3D" parent="." unique_id=244489051 node_paths=PackedStringArray("map")]
 script = ExtResource("3_jyhfs")
