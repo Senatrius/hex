@@ -7,7 +7,9 @@
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
 [ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
 [ext_resource type="Script" uid="uid://di1tqaci73js0" path="res://scripts/systems/tower_builder.gd" id="8_85g3d"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="8_choun"]
 [ext_resource type="Script" uid="uid://dsoikrhgq04cr" path="res://scripts/systems/treasury.gd" id="9_choun"]
+[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="9_ya4ey"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
 panorama = ExtResource("1_tefeu")
@@ -78,18 +80,16 @@ script = ExtResource("5_tbgi4")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
 
-[node name="TowerBuilder" type="Node3D" parent="." unique_id=2021044421 node_paths=PackedStringArray("map", "selector", "road_builder", "treasury")]
+[node name="TowerBuilder" type="Node3D" parent="." unique_id=2021044421 node_paths=PackedStringArray("map", "selector", "road_builder", "treasury", "wave_spawner")]
 script = ExtResource("8_85g3d")
 map = NodePath("../Map")
 selector = NodePath("../HexSelector")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
-tower_scene = null
-tower_cost = null
-valid_color = null
-invalid_color = null
-ring_width = null
-ring_lift = null
+wave_spawner = NodePath("../WaveSpawner")
+tower_scenes = Array[PackedScene]([ExtResource("8_choun"), ExtResource("9_ya4ey"), ExtResource("9_ya4ey"), ExtResource("8_choun")])
+ring_width = 0.2
+ring_lift = 0.06
 
 [node name="Treasury" type="Node3D" parent="." unique_id=1775767366]
 script = ExtResource("9_choun")

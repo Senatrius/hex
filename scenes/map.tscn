@@ -17,8 +17,8 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.7408053, 0.7902936,
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-grid_width = 65
-grid_height = 65
+grid_width = 120
+grid_height = 200
 hex_size = 5.0
 heightmap = ExtResource("2_paxxb")
 warp_noise = SubResource("FastNoiseLite_gldc4")
