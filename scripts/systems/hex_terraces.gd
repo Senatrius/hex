@@ -38,6 +38,16 @@ static func top_polygon(grid: HexGrid, hex: Vector2i, style: HexTerrain.Style) -
 	return core
 
 
+## A map-space X/Z point pushed sideways by the style's edge wobble, the same
+## way everywhere, so anything wobbled with it lines up.
+static func wobble(style: HexTerrain.Style, point: Vector2) -> Vector2:
+	if style.edge_wobble <= 0.0 or style.wobble_noise == null:
+		return point
+	var noise := style.wobble_noise
+	return point + Vector2(noise.get_noise_2d(point.x * 3.0, point.y * 3.0),
+			noise.get_noise_2d(point.x * 3.0 + 517.0, point.y * 3.0 - 211.0)) * style.edge_wobble
+
+
 class Builder:
 	var grid: HexGrid
 	var style: HexTerrain.Style
@@ -276,14 +286,10 @@ class Builder:
 	func _place(corner: Array) -> Vector3:
 		var point: Vector2 = corner[2] if corner.size() > 2 else _wobble(corner[0])
 		var level: float = corner[1]
-		return Vector3(point.x, _terrace_height(level) * style.level_height, point.y)
+		return Vector3(point.x, _height(_terrace_height(level)), point.y)
 
 	func _wobble(point: Vector2) -> Vector2:
-		if style.edge_wobble <= 0.0 or style.wobble_noise == null:
-			return point
-		var noise := style.wobble_noise
-		return point + Vector2(noise.get_noise_2d(point.x * 3.0, point.y * 3.0),
-				noise.get_noise_2d(point.x * 3.0 + 517.0, point.y * 3.0 - 211.0)) * style.edge_wobble
+		return HexTerraces.wobble(style, point)
 
 	## Terraces: within every level, ramps and flat steps take turns, starting
 	## and ending with a ramp; style.terraces flat steps per level.
@@ -299,6 +305,13 @@ class Builder:
 			return whole + (ramps_before + (position - part)) * rise
 		return whole + ramps_before * rise
 
+	## World height of a (terraced) level. Level 0 is the sea floor, so the
+	## shore's terraces stretch down to it.
+	func _height(level: float) -> float:
+		if level < 1.0:
+			return lerpf(-style.base_depth, style.level_height, level)
+		return level * style.level_height
+
 	func _color_at(level: float) -> Color:
 		var below := floori(level)
 		var above := ceili(level)
@@ -308,6 +321,4 @@ class Builder:
 		return low_color.lerp(_level_color(above), level - below)
 
 	func _level_color(level: int) -> Color:
-		if level <= 0:
-			return style.cliff_color.darkened(0.3)
 		return style.color_of(level)

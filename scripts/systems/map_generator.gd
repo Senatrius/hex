@@ -81,10 +81,27 @@ var import_heightmap = _import_heightmap
 @export_range(0.0, 1.0) var texture_strength: float = 1.0
 @export_group("")
 
+@export_category("Water")
+## A water surface over water hexes (level 0) and their shores.
+@export var water: bool = true
+## Where the surface is between the sea floor (0) and level 1 (1).
+@export_range(0.05, 0.95, 0.01) var water_height: float = 0.6
+## How far below level 1 the sea floor is, in levels.
+@export_range(0.25, 4.0, 0.05) var sea_depth: float = 1.0
+@export var sea_floor_color: Color = Color(0.5, 0.47, 0.36)
+## The water's look (a toon_water.gdshader material by default).
+@export var water_material: Material = preload("res://resources/water/toon_water.tres")
+## Each hex's water is cut into 6 * subdivisions^2 triangles for the waves to
+## move. More is smoother and costs more.
+@export_range(1, 6) var water_subdivisions: int = 2
+
 @export_category("Features")
 ## What can be painted on hexes: map data feature 1 is the first of these, and
 ## so on. Items are placed the same way every time (see HexFeature).
-@export var features: Array[HexFeature] = []
+@export var features: Array[HexFeature] = [
+	preload("res://resources/features/forest.tres"),
+	preload("res://resources/features/rocks.tres"),
+]
 
 @export_category("Chunks")
 ## Side length of a terrain chunk in world units. Every chunk is its own mesh,
@@ -105,6 +122,7 @@ var _chunk_hexes_wide := 8
 var _chunk_hexes: Dictionary[Vector2i, Array] = {}
 var _chunk_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
 var _feature_nodes: Dictionary[Vector2i, Node3D] = {}
+var _water_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
 ## Hexes waiting for update_cells() or update_features().
 var _pending_cells: Dictionary[Vector2i, bool] = {}
 var _pending_features: Dictionary[Vector2i, bool] = {}
@@ -184,6 +202,7 @@ func _build_terrain() -> void:
 		_terrain.queue_free()
 	_chunk_nodes.clear()
 	_feature_nodes.clear()
+	_water_nodes.clear()
 	_style = _make_style()
 	_material = _make_material()
 
@@ -208,7 +227,9 @@ func _build_terrain() -> void:
 func _make_style() -> HexTerrain.Style:
 	var style := HexTerrain.Style.new()
 	style.level_height = height_step
-	style.base_depth = height_step
+	# Level 0 is the sea floor.
+	style.base_depth = sea_depth * height_step
+	style.floor_color = sea_floor_color.srgb_to_linear()
 	style.ledge_width = ledge_width * hex_size
 	style.bevel = minf(bevel_size, 0.45 * height_step)
 	style.bevel_segments = bevel_segments
@@ -259,12 +280,20 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 	var style := _style
 	var hexes_of := _chunk_hexes
 	var use_terraces := terraced
+	var with_water := water
+	var subdivisions := water_subdivisions
+	var water_depth := water_surface_y() + sea_depth * height_step
+	var water_meshes: Array = []
+	water_meshes.resize(chunks.size())
 	var build_one := func(index: int) -> void:
 		var hexes: Array = hexes_of.get(chunks[index], [])
 		var data := HexTerraces.build_chunk(built_grid, hexes, style) if use_terraces \
 				else HexTerrain.build_chunk(built_grid, hexes, style)
+		var sheet: ArrayMesh = HexWater.build_chunk(built_grid, hexes, subdivisions, style,
+				use_terraces, water_depth) if with_water else null
 		mutex.lock()
 		results[index] = data
+		water_meshes[index] = sheet
 		mutex.unlock()
 	var task := WorkerThreadPool.add_group_task(build_one, chunks.size(), -1, false,
 			"Terrain chunks")
@@ -278,6 +307,7 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 			if instance != null:
 				instance.queue_free()
 				_chunk_nodes.erase(chunk)
+			_set_water(chunk, water_meshes[index])
 			continue
 		if instance == null:
 			instance = MeshInstance3D.new()
@@ -286,6 +316,32 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 			_terrain.add_child(instance)
 			_chunk_nodes[chunk] = instance
 		instance.mesh = mesh
+		_set_water(chunk, water_meshes[index])
+
+
+## Puts a chunk's water sheet in place, or removes it when it has none.
+func _set_water(chunk: Vector2i, sheet: ArrayMesh) -> void:
+	var instance: MeshInstance3D = _water_nodes.get(chunk)
+	if sheet == null or sheet.get_surface_count() == 0:
+		if instance != null:
+			instance.queue_free()
+			_water_nodes.erase(chunk)
+		return
+	if instance == null:
+		instance = MeshInstance3D.new()
+		instance.name = "Water_%d_%d" % [chunk.x, chunk.y]
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.material_override = water_material
+		# The water shader measures depth from its node's height.
+		instance.position.y = water_surface_y()
+		_terrain.add_child(instance)
+		_water_nodes[chunk] = instance
+	instance.mesh = sheet
+
+
+## Height of the water surface in map space.
+func water_surface_y() -> float:
+	return lerpf(-sea_depth * height_step, height_step, water_height)
 
 
 func _queue_update() -> void:

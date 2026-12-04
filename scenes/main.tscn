@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
 [ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="3_eb6dy"]
+[ext_resource type="Shader" uid="uid://c63gr18pdo2l6" path="res://addons/hex_map_painter/water_grid.gdshader" id="3_jkv2x"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
 [ext_resource type="Resource" uid="uid://cq5xcnjyhgonn" path="res://resources/features/forest.tres" id="4_a8y0u"]
@@ -36,6 +37,15 @@ interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.24444444, 0.5102041, 0.78571427)
 colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.17919998, 1, 0.46336156, 0.5843446, 0.21654761, 1, 0.31631887, 0.5471057, 0.3092097, 1)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nakos"]
+render_priority = 0
+shader = ExtResource("3_jkv2x")
+shader_parameter/hex_size = 1.0
+shader_parameter/grid_origin = Vector2(0, 0)
+shader_parameter/water_color = Color(0.16, 0.36, 0.52, 1)
+shader_parameter/line_color = Color(0.7, 0.85, 0.95, 0.6)
+shader_parameter/line_width = 0.04
+
 [node name="Main" type="Node3D" unique_id=2004134059]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
@@ -57,6 +67,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 wobble_noise = SubResource("FastNoiseLite_trceg")
 layer_colors = SubResource("Gradient_0cso3")
 layer_wall_darkening = 0.1
+water_material = SubResource("ShaderMaterial_nakos")
 features = Array[ExtResource("3_eb6dy")]([ExtResource("4_a8y0u"), ExtResource("5_jkv2x")])
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]

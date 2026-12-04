@@ -29,7 +29,8 @@ const EPSILON := 1e-4
 class Style:
 	## Height of one level (HexGrid.height_step).
 	var level_height := 1.0
-	## How far below 0 walls reach under water hexes and at the map's edge.
+	## How far below 0 the sea floor (level 0) is; walls at the map's edge reach
+	## down to it too.
 	var base_depth := 1.0
 	## Width of the ledge on a two-level step.
 	var ledge_width := 0.5
@@ -43,6 +44,8 @@ class Style:
 	var top_color := Color.WHITE
 	var wall_color := Color.GRAY
 	var cliff_color := Color.DIM_GRAY
+	## Level 0, the sea floor, base_depth below 0.
+	var floor_color := Color(0.5, 0.47, 0.36)
 	## 0..1: walls are this much darker than the level they belong to.
 	var wall_darkening := 0.3
 	## 0..1: darkens walls towards their foot.
@@ -59,7 +62,9 @@ class Style:
 	var wobble_noise: Noise
 
 	func color_of(level: int) -> Color:
-		return level_colors[level] if level > 0 and level < level_colors.size() else top_color
+		if level <= 0:
+			return floor_color
+		return level_colors[level] if level < level_colors.size() else top_color
 
 
 class MeshData:
@@ -135,7 +140,8 @@ class Piece:
 	var points := PackedVector2Array()
 	var level := 0
 	var height := 0.0
-	## Water: not drawn, only something for walls to reach down to.
+	## False: only something for walls to reach down to. (Every piece is drawn
+	## now that level 0 is the sea floor; up for removal in the cleanup.)
 	var drawn := true
 	## Per edge (edge k runs from point k to point k + 1): 1 if bevelled.
 	var bevelled := PackedByteArray()
@@ -294,7 +300,6 @@ static func _layout_of(grid: HexGrid, hex: Vector2i, style: Style, cache: Dictio
 
 	var top_points := _offset_polygon(layout.corners, insets)
 	layout.top = Piece.new(top_points, layout.level, layout.height)
-	layout.top.drawn = layout.level > 0
 	layout.ledges.resize(6)
 	for k in 6:
 		if layout.ledged[k] == 0:

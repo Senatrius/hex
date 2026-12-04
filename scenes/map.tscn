@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Resource" uid="uid://sm7hhbvkhnji" path="res://resources/maps/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.tres" id="2_gldc4"]
-[ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="2_paxxb"]
-[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="4_0cso3"]
+[ext_resource type="Resource" uid="uid://i3d4nvm88xtf" path="res://resources/maps/heightmap.tres" id="2_0cso3"]
+[ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="3_2klcf"]
+[ext_resource type="Shader" uid="uid://c63gr18pdo2l6" path="res://addons/hex_map_painter/water_grid.gdshader" id="4_2klcf"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -13,13 +13,22 @@ interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.24444444, 0.5102041, 0.78571427)
 colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.17919998, 1, 0.46336156, 0.5843446, 0.21654761, 1, 0.31631887, 0.5471057, 0.3092097, 1)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2klcf"]
+render_priority = 0
+shader = ExtResource("4_2klcf")
+shader_parameter/hex_size = 1.0
+shader_parameter/grid_origin = Vector2(0, 0)
+shader_parameter/water_color = Color(0.16, 0.36, 0.52, 1)
+shader_parameter/line_color = Color(0.7, 0.85, 0.95, 0.6)
+shader_parameter/line_width = 0.04
+
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-map_data = ExtResource("2_gldc4")
+map_data = ExtResource("2_0cso3")
 hex_size = 5.0
 level_count = 5
 height_step = 1.75
-heightmap = ExtResource("2_paxxb")
+heightmap = ExtResource("3_2klcf")
 grid_width = 120
 grid_height = 200
 corner_wobble = 0.2
@@ -35,4 +44,8 @@ top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
 bevel_segments = 1
 wall_shade = 0.0
-features = Array[ExtResource("4_0cso3")]([null])
+water_height = 0.38
+sea_depth = 0.0
+sea_floor_color = Color(0, 0, 0, 1)
+water_material = SubResource("ShaderMaterial_2klcf")
+water_subdivisions = 0

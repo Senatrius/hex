@@ -1,0 +1,76 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ci0biayhkb1p2"]
+
+[ext_resource type="Shader" uid="uid://cxrvtvngrfxe0" path="res://assets/shaders/toon_water.gdshader" id="1_water"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_foam"]
+seed = 3
+frequency = 0.03
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_foam"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_foam")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ripple_a"]
+frequency = 0.03
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ripple_a"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_ripple_a")
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ripple_b"]
+seed = 7
+frequency = 0.04
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ripple_b"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_ripple_b")
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wave"]
+seed = 11
+frequency = 0.012
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_wave"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_wave")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_water")
+shader_parameter/shallow_color = Color(0.25, 0.62, 0.7, 1)
+shader_parameter/deep_color = Color(0.06, 0.22, 0.4, 1)
+shader_parameter/deep_depth = 2.5
+shader_parameter/fresnel_color = Color(0.75, 0.9, 1, 1)
+shader_parameter/shallow_alpha = 0.45
+shader_parameter/deep_alpha = 0.9
+shader_parameter/roughness = 0.05
+shader_parameter/faceted = true
+shader_parameter/wave_noise = SubResource("NoiseTexture2D_wave")
+shader_parameter/wave_size = 2.5
+shader_parameter/wave_height = 0.15
+shader_parameter/wave_speed = 0.15
+shader_parameter/direction = Vector2(-0.2, 1)
+shader_parameter/ripple_normal_a = SubResource("NoiseTexture2D_ripple_a")
+shader_parameter/ripple_normal_b = SubResource("NoiseTexture2D_ripple_b")
+shader_parameter/ripple_size = 3.0
+shader_parameter/ripple_speed = 0.08
+shader_parameter/ripple_strength = 0.15
+shader_parameter/foam_color = Color(0.95, 0.98, 1, 1)
+shader_parameter/foam_noise = SubResource("NoiseTexture2D_foam")
+shader_parameter/shore_foam_width = 0.18
+shader_parameter/depth_foam = 0.08
+shader_parameter/foam_size = 1.5
+shader_parameter/foam_breakup = 0.5
+shader_parameter/foam_speed = 0.1
