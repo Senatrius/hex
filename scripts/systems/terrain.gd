@@ -32,6 +32,7 @@ class Style:
 	var bevel_segments := 1
 	var top_color := Color.WHITE
 	var wall_color := Color.GRAY
+	var level_colors := PackedColorArray()
 	## 0..1: darkens walls towards their foot, a cheap stand-in for ambient
 	## occlusion where a layer meets the one below.
 	var wall_shade := 0.0

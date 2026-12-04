@@ -25,6 +25,7 @@ extends Node3D
 @export_range(0.0, 0.1, 0.001) var contour_simplify: float = 0.02
 
 @export_category("Look")
+@export var layer_colors: Gradient
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 @export_range(0.0, 0.5) var bevel_size: float = 0.08

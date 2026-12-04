@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Texture2D" uid="uid://dyb36ttrc675t" path="res://assets/images/heightmap3.png" id="2_paxxb"]
+[ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="2_paxxb"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gldc4"]
 frequency = 0.1044

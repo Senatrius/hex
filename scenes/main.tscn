@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
+[ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_0wfyh"]
 sky_top_color = Color(0.4773407, 0.41904914, 0.548952, 1)
@@ -45,9 +46,14 @@ bevel_segments = 0
 wall_shade = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
-transform = Transform3D(-0.9887636, 0.13690722, 0.06002453, 0.14632776, 0.8042897, 0.57593954, 0.03057319, 0.5782512, -0.8152856, -9.386517, 11.498874, 0)
+transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
 script = ExtResource("3_sugp2")
 
 [node name="HexSelector" type="Node3D" parent="." unique_id=244489051 node_paths=PackedStringArray("map")]
 script = ExtResource("3_jyhfs")
 map = NodePath("../Map")
+
+[node name="RoadBuilder" type="Node3D" parent="." unique_id=928620247 node_paths=PackedStringArray("map", "selector")]
+script = ExtResource("4_jyhfs")
+map = NodePath("../Map")
+selector = NodePath("../HexSelector")
