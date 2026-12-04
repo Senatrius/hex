@@ -1,0 +1,176 @@
+class_name FormationSystem
+extends Node3D
+## Finds tower formations and runs them. Whenever a tower is built or sold, or
+## the road changes, it checks every recipe: a completed shape turns its core
+## into the recipe's tower, and the other towers go dormant and feed it through
+## ribbons that pulse with each shot. Breaking the shape (selling one of its
+## towers, say) undoes all of that.
+##
+## A tower belongs to one formation at a time. When a new tower completes
+## several shapes, recipes earlier in the list win, and the newest tower that
+## can be a core becomes it, so the player picks the core by placing it last.
+
+signal formed(formation: Formation)
+signal broken(formation: Formation)
+
+## Rotations (0 to 5 steps clockwise) and mirroring a recipe is tried in.
+const ORIENTATIONS := 12
+
+@export var tower_builder: TowerBuilder
+@export var recipes: Array[FormationRecipe] = [
+	preload("res://resources/formations/volley.tres"),
+]
+## Height of the ribbons' arc, in cells.
+@export var ribbon_arc: float = 0.35
+## Width of the ribbons, in cells.
+@export var ribbon_width: float = 0.08
+
+var formations: Array[Formation] = []
+
+
+func _ready() -> void:
+	tower_builder.tower_built.connect(func(_tower: Tower) -> void: update())
+	tower_builder.tower_sold.connect(func(_tower: Tower) -> void: update())
+	tower_builder.road_builder.road_changed.connect(update)
+
+
+## Breaks formations that no longer hold, then forms any new ones.
+func update() -> void:
+	for formation in formations.duplicate():
+		if not _holds(formation):
+			_break(formation)
+	for recipe in recipes:
+		var cores := _free_towers()
+		# Newest first, so the tower placed last becomes the core.
+		cores.reverse()
+		for core in cores:
+			# An earlier match this round may have taken it.
+			if core.formation != null or not _is_kind(core, recipe.core_scene):
+				continue
+			var formation := _match(recipe, core)
+			if formation != null:
+				_form(formation)
+
+
+## The formation tower standing in for `tower`'s formation, or `tower` itself.
+static func acting_tower(tower: Tower) -> Tower:
+	return tower.formation.tower if tower.formation != null else tower
+
+
+## Towers in no formation, in the order they were built.
+func _free_towers() -> Array[Tower]:
+	var free: Array[Tower] = []
+	for tower: Tower in tower_builder.towers.values():
+		if tower.formation == null:
+			free.append(tower)
+	return free
+
+
+## Tries `recipe` with its core on `core`, in every orientation. Returns the
+## formation (not yet formed) or null.
+func _match(recipe: FormationRecipe, core: Tower) -> Formation:
+	for orientation in ORIENTATIONS:
+		var formation := Formation.new()
+		formation.recipe = recipe
+		formation.core = core
+		var matched := true
+		for slot in recipe.slots:
+			var hex := core.cell + _orient(slot.offset, orientation)
+			if not _fits(slot, hex, formation):
+				matched = false
+				break
+		if matched:
+			return formation
+	return null
+
+
+## Whether `hex` satisfies `slot`, recording what it used in `formation`.
+func _fits(slot: FormationSlot, hex: Vector2i, formation: Formation) -> bool:
+	match slot.need:
+		FormationSlot.Need.TOWER:
+			var tower: Tower = tower_builder.towers.get(hex)
+			if tower == null or tower.formation != null or tower in formation.feeders \
+					or not _is_kind(tower, slot.tower_scene):
+				return false
+			formation.feeders.append(tower)
+			return true
+		_:
+			if not _cell_meets(hex, slot.need):
+				return false
+			formation.cells[hex] = slot.need
+			return true
+
+
+func _cell_meets(hex: Vector2i, need: int) -> bool:
+	match need:
+		FormationSlot.Need.ROAD:
+			return tower_builder.road_builder.network.has_cell(hex)
+		FormationSlot.Need.WATER:
+			var grid := tower_builder.map.grid
+			return grid.has_hex(hex) and grid.get_height(hex) == 0
+	return false
+
+
+## Whether every tower and cell of the formation is still in place.
+func _holds(formation: Formation) -> bool:
+	for tower in formation.members():
+		if not is_instance_valid(tower) or tower.is_queued_for_deletion() \
+				or tower_builder.towers.get(tower.cell) != tower:
+			return false
+	for hex in formation.cells:
+		if not _cell_meets(hex, formation.cells[hex]):
+			return false
+	return true
+
+
+func _form(formation: Formation) -> void:
+	var core := formation.core
+	var tower := formation.recipe.result_scene.instantiate() as Tower
+	tower.cell = core.cell
+	tower.cell_length = core.cell_length
+	add_child(tower)
+	tower.global_transform = core.global_transform
+	formation.tower = tower
+	core.visible = false
+	for member in formation.members():
+		member.dormant = true
+		member.formation = formation
+	var length := core.cell_length
+	var target := tower.global_transform * (Vector3.UP * tower.muzzle_height)
+	for feeder in formation.feeders:
+		var ribbon := Ribbon.new()
+		add_child(ribbon)
+		ribbon.build(feeder.global_transform * (Vector3.UP * feeder.muzzle_height), target,
+				ribbon_arc * length, ribbon_width * length)
+		tower.fired.connect(ribbon.pulse)
+		formation.ribbons.append(ribbon)
+	formations.append(formation)
+	formed.emit(formation)
+
+
+func _break(formation: Formation) -> void:
+	formation.tower.queue_free()
+	for ribbon in formation.ribbons:
+		ribbon.queue_free()
+	for member in formation.members():
+		if is_instance_valid(member):
+			member.dormant = false
+			member.formation = null
+			member.visible = true
+	formations.erase(formation)
+	broken.emit(formation)
+
+
+static func _is_kind(tower: Tower, scene: PackedScene) -> bool:
+	return scene == null or tower.scene_file_path == scene.resource_path
+
+
+## `offset` turned `orientation % 6` steps clockwise, mirrored first when
+## orientation is 6 or more.
+static func _orient(offset: Vector2i, orientation: int) -> Vector2i:
+	var turned := Vector2i(offset.y, offset.x) if orientation >= 6 else offset
+	for i in orientation % 6:
+		# One step clockwise: each direction becomes the next one in
+		# HexGrid.DIRECTIONS.
+		turned = Vector2i(turned.x + turned.y, -turned.x)
+	return turned

@@ -206,6 +206,8 @@ func sell(hex: Vector2i) -> int:
 	var refund := refund_for(tower)
 	towers.erase(hex)
 	road_builder.network.blocked.erase(hex)
+	# Freed at the end of the frame; dormant so it cannot fire before that.
+	tower.dormant = true
 	tower.queue_free()
 	treasury.earn(refund)
 	# The freed cell may let the road through again.
@@ -246,8 +248,10 @@ func _update_ring(hovered: Vector2i) -> void:
 		range_cells = kinds[placing].range_cells
 		_ring_material.albedo_color = valid_color if can_place(hex) else invalid_color
 	elif selected_tower() != null:
-		hex = selector.selected_hex
-		range_cells = selected_tower().range_cells
+		# A tower in a formation shows the range of the formation's tower.
+		var acting := FormationSystem.acting_tower(selected_tower())
+		hex = acting.cell
+		range_cells = acting.range_cells
 		_ring_material.albedo_color = selected_color
 	_ring.visible = hex != HexGrid.NO_HEX
 	if not _ring.visible:
@@ -275,6 +279,8 @@ func _refresh() -> void:
 	_sell_button.visible = tower != null and not is_placing()
 	if tower != null:
 		_sell_button.text = "Sell %s (+%d gold)" % [tower.display_name, refund_for(tower)]
+		if tower.formation != null:
+			_sell_button.text += ", breaks %s" % tower.formation.recipe.display_name
 	_update_ring(selector.hovered_hex)
 
 
