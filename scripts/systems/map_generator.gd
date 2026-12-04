@@ -3,12 +3,23 @@ class_name MapGenerator
 extends Node3D
 
 @export_category("Grid")
-@export var grid_width: int = 30
-@export var grid_height: int = 45
+## The painted map (see the Hex Map Painter plugin). When set, it decides the
+## map's size and every cell's level; heightmap, grid_width and grid_height
+## are only used to import a new one.
+@export var map_data: HexMapData
 @export var hex_size: float = 0.5
 @export var level_count: int = 20
 @export var height_step: float = 1.0
+@export_group("Heightmap")
+## Used when there is no map_data, and by "Import heightmap".
 @export var heightmap: Texture2D
+@export var grid_width: int = 30
+@export var grid_height: int = 45
+## Samples the heightmap into a new map data file in res://resources/maps/
+## and assigns it, ready for painting.
+@export_tool_button("Import heightmap into map data")
+var import_heightmap = _import_heightmap
+@export_group("")
 
 @export_category("Height field")
 ## Smooth noise that bends hex borders into irregular, lobed shapes. Its
@@ -48,7 +59,7 @@ extends Node3D
 @export var show_level_outlines: bool = false
 
 @export_tool_button("Regenerate map")
-var regen = _generate_terrain
+var regen = regenerate
 
 var grid: HexGrid
 ## Outlines of every level (index = level, 0 unused), from TerrainField.outlines().
@@ -68,15 +79,19 @@ static func _default_warp_noise() -> FastNoiseLite:
 
 
 func _ready() -> void:
-	_generate_terrain()
+	regenerate()
 
-func _generate_terrain() -> void:
-	if heightmap == null:
-		printerr("Missing heightmap")
+
+## Builds the grid and the terrain from map_data (or the heightmap).
+func regenerate() -> void:
+	if map_data != null:
+		grid = HexGrid.from_data(map_data, level_count, hex_size, height_step)
+	elif heightmap != null:
+		grid = HexGrid.from_heightmap(heightmap.get_image(), grid_width, grid_height,
+				level_count, hex_size, height_step)
+	else:
+		printerr("MapGenerator: set map_data or a heightmap.")
 		return
-
-	grid = HexGrid.from_heightmap(heightmap.get_image(), grid_width, grid_height,
-			level_count, hex_size, height_step)
 	# The terrain bends hex borders with this warp; the grid knows it too, so
 	# picking and outlines match the cells the player sees.
 	grid.warp = CellWarp.new(warp_noise, warp_amount * hex_size)
@@ -84,6 +99,40 @@ func _generate_terrain() -> void:
 	_trace_height_field()
 	_build_terrain()
 	_draw_level_outlines()
+
+
+## Shows or hides the generated terrain, for the painter's preview.
+func set_terrain_visible(shown: bool) -> void:
+	if _terrain != null:
+		_terrain.visible = shown
+	if _outline_debug != null:
+		_outline_debug.visible = shown
+
+
+func _import_heightmap() -> void:
+	if heightmap == null:
+		printerr("MapGenerator: set a heightmap to import.")
+		return
+	var data := HexMapData.from_image(heightmap.get_image(), grid_width, grid_height, level_count)
+	var folder := "res://resources/maps"
+	DirAccess.make_dir_recursive_absolute(folder)
+	# A new file every time, so an import never overwrites painted work.
+	var base := heightmap.resource_path.get_file().get_basename()
+	var path := "%s/%s.tres" % [folder, base]
+	var copy := 2
+	while ResourceLoader.exists(path):
+		path = "%s/%s_%d.tres" % [folder, base, copy]
+		copy += 1
+	var error := ResourceSaver.save(data, path)
+	if error != OK:
+		printerr("MapGenerator: could not save %s (%s)." % [path, error_string(error)])
+		return
+	map_data = load(path)
+	# Changing a property from a script does not mark the scene as changed.
+	if Engine.is_editor_hint():
+		Engine.get_singleton(&"EditorInterface").mark_scene_as_unsaved()
+	print("MapGenerator: imported the heightmap into %s." % path)
+	regenerate()
 
 
 func _trace_height_field() -> void:
@@ -113,7 +162,7 @@ func _build_terrain() -> void:
 	style.top_color = top_color
 	style.wall_color = wall_color
 	style.wall_shade = wall_shade
-	style.level_colors = _level_colors()
+	style.level_colors = level_colors()
 	style.level_wall_darkening = layer_wall_darkening
 	style.layer_height = height_step
 	style.base_depth = height_step
@@ -153,7 +202,7 @@ func _build_terrain() -> void:
 
 ## One color per level from layer_colors (index = level, 0 unused), or none
 ## without a gradient.
-func _level_colors() -> PackedColorArray:
+func level_colors() -> PackedColorArray:
 	var colors := PackedColorArray()
 	if layer_colors == null:
 		return colors

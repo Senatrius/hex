@@ -41,25 +41,30 @@ func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	height_step = p_height_step
 
 static func from_heightmap(image: Image, columns: int, rows: int, p_level_count: int, p_hex_size: float, p_height_step: float) -> HexGrid:
+	return from_data(HexMapData.from_image(image, columns, rows, p_level_count),
+			p_level_count, p_hex_size, p_height_step)
+
+
+## A grid with the levels of a painted map. Levels above p_level_count are
+## clamped to it.
+static func from_data(data: HexMapData, p_level_count: int, p_hex_size: float, p_height_step: float) -> HexGrid:
 	var grid := HexGrid.new(p_hex_size, p_height_step)
 	grid.level_count = p_level_count
-	var image_width := image.get_width()
-	var image_height := image.get_height()
-
+	var columns := data.width
+	var rows := data.height
 	for row in rows:
 		for col in columns:
-			var u := float(col) / float(maxi(columns - 1, 1))
-			var v := float(row) / float(maxi(rows - 1, 1))
-			var px := roundi(u * float(image_width - 1))
-			var py := roundi(v * float(image_height - 1))
-			var level := clampi(roundi(image.get_pixel(px, py).r * p_level_count), 0, p_level_count)
-			grid.heights[offset_to_axial(col, row)] = level
+			grid.heights[offset_to_axial(col, row)] = mini(data.get_level(col, row), p_level_count)
 
 	grid.origin = Vector3((rows - 1) * 1.5 * p_hex_size * 0.5, 0.0, (columns - 0.5) * SQRT3 * p_hex_size * 0.5)
 	return grid
 
 static func offset_to_axial(col: int, row: int) -> Vector2i:
 	return Vector2i(col - floori(row / 2.0), row)
+
+## Column and row of an axial hex: the inverse of offset_to_axial().
+static func axial_to_offset(hex: Vector2i) -> Vector2i:
+	return Vector2i(hex.x + floori(hex.y / 2.0), hex.y)
 
 func has_hex(hex: Vector2i) -> bool:
 	return heights.has(hex)
