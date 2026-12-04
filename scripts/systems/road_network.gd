@@ -32,6 +32,8 @@ class Cell:
 
 var grid: HexGrid
 var camp := HexGrid.NO_HEX
+## Cells the road may not run through, such as towers.
+var blocked: Dictionary[Vector2i, bool] = {}
 
 var _cells: Dictionary[Vector2i, Cell] = {}
 ## Every cell in the order it was added, camp first, for undo().
@@ -75,7 +77,8 @@ func open_ends() -> Array[Vector2i]:
 
 ## Whether a road may run through a hex. Water is off limits until bridges.
 func can_build_on(hex: Vector2i) -> bool:
-	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _cells.has(hex)
+	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _cells.has(hex) \
+			and not blocked.has(hex)
 
 
 func set_camp(hex: Vector2i) -> bool:

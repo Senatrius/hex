@@ -7,11 +7,18 @@ extends Node3D
 signal reached_camp(enemy: Enemy)
 signal died(enemy: Enemy)
 
+## Every living enemy is in this group, so towers can find them.
+const GROUP := &"enemies"
+
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
 @export var speed: float = 1.0
 ## Health the camp loses when this enemy reaches it.
 @export var camp_damage: int = 1
+## Gold the player earns for killing it.
+@export var bounty: int = 1
+## Where projectiles aim, above the enemy's feet.
+@export var aim_height: float = 0.35
 
 var health: float
 var route: Curve3D
@@ -25,6 +32,22 @@ var _done := false
 
 func _ready() -> void:
 	health = max_health
+	add_to_group(GROUP)
+
+
+func is_alive() -> bool:
+	return not _done
+
+
+## How far it still has to walk to the camp, in world units. Towers shoot the
+## enemy with the least left, the one closest to getting through.
+func remaining_distance() -> float:
+	return route.get_baked_length() - distance if route != null else INF
+
+
+## The point projectiles fly at, in global space.
+func aim_point() -> Vector3:
+	return global_transform * (Vector3.UP * aim_height)
 
 
 ## Puts the enemy at the start of `route`. `cell_length` is the distance
@@ -42,6 +65,7 @@ func _process(delta: float) -> void:
 	distance += speed * _cell_length * delta
 	if distance >= route.get_baked_length():
 		_done = true
+		remove_from_group(GROUP)
 		reached_camp.emit(self)
 		queue_free()
 		return
@@ -54,6 +78,7 @@ func take_damage(amount: float) -> void:
 	health -= amount
 	if health <= 0.0:
 		_done = true
+		remove_from_group(GROUP)
 		died.emit(self)
 		queue_free()
 

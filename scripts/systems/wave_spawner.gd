@@ -9,6 +9,8 @@ signal wave_finished(wave: int)
 signal camp_destroyed
 
 @export var road_builder: RoadBuilder
+## Pays out bounties and wave bonuses. Optional.
+@export var treasury: Treasury
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
 @export var camp_health: int = 20
 
@@ -18,6 +20,8 @@ signal camp_destroyed
 @export var wave_size_growth: int = 2
 ## Seconds between two enemies of a wave.
 @export var spawn_interval: float = 1.0
+## Gold for clearing a wave.
+@export var wave_bonus: int = 5
 
 ## The current (or last finished) wave; 0 before the first.
 var wave := 0
@@ -98,12 +102,16 @@ func _on_enemy_reached_camp(enemy: Enemy) -> void:
 		_lose()
 
 
-func _on_enemy_died(_enemy: Enemy) -> void:
+func _on_enemy_died(enemy: Enemy) -> void:
 	_alive -= 1
+	if treasury != null:
+		treasury.earn(enemy.bounty)
 
 
 func _finish_wave() -> void:
 	running = false
+	if treasury != null:
+		treasury.earn(wave_bonus)
 	road_builder.building_enabled = true
 	_refresh_ui()
 	wave_finished.emit(wave)

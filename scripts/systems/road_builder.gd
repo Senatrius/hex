@@ -153,6 +153,12 @@ func _show_preview(piece: RoadNetwork.Piece) -> void:
 	_preview.visible = true
 
 
+## Rebuilds the road's look and the hand. Call it after something else
+## changes what the road may do, such as a tower blocking a cell.
+func refresh() -> void:
+	_refresh()
+
+
 func _refresh() -> void:
 	var road := _network()
 	var segments: Array = []
