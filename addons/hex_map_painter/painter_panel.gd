@@ -6,7 +6,18 @@ extends VBoxContainer
 signal paint_mode_toggled(on: bool)
 signal build_requested
 
-enum Mode { SET, RAISE, LOWER }
+enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY }
+
+## What each tool does, shown under the tool list.
+const MODE_HELP := {
+	Mode.SET: "Sets every hex under the brush to Level.",
+	Mode.RAISE: "Raises every hex under the brush by 1, once per stroke.",
+	Mode.LOWER: "Lowers every hex under the brush by 1, once per stroke.",
+	Mode.FLATTEN: "Sets hexes to the level of the hex the stroke started on.",
+	Mode.SMOOTH: "Evens out each hex towards its neighbours. Drag over an area to soften it.",
+	Mode.MOUNTAIN: "Raises the brush to Level with slopes all around it, never lowering anything. Drag for a ridge.",
+	Mode.VALLEY: "Lowers the brush to Level with slopes all around it, never raising anything. Drag for a valley or river bed.",
+}
 
 const MAX_BRUSH_SIZE := 12
 
@@ -23,12 +34,26 @@ var brush_size: int:
 		_size.value = clampi(value, 1, MAX_BRUSH_SIZE)
 var mode: Mode:
 	get:
-		return _mode.selected as Mode
+		return _mode.get_selected_id() as Mode
+	set(value):
+		_mode.select(_mode.get_item_index(value))
+		_on_mode_selected(_mode.selected)
+## Mountain and Valley: levels the slope drops per hex away from the brush.
+var steepness: float:
+	get:
+		return _steepness.value
+## Mountain and Valley: 0 gives perfect cones, 1 very uneven slopes.
+var roughness: float:
+	get:
+		return _roughness.value
 
 var _paint: Button
 var _level: SpinBox
 var _size: SpinBox
 var _mode: OptionButton
+var _mode_help: Label
+var _steepness: SpinBox
+var _roughness: SpinBox
 var _status: Label
 
 
@@ -52,12 +77,31 @@ func _init() -> void:
 	_mode.add_item("Set level", Mode.SET)
 	_mode.add_item("Raise by 1", Mode.RAISE)
 	_mode.add_item("Lower by 1", Mode.LOWER)
-	_mode.tooltip_text = "Raise and lower change each hex once per stroke."
+	_mode.add_item("Flatten", Mode.FLATTEN)
+	_mode.add_item("Smooth", Mode.SMOOTH)
+	_mode.add_item("Mountain", Mode.MOUNTAIN)
+	_mode.add_item("Valley", Mode.VALLEY)
+	_mode.item_selected.connect(_on_mode_selected)
 	add_child(_mode)
 
+	_mode_help = Label.new()
+	_mode_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mode_help.modulate = Color(1, 1, 1, 0.6)
+	add_child(_mode_help)
+
 	_level = _spin_row("Level", 0, 1, "0 is water. Ctrl+click a hex to pick its level.")
-	_size = _spin_row("Brush size", 1, MAX_BRUSH_SIZE, "[ and ] change it while painting.")
+	_size = _spin_row("Brush size", 1, MAX_BRUSH_SIZE,
+			"1 is a single hex. For Mountain and Valley, the size of the flat top or floor.\n[ and ] change it while painting.")
 	_size.value = 2
+	_steepness = _spin_row("Steepness", 0.25, 4, "Levels the slope drops per hex. 1 drops a level each hex.")
+	_steepness.step = 0.25
+	_steepness.rounded = false
+	_steepness.value = 1.0
+	_roughness = _spin_row("Roughness", 0, 1, "How uneven slopes are. 0 gives perfect cones.")
+	_roughness.step = 0.05
+	_roughness.rounded = false
+	_roughness.value = 0.5
+	_on_mode_selected(0)
 
 	var help := Label.new()
 	help.text = "Left drag: paint\nCtrl+click: pick level\n[ ]: brush size\nCtrl+Z: undo a stroke"
@@ -94,7 +138,16 @@ func show_status(text: String) -> void:
 	_status.text = text
 
 
-func _spin_row(text: String, low: int, high: int, tooltip: String) -> SpinBox:
+func _on_mode_selected(index: int) -> void:
+	var selected := _mode.get_item_id(index) as Mode
+	_mode_help.text = MODE_HELP[selected]
+	var sloped := selected == Mode.MOUNTAIN or selected == Mode.VALLEY
+	_level.get_parent().visible = selected == Mode.SET or sloped
+	_steepness.get_parent().visible = sloped
+	_roughness.get_parent().visible = sloped
+
+
+func _spin_row(text: String, low: float, high: float, tooltip: String) -> SpinBox:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = text

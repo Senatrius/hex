@@ -66,6 +66,22 @@ static func offset_to_axial(col: int, row: int) -> Vector2i:
 static func axial_to_offset(hex: Vector2i) -> Vector2i:
 	return Vector2i(hex.x + floori(hex.y / 2.0), hex.y)
 
+## Steps between two hexes, moving only to neighbours.
+static func distance(a: Vector2i, b: Vector2i) -> int:
+	var d := a - b
+	return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
+
+## The hexes on a straight line from `from` to `to`, both included, each a
+## neighbour of the one before.
+static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var steps := distance(from, to)
+	var hexes: Array[Vector2i] = [from]
+	for i in range(1, steps + 1):
+		var t := float(i) / steps
+		# Nudged off exact ties between two hexes, so rounding is consistent.
+		hexes.append(_round_axial(lerpf(from.x, to.x, t) + 1e-6, lerpf(from.y, to.y, t) + 1e-6))
+	return hexes
+
 func has_hex(hex: Vector2i) -> bool:
 	return heights.has(hex)
 

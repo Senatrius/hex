@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
+[ext_resource type="Resource" uid="uid://sm7hhbvkhnji" path="res://resources/maps/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.tres" id="2_gldc4"]
 [ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="2_paxxb"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_gldc4"]
@@ -17,10 +18,11 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.7408053, 0.7902936,
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-grid_width = 120
-grid_height = 200
+map_data = ExtResource("2_gldc4")
 hex_size = 5.0
 heightmap = ExtResource("2_paxxb")
+grid_width = 120
+grid_height = 200
 warp_noise = SubResource("FastNoiseLite_gldc4")
 warp_amount = 0.258
 sample_spacing = 0.25
