@@ -21,6 +21,7 @@ roughness = 0.6
 
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_tower")
+display_name = "Arrow tower"
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)

@@ -50,6 +50,15 @@ func aim_point() -> Vector3:
 	return global_transform * (Vector3.UP * aim_height)
 
 
+## Where its feet will be after `seconds` more walking, in global space, if
+## nothing slows it down. Lobbed shots aim there.
+func position_after(seconds: float) -> Vector3:
+	if route == null:
+		return global_position
+	var ahead := minf(distance + speed * _cell_length * seconds, route.get_baked_length())
+	return get_parent().global_transform * route.sample_baked(ahead)
+
+
 ## Puts the enemy at the start of `route`. `cell_length` is the distance
 ## between two neighbouring cell centres.
 func start(p_route: Curve3D, cell_length: float) -> void:

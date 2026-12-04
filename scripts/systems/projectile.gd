@@ -2,20 +2,30 @@ class_name Projectile
 extends Node3D
 ## Flies at an enemy and damages it on arrival. It keeps homing while the enemy
 ## lives; if the enemy dies first, it finishes its flight to the last spot it
-## aimed at and disappears. Its look lives in projectile.tscn.
+## aimed at. With a splash radius it hurts every enemy near where it lands,
+## otherwise only its target. Its look lives in projectile.tscn.
 
-## World units per second.
-@export var speed: float = 10.0
+## Cells per second.
+@export var speed: float = 5.0
+## Spawned where it lands, for example a burst. Optional. If the scene has a
+## `radius` property, it gets the splash radius.
+@export var impact_scene: PackedScene
 
 var damage := 0.0
+## Distance between neighbouring cell centres, in world units, to turn `speed`
+## into world units per second. The tower sets it before launching.
+var cell_length := 1.0
+## World units around the landing point that take damage. 0 hits only the target.
+var splash_radius := 0.0
 
 var _target: Enemy
 var _aim := Vector3.ZERO
 
 
-func launch(target: Enemy, p_damage: float) -> void:
+func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> void:
 	_target = target
 	damage = p_damage
+	splash_radius = p_splash_radius
 	_aim = target.aim_point()
 
 
@@ -23,13 +33,32 @@ func _process(delta: float) -> void:
 	if _target_alive():
 		_aim = _target.aim_point()
 	var to_aim := _aim - global_position
-	var step := speed * delta
+	var step := speed * cell_length * delta
 	if to_aim.length() <= step:
-		if _target_alive():
-			_target.take_damage(damage)
-		queue_free()
+		_land(_aim)
 		return
 	global_position += to_aim.normalized() * step
+
+
+## Deals the damage at `point`, shows the impact and removes the projectile.
+func _land(point: Vector3) -> void:
+	if splash_radius > 0.0:
+		var centre := Vector2(point.x, point.z)
+		# A copy of the group, so enemies dying mid-loop do not upset it.
+		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+			var enemy := node as Enemy
+			var there := Vector2(enemy.global_position.x, enemy.global_position.z)
+			if enemy.is_alive() and centre.distance_to(there) <= splash_radius:
+				enemy.take_damage(damage)
+	elif _target_alive():
+		_target.take_damage(damage)
+	if impact_scene != null:
+		var impact := impact_scene.instantiate()
+		if "radius" in impact:
+			impact.radius = splash_radius
+		get_parent().add_child(impact)
+		impact.global_position = point
+	queue_free()
 
 
 func _target_alive() -> bool:

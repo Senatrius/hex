@@ -1,16 +1,26 @@
 class_name Tower
 extends Node3D
 ## Shoots the enemy within range that is furthest along the road (the one
-## closest to the camp). Its look lives in tower.tscn.
+## closest to the camp). Each kind of tower is a scene with this script, its
+## own numbers and its own look, such as tower.tscn and cannon_tower.tscn.
 
+## Shown on the build button.
+@export var display_name: String = "Tower"
+## Gold it takes to build.
+@export var cost: int = 10
 @export var projectile_scene: PackedScene = preload("res://scenes/projectile.tscn")
 ## Range in cells, measured from cell centre to cell centre.
 @export var range_cells: float = 2.5
 @export var damage: float = 4.0
 ## Seconds between shots.
 @export var fire_interval: float = 0.8
+## Radius around where a shot lands that takes damage, in cells. 0 hurts only
+## the target.
+@export var splash_cells: float = 0.0
 ## Where projectiles leave the tower, above its base.
 @export var muzzle_height: float = 0.85
+## Turned to face each target as it fires. Optional. Its forward is -Z.
+@export var turret: Node3D
 
 ## The cell it stands on.
 var cell := HexGrid.NO_HEX
@@ -54,8 +64,14 @@ func find_target() -> Enemy:
 
 
 func _fire(target: Enemy) -> void:
+	if turret != null:
+		var facing := target.global_position - turret.global_position
+		facing.y = 0.0
+		if facing.length_squared() > 0.0001:
+			turret.global_basis = Basis.looking_at(facing) * Basis.from_scale(turret.scale)
 	var projectile := projectile_scene.instantiate() as Projectile
 	# A sibling, not a child, so it does not move with the tower.
 	get_parent().add_child(projectile)
 	projectile.global_position = global_transform * (Vector3.UP * muzzle_height)
-	projectile.launch(target, damage)
+	projectile.cell_length = cell_length
+	projectile.launch(target, damage, splash_cells * cell_length)

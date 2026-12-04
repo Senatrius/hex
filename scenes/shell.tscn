@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shell.gd" id="1_shell"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="2_impact"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_shell"]
+radius = 0.12
+height = 0.24
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shell"]
+albedo_color = Color(0.15, 0.15, 0.17, 1)
+roughness = 0.5
+
+[node name="Shell" type="Node3D"]
+script = ExtResource("1_shell")
+speed = 2.5
+impact_scene = ExtResource("2_impact")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_shell")
+surface_material_override/0 = SubResource("StandardMaterial3D_shell")

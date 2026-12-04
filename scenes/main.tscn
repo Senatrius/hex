@@ -61,7 +61,6 @@ fov = 44.3
 near = 0.004
 script = ExtResource("3_sugp2")
 map = NodePath("../Map")
-edge_scroll = true
 edge_margin = 8
 max_distance = 120.0
 
@@ -85,6 +84,12 @@ map = NodePath("../Map")
 selector = NodePath("../HexSelector")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
+tower_scene = null
+tower_cost = null
+valid_color = null
+invalid_color = null
+ring_width = null
+ring_lift = null
 
 [node name="Treasury" type="Node3D" parent="." unique_id=1775767366]
 script = ExtResource("9_choun")

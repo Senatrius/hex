@@ -1,0 +1,56 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
+[ext_resource type="PackedScene" path="res://scenes/shell.tscn" id="2_shell"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 0.32
+bottom_radius = 0.38
+height = 0.45
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
+albedo_color = Color(0.42, 0.4, 0.38, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrel"]
+top_radius = 0.09
+bottom_radius = 0.12
+height = 0.45
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_barrel"]
+albedo_color = Color(0.16, 0.16, 0.18, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="SphereMesh_mount"]
+radius = 0.17
+height = 0.34
+
+[node name="CannonTower" type="Node3D" node_paths=PackedStringArray("turret")]
+script = ExtResource("1_tower")
+display_name = "Cannon"
+cost = 15
+projectile_scene = ExtResource("2_shell")
+range_cells = 3.0
+damage = 6.0
+fire_interval = 2.2
+splash_cells = 0.75
+muzzle_height = 0.7
+turret = NodePath("Turret")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+mesh = SubResource("CylinderMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_base")
+
+[node name="Turret" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Mount" type="MeshInstance3D" parent="Turret"]
+mesh = SubResource("SphereMesh_mount")
+surface_material_override/0 = SubResource("StandardMaterial3D_barrel")
+
+[node name="Barrel" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, -0.70710677, 0, 0.70710677, 0.70710677, 0, 0.12, -0.12)
+mesh = SubResource("CylinderMesh_barrel")
+surface_material_override/0 = SubResource("StandardMaterial3D_barrel")
