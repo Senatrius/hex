@@ -32,7 +32,11 @@ class Style:
 	var bevel_segments := 1
 	var top_color := Color.WHITE
 	var wall_color := Color.GRAY
+	## One color per level (index = level, 0 unused), for both its top and its
+	## walls. Empty: every level uses top_color and wall_color.
 	var level_colors := PackedColorArray()
+	## 0..1: with level_colors, how much darker walls are than their level's top.
+	var level_wall_darkening := 0.0
 	## 0..1: darkens walls towards their foot, a cheap stand-in for ambient
 	## occlusion where a layer meets the one below.
 	var wall_shade := 0.0
@@ -100,14 +104,18 @@ static func build_chunk_data(chunks: OutlineChunks, chunk: Vector2i, style: Styl
 		# and it gets no bottom bevel since that is never seen.
 		var has_bottom_bevel := level > 1
 		var bottom := top - style.layer_height if has_bottom_bevel else -style.base_depth
+		var top_color := style.top_color
+		var wall_color := style.wall_color
+		if level < style.level_colors.size():
+			top_color = style.level_colors[level]
+			wall_color = top_color.darkened(style.level_wall_darkening)
 		var profile := _slab_profile(top, bottom, bevel, style.bevel_segments,
-				has_bottom_bevel, style.top_color, style.wall_color,
-				style.wall_color.darkened(style.wall_shade))
+				has_bottom_bevel, top_color, wall_color, wall_color.darkened(style.wall_shade))
 
 		for piece: OutlineChunks.Piece in pieces:
 			_add_slab_side(data, piece.points, piece.normals, piece.widths, profile, piece.closed)
 		if not top_loops.is_empty():
-			_add_top_face(data, top_loops, top, style.top_color)
+			_add_top_face(data, top_loops, top, top_color)
 	return data
 
 

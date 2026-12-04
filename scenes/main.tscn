@@ -25,6 +25,11 @@ frequency = 0.4
 fractal_octaves = 3
 fractal_gain = 0.45
 
+[sub_resource type="Gradient" id="Gradient_tefeu"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25555557, 0.49444443, 0.73333335, 0.8833333, 1)
+colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.7408053, 0.7902936, 0.35285324, 1, 0.64658016, 0.70746964, 0.3033728, 1, 0.6064242, 0.6745745, 0.307782, 1, 0.4804278, 0.6349633, 0.3872706, 1, 1, 1, 1, 1)
+
 [node name="Main" type="Node3D" unique_id=2004134059]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
@@ -44,6 +49,7 @@ directional_shadow_max_distance = 79.8
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 warp_noise = SubResource("FastNoiseLite_sugp2")
+layer_colors = SubResource("Gradient_tefeu")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)

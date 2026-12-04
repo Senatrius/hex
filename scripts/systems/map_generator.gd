@@ -25,7 +25,13 @@ extends Node3D
 @export_range(0.0, 0.1, 0.001) var contour_simplify: float = 0.02
 
 @export_category("Look")
+## Colors levels from the bottom of the gradient (level 1) to its top (the
+## highest level), evenly spaced. Set the gradient's interpolation to Constant
+## for hard bands. Empty: every level uses top_color and wall_color.
 @export var layer_colors: Gradient
+## With layer_colors: how much darker walls are than their level's top.
+## 0 gives every layer one single color.
+@export_range(0.0, 1.0) var layer_wall_darkening: float = 0.0
 @export var top_color: Color = Color(0.55, 0.68, 0.38)
 @export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
 @export_range(0.0, 0.5) var bevel_size: float = 0.08
@@ -107,6 +113,8 @@ func _build_terrain() -> void:
 	style.top_color = top_color
 	style.wall_color = wall_color
 	style.wall_shade = wall_shade
+	style.level_colors = _level_colors()
+	style.level_wall_darkening = layer_wall_darkening
 	style.layer_height = height_step
 	style.base_depth = height_step
 
@@ -141,6 +149,21 @@ func _build_terrain() -> void:
 		instance.mesh = mesh
 		instance.material_override = material
 		_terrain.add_child(instance)
+
+
+## One color per level from layer_colors (index = level, 0 unused), or none
+## without a gradient.
+func _level_colors() -> PackedColorArray:
+	var colors := PackedColorArray()
+	if layer_colors == null:
+		return colors
+	colors.resize(level_count + 1)
+	for level in range(1, level_count + 1):
+		var offset := 0.0
+		if level_count > 1:
+			offset = float(level - 1) / (level_count - 1)
+		colors[level] = layer_colors.sample(offset)
+	return colors
 
 
 func _draw_level_outlines() -> void:
