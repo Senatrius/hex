@@ -2,12 +2,9 @@
 
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
 [ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
-[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="3_eb6dy"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
-[ext_resource type="Resource" uid="uid://cq5xcnjyhgonn" path="res://resources/features/forest.tres" id="4_a8y0u"]
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
-[ext_resource type="Resource" uid="uid://cgu0nq7a7enut" path="res://resources/features/rocks.tres" id="5_jkv2x"]
 [ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
 [ext_resource type="Script" uid="uid://di1tqaci73js0" path="res://scripts/systems/tower_builder.gd" id="8_85g3d"]
 [ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="8_choun"]
@@ -30,6 +27,11 @@ ambient_light_source = 3
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
 frequency = 0.25
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ya4ey"]
+seed = 7
+frequency = 0.3
+fractal_octaves = 3
 
 [sub_resource type="Gradient" id="Gradient_0cso3"]
 interpolation_mode = 1
@@ -55,9 +57,13 @@ directional_shadow_max_distance = 292.5
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 wobble_noise = SubResource("FastNoiseLite_trceg")
+bump_noise = SubResource("FastNoiseLite_ya4ey")
 layer_colors = SubResource("Gradient_0cso3")
 layer_wall_darkening = 0.1
-features = Array[ExtResource("3_eb6dy")]([ExtResource("4_a8y0u"), ExtResource("5_jkv2x")])
+cliff_rim_color = Color(0, 0, 0, 1)
+cliff_rim_width = 0.0
+cliff_rim_strength = 0.0
+cliff_strata_strength = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
@@ -90,8 +96,6 @@ road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
 wave_spawner = NodePath("../WaveSpawner")
 tower_scenes = Array[PackedScene]([ExtResource("8_choun"), ExtResource("9_ya4ey"), ExtResource("9_ya4ey"), ExtResource("8_choun")])
-ring_width = 0.2
-ring_lift = 0.06
 
 [node name="Treasury" type="Node3D" parent="." unique_id=1775767366]
 script = ExtResource("9_choun")

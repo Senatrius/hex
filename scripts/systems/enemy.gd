@@ -1,7 +1,8 @@
 class_name Enemy
 extends Node3D
 ## Walks a route from a spawn point to the camp. The route is a Curve3D in the
-## parent node's space (see RoadNetwork.route_curve()). Its look lives in
+## parent node's space (see RoadNetwork.route_from()). On ladders it climbs at
+## climb_speed. Its look lives in
 ## enemy.tscn, so the art can change without touching this script.
 
 signal reached_camp(enemy: Enemy)
@@ -13,6 +14,10 @@ const GROUP := &"enemies"
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
 @export var speed: float = 1.0
+## Speed on ladders up and down cliffs, as a part of `speed`. Slow climbers
+## stay longer in the cells around a ladder. 1 for enemies that don't climb,
+## such as fliers.
+@export_range(0.05, 1.0, 0.01) var climb_speed: float = 0.3
 ## Health the camp loses when this enemy reaches it.
 @export var camp_damage: int = 1
 ## Gold the player earns for killing it.
@@ -32,6 +37,8 @@ var distance := 0.0
 var _cell_length := 1.0
 ## The map's grid, to find `cell`. The route and this enemy are in map space.
 var _grid: HexGrid
+## Ladder stretches of the route, as (from, to) distances along it.
+var _climbs := PackedVector2Array()
 var _done := false
 
 
@@ -67,10 +74,12 @@ func position_after(seconds: float) -> Vector3:
 ## Puts the enemy at the start of `route`. `cell_length` is the distance
 ## between two neighbouring cell centres. `grid` is the map's, to tell which
 ## cell it is in; the enemy's parent must be in map space, like the route.
-func start(p_route: Curve3D, cell_length: float, grid: HexGrid) -> void:
+func start(p_route: Curve3D, cell_length: float, grid: HexGrid,
+		climbs: PackedVector2Array = PackedVector2Array()) -> void:
 	route = p_route
 	_cell_length = cell_length
 	_grid = grid
+	_climbs = climbs
 	distance = 0.0
 	_move()
 
@@ -78,7 +87,7 @@ func start(p_route: Curve3D, cell_length: float, grid: HexGrid) -> void:
 func _process(delta: float) -> void:
 	if route == null or _done:
 		return
-	distance += speed * _cell_length * delta
+	distance += speed * _speed_factor() * _cell_length * delta
 	if distance >= route.get_baked_length():
 		_done = true
 		remove_from_group(GROUP)
@@ -86,6 +95,14 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_move()
+
+
+## climb_speed on a ladder, else 1.
+func _speed_factor() -> float:
+	for climb in _climbs:
+		if distance >= climb.x and distance < climb.y:
+			return climb_speed
+	return 1.0
 
 
 func take_damage(amount: float) -> void:

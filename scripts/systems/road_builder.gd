@@ -12,6 +12,8 @@ signal road_changed
 @export var map: MapGenerator
 @export var selector: HexSelector
 @export var road_color: Color = Color(0.82, 0.72, 0.52)
+## Ladders up and down cliffs (rungs are drawn a little darker).
+@export var ladder_color: Color = Color(0.55, 0.36, 0.2)
 @export var preview_color: Color = Color(1.0, 1.0, 1.0, 0.5)
 @export var camp_color: Color = Color(0.35, 0.55, 0.9)
 @export var spawn_color: Color = Color(0.85, 0.25, 0.2)
@@ -34,6 +36,7 @@ signal road_changed
 	preload("res://resources/road_pieces/curve.tres"),
 	preload("res://resources/road_pieces/zigzag.tres"),
 	preload("res://resources/road_pieces/u_turn.tres"),
+	preload("res://resources/road_pieces/ladder.tres"),
 ]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.
 @export var hand_seed: int = 0
@@ -74,7 +77,11 @@ var _additions_at_break := 0
 
 func _ready() -> void:
 	selector.hex_selected.connect(_on_hex_selected)
-	_road = _make_mesh_instance("Road", road_color)
+	_road = _make_mesh_instance("Road", Color.WHITE)
+	# The road mesh's vertex colours carry road_color and ladder_color.
+	var road_material := _road.material_override as StandardMaterial3D
+	road_material.vertex_color_use_as_albedo = true
+	road_material.vertex_color_is_srgb = true
 	_preview = _make_mesh_instance("RoadPreview", preview_color)
 	_preview.visible = false
 	_camp_marker = _make_mesh_instance("CampMarker", camp_color)
@@ -137,11 +144,12 @@ func _play_card(index: int) -> void:
 	var road := _network()
 	var ends := road.open_ends()
 	var turns := _card_turns(index)
-	if ends.is_empty() or not road.can_place(ends[0], turns):
+	var climbs := hand.cards[index].crosses_cliffs
+	if ends.is_empty() or not road.can_place(ends[0], turns, climbs):
 		return
 	hand.play(index)
 	_card_variants.remove_at(index)
-	road.place(ends[0], turns)
+	road.place(ends[0], turns, climbs)
 	_hovered_card = -1
 	_preview.visible = false
 	_reset_variants()
@@ -198,7 +206,7 @@ func _fitting_variants(index: int) -> Array[int]:
 	for variant in variants.size():
 		var turns: Array[int] = []
 		turns.assign(variants[variant])
-		if road.can_place(ends[0], turns):
+		if road.can_place(ends[0], turns, hand.cards[index].crosses_cliffs):
 			fitting.append(variant)
 	return fitting
 
@@ -234,7 +242,7 @@ func _show_preview(index: int) -> void:
 	var road := _network()
 	var ends := road.open_ends()
 	var turns := _card_turns(index)
-	if ends.is_empty() or not road.can_place(ends[0], turns):
+	if ends.is_empty() or not road.can_place(ends[0], turns, hand.cards[index].crosses_cliffs):
 		return
 	var segments: Array = []
 	var previous := ends[0]
@@ -264,7 +272,7 @@ func _refresh() -> void:
 	var segments: Array = []
 	for hex in road.road_cells():
 		segments.append([road.get_cell(hex).previous, hex])
-	_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift)
+	_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color, ladder_color)
 	_road.global_transform = map.global_transform
 
 	_camp_marker.visible = road.has_camp()
@@ -372,8 +380,8 @@ func _refresh_hand_ui() -> void:
 		var piece := hand.cards[index]
 		var fitting := _fitting_variants(index)
 		var button := Button.new()
-		button.text = "%s\n%d cell%s" % [piece.display_name, piece.length(),
-				"" if piece.length() == 1 else "s"]
+		button.text = "%s\n%s" % [piece.display_name, "climbs cliffs" if piece.crosses_cliffs
+				else "%d cell%s" % [piece.length(), "" if piece.length() == 1 else "s"]]
 		button.custom_minimum_size = Vector2(96, 64)
 		button.focus_mode = Control.FOCUS_NONE
 		button.disabled = not building_enabled or fitting.is_empty()

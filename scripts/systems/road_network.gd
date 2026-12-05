@@ -8,7 +8,17 @@ extends RefCounted
 ##
 ## Pieces are laid as lists of turns (see RoadPiece.turns): each entry turns
 ## the road by that many 60 degree steps, clockwise seen from above (the order
-## of HexGrid.DIRECTIONS), and steps into the next cell.
+## of HexGrid.DIRECTIONS), and steps into the next cell. Only ladders may step
+## up or down a cliff (HexGrid.is_cliff()).
+
+
+## The way an enemy walks from an open end to the camp.
+class Route:
+	## The path, in map space, along the road's centre line on the terrain.
+	var curve: Curve3D
+	## Stretches of it that climb a ladder, as (from, to) distances along the
+	## curve.
+	var climbs := PackedVector2Array()
 
 
 class Cell:
@@ -88,7 +98,7 @@ func set_camp(hex: Vector2i) -> bool:
 ## camp in: any free land hex next to the camp.
 func can_start_road(hex: Vector2i) -> bool:
 	return has_camp() and not has_road() and direction_between(camp, hex) != -1 \
-			and can_build_on(hex)
+			and can_build_on(hex) and not grid.is_cliff(camp, hex)
 
 
 func start_road(hex: Vector2i) -> bool:
@@ -118,22 +128,27 @@ func piece_cells(end: Vector2i, turns: Array[int]) -> Array[Vector2i]:
 
 
 ## Whether a piece with these turns fits at `end`: every cell it fills is free
-## land, and it doesn't cross itself.
-func can_place(end: Vector2i, turns: Array[int]) -> bool:
+## land, it doesn't cross itself, and it only steps up or down cliffs if it
+## is a ladder (`crosses_cliffs`).
+func can_place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -> bool:
 	if not is_open_end(end) or turns.is_empty():
 		return false
 	var seen: Dictionary[Vector2i, bool] = {}
+	var previous := end
 	for hex in piece_cells(end, turns):
 		if not can_build_on(hex) or seen.has(hex):
 			return false
+		if not crosses_cliffs and grid.is_cliff(previous, hex):
+			return false
 		seen[hex] = true
+		previous = hex
 	return true
 
 
 ## Lays a piece at an open end. Returns the cells it filled, or an empty array
 ## if it doesn't fit.
-func place(end: Vector2i, turns: Array[int]) -> Array[Vector2i]:
-	if not can_place(end, turns):
+func place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -> Array[Vector2i]:
+	if not can_place(end, turns, crosses_cliffs):
 		return []
 	var cells := piece_cells(end, turns)
 	var previous := end
@@ -176,41 +191,42 @@ func route_to_camp(start: Vector2i) -> Array[Vector2i]:
 	return route
 
 
-## The path an enemy walks from `start` to the camp, as a curve in map space
-## along the road's centre line on top of the terrain: from cell centre to
-## cell centre, stepping straight up or down halfway between cells on
-## different levels (the same line RoadMesh draws).
-func route_curve(start: Vector2i) -> Curve3D:
-	var curve := Curve3D.new()
-	curve.bake_interval = 0.05 * grid.hex_size
-	var route := route_to_camp(start)
-	for i in route.size():
-		var center := _flat_center(route[i])
-		var level := grid.get_height(route[i])
-		if i > 0:
-			var previous := _flat_center(route[i - 1])
-			var previous_level := grid.get_height(route[i - 1])
-			var middle := (previous + center) * 0.5
-			# Along the ground's bumps: a few points on each half.
-			for step in range(1, RoadMesh.STEPS_PER_HALF + 1):
-				_add_ground_point(curve, previous.lerp(middle, float(step) / RoadMesh.STEPS_PER_HALF),
-						previous_level)
-			if previous_level != level:
-				_add_ground_point(curve, middle, level)
-			for step in range(1, RoadMesh.STEPS_PER_HALF):
-				_add_ground_point(curve, middle.lerp(center, float(step) / RoadMesh.STEPS_PER_HALF),
-						level)
-		_add_ground_point(curve, center, level)
-	return curve
-
-
-func _flat_center(hex: Vector2i) -> Vector2:
-	var center := grid.axial_to_world(hex)
-	return Vector2(center.x, center.z)
-
-
-func _add_ground_point(curve: Curve3D, point: Vector2, level: int) -> void:
-	curve.add_point(Vector3(point.x, grid.surface_y(point, level), point.y))
+## The way an enemy walks from `start` to the camp: along the road's centre
+## line on the terrain, the same line RoadMesh draws (see
+## RoadMesh.centre_line()), with the ladders it climbs.
+func route_from(start: Vector2i) -> Route:
+	var way := Route.new()
+	way.curve = Curve3D.new()
+	way.curve.bake_interval = 0.05 * grid.hex_size
+	var cells := route_to_camp(start)
+	var walked := 0.0
+	var last := Vector3.INF
+	var climb_start := -1.0
+	for i in range(1, cells.size()):
+		var from := cells[i - 1]
+		var to := cells[i]
+		var line := RoadMesh.centre_line(grid, from, to)
+		for j in line.size():
+			# Each segment starts where the last one ended.
+			if i > 1 and j == 0:
+				continue
+			var point := line[j]
+			var spot := Vector3(point.point.x,
+					RoadMesh.height_at(grid, from, to, point.point, point.blend), point.point.y)
+			var before := walked
+			if last != Vector3.INF:
+				walked += last.distance_to(spot)
+			way.curve.add_point(spot)
+			last = spot
+			if point.climbing and climb_start < 0.0:
+				climb_start = walked
+			elif not point.climbing and climb_start >= 0.0:
+				# The climb ended at the previous point, the ramp's top or foot.
+				way.climbs.append(Vector2(climb_start, before))
+				climb_start = -1.0
+	if climb_start >= 0.0:
+		way.climbs.append(Vector2(climb_start, walked))
+	return way
 
 
 ## The direction index from one hex to a neighbouring hex, or -1 if they are

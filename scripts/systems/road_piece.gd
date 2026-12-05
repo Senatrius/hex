@@ -12,6 +12,9 @@ extends Resource
 ## every piece can also be played mirrored, so only the shape matters. [0] is
 ## one straight cell, [1, -1] an S-bend, [1, 1, 1] a U-turn.
 @export var turns: Array[int] = [0]
+## A ladder: may climb up or down cliffs (see HexGrid.is_cliff()), which no
+## other piece can. Enemies climb it slowly (see Enemy.climb_speed).
+@export var crosses_cliffs: bool = false
 ## How likely the piece is drawn, relative to the others.
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 

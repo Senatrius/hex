@@ -47,6 +47,12 @@ var level_count: int = 0
 var relief_noise: Noise
 ## Largest bump up or down, in world units.
 var relief := 0.0
+## Level differences of this many or more are cliffs: the road needs a ladder
+## to cross them.
+var cliff_levels := 3
+## Share of a hex its flat core covers (the terraced style; 1 for flat hexes
+## that meet edge to edge). The road ramps over the rest, like the terrain.
+var core_size := 1.0
 
 func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	hex_size = p_hex_size
@@ -243,6 +249,12 @@ static func _round_axial(q: float, r: float) -> Vector2i:
 
 func level_to_y(level: int) -> float:
 	return level * height_step
+
+
+## Whether neighbours `a` and `b` are both on the map with a cliff between
+## them.
+func is_cliff(a: Vector2i, b: Vector2i) -> bool:
+	return has_hex(a) and has_hex(b) and absi(get_height(a) - get_height(b)) >= cliff_levels
 
 
 ## How far the ground at map-space X/Z `point` is pushed up (or down) from its

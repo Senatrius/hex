@@ -31,7 +31,7 @@ var _to_spawn := 0
 var _spawn_timer := 0.0
 var _alive := 0
 ## One route per open end of the road; spawns take turns between them.
-var _routes: Array[Curve3D] = []
+var _routes: Array[RoadNetwork.Route] = []
 var _next_route := 0
 var _enemies: Node3D
 var _status: Label
@@ -71,7 +71,7 @@ func start_wave() -> void:
 	var road := road_builder.network
 	_routes.clear()
 	for end in road.open_ends():
-		_routes.append(road.route_curve(end))
+		_routes.append(road.route_from(end))
 	_next_route = 0
 	wave += 1
 	running = true
@@ -90,7 +90,8 @@ func _spawn() -> void:
 	_enemies.global_transform = road_builder.map.global_transform
 	_enemies.add_child(enemy)
 	var grid := road_builder.map.grid
-	enemy.start(_routes[_next_route], HexGrid.SQRT3 * grid.hex_size, grid)
+	var way := _routes[_next_route]
+	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs)
 	_next_route = (_next_route + 1) % _routes.size()
 	_to_spawn -= 1
 	_alive += 1
