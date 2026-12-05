@@ -1,0 +1,57 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://resources/targeting/line_4.tres" id="2_pattern"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_base"]
+size = Vector3(0.6, 0.4, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.5, 0.36, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_stock"]
+size = Vector3(0.12, 0.1, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bow"]
+size = Vector3(0.7, 0.06, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bolt"]
+size = Vector3(0.04, 0.04, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
+albedo_color = Color(0.25, 0.25, 0.28, 1)
+metallic = 0.6
+roughness = 0.4
+
+[node name="BallistaTower" type="Node3D" node_paths=PackedStringArray("turret")]
+script = ExtResource("1_tower")
+display_name = "Ballista"
+cost = 20
+pattern = ExtResource("2_pattern")
+damage = 14.0
+fire_interval = 1.6
+muzzle_height = 0.55
+turret = NodePath("Turret")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("BoxMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Turret" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Stock" type="MeshInstance3D" parent="Turret"]
+mesh = SubResource("BoxMesh_stock")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Bow" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.28)
+mesh = SubResource("BoxMesh_bow")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+
+[node name="Bolt" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.05)
+mesh = SubResource("BoxMesh_bolt")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")

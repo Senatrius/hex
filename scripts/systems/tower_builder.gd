@@ -1,11 +1,13 @@
 class_name TowerBuilder
 extends Node3D
 ## Places towers. Press a tower's button (or its number key), then click a free
-## land hex: not water, not road, not the camp and not another tower.
+## land hex: not water, not road, not the camp and not another tower. The cells
+## the tower would shoot into are highlighted (road cells brighter), and a
+## directional tower is turned with the mouse wheel or R before clicking.
 ## Right-click or Esc cancels (a right drag moves the camera instead). Towers
 ## can be built once the road has started, during waves too, and the road
 ## cannot grow through them.
-## Click a tower to select it and see its range, then sell it with the Sell
+## Click a tower to select it and see its cells, then sell it with the Sell
 ## button or Delete. Between waves selling refunds the full cost, during a wave
 ## only part of it. The UI is a placeholder.
 
@@ -22,6 +24,10 @@ const PLACE_ACTION_PREFIX := "place_tower_"
 ## Input action that sells the selected tower. Added with Delete and Backspace
 ## if the project does not define it.
 const SELL_ACTION := &"sell_tower"
+## Input action that turns a directional tower being placed one step
+## clockwise. Added with R if the project does not define it. The mouse wheel
+## turns it too (instead of zooming) while placing one.
+const ROTATE_ACTION := &"rotate_tower"
 
 
 ## What the builder needs to know about one kind of tower, read once from its
@@ -30,15 +36,18 @@ class Kind:
 	var scene: PackedScene
 	var display_name: String
 	var cost: int
-	var range_cells: float
+	var pattern: TargetPattern
 
 	func _init(p_scene: PackedScene) -> void:
 		scene = p_scene
 		var template := scene.instantiate() as Tower
 		display_name = template.display_name
 		cost = template.cost
-		range_cells = template.range_cells
+		pattern = template.pattern
 		template.free()
+
+	func is_directional() -> bool:
+		return pattern != null and pattern.is_directional()
 
 
 @export var map: MapGenerator
@@ -52,17 +61,27 @@ class Kind:
 @export var tower_scenes: Array[PackedScene] = [
 	preload("res://scenes/tower.tscn"),
 	preload("res://scenes/cannon_tower.tscn"),
+	preload("res://scenes/ballista_tower.tscn"),
 ]
-@export var valid_color: Color = Color(0.4, 1.0, 0.5, 0.5)
-@export var invalid_color: Color = Color(1.0, 0.35, 0.3, 0.5)
-## The range ring of the selected tower.
-@export var selected_color: Color = Color(1.0, 0.92, 0.55, 0.5)
 ## Part of a tower's cost given back when it is sold during a wave.
 @export_range(0.0, 1.0) var wave_refund_ratio: float = 0.5
-## Width of the range ring, as a fraction of hex_size.
-@export_range(0.01, 0.5) var ring_width: float = 0.06
-## How far the range ring floats above the terrain top.
-@export var ring_lift: float = 0.03
+
+@export_group("Target cells")
+## Target cells while placing where a tower may go.
+@export var valid_color: Color = Color(0.4, 1.0, 0.5, 0.9)
+## Target cells while placing where a tower may not go.
+@export var invalid_color: Color = Color(1.0, 0.35, 0.3, 0.9)
+## Target cells of the selected tower.
+@export var selected_color: Color = Color(1.0, 0.92, 0.55, 0.9)
+## Opacity of a target cell's fill, times the colour's.
+@export_range(0.0, 1.0) var fill_opacity: float = 0.2
+## Opacity of the fill of target cells with road on them, which are what
+## matter.
+@export_range(0.0, 1.0) var road_fill_opacity: float = 0.55
+## Width of a target cell's outline, as a fraction of hex_size.
+@export_range(0.0, 0.5) var outline_width: float = 0.06
+## How far the target cells float above the terrain top (or water).
+@export var highlight_lift: float = 0.03
 
 ## Every tower, by the cell it stands on.
 var towers: Dictionary[Vector2i, Tower] = {}
@@ -73,12 +92,13 @@ var placing := -1:
 		placing = value
 		if is_node_ready():
 			_refresh()
+## Which of HexGrid.DIRECTIONS a directional tower being placed faces. Kept
+## between placements, so a row of towers can face the same way.
+var facing := 0
 
 var _towers: Node3D
-var _ring: MeshInstance3D
-var _ring_material: StandardMaterial3D
-## Ring meshes by range in cells, built when first needed.
-var _ring_meshes: Dictionary[float, ArrayMesh] = {}
+var _highlight: MeshInstance3D
+var _highlight_material: StandardMaterial3D
 var _right_press_position := Vector2.INF
 var _buttons: Array[Button] = []
 var _hint: Label
@@ -100,20 +120,27 @@ func _ready() -> void:
 			var key := InputEventKey.new()
 			key.physical_keycode = keycode
 			InputMap.action_add_event(SELL_ACTION, key)
+	if not InputMap.has_action(ROTATE_ACTION):
+		InputMap.add_action(ROTATE_ACTION)
+		var rotate_key := InputEventKey.new()
+		rotate_key.physical_keycode = KEY_R
+		InputMap.action_add_event(ROTATE_ACTION, rotate_key)
 
 	_towers = Node3D.new()
 	_towers.name = "Towers"
 	add_child(_towers)
-	_ring = MeshInstance3D.new()
-	_ring.name = "RangeRing"
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ring.visible = false
-	_ring_material = StandardMaterial3D.new()
-	_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_ring.material_override = _ring_material
-	add_child(_ring)
+	_highlight = MeshInstance3D.new()
+	_highlight.name = "TargetCells"
+	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_highlight.visible = false
+	_highlight_material = StandardMaterial3D.new()
+	_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_highlight_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# The mesh's vertex colours carry how opaque each part is.
+	_highlight_material.vertex_color_use_as_albedo = true
+	_highlight.material_override = _highlight_material
+	add_child(_highlight)
 	selector.hex_selected.connect(_on_hex_selected)
 	selector.hex_hovered.connect(_on_hex_hovered)
 	selector.selection_cleared.connect(_refresh)
@@ -133,6 +160,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_placing(index)
 			get_viewport().set_input_as_handled()
 			return
+	if is_placing() and kinds[placing].is_directional():
+		var turn := _turn_from(event)
+		if turn != 0:
+			facing = posmod(facing + turn, 6)
+			_refresh()
+			get_viewport().set_input_as_handled()
+			return
 	if is_placing() and (event.is_action_pressed("ui_cancel") or _is_right_click(event)):
 		placing = -1
 		get_viewport().set_input_as_handled()
@@ -143,6 +177,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func is_placing() -> bool:
 	return placing >= 0
+
+
+## Steps `event` turns a directional tower: 1 clockwise, -1 the other way,
+## 0 if it is not a turn. This node comes after the camera in the scene, so it
+## sees the wheel first and the camera does not zoom while a tower is turned.
+func _turn_from(event: InputEvent) -> int:
+	if event.is_action_pressed(ROTATE_ACTION):
+		return 1
+	var wheel := event as InputEventMouseButton
+	if wheel != null and wheel.pressed:
+		match wheel.button_index:
+			MOUSE_BUTTON_WHEEL_DOWN:
+				return 1
+			MOUSE_BUTTON_WHEEL_UP:
+				return -1
+	return 0
 
 
 ## Whether `event` ends a right click: released close to where it was pressed.
@@ -170,19 +220,27 @@ func can_place(hex: Vector2i) -> bool:
 	return road != null and road.has_road() and road.can_build_on(hex)
 
 
-func place(hex: Vector2i, kind: int) -> Tower:
+## Builds a tower of `kind` on `hex`. A directional one faces
+## HexGrid.DIRECTIONS[p_facing].
+func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	if not can_place(hex) or not treasury.spend(kinds[kind].cost):
 		return null
 	var grid := map.grid
 	var tower := kinds[kind].scene.instantiate() as Tower
 	tower.name = "Tower_%d_%d" % [hex.x, hex.y]
-	tower.cell = hex
+	var turned := p_facing if kinds[kind].is_directional() else 0
+	tower.place(hex, turned)
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
 	spot.y = grid.level_to_y(grid.get_height(hex))
+	# A directional tower's front (-Z) points the way it faces.
+	var turn_basis := Basis()
+	if kinds[kind].is_directional():
+		var ahead := grid.axial_to_world(hex + HexGrid.DIRECTIONS[turned]) - grid.axial_to_world(hex)
+		turn_basis = Basis.looking_at(Vector3(ahead.x, 0.0, ahead.z))
 	# Grid positions are in map space.
-	tower.global_transform = map.global_transform * Transform3D(Basis(), spot)
+	tower.global_transform = map.global_transform * Transform3D(turn_basis, spot)
 	towers[hex] = tower
 	road_builder.network.blocked[hex] = true
 	# The hand's playable cards may have changed now that the cell is blocked.
@@ -234,36 +292,47 @@ func _on_hex_selected(hex: Vector2i) -> void:
 		_refresh()
 
 
-func _on_hex_hovered(hex: Vector2i) -> void:
-	_update_ring(hex)
+func _on_hex_hovered(_hex: Vector2i) -> void:
+	_refresh()
 
 
-## While placing, the range ring around the hovered hex, green where a tower
-## may go. Otherwise the range of the selected tower, if any.
-func _update_ring(hovered: Vector2i) -> void:
-	var hex := HexGrid.NO_HEX
-	var range_cells := 0.0
+## The cells the tower being placed would shoot into from the hovered hex, or
+## those of the selected tower. Empty when there is neither.
+func _shown_cells() -> Array[Vector2i]:
 	if is_placing():
-		hex = hovered
-		range_cells = kinds[placing].range_cells
-		_ring_material.albedo_color = valid_color if can_place(hex) else invalid_color
-	elif selected_tower() != null:
-		# A tower in a formation shows the range of the formation's tower.
-		var acting := FormationSystem.acting_tower(selected_tower())
-		hex = acting.cell
-		range_cells = acting.range_cells
-		_ring_material.albedo_color = selected_color
-	_ring.visible = hex != HexGrid.NO_HEX
-	if not _ring.visible:
+		if selector.hovered_hex == HexGrid.NO_HEX:
+			return []
+		var turned := facing if kinds[placing].is_directional() else 0
+		return Tower.cells_covered(kinds[placing].pattern, selector.hovered_hex, turned)
+	if selected_tower() != null:
+		# A tower in a formation shows the cells of the formation's tower.
+		return FormationSystem.acting_tower(selected_tower()).target_cells()
+	return []
+
+
+## Shows `cells` (green or red while placing, by whether the hovered hex takes
+## a tower; yellow for a selected tower), with road cells brighter.
+func _update_highlight(cells: Array[Vector2i]) -> void:
+	_highlight.visible = not cells.is_empty()
+	if cells.is_empty():
 		return
-	var grid := map.grid
-	if not _ring_meshes.has(range_cells):
-		var radius := range_cells * HexGrid.SQRT3 * grid.hex_size
-		_ring_meshes[range_cells] = _build_ring_mesh(radius, ring_width * grid.hex_size)
-	_ring.mesh = _ring_meshes[range_cells]
-	var spot := grid.axial_to_world(hex)
-	spot.y = grid.level_to_y(grid.get_height(hex)) + ring_lift
-	_ring.global_transform = map.global_transform * Transform3D(Basis(), spot)
+	if is_placing():
+		_highlight_material.albedo_color = valid_color if can_place(selector.hovered_hex) \
+				else invalid_color
+	else:
+		_highlight_material.albedo_color = selected_color
+	_highlight.mesh = _build_cells_mesh(cells)
+	# The mesh is built in map space.
+	_highlight.global_transform = map.global_transform
+
+
+## How many of `cells` have road on them.
+func _road_cells_in(cells: Array[Vector2i]) -> int:
+	var count := 0
+	for hex in cells:
+		if road_builder.network.has_cell(hex):
+			count += 1
+	return count
 
 
 func _refresh() -> void:
@@ -274,33 +343,77 @@ func _refresh() -> void:
 		var button := _buttons[index]
 		button.disabled = placing != index and not can_start_placing(index)
 		button.set_pressed_no_signal(placing == index)
-	_hint.text = "Click a free land hex. Right-click or Esc cancels." if is_placing() else ""
+	var cells := _shown_cells()
+	_hint.text = ""
+	if is_placing():
+		_hint.text = "Covers %d road cells. Click a free land hex" % _road_cells_in(cells)
+		if kinds[placing].is_directional():
+			_hint.text += ", scroll or R to turn"
+		_hint.text += ". Right-click or Esc cancels."
 	var tower := selected_tower()
 	_sell_button.visible = tower != null and not is_placing()
 	if tower != null:
 		_sell_button.text = "Sell %s (+%d gold)" % [tower.display_name, refund_for(tower)]
 		if tower.formation != null:
 			_sell_button.text += ", breaks %s" % tower.formation.recipe.display_name
-	_update_ring(selector.hovered_hex)
+	_update_highlight(cells)
 
 
-## A flat ring of `radius` around the origin, `width` wide, facing up.
-static func _build_ring_mesh(radius: float, width: float, segments: int = 64) -> ArrayMesh:
+## Flat cell shapes for `cells` on the map, in map space: a see-through fill
+## (brighter on road) and a solid outline along each cell's border, at the top
+## of its terrain or on the water. Vertex colours carry the opacity; the
+## material carries the colour.
+func _build_cells_mesh(cells: Array[Vector2i]) -> ArrayMesh:
+	var grid := map.grid
+	var width := outline_width * grid.hex_size
 	var vertices := PackedVector3Array()
+	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	for i in segments:
-		var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / segments)
-		vertices.append(direction * radius)
-		vertices.append(direction * (radius - width))
-		var outer := i * 2
-		var next_outer := ((i + 1) % segments) * 2
-		indices.append_array([outer, next_outer, outer + 1, outer + 1, next_outer, next_outer + 1])
+	for hex in cells:
+		if not grid.has_hex(hex):
+			continue
+		var level := grid.get_height(hex)
+		var y := grid.level_to_y(level)
+		if level == 0 and map.water:
+			y = maxf(y, map.water_surface_y())
+		y += highlight_lift
+		var centre_3d := grid.axial_to_world(hex)
+		var centre := Vector2(centre_3d.x, centre_3d.z)
+		var border := grid.cell_outline(hex)
+		var fill := Color(1, 1, 1, road_fill_opacity if road_builder.network.has_cell(hex)
+				else fill_opacity)
+		var line := Color(1, 1, 1, 1)
+		var first := vertices.size()
+		# Centre, then per border point: the outer point and the inner one.
+		vertices.append(Vector3(centre.x, y, centre.y))
+		colors.append(fill)
+		for point in border:
+			var inner := point + (centre - point).limit_length(width)
+			vertices.append(Vector3(point.x, y, point.y))
+			colors.append(line)
+			vertices.append(Vector3(inner.x, y, inner.y))
+			colors.append(line)
+		# The fill reaches the inner points through copies coloured as fill.
+		var fill_start := vertices.size()
+		for point in border:
+			var inner := point + (centre - point).limit_length(width)
+			vertices.append(Vector3(inner.x, y, inner.y))
+			colors.append(fill)
+		var count := border.size()
+		for i in count:
+			var next := (i + 1) % count
+			var outer := first + 1 + i * 2
+			var next_outer := first + 1 + next * 2
+			indices.append_array([outer, next_outer, outer + 1, outer + 1, next_outer, next_outer + 1])
+			indices.append_array([first, fill_start + i, fill_start + next])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not vertices.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
 

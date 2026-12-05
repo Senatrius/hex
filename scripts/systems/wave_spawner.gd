@@ -88,7 +88,8 @@ func _spawn() -> void:
 	# Routes are in map space, so the enemies live there too.
 	_enemies.global_transform = road_builder.map.global_transform
 	_enemies.add_child(enemy)
-	enemy.start(_routes[_next_route], HexGrid.SQRT3 * road_builder.map.grid.hex_size)
+	var grid := road_builder.map.grid
+	enemy.start(_routes[_next_route], HexGrid.SQRT3 * grid.hex_size, grid)
 	_next_route = (_next_route + 1) % _routes.size()
 	_to_spawn -= 1
 	_alive += 1

@@ -126,7 +126,8 @@ func _holds(formation: Formation) -> bool:
 func _form(formation: Formation) -> void:
 	var core := formation.core
 	var tower := formation.recipe.result_scene.instantiate() as Tower
-	tower.cell = core.cell
+	# Facing the way the core faces, for directional formation towers.
+	tower.place(core.cell, core.facing)
 	tower.cell_length = core.cell_length
 	add_child(tower)
 	tower.global_transform = core.global_transform
@@ -168,9 +169,5 @@ static func _is_kind(tower: Tower, scene: PackedScene) -> bool:
 ## `offset` turned `orientation % 6` steps clockwise, mirrored first when
 ## orientation is 6 or more.
 static func _orient(offset: Vector2i, orientation: int) -> Vector2i:
-	var turned := Vector2i(offset.y, offset.x) if orientation >= 6 else offset
-	for i in orientation % 6:
-		# One step clockwise: each direction becomes the next one in
-		# HexGrid.DIRECTIONS.
-		turned = Vector2i(turned.x + turned.y, -turned.x)
-	return turned
+	var mirrored := Vector2i(offset.y, offset.x) if orientation >= 6 else offset
+	return HexGrid.rotate(mirrored, orientation % 6)

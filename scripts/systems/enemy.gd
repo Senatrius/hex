@@ -22,11 +22,16 @@ const GROUP := &"enemies"
 
 var health: float
 var route: Curve3D
+## The hex it stands in (the one its feet are inside), for towers to target.
+## HexGrid.NO_HEX until it starts walking.
+var cell := HexGrid.NO_HEX
 ## How far along the route this enemy has walked, in world units.
 var distance := 0.0
 
 ## World units per cell, to turn `speed` into world units per second.
 var _cell_length := 1.0
+## The map's grid, to find `cell`. The route and this enemy are in map space.
+var _grid: HexGrid
 var _done := false
 
 
@@ -60,10 +65,12 @@ func position_after(seconds: float) -> Vector3:
 
 
 ## Puts the enemy at the start of `route`. `cell_length` is the distance
-## between two neighbouring cell centres.
-func start(p_route: Curve3D, cell_length: float) -> void:
+## between two neighbouring cell centres. `grid` is the map's, to tell which
+## cell it is in; the enemy's parent must be in map space, like the route.
+func start(p_route: Curve3D, cell_length: float, grid: HexGrid) -> void:
 	route = p_route
 	_cell_length = cell_length
+	_grid = grid
 	distance = 0.0
 	_move()
 
@@ -96,6 +103,8 @@ func _move() -> void:
 	var here := route.sample_baked(distance)
 	var ahead := route.sample_baked(minf(distance + 0.1, route.get_baked_length()))
 	position = here
+	if _grid != null:
+		cell = _grid.hex_at(here)
 	# Face the way it walks, staying upright on steps.
 	var facing := Vector3(ahead.x - here.x, 0.0, ahead.z - here.z)
 	if facing.length_squared() > 0.000001:

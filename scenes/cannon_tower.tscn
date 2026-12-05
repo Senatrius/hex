@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/shell.tscn" id="2_shell"]
+[ext_resource type="Resource" path="res://resources/targeting/donut_2.tres" id="3_pattern"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.32
@@ -31,7 +32,7 @@ script = ExtResource("1_tower")
 display_name = "Cannon"
 cost = 15
 projectile_scene = ExtResource("2_shell")
-range_cells = 3.0
+pattern = ExtResource("3_pattern")
 damage = 6.0
 fire_interval = 2.2
 splash_cells = 0.75

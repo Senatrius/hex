@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TargetPattern" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/target_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_pattern")
+shape = 1
+reach = 3
+skip = 2

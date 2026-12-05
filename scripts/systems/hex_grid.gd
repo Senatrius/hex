@@ -78,6 +78,17 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 	var d := a - b
 	return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
 
+
+## `offset` turned `steps` times 60 degrees clockwise (seen from above), so
+## DIRECTIONS[k] becomes DIRECTIONS[k + steps]. Negative steps turn the other
+## way.
+static func rotate(offset: Vector2i, steps: int) -> Vector2i:
+	var turned := offset
+	for i in posmod(steps, 6):
+		turned = Vector2i(turned.x + turned.y, -turned.x)
+	return turned
+
+
 ## The hexes on a straight line from `from` to `to`, both included, each a
 ## neighbour of the one before.
 static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
