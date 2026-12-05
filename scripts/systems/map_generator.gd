@@ -207,6 +207,7 @@ func regenerate() -> void:
 	grid.wobble_noise = wobble_noise
 	grid.wobble = corner_wobble * hex_size
 	grid.cliff_levels = cliff_levels
+	grid.water_y = water_surface_y() if water else -INF
 	grid.core_size = core_size if terraced else 1.0
 	grid.relief_noise = bump_noise
 	grid.relief = ground_bumps * hex_size if terraced else 0.0

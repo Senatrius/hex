@@ -7,6 +7,9 @@ extends RefCounted
 var index: int
 var feature: HexFeature
 var cells: Array[Vector2i] = []
+## What kind of settlement it is and what capturing it offers. Set by
+## RewardSystem; null for treasures, the capital, or with no rewards.
+var reward_pool: RewardPool
 
 
 func kind() -> HexFeature.Site:
@@ -32,6 +35,16 @@ func is_capital() -> bool:
 ## Defenders that come out when it is besieged.
 func garrison() -> int:
 	return feature.garrison_per_cell * cells.size()
+
+
+## Its lowest cell (smallest q, then r): a fixed spot to tell sites apart by,
+## whichever order its cells were found in.
+func anchor() -> Vector2i:
+	var lowest := cells[0]
+	for hex in cells:
+		if hex.x < lowest.x or (hex.x == lowest.x and hex.y < lowest.y):
+			lowest = hex
+	return lowest
 
 
 ## A spot in the middle of it, in map-space X/Z.

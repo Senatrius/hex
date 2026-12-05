@@ -18,6 +18,7 @@ site = 1
 reward = 8
 garrison_per_cell = 8
 capital = true
+renown = 5
 mesh = SubResource("PrismMesh_keep")
 min_count = 4
 min_scale = 0.9

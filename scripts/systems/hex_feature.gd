@@ -31,6 +31,10 @@ enum Site {
 @export var garrison_per_cell: int = 5
 ## Settlements: the island's capital. Capturing it wins the island.
 @export var capital: bool = false
+## Settlements: meta currency (renown) for capturing it.
+@export var renown: int = 2
+## Settlements: extra renown for turning its reward down.
+@export var renown_if_declined: int = 3
 ## One item. Made for a hex of size 1: it is scaled by hex_size. A material
 ## with vertex_color_use_as_albedo gets each item's colour variation.
 @export var mesh: Mesh

@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/ground_fire.gd" id="1_fire"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_patch"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.02
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.1, 0.65)
+
+[node name="GroundFire" type="Node3D" node_paths=PackedStringArray("flame")]
+script = ExtResource("1_fire")
+flame = NodePath("Flame")
+
+[node name="Flame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_patch")
+material_override = SubResource("StandardMaterial3D_flame")

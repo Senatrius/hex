@@ -6,8 +6,9 @@ extends Node3D
 ## held), turn the piece with the mouse wheel or R, and click to lay it. Each
 ## open end of the road (a fork has several) points at one cell, so hovering
 ## picks which end grows. Right-click or Esc puts the card back. At least one
-## piece must be played between waves, unless no card fits. The hand UI is a
-## placeholder until cards get real art.
+## piece must be played between waves, unless no card fits. Between waves the
+## most recent piece can be torn back for gold, and its card comes back into
+## the hand. The hand UI is a placeholder until cards get real art.
 
 signal road_changed
 ## A card was picked up (true) or put back or played (false).
@@ -23,6 +24,8 @@ const FLIP_ACTION := &"flip_piece"
 
 @export var map: MapGenerator
 @export var selector: HexSelector
+## Pays for tearing back pieces. Without one, tearing back is free.
+@export var treasury: Treasury
 @export var road_color: Color = Color(0.82, 0.72, 0.52)
 ## Ladders up and down cliffs (rungs are drawn a little darker).
 @export var ladder_color: Color = Color(0.55, 0.36, 0.2)
@@ -59,9 +62,20 @@ const FLIP_ACTION := &"flip_piece"
 	preload("res://resources/road_pieces/ladder.tres"),
 	preload("res://resources/road_pieces/fork.tres"),
 	preload("res://resources/road_pieces/side_branch.tres"),
+	preload("res://resources/road_pieces/bridge.tres"),
+	preload("res://resources/road_pieces/overpass.tres"),
 ]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.
 @export var hand_seed: int = 0
+
+@export_category("Tearing back")
+## Gold it costs to tear back the most recent piece.
+@export_range(0, 100) var tear_back_cost: int = 5
+## Whether a torn-back piece's card comes back into the hand.
+@export var tear_back_returns_card: bool = true
+## For testing: Ctrl+Z takes back anything for free, including the first road
+## cell and the camp (no card comes back). Otherwise Ctrl+Z tears back.
+@export var debug_undo: bool = false
 
 var network: RoadNetwork
 var hand: RoadHand
@@ -91,13 +105,16 @@ var _site_flags: Node3D
 var _base_hint := ""
 var _card_row: HBoxContainer
 var _redraw_button: Button
-var _undo_button: Button
+var _tear_back_button: Button
 var _hint: Label
 ## Which of its ways (RoadPiece.variants()) the held card is played as.
 var _way := 0
 ## The road's addition count when this break between waves began (or when the
 ## road started). The next wave may start once the road has grown past it.
 var _additions_at_break := 0
+## The pieces laid, in order: one per road addition after the first road cell
+## (see RoadNetwork.FIRST_PIECE), so a torn-back piece's card can come back.
+var _played: Array[RoadPiece] = []
 var _right_press_position := Vector2.INF
 
 
@@ -123,6 +140,8 @@ func _ready() -> void:
 	_site_flags.name = "SiteFlags"
 	add_child(_site_flags)
 	map.sites_changed.connect(_refresh)
+	if treasury != null:
+		treasury.gold_changed.connect(func(_gold: int) -> void: _update_tear_back_button())
 	if not InputMap.has_action(FLIP_ACTION):
 		InputMap.add_action(FLIP_ACTION)
 		var key := InputEventKey.new()
@@ -137,7 +156,10 @@ func _ready() -> void:
 ## while a card is held the wheel turns it and the camera doesn't zoom.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_undo"):
-		_undo()
+		if debug_undo:
+			_debug_undo()
+		else:
+			tear_back()
 		get_viewport().set_input_as_handled()
 		return
 	if not is_holding():
@@ -193,6 +215,7 @@ func refresh() -> void:
 func _network() -> RoadNetwork:
 	if network == null or network.grid != map.grid:
 		network = RoadNetwork.new(map.grid)
+		_played.clear()
 	network.site_cells = map.site_cells
 	network.sites = map.sites
 	return network
@@ -225,10 +248,10 @@ func _play_held(hex: Vector2i) -> void:
 		return
 	var piece := hand.cards[held_card]
 	var way := _held_way(exit)
-	if not road.can_place(exit, way, piece.crosses_cliffs):
+	if not road.can_place(exit, way):
 		return
-	road.place(exit, way, piece.crosses_cliffs)
-	hand.play(held_card)
+	road.place(exit, way)
+	_played.append(hand.play(held_card))
 	held_card = -1
 	card_held_changed.emit(false)
 	_refresh()
@@ -240,7 +263,7 @@ func _fitting_ways(index: int, exit: RoadNetwork.Exit) -> Array[int]:
 	var piece := hand.cards[index]
 	var ways := piece.variants()
 	for way in ways.size():
-		if _network().can_place(exit, ways[way], piece.crosses_cliffs):
+		if _network().can_place(exit, ways[way]):
 			fitting.append(way)
 	return fitting
 
@@ -328,13 +351,41 @@ func _is_stuck() -> bool:
 	return true
 
 
-func _undo() -> void:
-	var road := _network()
-	if building_enabled and road.undo():
-		# Taking a piece back and laying another counts as playing one.
-		_additions_at_break = mini(_additions_at_break, road.addition_count())
-		drop_card()
-		_refresh()
+## Whether tear_back() would work now: between waves, with a piece that isn't
+## locked in (by a capture) and the gold to pay for it.
+func can_tear_back() -> bool:
+	return building_enabled and _network().can_take_back() \
+			and (treasury == null or treasury.can_afford(tear_back_cost))
+
+
+## Tears back the most recent piece for tear_back_cost gold. Its card comes
+## back into the hand (see tear_back_returns_card). Returns whether it did.
+func tear_back() -> bool:
+	if not can_tear_back():
+		return false
+	if treasury != null and not treasury.spend(tear_back_cost):
+		return false
+	_network().take_back()
+	if not _played.is_empty():
+		var piece: RoadPiece = _played.pop_back()
+		if tear_back_returns_card:
+			hand.give_back(piece)
+	_after_taking_back()
+	return true
+
+
+## Takes back the last addition of any kind for free (see debug_undo).
+func _debug_undo() -> void:
+	if building_enabled and _network().undo():
+		_played.resize(maxi(network.addition_count() - RoadNetwork.FIRST_PIECE, 0))
+		_after_taking_back()
+
+
+func _after_taking_back() -> void:
+	# Taking a piece back and laying another counts as playing one.
+	_additions_at_break = mini(_additions_at_break, network.addition_count())
+	drop_card()
+	_refresh()
 
 
 ## While a card is held: the piece on the hovered cell, if an open end points
@@ -352,12 +403,16 @@ func _update_preview() -> void:
 	var road := _network()
 	var exit := road.exit_onto(hex)
 	var cells: Array[Vector2i] = [hex]
+	var outlined: Array[Vector2i] = [hex]
 	var fits := false
 	if exit != null:
-		var piece := hand.cards[held_card]
 		var way := _held_way(exit)
-		cells = road.piece_cells(exit, way.turns)
-		fits = road.can_place(exit, way, piece.crosses_cliffs)
+		cells = road.piece_cells(exit, way)
+		outlined = cells.duplicate()
+		fits = road.can_place(exit, way)
+		if way.overpass:
+			# The road it bridges over is part of the shape too.
+			outlined.append(road.bridged_cell(exit, way))
 		if road.closes_last_end(exit, way):
 			_hint.text = "That would close the road's last open end: enemies need somewhere to come from."
 		var segments: Array = []
@@ -375,7 +430,7 @@ func _update_preview() -> void:
 		_preview.visible = fits
 	(_outlines.material_override as StandardMaterial3D).albedo_color = \
 			valid_color if fits else invalid_color
-	_outlines.mesh = _outline_mesh(cells)
+	_outlines.mesh = _outline_mesh(outlined)
 	_outlines.global_transform = map.global_transform
 	_outlines.visible = true
 
@@ -441,7 +496,6 @@ func _refresh() -> void:
 		_exit_outlines.global_transform = map.global_transform
 
 	_refresh_hand_ui()
-	_undo_button.disabled = not building_enabled or not road.has_camp()
 	if not building_enabled:
 		_base_hint = "Wave in progress: the road is locked."
 	elif not road.has_camp():
@@ -449,7 +503,7 @@ func _refresh() -> void:
 	elif not road.has_road():
 		_base_hint = "Click a hex next to the camp to start the road."
 	elif _is_stuck():
-		_base_hint = "No card fits at any open end. Redraw the hand, or undo a piece."
+		_base_hint = "No card fits at any open end. Redraw the hand, or tear back the last piece."
 	elif is_holding():
 		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
@@ -462,16 +516,19 @@ func _refresh() -> void:
 	road_changed.emit()
 
 
-## A label floating over a settlement: its garrison (a capital says so), or
-## the gold it pays once captured.
+## A label floating over a settlement: what kind it is (a capital says so),
+## and its garrison, or the gold it pays once captured.
 func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	var label := Label3D.new()
 	label.name = "SiteLabel"
 	var text := "Garrison %d" % site.garrison()
 	if is_captured:
 		text = "+%d gold per wave" % site.reward()
+	var pool := site.reward_pool
 	if site.is_capital():
 		text = "Capital\n" + text
+	elif pool != null and not is_captured:
+		text = "%s\n%s" % [pool.display_name, text]
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
@@ -493,7 +550,7 @@ func _width() -> float:
 ## A marker standing on a hex, in map space.
 func _marker_transform(hex: Vector2i) -> Transform3D:
 	var spot := map.grid.axial_to_world(hex)
-	spot.y = map.grid.surface_y(Vector2(spot.x, spot.z), map.grid.get_height(hex)) \
+	spot.y = map.grid.road_y(Vector2(spot.x, spot.z), map.grid.get_height(hex)) \
 			+ 0.3 * map.grid.hex_size
 	return Transform3D(Basis(), spot)
 
@@ -524,7 +581,7 @@ func _make_mesh_instance(instance_name: String, color: Color,
 	return instance
 
 
-## Placeholder hand UI: a row of card buttons, plus redraw and undo.
+## Placeholder hand UI: a row of card buttons, plus redraw and tear back.
 func _build_hand_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "HandUI"
@@ -549,11 +606,10 @@ func _build_hand_ui() -> void:
 	_redraw_button.focus_mode = Control.FOCUS_NONE
 	_redraw_button.pressed.connect(_redraw)
 	row.add_child(_redraw_button)
-	_undo_button = Button.new()
-	_undo_button.text = "Undo (debug)"
-	_undo_button.focus_mode = Control.FOCUS_NONE
-	_undo_button.pressed.connect(_undo)
-	row.add_child(_undo_button)
+	_tear_back_button = Button.new()
+	_tear_back_button.focus_mode = Control.FOCUS_NONE
+	_tear_back_button.pressed.connect(tear_back)
+	row.add_child(_tear_back_button)
 
 
 ## One button per card in the hand, rebuilt whenever the hand changes. The
@@ -564,11 +620,9 @@ func _refresh_hand_ui() -> void:
 	for index in hand.cards.size():
 		var piece := hand.cards[index]
 		var button := Button.new()
-		var detail := "%d cell%s" % [piece.length(), "" if piece.length() == 1 else "s"]
-		if piece.crosses_cliffs:
-			detail = "climbs cliffs"
-		elif piece.is_fork():
-			detail = "fork"
+		var detail := piece.special()
+		if detail == "":
+			detail = "%d cell%s" % [piece.length(), "" if piece.length() == 1 else "s"]
 		button.text = "%s\n%s" % [piece.display_name, detail]
 		button.custom_minimum_size = Vector2(96, 64)
 		button.focus_mode = Control.FOCUS_NONE
@@ -578,6 +632,21 @@ func _refresh_hand_ui() -> void:
 		button.pressed.connect(hold_card.bind(index))
 		_card_row.add_child(button)
 	_redraw_button.disabled = not building_enabled or not _is_stuck()
+	_update_tear_back_button()
+
+
+func _update_tear_back_button() -> void:
+	if _tear_back_button == null:
+		return
+	var cost := tear_back_cost if treasury != null else 0
+	_tear_back_button.text = "Tear back\n%d gold" % cost if cost > 0 else "Tear back"
+	_tear_back_button.disabled = not can_tear_back()
+	var tip := "Take back the most recent piece"
+	if tear_back_returns_card:
+		tip += "; its card comes back into your hand"
+	if not _network().can_take_back() and _network().addition_count() > RoadNetwork.FIRST_PIECE:
+		tip += ".\nThe road up to a captured settlement can't be torn back"
+	_tear_back_button.tooltip_text = tip + "."
 
 
 ## Outlines along the inside of `cells`' borders, following the ground, in
@@ -598,8 +667,8 @@ func _outline_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 		var first := vertices.size()
 		for point in border:
 			var inner := point + (centre - point).limit_length(width)
-			vertices.append(Vector3(point.x, grid.surface_y(point, level) + lift, point.y))
-			vertices.append(Vector3(inner.x, grid.surface_y(inner, level) + lift, inner.y))
+			vertices.append(Vector3(point.x, grid.road_y(point, level) + lift, point.y))
+			vertices.append(Vector3(inner.x, grid.road_y(inner, level) + lift, inner.y))
 		var count := border.size()
 		for i in count:
 			var outer := first + i * 2

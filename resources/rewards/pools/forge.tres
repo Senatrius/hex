@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RewardPool" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/reward_pool.gd" id="1_pool"]
+[ext_resource type="Script" path="res://scripts/systems/rewards/reward.gd" id="2_reward"]
+[ext_resource type="Resource" path="res://resources/rewards/extra_arrow.tres" id="3_arrow"]
+[ext_resource type="Resource" path="res://resources/rewards/burning_shells.tres" id="4_fire"]
+
+[resource]
+script = ExtResource("1_pool")
+display_name = "Forge"
+rewards = Array[ExtResource("2_reward")]([ExtResource("3_arrow"), ExtResource("4_fire")])

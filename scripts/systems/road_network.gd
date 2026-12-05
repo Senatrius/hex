@@ -19,6 +19,9 @@ extends RefCounted
 ## (HexGrid.is_cliff()).
 
 
+## Additions before the first piece: the camp and the first road cell.
+const FIRST_PIECE := 2
+
 ## The way an enemy walks from an open end to the camp.
 class Route:
 	## The path, in map space, along the road's centre line on the terrain.
@@ -38,6 +41,10 @@ class Cell:
 	## Directions the road leaves this cell in: one, or more at a fork.
 	var exits: Array[int] = []
 	var next: Array[Vector2i] = []
+	## True for an overpass's first cell: its exit jumps over the road cell
+	## ahead onto the cell beyond, which the same piece always fills. So the
+	## exit is never open and never points into a site.
+	var jumps := false
 
 
 ## A way out of a road cell that nothing is built onto yet: an open end.
@@ -111,6 +118,8 @@ func open_exits() -> Array[Exit]:
 	var exits: Array[Exit] = []
 	for hex in road_cells():
 		var cell := _cells[hex]
+		if cell.jumps:
+			continue
 		for direction in cell.exits:
 			var target := hex + HexGrid.DIRECTIONS[direction]
 			if not cell.next.has(target) and not site_cells.has(target):
@@ -122,6 +131,8 @@ func open_exits() -> Array[Exit]:
 func site_exits() -> Array[Exit]:
 	var exits: Array[Exit] = []
 	for hex in road_cells():
+		if _cells[hex].jumps:
+			continue
 		for direction in _cells[hex].exits:
 			if site_cells.has(hex + HexGrid.DIRECTIONS[direction]):
 				exits.append(Exit.new(hex, direction))
@@ -132,6 +143,8 @@ func site_exits() -> Array[Exit]:
 func connected_sites() -> Array[int]:
 	var connected: Array[int] = []
 	for hex in road_cells():
+		if _cells[hex].jumps:
+			continue
 		for direction in _cells[hex].exits:
 			var site: int = site_cells.get(hex + HexGrid.DIRECTIONS[direction], -1)
 			if site >= 0 and not connected.has(site):
@@ -170,7 +183,7 @@ func gate_exits() -> Array[Exit]:
 		var cell := _cells[hex]
 		for direction in cell.exits:
 			var target := hex + HexGrid.DIRECTIONS[direction]
-			if not taken.has(target) and not cell.next.has(target) and can_build_on(target):
+			if not taken.has(target) and not cell.next.has(target) and can_lay_on(target, true):
 				taken[target] = true
 				exits.append(Exit.new(hex, direction))
 	return exits
@@ -191,7 +204,15 @@ func spawn_point_count() -> int:
 	return open_exits().size() + hostile_sites().size()
 
 
-## Whether a road may run through a hex. Water is off limits until bridges.
+## Whether road can be laid on a hex: free land, or free water for a bridge.
+func can_lay_on(hex: Vector2i, on_water: bool) -> bool:
+	if on_water and grid.has_hex(hex) and grid.get_height(hex) == 0:
+		return not _cells.has(hex) and not blocked.has(hex) and not site_cells.has(hex)
+	return can_build_on(hex)
+
+
+## Whether a hex is free land: not water, road, a tower or a site. Towers need
+## this; road needs it too, except bridges (see can_lay_on()).
 func can_build_on(hex: Vector2i) -> bool:
 	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _cells.has(hex) \
 			and not blocked.has(hex) and not site_cells.has(hex)
@@ -224,18 +245,29 @@ func start_road(hex: Vector2i) -> bool:
 	return true
 
 
-## The cells a piece with these turns would fill, laid onto `exit`, in order
+## The cells a piece played this way would fill, laid onto `exit`, in order
 ## (some may be off the map or taken): the first on the exit's target, each
-## next one where the one before leaves to.
-func piece_cells(exit: Exit, turns: Array[int]) -> Array[Vector2i]:
+## next one where the one before leaves to. An overpass skips the cell after
+## its first one (see bridged_cell()).
+func piece_cells(exit: Exit, way: RoadPiece.Way) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var hex := exit.target
 	var heading := exit.direction
-	for turn in turns:
+	for i in way.turns.size():
 		cells.append(hex)
-		heading = posmod(heading + turn, 6)
+		heading = posmod(heading + way.turns[i], 6)
 		hex = grid.neighbour(hex, heading)
+		if way.overpass and i == 0:
+			hex = grid.neighbour(hex, heading)
 	return cells
+
+
+## The cell an overpass played this way onto `exit` bridges over, or
+## HexGrid.NO_HEX for other pieces.
+func bridged_cell(exit: Exit, way: RoadPiece.Way) -> Vector2i:
+	if not way.overpass:
+		return HexGrid.NO_HEX
+	return grid.neighbour(exit.target, posmod(exit.direction + way.turns[0], 6))
 
 
 ## The directions a piece laid onto `exit` leaves its last cell in.
@@ -250,20 +282,25 @@ func piece_exits(exit: Exit, way: RoadPiece.Way) -> Array[int]:
 
 
 ## Whether a piece played this way fits onto `exit`: the exit is open, every
-## cell it fills is free land, it doesn't cross itself, it only steps up or
-## down cliffs if it is a ladder (`crosses_cliffs`), and it doesn't close the
-## road's last open end (see closes_last_end()).
-func can_place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> bool:
+## cell it fills is free land (or water, for a bridge), it doesn't cross
+## itself, it only steps up or down cliffs if it is a ladder, an overpass
+## bridges over road, and it doesn't close the road's last open end (see
+## closes_last_end()).
+func can_place(exit: Exit, way: RoadPiece.Way) -> bool:
 	if exit == null or way.turns.is_empty() or not _is_open(exit):
 		return false
 	if closes_last_end(exit, way):
 		return false
+	if way.overpass:
+		var below := bridged_cell(exit, way)
+		if not _cells.has(below) or below == camp or site_cells.has(below):
+			return false
 	var seen: Dictionary[Vector2i, bool] = {}
 	var previous := exit.cell
-	for hex in piece_cells(exit, way.turns):
-		if not can_build_on(hex) or seen.has(hex):
+	for hex in piece_cells(exit, way):
+		if not can_lay_on(hex, way.crosses_water) or seen.has(hex):
 			return false
-		if not crosses_cliffs and grid.is_cliff(previous, hex):
+		if not way.crosses_cliffs and grid.is_cliff(previous, hex):
 			return false
 		seen[hex] = true
 		previous = hex
@@ -277,7 +314,7 @@ func closes_last_end(exit: Exit, way: RoadPiece.Way) -> bool:
 	var from_open_end := _is_open(exit) and not captured.has(site_cells.get(exit.cell, -1))
 	if spawn_point_count() - (1 if from_open_end else 0) > 0:
 		return false
-	var cells := piece_cells(exit, way.turns)
+	var cells := piece_cells(exit, way)
 	for direction in piece_exits(exit, way):
 		var site: int = site_cells.get(cells[-1] + HexGrid.DIRECTIONS[direction], -1)
 		# A new open end, or a newly connected (so hostile) settlement.
@@ -288,10 +325,10 @@ func closes_last_end(exit: Exit, way: RoadPiece.Way) -> bool:
 
 ## Lays a piece onto an open exit. Returns the cells it filled, or an empty
 ## array if it doesn't fit.
-func place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> Array[Vector2i]:
-	if not can_place(exit, way, crosses_cliffs):
+func place(exit: Exit, way: RoadPiece.Way) -> Array[Vector2i]:
+	if not can_place(exit, way):
 		return []
-	var cells := piece_cells(exit, way.turns)
+	var cells := piece_cells(exit, way)
 	var previous := exit.cell
 	var heading := exit.direction
 	for i in cells.size():
@@ -299,6 +336,7 @@ func place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> Arra
 		if i == cells.size() - 1:
 			leaves = piece_exits(exit, way)
 		_add(cells[i], previous, heading, leaves)
+		_cells[cells[i]].jumps = way.overpass and i == 0
 		previous = cells[i]
 		heading = leaves[0]
 	_additions.append(cells.size())
@@ -313,7 +351,8 @@ func addition_count() -> int:
 
 func _is_open(exit: Exit) -> bool:
 	var cell: Cell = _cells.get(exit.cell)
-	return cell != null and exit.cell != camp and cell.exits.has(exit.direction) \
+	return cell != null and exit.cell != camp and not cell.jumps \
+			and cell.exits.has(exit.direction) \
 			and not cell.next.has(exit.target) and not site_cells.has(exit.target)
 
 
@@ -331,6 +370,18 @@ func undo() -> bool:
 			camp = HexGrid.NO_HEX
 		_cells.erase(hex)
 	return true
+
+
+## Whether take_back() has a piece to take: one laid after the first road
+## cell, and not locked in.
+func can_take_back() -> bool:
+	return _additions.size() > maxi(_locked, FIRST_PIECE)
+
+
+## Takes back the most recent piece laid (never the camp or the first road
+## cell, nor anything locked in). Returns false when there is none.
+func take_back() -> bool:
+	return can_take_back() and undo()
 
 
 ## Locks the road built so far in: undo() can't take it back any more. Done
@@ -417,7 +468,8 @@ func _route_along(cells: Array[Vector2i]) -> Route:
 				continue
 			var point := line[j]
 			var spot := Vector3(point.point.x,
-					RoadMesh.height_at(grid, from, to, point.point, point.blend), point.point.y)
+					RoadMesh.height_at(grid, from, to, point.point, point.blend, point.rise),
+					point.point.y)
 			var before := walked
 			if last != Vector3.INF:
 				walked += last.distance_to(spot)

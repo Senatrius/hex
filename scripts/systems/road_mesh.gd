@@ -4,7 +4,8 @@ extends RefCounted
 ## top of the terrain, running from cell centre to cell centre. Between two
 ## cells on different levels it follows the terrain: flat across each hex's
 ## core, then a ramp over the slope between them (see centre_line()). Ramps up
-## or down a cliff are ladders, drawn in their own colour with rungs.
+## or down a cliff are ladders, drawn in their own colour with rungs. Road on
+## water and overpasses are wooden decks (see HexGrid.road_y()).
 ## Cell centres are used because they always lie inside their visible cell, and
 ## the line between two neighbours' centres never crosses a third cell.
 
@@ -17,6 +18,11 @@ const FLAT_STEPS := 3
 const RAMP_STEPS := 8
 
 
+## Height of an overpass deck above the highest of the cells it spans, as a
+## part of hex_size.
+const OVERPASS_CLEARANCE := 0.3
+
+
 ## One point of a road's centre line: where it is, and how far it has gone
 ## from the first cell's level to the second's (0 to 1).
 class LinePoint:
@@ -24,6 +30,10 @@ class LinePoint:
 	var blend: float
 	## Part of a ladder's ramp.
 	var climbing: bool
+	## Extra height above the blended road height (an overpass's rise).
+	var rise := 0.0
+	## Part of a wooden deck: a bridge on water, or an overpass.
+	var deck := false
 
 	func _init(p_point: Vector2, p_blend: float, p_climbing: bool) -> void:
 		point = p_point
@@ -36,6 +46,8 @@ class LinePoint:
 ## slope (or cliff) between the cores, flat on `to`'s core. Where the cores
 ## touch (the flat style), the ramp is a straight step up or down.
 static func centre_line(grid: HexGrid, from: Vector2i, to: Vector2i) -> Array[LinePoint]:
+	if HexGrid.distance(from, to) == 2:
+		return _overpass_line(grid, from, to)
 	var a := _flat(grid, from)
 	var b := _flat(grid, to)
 	var climbing := grid.is_cliff(from, to)
@@ -60,14 +72,52 @@ static func centre_line(grid: HexGrid, from: Vector2i, to: Vector2i) -> Array[Li
 	for i in range(1, FLAT_STEPS + 1):
 		var s := lerpf(1.0 - core_end, 1.0, float(i) / FLAT_STEPS)
 		points.append(LinePoint.new(a.lerp(b, s), 1.0, false))
+	# On water the road is a bridge deck.
+	var from_wet := _level(grid, from) <= 0
+	var to_wet := _level(grid, to) <= 0
+	for point in points:
+		point.deck = (from_wet and point.blend < 1.0) or (to_wet and point.blend > 0.0)
+	return points
+
+
+## The line of an overpass from `from` to `to`, two cells apart in a straight
+## line: flat on `from`'s core, up onto a deck that clears the cell between
+## (and the road on it), down onto `to`'s core.
+static func _overpass_line(grid: HexGrid, from: Vector2i, to: Vector2i) -> Array[LinePoint]:
+	var a := _flat(grid, from)
+	var b := _flat(grid, to)
+	var middle := (a + b) * 0.5
+	var below := grid.hex_at(Vector3(middle.x, 0.0, middle.y))
+	var deck_y := maxf(maxf(height_at(grid, from, to, a, 0.0), height_at(grid, from, to, b, 1.0)),
+			grid.road_y(middle, _level(grid, below))) + OVERPASS_CLEARANCE * grid.hex_size
+	# Each core reaches core_size of the way to its edge, a quarter of the way.
+	var core_end := clampf(grid.core_size, 0.0, 1.0) * 0.25
+	var points: Array[LinePoint] = []
+	for i in FLAT_STEPS + 1:
+		points.append(LinePoint.new(a.lerp(b, core_end * i / FLAT_STEPS), 0.0, false))
+	var steps := RAMP_STEPS * 2
+	for i in range(1, steps):
+		var s := lerpf(core_end, 1.0 - core_end, float(i) / steps)
+		var point := LinePoint.new(a.lerp(b, s), inverse_lerp(core_end, 1.0 - core_end, s), false)
+		# Up over the first third, level across the middle, down the last.
+		var up := clampf(inverse_lerp(core_end, 0.35, s), 0.0, 1.0)
+		var down := clampf(inverse_lerp(1.0 - core_end, 0.65, s), 0.0, 1.0)
+		var lifted := smoothstep(0.0, 1.0, minf(up, down))
+		var plain := height_at(grid, from, to, point.point, point.blend)
+		point.rise = (deck_y - plain) * lifted
+		point.deck = true
+		points.append(point)
+	for i in FLAT_STEPS + 1:
+		var s := lerpf(1.0 - core_end, 1.0, float(i) / FLAT_STEPS)
+		points.append(LinePoint.new(a.lerp(b, s), 1.0, false))
 	return points
 
 
 ## Height of the road's centre line (without lift) at a point of it.
 static func height_at(grid: HexGrid, from: Vector2i, to: Vector2i, point: Vector2,
-		blend: float) -> float:
-	return lerpf(grid.surface_y(point, _level(grid, from)), grid.surface_y(point, _level(grid, to)),
-			blend)
+		blend: float, rise: float = 0.0) -> float:
+	return lerpf(grid.road_y(point, _level(grid, from)), grid.road_y(point, _level(grid, to)),
+			blend) + rise
 
 
 ## Builds a ribbon for road segments, each an Array [from_hex, to_hex], in map
@@ -102,11 +152,13 @@ static func build(grid: HexGrid, segments: Array, width: float, lift: float,
 			if p0.climbing and p1.climbing:
 				piece_color = rung_color if rung % 2 == 1 else ladder_color
 				rung += 1
+			elif p0.deck and p1.deck:
+				piece_color = ladder_color
 			_add_quad(vertices, colors, indices, piece_color,
-					_on_line(grid, from, to, p0.point - side, p0.blend, lift),
-					_on_line(grid, from, to, p0.point + side, p0.blend, lift),
-					_on_line(grid, from, to, p1.point + side, p1.blend, lift),
-					_on_line(grid, from, to, p1.point - side, p1.blend, lift))
+					_on_line(grid, from, to, p0.point - side, p0, lift),
+					_on_line(grid, from, to, p0.point + side, p0, lift),
+					_on_line(grid, from, to, p1.point + side, p1, lift),
+					_on_line(grid, from, to, p1.point - side, p1, lift))
 		joints[from] = true
 		joints[to] = true
 
@@ -132,14 +184,15 @@ static func build(grid: HexGrid, segments: Array, width: float, lift: float,
 	for hex: Vector2i in joints:
 		var center := _flat(grid, hex)
 		var level := _level(grid, hex)
+		var joint_color := ladder_color if level <= 0 else color
 		var first := vertices.size()
 		vertices.append(_on_ground(grid, center, level, lift))
-		colors.append(color)
+		colors.append(joint_color)
 		for corner in 6:
 			var angle := corner * PI / 3.0
 			vertices.append(_on_ground(grid, center + Vector2(cos(angle), sin(angle)) * half,
 					level, lift))
-			colors.append(color)
+			colors.append(joint_color)
 		for corner in 6:
 			indices.append_array([first, first + 1 + corner, first + 1 + (corner + 1) % 6])
 
@@ -167,14 +220,15 @@ static func _level(grid: HexGrid, hex: Vector2i) -> int:
 ## A point on the ground of a hex of `level` at map-space X/Z `point`, `lift`
 ## above it.
 static func _on_ground(grid: HexGrid, point: Vector2, level: int, lift: float) -> Vector3:
-	return Vector3(point.x, grid.surface_y(point, level) + lift, point.y)
+	return Vector3(point.x, grid.road_y(point, level) + lift, point.y)
 
 
-## A point of the segment from `from` to `to`, `blend` of the way between their
-## levels, `lift` above the ground.
-static func _on_line(grid: HexGrid, from: Vector2i, to: Vector2i, point: Vector2, blend: float,
-		lift: float) -> Vector3:
-	return Vector3(point.x, height_at(grid, from, to, point, blend) + lift, point.y)
+## `point`, beside the line point `along` of the segment from `from` to `to`,
+## at that line point's height, `lift` above it.
+static func _on_line(grid: HexGrid, from: Vector2i, to: Vector2i, point: Vector2,
+		along: LinePoint, lift: float) -> Vector3:
+	return Vector3(point.x, height_at(grid, from, to, point, along.blend, along.rise) + lift,
+			point.y)
 
 
 ## Two triangles in one colour. The road material draws both sides, so winding

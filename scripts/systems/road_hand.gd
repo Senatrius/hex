@@ -38,6 +38,13 @@ func play(index: int) -> RoadPiece:
 	return piece
 
 
+## Puts `piece` back into the hand, such as a piece torn back off the road.
+## The hand may then hold more than `size` cards; playing doesn't draw again
+## until it is back under `size`.
+func give_back(piece: RoadPiece) -> void:
+	cards.append(piece)
+
+
 ## Throws the whole hand away and draws a new one.
 func redraw() -> void:
 	cards.clear()

@@ -5,6 +5,9 @@ extends Node3D
 ## aimed at. With a splash radius it hurts every enemy near where it lands,
 ## otherwise only its target. Its look lives in projectile.tscn.
 
+## Emitted where it lands (global space), just before it is freed.
+signal landed(point: Vector3)
+
 ## Cells per second.
 @export var speed: float = 5.0
 ## Spawned where it lands, for example a burst. Optional. If the scene has a
@@ -58,6 +61,7 @@ func _land(point: Vector3) -> void:
 			impact.radius = splash_radius
 		get_parent().add_child(impact)
 		impact.global_position = point
+	landed.emit(point)
 	queue_free()
 
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TowerReward" format=3 uid="uid://dcpkx3i5e2den"]
+
+[ext_resource type="Script" uid="uid://dspovn6bo8tqb" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
+[ext_resource type="Script" uid="uid://cen6jj378claq" path="res://scripts/systems/rewards/landing_effect_mod.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://scenes/ground_fire.tscn" id="3_fire"]
+[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="4_cannon"]
+
+[sub_resource type="Resource" id="Resource_fire"]
+script = ExtResource("2_mod")
+scene = ExtResource("3_fire")
+
+[resource]
+script = ExtResource("1_reward")
+mod = SubResource("Resource_fire")
+towers = Array[PackedScene]([ExtResource("4_cannon")])
+display_name = "Burning shells"
+description = "Cannon shells leave burning ground where they land, hurting enemies that walk through."

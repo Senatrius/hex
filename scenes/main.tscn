@@ -11,6 +11,9 @@
 [ext_resource type="Script" uid="uid://dsoikrhgq04cr" path="res://scripts/systems/treasury.gd" id="9_choun"]
 [ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="9_ya4ey"]
 [ext_resource type="Script" uid="uid://c5kihyu21a7gf" path="res://scripts/systems/formation_system.gd" id="11_ya4ey"]
+[ext_resource type="Script" uid="uid://c54u5pr2f1jcc" path="res://scripts/systems/rewards/reward_system.gd" id="12_a8y0u"]
+[ext_resource type="Script" uid="uid://bv42tv0udu124" path="res://scripts/systems/rewards/reward_pool.gd" id="13_jkv2x"]
+[ext_resource type="Resource" path="res://resources/rewards/pools/forge.tres" id="14_jbj1t"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
 panorama = ExtResource("1_tefeu")
@@ -78,10 +81,12 @@ max_distance = 120.0
 script = ExtResource("3_jyhfs")
 map = NodePath("../Map")
 
-[node name="RoadBuilder" type="Node3D" parent="." unique_id=928620247 node_paths=PackedStringArray("map", "selector")]
+[node name="RoadBuilder" type="Node3D" parent="." unique_id=928620247 node_paths=PackedStringArray("map", "selector", "treasury")]
 script = ExtResource("4_jyhfs")
 map = NodePath("../Map")
 selector = NodePath("../HexSelector")
+treasury = NodePath("../Treasury")
+road_lift = 0.05
 
 [node name="WaveSpawner" type="Node3D" parent="." unique_id=999800809 node_paths=PackedStringArray("road_builder", "treasury")]
 script = ExtResource("5_tbgi4")
@@ -104,3 +109,10 @@ script = ExtResource("9_choun")
 script = ExtResource("11_ya4ey")
 tower_builder = NodePath("../TowerBuilder")
 ribbon_arc = 0.1
+
+[node name="RewardSystem" type="Node3D" parent="." unique_id=141065938 node_paths=PackedStringArray("wave_spawner", "tower_builder", "formation_system")]
+script = ExtResource("12_a8y0u")
+wave_spawner = NodePath("../WaveSpawner")
+tower_builder = NodePath("../TowerBuilder")
+formation_system = NodePath("../FormationSystem")
+settlement_pools = Array[ExtResource("13_jkv2x")]([ExtResource("14_jbj1t")])

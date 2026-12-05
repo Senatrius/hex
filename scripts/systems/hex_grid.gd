@@ -50,6 +50,9 @@ var relief := 0.0
 ## Level differences of this many or more are cliffs: the road needs a ladder
 ## to cross them.
 var cliff_levels := 3
+## Height of the water surface in map space, or -INF without water. Roads on
+## water (bridges) run just above it.
+var water_y := -INF
 ## Share of a hex its flat core covers (the terraced style; 1 for flat hexes
 ## that meet edge to edge). The road ramps over the rest, like the terrain.
 var core_size := 1.0
@@ -271,3 +274,12 @@ func surface_offset(point: Vector2) -> float:
 ## bumps there. For things standing on the terrain, like towers and the road.
 func surface_y(point: Vector2, level: int) -> float:
 	return level_to_y(level) + surface_offset(point)
+
+
+## Height a road runs at on a hex of `level` at `point`: the ground, or on
+## water (level 0) a bridge deck a little above the water.
+func road_y(point: Vector2, level: int) -> float:
+	var ground := surface_y(point, level)
+	if level <= 0 and water_y > -INF:
+		return maxf(ground, water_y + 0.08 * hex_size)
+	return ground

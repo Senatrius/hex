@@ -8,6 +8,9 @@ extends Node3D
 ## Emitted once per shot, however many targets the shot has.
 signal fired
 
+## Every tower is in this group, formation towers included.
+const GROUP := &"towers"
+
 ## Shown on the build button.
 @export var display_name: String = "Tower"
 ## Gold it takes to build.
@@ -42,10 +45,30 @@ var cell_length := 1.0
 var dormant := false
 ## The formation the tower belongs to, or null.
 var formation: Formation
+## Changes to how it shoots, from rewards (see TowerMod). Add with add_mod().
+var mods: Array[TowerMod] = []
 
 var _cooldown := 0.0
 ## The cells it shoots into, for quick lookups.
 var _targets: Dictionary[Vector2i, bool] = {}
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+
+
+## Gives the tower `mod`, once.
+func add_mod(mod: TowerMod) -> void:
+	if not mods.has(mod):
+		mods.append(mod)
+
+
+## Projectiles each shot fires: targets_per_shot plus what mods add.
+func shots_per_volley() -> int:
+	var shots := targets_per_shot
+	for mod in mods:
+		shots += mod.extra_targets()
+	return shots
 
 
 ## Stands the tower on `hex`, facing HexGrid.DIRECTIONS[p_facing], and works
@@ -77,10 +100,11 @@ func _process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if dormant or _cooldown > 0.0:
 		return
-	var targets := find_targets(targets_per_shot)
+	var shots := shots_per_volley()
+	var targets := find_targets(shots)
 	if targets.is_empty():
 		return
-	for i in targets_per_shot:
+	for i in shots:
 		_fire(targets[i % targets.size()])
 	_cooldown = fire_interval
 	fired.emit()
@@ -112,4 +136,11 @@ func _fire(target: Enemy) -> void:
 	get_parent().add_child(projectile)
 	projectile.global_position = global_transform * (Vector3.UP * muzzle_height)
 	projectile.cell_length = cell_length
+	if not mods.is_empty():
+		projectile.landed.connect(_on_shot_landed)
 	projectile.launch(target, damage, splash_cells * cell_length)
+
+
+func _on_shot_landed(point: Vector3) -> void:
+	for mod in mods:
+		mod.on_shot_landed(self, point)

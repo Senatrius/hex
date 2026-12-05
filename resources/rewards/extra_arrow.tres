@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TowerReward" format=3 uid="uid://fjhx5tyins67"]
+
+[ext_resource type="Script" uid="uid://dspovn6bo8tqb" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
+[ext_resource type="Script" uid="uid://dojg2jov3fncp" path="res://scripts/systems/rewards/extra_shot_mod.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="3_arrow"]
+[ext_resource type="PackedScene" path="res://scenes/volley_tower.tscn" id="4_volley"]
+
+[sub_resource type="Resource" id="Resource_extra"]
+script = ExtResource("2_mod")
+
+[resource]
+script = ExtResource("1_reward")
+mod = SubResource("Resource_extra")
+towers = Array[PackedScene]([ExtResource("3_arrow"), ExtResource("4_volley")])
+display_name = "Extra arrow"
+description = "Arrow and volley towers fire one more arrow per shot, at another enemy."
