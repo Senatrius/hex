@@ -38,6 +38,14 @@ var import_heightmap = _import_heightmap
 ## Height differences of this many levels or more are one cliff wall; smaller
 ## ones are steps.
 @export_range(2, 10) var cliff_levels: int = 3
+## How far the ground bumps up and down, as a part of hex_size, so flat
+## ground isn't perfectly flat. Every vertex moves by the same noise at its
+## spot, so nothing cracks; towers, the road and features follow it. 0 turns
+## bumps off. Terraced style only: the flat style ignores it.
+@export_range(0.0, 0.5, 0.005) var ground_bumps: float = 0.05
+## The noise the ground bumps by. Sampled in hex sizes, so its frequency is
+## per hex: about 0.3 gives a rise or dip every few hexes.
+@export var bump_noise: FastNoiseLite = _default_bump_noise()
 
 @export_group("Terraced style")
 ## Catlike Coding style: flat cores with terraced slopes between them, instead
@@ -51,6 +59,9 @@ var import_heightmap = _import_heightmap
 @export_range(1, 8) var edge_segments: int = 3
 ## How far edge points are pushed sideways, as a part of hex_size.
 @export_range(0.0, 0.2, 0.005) var edge_wobble: float = 0.06
+## Rings each flat core is cut into, so ground bumps have points to move.
+## More gives smoother bumps and more triangles.
+@export_range(1, 6) var surface_rings: int = 2
 @export_group("")
 
 @export_category("Look")
@@ -129,6 +140,15 @@ var _pending_features: Dictionary[Vector2i, bool] = {}
 var _update_queued := false
 
 
+static func _default_bump_noise() -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.3
+	noise.fractal_octaves = 3
+	noise.seed = 7
+	return noise
+
+
 static func _default_wobble_noise() -> FastNoiseLite:
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -152,6 +172,8 @@ func regenerate() -> void:
 		return
 	grid.wobble_noise = wobble_noise
 	grid.wobble = corner_wobble * hex_size
+	grid.relief_noise = bump_noise
+	grid.relief = ground_bumps * hex_size if terraced else 0.0
 	_build_terrain()
 
 
@@ -249,6 +271,7 @@ func _make_style() -> HexTerrain.Style:
 	style.edge_segments = edge_segments
 	style.edge_wobble = edge_wobble * hex_size
 	style.wobble_noise = wobble_noise
+	style.surface_rings = surface_rings
 	return style
 
 
@@ -456,7 +479,6 @@ func _place_features(hexes: Array) -> Array:
 		var top := HexTerraces.top_polygon(grid, hex, _style) if terraced \
 				else HexTerrain.top_polygon(grid, hex, _style)
 		var centre := grid.axial_to_world(hex)
-		var ground := grid.level_to_y(level)
 		var foot := -feature.mesh.get_aabb().position.y
 		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
 		var count := rng.randi_range(feature.min_count, maxi(feature.max_count, feature.min_count))
@@ -472,6 +494,7 @@ func _place_features(hexes: Array) -> Array:
 			var point := Vector2(centre.x + cos(angle) * reach, centre.z + sin(angle) * reach)
 			if not Geometry2D.is_point_in_polygon(point, top):
 				continue
+			var ground := grid.surface_y(point, level)
 			items[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
 					Vector3(point.x, ground + foot * scale, point.y)))
 			items[kind][1].append(shade)

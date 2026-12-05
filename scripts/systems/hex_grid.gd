@@ -42,6 +42,11 @@ var wobble_noise: Noise
 var wobble := 0.0
 ## Highest level any hex can have.
 var level_count: int = 0
+## Noise that gives the ground small bumps (see surface_offset()). Sampled in
+## hex sizes, so its frequency is per hex. None: flat tops.
+var relief_noise: Noise
+## Largest bump up or down, in world units.
+var relief := 0.0
 
 func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	hex_size = p_hex_size
@@ -183,8 +188,9 @@ func _wobbles() -> bool:
 func pick(ray_origin: Vector3, ray_direction: Vector3) -> Vector2i:
 	if ray_direction.y >= 0.0:
 		return NO_HEX  # Looking level or upwards never comes down onto the map.
-	var start := maxf((level_to_y(level_count) - ray_origin.y) / ray_direction.y, 0.0)
-	var end := (level_to_y(0) - ray_origin.y) / ray_direction.y
+	# The bumps can lift the top above the highest level or dip level 0.
+	var start := maxf((level_to_y(level_count) + relief - ray_origin.y) / ray_direction.y, 0.0)
+	var end := (level_to_y(0) - relief - ray_origin.y) / ray_direction.y
 	if end < 0.0:
 		return NO_HEX  # The camera is below water level.
 
@@ -214,7 +220,7 @@ func pick(ray_origin: Vector3, ray_direction: Vector3) -> Vector2i:
 
 func _is_inside_terrain(point: Vector3) -> bool:
 	var level := get_height(hex_at(point))
-	return level >= 0 and point.y <= level_to_y(level)
+	return level >= 0 and point.y <= surface_y(Vector2(point.x, point.z), level)
 
 
 ## Rounds fractional axial coordinates to the hex that contains them. Rounding
@@ -237,3 +243,19 @@ static func _round_axial(q: float, r: float) -> Vector2i:
 
 func level_to_y(level: int) -> float:
 	return level * height_step
+
+
+## How far the ground at map-space X/Z `point` is pushed up (or down) from its
+## level's height by the bumps. The terrain moves every vertex by this, so it
+## is the same for every piece of ground (and cliff) at that spot, and nothing
+## cracks open.
+func surface_offset(point: Vector2) -> float:
+	if relief_noise == null or relief == 0.0:
+		return 0.0
+	return relief_noise.get_noise_2d(point.x / hex_size, point.y / hex_size) * relief
+
+
+## Height of the ground at `point` on a hex of `level`: its level plus the
+## bumps there. For things standing on the terrain, like towers and the road.
+func surface_y(point: Vector2, level: int) -> float:
+	return level_to_y(level) + surface_offset(point)

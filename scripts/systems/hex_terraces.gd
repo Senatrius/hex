@@ -61,10 +61,28 @@ class Builder:
 	func add_hex(hex: Vector2i) -> void:
 		var level := _level(hex)
 		var centre := centre_of(hex)
+		# The flat core, in rings around the centre so bumps have points to
+		# move: a fan to the first ring, then strips out to the edge.
+		var rings := maxi(style.surface_rings, 1)
 		for k in 6:
 			var edge := _edge_points(hex, k)
-			for i in edge.size() - 1:
-				_triangle([centre, level], [edge[i], level], [edge[i + 1], level])
+			var inner := PackedVector2Array()
+			for ring in range(1, rings + 1):
+				var t := float(ring) / rings
+				# The last ring is the edge itself, bit for bit, so it meets
+				# the bridges and corners exactly.
+				var outer := edge
+				if ring < rings:
+					outer = PackedVector2Array()
+					for point in edge:
+						outer.append(centre + (point - centre) * t)
+				for i in outer.size() - 1:
+					if ring == 1:
+						_triangle([centre, level], [outer[i], level], [outer[i + 1], level])
+					else:
+						_triangle([inner[i], level], [outer[i], level], [outer[i + 1], level])
+						_triangle([inner[i], level], [outer[i + 1], level], [inner[i + 1], level])
+				inner = outer
 		for d in 3:
 			var other := hex + HexGrid.DIRECTIONS[d]
 			if grid.has_hex(other):
@@ -198,7 +216,12 @@ class Builder:
 		# lies exactly on the cliff bridge's side.
 		var start: Vector2 = begin[0]
 		var placed := _wobble(start).lerp(_wobble(cliff_end[0]), t)
-		var boundary: Array = [start.lerp(cliff_end[0], t), lerpf(begin[1], cliff_end[1], t), placed]
+		# Its bump is likewise in line with the ends' bumps, so the ground's
+		# bumps don't open a crack along the cliff's side.
+		var bump := lerpf(grid.surface_offset(_wobble(start)),
+				grid.surface_offset(_wobble(cliff_end[0])), t)
+		var boundary: Array = [start.lerp(cliff_end[0], t), lerpf(begin[1], cliff_end[1], t), placed,
+				bump]
 		_fan(begin, slope_end, boundary)
 		if _edge_type(slope_end[1], cliff_end[1]) == Edge.SLOPE:
 			_fan(slope_end, cliff_end, boundary)
@@ -283,10 +306,14 @@ class Builder:
 			cc = _color_at(c[1])
 		data.add_triangle(pa, pb, pc, ca, cb, cc, kind)
 
+	## Where a [point, level] (or a boundary point: [point, level, placed point,
+	## bump]) ends up: wobbled sideways, at its terrace height plus the ground's
+	## bump there (see HexGrid.surface_offset()).
 	func _place(corner: Array) -> Vector3:
 		var point: Vector2 = corner[2] if corner.size() > 2 else _wobble(corner[0])
 		var level: float = corner[1]
-		return Vector3(point.x, _height(_terrace_height(level)), point.y)
+		var bump: float = corner[3] if corner.size() > 3 else grid.surface_offset(point)
+		return Vector3(point.x, _height(_terrace_height(level)) + bump, point.y)
 
 	func _wobble(point: Vector2) -> Vector2:
 		return HexTerraces.wobble(style, point)

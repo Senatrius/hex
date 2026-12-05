@@ -1,13 +1,18 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Resource" uid="uid://077m10do1262" path="res://resources/maps/heightmap_3.tres" id="2_gldc4"]
+[ext_resource type="Resource" uid="uid://bd4vvtq68oumi" path="res://resources/maps/heightmap_7.tres" id="2_2klcf"]
 [ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="3_2klcf"]
 [ext_resource type="Texture2D" uid="uid://dv60136rgt785" path="res://assets/images/grass.png" id="4_2klcf"]
 [ext_resource type="Texture2D" uid="uid://cous5o5xa3y68" path="res://assets/images/stone.png" id="5_2lpho"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_2lpho"]
+seed = 7
+frequency = 0.3
+fractal_octaves = 3
 
 [sub_resource type="Gradient" id="Gradient_paxxb"]
 interpolation_mode = 1
@@ -16,20 +21,21 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.1791
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-map_data = ExtResource("2_gldc4")
+map_data = ExtResource("2_2klcf")
 hex_size = 5.0
-level_count = 7
-height_step = 1.75
+level_count = 12
+height_step = 0.5
 heightmap = ExtResource("3_2klcf")
 grid_width = 55
 grid_height = 55
 corner_wobble = 0.2
 wobble_noise = SubResource("FastNoiseLite_2klcf")
-ledge_width = 0.09
-cliff_levels = 2
+ledge_width = 0.34
+bump_noise = SubResource("FastNoiseLite_2lpho")
 terraced = true
 core_size = 0.72
-edge_wobble = 0.045
+terraces_per_level = 0
+edge_wobble = 0.03
 layer_colors = SubResource("Gradient_paxxb")
 layer_wall_darkening = 0.354
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)

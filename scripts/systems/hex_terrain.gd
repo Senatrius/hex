@@ -60,6 +60,9 @@ class Style:
 	var edge_segments := 3
 	var edge_wobble := 0.0
 	var wobble_noise: Noise
+	## Rings a hex's flat core is cut into, so the ground's bumps have points
+	## to move (terraced style).
+	var surface_rings := 1
 
 	func color_of(level: int) -> Color:
 		if level <= 0:

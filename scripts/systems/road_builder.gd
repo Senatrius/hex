@@ -303,7 +303,8 @@ func _width() -> float:
 ## A marker standing on a hex, in map space.
 func _marker_transform(hex: Vector2i) -> Transform3D:
 	var spot := map.grid.axial_to_world(hex)
-	spot.y = map.grid.level_to_y(map.grid.get_height(hex)) + 0.3 * map.grid.hex_size
+	spot.y = map.grid.surface_y(Vector2(spot.x, spot.z), map.grid.get_height(hex)) \
+			+ 0.3 * map.grid.hex_size
 	return Transform3D(Basis(), spot)
 
 

@@ -185,21 +185,32 @@ func route_curve(start: Vector2i) -> Curve3D:
 	curve.bake_interval = 0.05 * grid.hex_size
 	var route := route_to_camp(start)
 	for i in route.size():
-		var center := _surface_center(route[i])
+		var center := _flat_center(route[i])
+		var level := grid.get_height(route[i])
 		if i > 0:
-			var previous := _surface_center(route[i - 1])
+			var previous := _flat_center(route[i - 1])
+			var previous_level := grid.get_height(route[i - 1])
 			var middle := (previous + center) * 0.5
-			curve.add_point(Vector3(middle.x, previous.y, middle.z))
-			if not is_equal_approx(previous.y, center.y):
-				curve.add_point(Vector3(middle.x, center.y, middle.z))
-		curve.add_point(center)
+			# Along the ground's bumps: a few points on each half.
+			for step in range(1, RoadMesh.STEPS_PER_HALF + 1):
+				_add_ground_point(curve, previous.lerp(middle, float(step) / RoadMesh.STEPS_PER_HALF),
+						previous_level)
+			if previous_level != level:
+				_add_ground_point(curve, middle, level)
+			for step in range(1, RoadMesh.STEPS_PER_HALF):
+				_add_ground_point(curve, middle.lerp(center, float(step) / RoadMesh.STEPS_PER_HALF),
+						level)
+		_add_ground_point(curve, center, level)
 	return curve
 
 
-func _surface_center(hex: Vector2i) -> Vector3:
+func _flat_center(hex: Vector2i) -> Vector2:
 	var center := grid.axial_to_world(hex)
-	center.y = grid.level_to_y(grid.get_height(hex))
-	return center
+	return Vector2(center.x, center.z)
+
+
+func _add_ground_point(curve: Curve3D, point: Vector2, level: int) -> void:
+	curve.add_point(Vector3(point.x, grid.surface_y(point, level), point.y))
 
 
 ## The direction index from one hex to a neighbouring hex, or -1 if they are

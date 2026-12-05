@@ -233,7 +233,7 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
-	spot.y = grid.level_to_y(grid.get_height(hex))
+	spot.y = grid.surface_y(Vector2(spot.x, spot.z), grid.get_height(hex))
 	# A directional tower's front (-Z) points the way it faces.
 	var turn_basis := Basis()
 	if kinds[kind].is_directional():
@@ -373,31 +373,34 @@ func _build_cells_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 		if not grid.has_hex(hex):
 			continue
 		var level := grid.get_height(hex)
-		var y := grid.level_to_y(level)
-		if level == 0 and map.water:
-			y = maxf(y, map.water_surface_y())
-		y += highlight_lift
+		# On water, the shapes lie flat on its surface; on land they follow
+		# the ground's bumps.
+		var on_water := level <= 0 and map.water
+		var height_at := func(point: Vector2) -> float:
+			if on_water:
+				return maxf(grid.surface_y(point, 0), map.water_surface_y()) + highlight_lift
+			return grid.surface_y(point, maxi(level, 0)) + highlight_lift
 		var centre_3d := grid.axial_to_world(hex)
 		var centre := Vector2(centre_3d.x, centre_3d.z)
-		var border := grid.cell_outline(hex)
+		var border := HexSelector.ground_outline(grid, hex)
 		var fill := Color(1, 1, 1, road_fill_opacity if road_builder.network.has_cell(hex)
 				else fill_opacity)
 		var line := Color(1, 1, 1, 1)
 		var first := vertices.size()
 		# Centre, then per border point: the outer point and the inner one.
-		vertices.append(Vector3(centre.x, y, centre.y))
+		vertices.append(Vector3(centre.x, height_at.call(centre), centre.y))
 		colors.append(fill)
 		for point in border:
 			var inner := point + (centre - point).limit_length(width)
-			vertices.append(Vector3(point.x, y, point.y))
+			vertices.append(Vector3(point.x, height_at.call(point), point.y))
 			colors.append(line)
-			vertices.append(Vector3(inner.x, y, inner.y))
+			vertices.append(Vector3(inner.x, height_at.call(inner), inner.y))
 			colors.append(line)
 		# The fill reaches the inner points through copies coloured as fill.
 		var fill_start := vertices.size()
 		for point in border:
 			var inner := point + (centre - point).limit_length(width)
-			vertices.append(Vector3(inner.x, y, inner.y))
+			vertices.append(Vector3(inner.x, height_at.call(inner), inner.y))
 			colors.append(fill)
 		var count := border.size()
 		for i in count:

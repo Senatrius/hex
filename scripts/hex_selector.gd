@@ -123,25 +123,39 @@ func _make_outline(outline_name: String, color: Color) -> MeshInstance3D:
 
 func _show_outline(outline: MeshInstance3D, hex: Vector2i) -> void:
 	var grid := map.grid
-	var y := grid.level_to_y(grid.get_height(hex)) + outline_lift
 	var center := grid.axial_to_world(hex)
-	outline.mesh = _build_outline_mesh(grid.cell_outline(hex), Vector2(center.x, center.z),
-			grid.hex_size * outline_width, y)
+	outline.mesh = _build_outline_mesh(grid, hex, Vector2(center.x, center.z),
+			grid.hex_size * outline_width, outline_lift)
 	# The mesh is built in map space.
 	outline.global_transform = map.global_transform
 	outline.visible = true
 
 
-## A flat band just inside a cell's border, at height `y`.
-static func _build_outline_mesh(border: PackedVector2Array, center: Vector2, width: float,
-		y: float) -> ArrayMesh:
+## A cell's outline (HexGrid.cell_outline()) with each edge cut into
+## `pieces`, so shapes drawn along it can follow the ground's bumps.
+static func ground_outline(grid: HexGrid, hex: Vector2i, pieces: int = 4) -> PackedVector2Array:
+	var corners := grid.cell_outline(hex)
+	var points := PackedVector2Array()
+	for k in corners.size():
+		var next := corners[(k + 1) % corners.size()]
+		for piece in pieces:
+			points.append(corners[k].lerp(next, float(piece) / pieces))
+	return points
+
+
+## A band just inside a cell's border, `lift` above the ground (following its
+## bumps).
+static func _build_outline_mesh(grid: HexGrid, hex: Vector2i, center: Vector2, width: float,
+		lift: float) -> ArrayMesh:
+	var border := HexSelector.ground_outline(grid, hex)
+	var level := maxi(grid.get_height(hex), 0)
 	var count := border.size()
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for point in border:
 		var inner := point + (center - point).limit_length(width)
-		vertices.append(Vector3(point.x, y, point.y))
-		vertices.append(Vector3(inner.x, y, inner.y))
+		vertices.append(Vector3(point.x, grid.surface_y(point, level) + lift, point.y))
+		vertices.append(Vector3(inner.x, grid.surface_y(inner, level) + lift, inner.y))
 	for i in count:
 		var outer := i * 2
 		var next_outer := ((i + 1) % count) * 2
