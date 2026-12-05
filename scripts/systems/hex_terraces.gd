@@ -64,8 +64,22 @@ class Builder:
 		# The flat core, in rings around the centre so bumps have points to
 		# move: a fan to the first ring, then strips out to the edge.
 		var rings := maxi(style.surface_rings, 1)
+		# Which core edges drop off a cliff, for the light rim along cliff tops
+		# (the shader draws it from the marks on the outer ring's points).
+		var drops: Array[bool] = []
+		for k in 6:
+			drops.append(_drops_off_cliff(hex, k))
 		for k in 6:
 			var edge := _edge_points(hex, k)
+			var rim := PackedFloat32Array()
+			for i in edge.size():
+				var on_cliff := drops[k]
+				# A corner is also on the next or previous edge.
+				if i == 0:
+					on_cliff = on_cliff or drops[(k + 5) % 6]
+				elif i == edge.size() - 1:
+					on_cliff = on_cliff or drops[(k + 1) % 6]
+				rim.append(1.0 if on_cliff else 0.0)
 			var inner := PackedVector2Array()
 			for ring in range(1, rings + 1):
 				var t := float(ring) / rings
@@ -76,12 +90,18 @@ class Builder:
 					outer = PackedVector2Array()
 					for point in edge:
 						outer.append(centre + (point - centre) * t)
+				var marked := ring == rings
 				for i in outer.size() - 1:
+					var mark := rim[i] if marked else 0.0
+					var next_mark := rim[i + 1] if marked else 0.0
 					if ring == 1:
-						_triangle([centre, level], [outer[i], level], [outer[i + 1], level])
+						_triangle([centre, level], [outer[i], level], [outer[i + 1], level], false,
+								Vector3(0.0, mark, next_mark))
 					else:
-						_triangle([inner[i], level], [outer[i], level], [outer[i + 1], level])
-						_triangle([inner[i], level], [outer[i + 1], level], [inner[i + 1], level])
+						_triangle([inner[i], level], [outer[i], level], [outer[i + 1], level], false,
+								Vector3(0.0, mark, next_mark))
+						_triangle([inner[i], level], [outer[i + 1], level], [inner[i + 1], level],
+								false, Vector3(0.0, next_mark, 0.0))
 				inner = outer
 		for d in 3:
 			var other := hex + HexGrid.DIRECTIONS[d]
@@ -272,6 +292,12 @@ class Builder:
 				result.append([point.lerp(b[0], t), limit])
 		return result
 
+	## Whether core edge k of `hex` is the top of a cliff: the neighbour that
+	## way is on the map and at least cliff_levels lower.
+	func _drops_off_cliff(hex: Vector2i, k: int) -> bool:
+		var other := hex + HexGrid.DIRECTIONS[k]
+		return grid.has_hex(other) and _level(hex) - _level(other) >= style.cliff_levels
+
 	func _quad(a: Array, b: Array, c: Array, d: Array, cliff: bool = false) -> void:
 		_triangle(a, b, c, cliff)
 		_triangle(a, c, d, cliff)
@@ -282,12 +308,16 @@ class Builder:
 	## comes from the points before the wobble, where the terrain is one
 	## surface over the ground; so a steep face the wobble tips over still
 	## faces the same way as its neighbours.
-	func _triangle(a: Array, b: Array, c: Array, cliff: bool = false) -> void:
+	## `marks` (ground only) go to the shader with each corner: 1 on a cliff's
+	## top edge. Cliff triangles mark how far up the face each corner is.
+	func _triangle(a: Array, b: Array, c: Array, cliff: bool = false,
+			marks: Vector3 = Vector3.ZERO) -> void:
 		var flat_a: Vector2 = a[0]
 		if (b[0] - flat_a).cross(c[0] - flat_a) < 0.0:
 			var swap := b
 			b = c
 			c = swap
+			marks = Vector3(marks.x, marks.z, marks.y)
 		var pa := _place(a)
 		var pb := _place(b)
 		var pc := _place(c)
@@ -300,11 +330,16 @@ class Builder:
 			cb = ca
 			cc = ca
 			kind = HexTerrain.KIND_CLIFF
+			# 0 at the foot of the face, 1 at its top.
+			var low := minf(minf(a[1], b[1]), c[1])
+			var high := maxf(maxf(a[1], b[1]), c[1])
+			var span := maxf(high - low, 1e-5)
+			marks = Vector3((a[1] - low) / span, (b[1] - low) / span, (c[1] - low) / span)
 		else:
 			ca = _color_at(a[1])
 			cb = _color_at(b[1])
 			cc = _color_at(c[1])
-		data.add_triangle(pa, pb, pc, ca, cb, cc, kind)
+		data.add_triangle(pa, pb, pc, ca, cb, cc, kind, marks)
 
 	## Where a [point, level] (or a boundary point: [point, level, placed point,
 	## bump]) ends up: wobbled sideways, at its terrace height plus the ground's

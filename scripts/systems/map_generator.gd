@@ -92,6 +92,23 @@ var import_heightmap = _import_heightmap
 @export_range(0.0, 1.0) var texture_strength: float = 1.0
 @export_group("")
 
+@export_group("Cliff readability")
+## A light band on the ground along the top of every cliff.
+@export var cliff_rim_color: Color = Color(0.95, 0.92, 0.8)
+## How much of the outer ring of a cliff-top hex the rim covers. 0 turns it
+## off. Wider with fewer surface rings.
+@export_range(0.0, 1.0, 0.01) var cliff_rim_width: float = 0.25
+@export_range(0.0, 1.0, 0.01) var cliff_rim_strength: float = 0.6
+## Rock bands on cliff faces, per level of height. 0 turns them off.
+@export_range(0.0, 8.0, 0.1) var cliff_strata_per_level: float = 1.0
+## How much darker the dark rock bands are.
+@export_range(0.0, 1.0, 0.01) var cliff_strata_strength: float = 0.25
+## How much darker the foot of a cliff is than its top.
+@export_range(0.0, 1.0, 0.01) var cliff_foot_shade: float = 0.45
+## A lighter lip along the top of each cliff face, in the rim colour.
+@export_range(0.0, 1.0, 0.01) var cliff_lip_strength: float = 0.3
+@export_group("")
+
 @export_category("Water")
 ## A water surface over water hexes (level 0) and their shores.
 @export var water: bool = true
@@ -283,6 +300,13 @@ func _make_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"cliff_texture", cliff_texture)
 	material.set_shader_parameter(&"texture_scale", 1.0 / maxf(texture_size, 0.01))
 	material.set_shader_parameter(&"texture_strength", texture_strength)
+	material.set_shader_parameter(&"rim_color", cliff_rim_color)
+	material.set_shader_parameter(&"rim_width", cliff_rim_width)
+	material.set_shader_parameter(&"rim_strength", cliff_rim_strength)
+	material.set_shader_parameter(&"strata_frequency", cliff_strata_per_level / maxf(height_step, 0.001))
+	material.set_shader_parameter(&"strata_strength", cliff_strata_strength)
+	material.set_shader_parameter(&"foot_shade", cliff_foot_shade)
+	material.set_shader_parameter(&"lip_strength", cliff_lip_strength)
 	return material
 
 

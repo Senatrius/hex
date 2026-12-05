@@ -71,6 +71,9 @@ class Style:
 
 
 class MeshData:
+	## add_triangle()'s "no marks given".
+	const NO_MARKS := Vector3(-1.0, -1.0, -1.0)
+
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -90,20 +93,24 @@ class MeshData:
 		return mesh
 
 	## A triangle in the given order, which must wind clockwise seen from its
-	## front (Godot's front faces), flat shaded.
+	## front (Godot's front faces), flat shaded. `marks` goes in each vertex's
+	## UV.y for the shader: on ground, 1 at the top edge of a cliff (for the
+	## rim); on cliffs, how far up the face (0 at the foot, 1 at the top).
+	## Left out: 0 on ground, 1 on walls and cliffs, so neither shows.
 	func add_triangle(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color,
-			kind: float) -> void:
+			kind: float, marks: Vector3 = NO_MARKS) -> void:
 		var normal := (b - a).cross(c - a)
 		if normal.length_squared() < 1e-12:
 			return
 		normal = -normal.normalized()
-		var uv := Vector2(kind, 0.0)
+		if marks == NO_MARKS:
+			marks = Vector3.ZERO if kind == HexTerrain.KIND_GROUND else Vector3.ONE
 		vertices.append(a)
 		vertices.append(b)
 		vertices.append(c)
 		for i in 3:
 			normals.append(normal)
-			uvs.append(uv)
+			uvs.append(Vector2(kind, marks[i]))
 		colors.append(ca)
 		colors.append(cb)
 		colors.append(cc)
@@ -125,7 +132,7 @@ class MeshData:
 			cc = swap_color
 			normal = -normal
 		normal = -normal.normalized()
-		var uv := Vector2(kind, 0.0)
+		var uv := Vector2(kind, 0.0 if kind == HexTerrain.KIND_GROUND else 1.0)
 		vertices.append(a)
 		vertices.append(b)
 		vertices.append(c)
