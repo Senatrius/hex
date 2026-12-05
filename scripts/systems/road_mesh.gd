@@ -72,8 +72,10 @@ static func height_at(grid: HexGrid, from: Vector2i, to: Vector2i, point: Vector
 
 ## Builds a ribbon for road segments, each an Array [from_hex, to_hex], in map
 ## space. `width` and `lift` (height above the terrain) are in world units.
-## `stubs`, each an Array [hex, direction], are short ends pointing out of a
-## cell, for open exits. Vertex colours carry `color`, and `ladder_color` on
+## `stubs`, each an Array [hex, direction] or [hex, direction, true], are
+## short ends pointing out of a cell: to the edge of its flat core for open
+## exits, or (with true) all the way to the cell's border, for exits that
+## connect a site. Vertex colours carry `color`, and `ladder_color` on
 ## ladders (rungs a little darker); the material's albedo multiplies them.
 static func build(grid: HexGrid, segments: Array, width: float, lift: float,
 		color: Color = Color.WHITE, ladder_color: Color = Color.WHITE,
@@ -111,12 +113,13 @@ static func build(grid: HexGrid, segments: Array, width: float, lift: float,
 	for stub: Array in stubs:
 		var hex: Vector2i = stub[0]
 		var direction: int = stub[1]
+		var to_border: bool = stub.size() > 2 and stub[2]
 		var level := _level(grid, hex)
 		var a := _flat(grid, hex)
 		var b := _flat(grid, hex + HexGrid.DIRECTIONS[direction])
 		var side := Vector2(b.y - a.y, a.x - b.x).normalized() * half
 		# Out to the edge of the cell's flat core.
-		var reach := minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
+		var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
 		for i in FLAT_STEPS:
 			var p0 := a.lerp(b, reach * i / FLAT_STEPS)
 			var p1 := a.lerp(b, reach * (i + 1) / FLAT_STEPS)

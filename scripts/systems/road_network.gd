@@ -1,15 +1,17 @@
 class_name RoadNetwork
 extends RefCounted
 ## The road enemies walk: a tree of cells growing out from the camp. Every cell
-## knows the cell before it (towards the camp) and the cells after it. Cells
-## with nothing after them are the open ends: enemies spawn there, and new
-## pieces are placed there. The road never branches yet, but junctions only
-## need a cell with two cells after it.
+## knows the cell before it (towards the camp), the cells after it, and the
+## directions it leaves in (its exits; a fork has more than one). An exit
+## nothing is built onto is an open end: enemies spawn at its cell, and the
+## next piece goes onto the cell it points at. An exit pointing into a site (a
+## settlement or treasure) connects that site instead: it is closed, and no
+## enemies spawn there. The last open end can't be closed.
 ##
 ## Pieces are laid as lists of turns (see RoadPiece.turns): each cell's exit
 ## turns the road by that many 60 degree steps, clockwise seen from above (the
-## order of HexGrid.DIRECTIONS). Only ladders may step
-## up or down a cliff (HexGrid.is_cliff()).
+## order of HexGrid.DIRECTIONS). Only ladders may step up or down a cliff
+## (HexGrid.is_cliff()).
 
 
 ## The way an enemy walks from an open end to the camp.
@@ -52,6 +54,10 @@ var grid: HexGrid
 var camp := HexGrid.NO_HEX
 ## Cells the road may not run through, such as towers.
 var blocked: Dictionary[Vector2i, bool] = {}
+## Site cells (settlements, treasures), each with its site's index (see
+## MapGenerator.site_cells). The road can't run through them; exits pointing
+## into them connect the site.
+var site_cells: Dictionary[Vector2i, int] = {}
 
 var _cells: Dictionary[Vector2i, Cell] = {}
 ## Every cell in the order it was added, camp first.
@@ -94,9 +100,31 @@ func open_exits() -> Array[Exit]:
 	for hex in road_cells():
 		var cell := _cells[hex]
 		for direction in cell.exits:
-			if not cell.next.has(hex + HexGrid.DIRECTIONS[direction]):
+			var target := hex + HexGrid.DIRECTIONS[direction]
+			if not cell.next.has(target) and not site_cells.has(target):
 				exits.append(Exit.new(hex, direction))
 	return exits
+
+
+## Every exit that points into a site: the road's connections to them.
+func site_exits() -> Array[Exit]:
+	var exits: Array[Exit] = []
+	for hex in road_cells():
+		for direction in _cells[hex].exits:
+			if site_cells.has(hex + HexGrid.DIRECTIONS[direction]):
+				exits.append(Exit.new(hex, direction))
+	return exits
+
+
+## The sites the road connects to (indices, see site_cells), each once.
+func connected_sites() -> Array[int]:
+	var connected: Array[int] = []
+	for hex in road_cells():
+		for direction in _cells[hex].exits:
+			var site: int = site_cells.get(hex + HexGrid.DIRECTIONS[direction], -1)
+			if site >= 0 and not connected.has(site):
+				connected.append(site)
+	return connected
 
 
 ## The open exit whose target is `hex`, or null.
@@ -110,7 +138,7 @@ func exit_onto(hex: Vector2i) -> Exit:
 ## Whether a road may run through a hex. Water is off limits until bridges.
 func can_build_on(hex: Vector2i) -> bool:
 	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _cells.has(hex) \
-			and not blocked.has(hex)
+			and not blocked.has(hex) and not site_cells.has(hex)
 
 
 func set_camp(hex: Vector2i) -> bool:
@@ -166,10 +194,13 @@ func piece_exits(exit: Exit, way: RoadPiece.Way) -> Array[int]:
 
 
 ## Whether a piece played this way fits onto `exit`: the exit is open, every
-## cell it fills is free land, it doesn't cross itself, and it only steps up or
-## down cliffs if it is a ladder (`crosses_cliffs`).
+## cell it fills is free land, it doesn't cross itself, it only steps up or
+## down cliffs if it is a ladder (`crosses_cliffs`), and it doesn't close the
+## road's last open end (see closes_last_end()).
 func can_place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> bool:
 	if exit == null or way.turns.is_empty() or not _is_open(exit):
+		return false
+	if closes_last_end(exit, way):
 		return false
 	var seen: Dictionary[Vector2i, bool] = {}
 	var previous := exit.cell
@@ -180,6 +211,19 @@ func can_place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> 
 			return false
 		seen[hex] = true
 		previous = hex
+	return true
+
+
+## Whether laying a piece this way onto `exit` would leave the road with no
+## open end: every exit it adds points into a site, and `exit` was the last
+## one. Then no enemies could spawn, so it isn't allowed.
+func closes_last_end(exit: Exit, way: RoadPiece.Way) -> bool:
+	if open_exits().size() > 1:
+		return false
+	var cells := piece_cells(exit, way.turns)
+	for direction in piece_exits(exit, way):
+		if not site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction]):
+			return false
 	return true
 
 
@@ -211,7 +255,7 @@ func addition_count() -> int:
 func _is_open(exit: Exit) -> bool:
 	var cell: Cell = _cells.get(exit.cell)
 	return cell != null and exit.cell != camp and cell.exits.has(exit.direction) \
-			and not cell.next.has(exit.target)
+			and not cell.next.has(exit.target) and not site_cells.has(exit.target)
 
 
 ## Takes back the most recent addition: the last piece laid, or the first road

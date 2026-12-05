@@ -5,6 +5,9 @@ extends Node3D
 ## terrain mesh (see HexTerrain) in chunks, plus the features painted on hexes.
 ## When hexes change, update_cells() rebuilds only the chunks around them.
 
+## The settlements and treasures changed (see `sites`).
+signal sites_changed
+
 const TERRAIN_SHADER := preload("res://assets/shaders/hex_terrain.gdshader")
 
 @export_category("Grid")
@@ -129,7 +132,15 @@ var import_heightmap = _import_heightmap
 @export var features: Array[HexFeature] = [
 	preload("res://resources/features/forest.tres"),
 	preload("res://resources/features/rocks.tres"),
+	preload("res://resources/features/settlement.tres"),
+	preload("res://resources/features/treasure.tres"),
 ]
+## Settlement walls (see HexFeature.Site).
+@export var site_wall_color: Color = Color(0.66, 0.62, 0.55)
+## Wall height, as a part of hex_size.
+@export_range(0.02, 1.0, 0.01) var site_wall_height: float = 0.18
+## Wall thickness, as a part of hex_size.
+@export_range(0.01, 0.3, 0.005) var site_wall_thickness: float = 0.05
 
 @export_category("Chunks")
 ## Side length of a terrain chunk in world units. Every chunk is its own mesh,
@@ -141,8 +152,13 @@ var import_heightmap = _import_heightmap
 var regen = regenerate
 
 var grid: HexGrid
+## Settlements and treasures painted on the map (see HexFeature.site).
+var sites: Array[MapSite] = []
+## The site each site hex belongs to, as an index into `sites`.
+var site_cells: Dictionary[Vector2i, int] = {}
 
 var _terrain: Node3D
+var _site_walls: MeshInstance3D
 var _style: HexTerrain.Style
 var _material: ShaderMaterial
 ## Chunk width in hexes, the hexes of each chunk, and each chunk's nodes.
@@ -251,6 +267,14 @@ func _build_terrain() -> void:
 	_terrain.name = "Terrain"
 	# No owner is set, so the generated nodes are never saved into the scene file.
 	add_child(_terrain)
+	_site_walls = MeshInstance3D.new()
+	_site_walls.name = "SiteWalls"
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_color = site_wall_color
+	wall_material.roughness = 0.9
+	_site_walls.material_override = wall_material
+	_terrain.add_child(_site_walls)
+	_update_sites()
 
 	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
 	_chunk_hexes.clear()
@@ -434,6 +458,59 @@ func _apply_pending() -> void:
 	var feature_list: Array[Vector2i] = []
 	feature_list.assign(feature_chunks.keys())
 	_build_features(feature_list)
+	if not chunks.is_empty() or not feature_list.is_empty():
+		_update_sites()
+
+
+## Finds the settlements and treasures (hexes painted with a site feature that
+## touch form one site), redraws the walls and tells listeners.
+func _update_sites() -> void:
+	sites.clear()
+	site_cells.clear()
+	if map_data != null:
+		for hex: Vector2i in grid.heights:
+			if site_cells.has(hex):
+				continue
+			var feature_id := _feature_id(hex)
+			var feature := _site_feature(feature_id)
+			if feature == null:
+				continue
+			var site := MapSite.new()
+			site.index = sites.size()
+			site.feature = feature
+			# Flood fill over touching hexes with the same feature.
+			var open: Array[Vector2i] = [hex]
+			site_cells[hex] = site.index
+			while not open.is_empty():
+				var cell: Vector2i = open.pop_back()
+				site.cells.append(cell)
+				for direction in HexGrid.DIRECTIONS:
+					var next := cell + direction
+					if not site_cells.has(next) and grid.has_hex(next) \
+							and _feature_id(next) == feature_id:
+						site_cells[next] = site.index
+						open.append(next)
+			sites.append(site)
+	if _site_walls != null:
+		_site_walls.mesh = SiteWalls.build(grid, sites, site_wall_height * hex_size,
+				site_wall_thickness * hex_size, height_step)
+	sites_changed.emit()
+
+
+## The feature painted on `hex` (0 for none), or 0 under water.
+func _feature_id(hex: Vector2i) -> int:
+	if grid.get_height(hex) <= 0:
+		return 0
+	var offset := HexGrid.axial_to_offset(hex)
+	return map_data.get_feature(offset.x, offset.y)
+
+
+## The site feature with this id, or null if it isn't one.
+func _site_feature(feature_id: int) -> HexFeature:
+	if feature_id <= 0 or feature_id > features.size():
+		return null
+	var feature := features[feature_id - 1]
+	return feature if feature != null and feature.site != HexFeature.Site.NONE else null
 
 
 ## Places the feature items of these chunks, one MultiMesh per chunk and

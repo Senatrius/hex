@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://d0ryq32flnand"]
+
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chest"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+metallic = 0.4
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_chest"]
+material = SubResource("StandardMaterial3D_chest")
+size = Vector3(0.2, 0.14, 0.14)
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Treasure"
+site = 2
+reward = 25
+mesh = SubResource("BoxMesh_chest")
+min_count = 1
+max_count = 1
+min_scale = 1.0
+max_scale = 1.0
+spread = 0.1

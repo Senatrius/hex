@@ -6,7 +6,24 @@ extends Resource
 ## on the hex and the item's number, so repainting the map elsewhere never
 ## shuffles them.
 
+## A feature can also make its hexes a site the road can connect to.
+enum Site {
+	## Scenery only.
+	NONE,
+	## A walled settlement: pays `reward` gold after every wave while the road
+	## is connected to it.
+	SETTLEMENT,
+	## A treasure: pays `reward` gold once, the first time the road connects.
+	TREASURE,
+}
+
 @export var display_name: String = "Feature"
+## Painted hexes that touch form one site (see MapSite). Roads and towers
+## can't be built on a site; an open end of the road pointing into it connects
+## it and closes that end, so no more enemies spawn there.
+@export var site: Site = Site.NONE
+## Gold a site pays (see Site).
+@export var reward: int = 0
 ## One item. Made for a hex of size 1: it is scaled by hex_size. A material
 ## with vertex_color_use_as_albedo gets each item's colour variation.
 @export var mesh: Mesh

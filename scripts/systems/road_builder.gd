@@ -85,6 +85,10 @@ var _outlines: MeshInstance3D
 var _exit_outlines: MeshInstance3D
 var _camp_marker: MeshInstance3D
 var _spawn_markers: Node3D
+## A flag on every site the road connects to.
+var _site_flags: Node3D
+## The hint for the current state, before any note about the hovered cell.
+var _base_hint := ""
 var _card_row: HBoxContainer
 var _redraw_button: Button
 var _undo_button: Button
@@ -115,6 +119,10 @@ func _ready() -> void:
 	_spawn_markers = Node3D.new()
 	_spawn_markers.name = "SpawnMarkers"
 	add_child(_spawn_markers)
+	_site_flags = Node3D.new()
+	_site_flags.name = "SiteFlags"
+	add_child(_site_flags)
+	map.sites_changed.connect(_refresh)
 	if not InputMap.has_action(FLIP_ACTION):
 		InputMap.add_action(FLIP_ACTION)
 		var key := InputEventKey.new()
@@ -185,6 +193,7 @@ func refresh() -> void:
 func _network() -> RoadNetwork:
 	if network == null or network.grid != map.grid:
 		network = RoadNetwork.new(map.grid)
+	network.site_cells = map.site_cells
 	return network
 
 
@@ -332,6 +341,7 @@ func _undo() -> void:
 func _update_preview() -> void:
 	_preview.visible = false
 	_outlines.visible = false
+	_hint.text = _base_hint
 	if not is_holding() or not building_enabled:
 		return
 	var hex := selector.hovered_hex
@@ -346,6 +356,8 @@ func _update_preview() -> void:
 		var way := _held_way(exit)
 		cells = road.piece_cells(exit, way.turns)
 		fits = road.can_place(exit, way, piece.crosses_cliffs)
+		if road.closes_last_end(exit, way):
+			_hint.text = "That would close the road's last open end: enemies need somewhere to come from."
 		var segments: Array = []
 		var previous := exit.cell
 		for cell in cells:
@@ -353,7 +365,8 @@ func _update_preview() -> void:
 			previous = cell
 		var stubs: Array = []
 		for direction in road.piece_exits(exit, way):
-			stubs.append([cells[-1], direction])
+			var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
+			stubs.append([cells[-1], direction, into_site])
 		_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
 				Color.WHITE, Color.WHITE, stubs)
 		_preview.global_transform = map.global_transform
@@ -376,6 +389,8 @@ func _refresh() -> void:
 	var exits := road.open_exits()
 	for exit in exits:
 		stubs.append([exit.cell, exit.direction])
+	for exit in road.site_exits():
+		stubs.append([exit.cell, exit.direction, true])
 	_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color, ladder_color,
 			stubs)
 	_road.global_transform = map.global_transform
@@ -395,6 +410,18 @@ func _refresh() -> void:
 		marker.mesh = _marker_mesh(0.0, 0.3, 0.6)
 		marker.global_transform = map.global_transform * _marker_transform(cell)
 
+	for flag in _site_flags.get_children():
+		flag.queue_free()
+	for index in road.connected_sites():
+		if index >= map.sites.size():
+			continue
+		var site := map.sites[index]
+		var flag := _make_mesh_instance("Flag", camp_color, _site_flags)
+		flag.mesh = _marker_mesh(0.04, 0.04, 1.0)
+		var spot := _marker_transform(site.cells[0])
+		spot.origin.y += 0.2 * map.grid.hex_size
+		flag.global_transform = map.global_transform * spot
+
 	# Where pieces can go, while a card is held.
 	_exit_outlines.visible = is_holding() and building_enabled and not exits.is_empty()
 	if _exit_outlines.visible:
@@ -408,19 +435,19 @@ func _refresh() -> void:
 	_refresh_hand_ui()
 	_undo_button.disabled = not building_enabled or not road.has_camp()
 	if not building_enabled:
-		_hint.text = "Wave in progress: the road is locked."
+		_base_hint = "Wave in progress: the road is locked."
 	elif not road.has_camp():
-		_hint.text = "Click a land hex to place the camp."
+		_base_hint = "Click a land hex to place the camp."
 	elif not road.has_road():
-		_hint.text = "Click a hex next to the camp to start the road."
+		_base_hint = "Click a hex next to the camp to start the road."
 	elif _is_stuck():
-		_hint.text = "No card fits at any open end. Redraw the hand, or undo a piece."
+		_base_hint = "No card fits at any open end. Redraw the hand, or undo a piece."
 	elif is_holding():
-		_hint.text = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
+		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
-		_hint.text = "Play at least one card before the next wave. Click a card to pick it up."
+		_base_hint = "Play at least one card before the next wave. Click a card to pick it up."
 	else:
-		_hint.text = "Click a card to pick it up, then lay it on an open end of the road."
+		_base_hint = "Click a card to pick it up, then lay it on an open end of the road. Point an end into a settlement or treasure to connect it."
 	_update_preview()
 	road_changed.emit()
 

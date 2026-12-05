@@ -1,8 +1,10 @@
 class_name WaveSpawner
 extends Node3D
-## Sends waves of enemies down the road, from its open end to the camp. Road
-## building is locked while a wave runs. The UI is a placeholder until there
-## is a proper HUD.
+## Sends waves of enemies down the road, from its open ends to the camp. Road
+## building is locked while a wave runs. Also pays out what connected sites
+## give: a treasure's gold once, when the road first reaches it, and every
+## connected settlement's gold after each wave. The UI is a placeholder until
+## there is a proper HUD.
 
 signal wave_started(wave: int)
 signal wave_finished(wave: int)
@@ -40,6 +42,9 @@ var _next_route := 0
 var _enemies: Node3D
 var _status: Label
 var _start_button: Button
+## Treasures already paid out (site indices), so taking the road back and
+## connecting again pays nothing.
+var _looted: Dictionary[int, bool] = {}
 
 
 func _ready() -> void:
@@ -48,6 +53,7 @@ func _ready() -> void:
 	add_child(_enemies)
 	_build_ui()
 	road_builder.road_changed.connect(_refresh_ui)
+	road_builder.road_changed.connect(_loot_treasures)
 	_refresh_ui()
 
 
@@ -124,10 +130,37 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		treasury.earn(enemy.bounty)
 
 
+## Gold the connected settlements pay after a wave.
+func settlement_income() -> int:
+	var income := 0
+	var road := road_builder.network
+	if road == null:
+		return income
+	for index in road.connected_sites():
+		var site := road_builder.map.sites[index] if index < road_builder.map.sites.size() else null
+		if site != null and site.is_settlement():
+			income += site.reward()
+	return income
+
+
+## Pays out every newly connected treasure.
+func _loot_treasures() -> void:
+	var road := road_builder.network
+	if road == null or treasury == null:
+		return
+	for index in road.connected_sites():
+		if _looted.has(index) or index >= road_builder.map.sites.size():
+			continue
+		var site := road_builder.map.sites[index]
+		if site.is_treasure():
+			_looted[index] = true
+			treasury.earn(site.reward())
+
+
 func _finish_wave() -> void:
 	running = false
 	if treasury != null:
-		treasury.earn(wave_bonus)
+		treasury.earn(wave_bonus + settlement_income())
 	road_builder.building_enabled = true
 	_refresh_ui()
 	wave_finished.emit(wave)
@@ -166,4 +199,7 @@ func _refresh_ui() -> void:
 		state = "  The camp has fallen."
 	elif running:
 		state = "  Wave in progress..."
+	var income := settlement_income()
+	if income > 0:
+		state += "  Settlements +%d gold per wave" % income
 	_status.text = "  Wave %d   Camp health %d%s" % [wave, camp_health, state]
