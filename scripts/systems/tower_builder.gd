@@ -148,6 +148,10 @@ func _ready() -> void:
 		wave_spawner.wave_started.connect(func(_wave: int) -> void: _refresh())
 		wave_spawner.wave_finished.connect(func(_wave: int) -> void: _refresh())
 	road_builder.road_changed.connect(_refresh)
+	# Holding a road card and placing a tower exclude each other.
+	road_builder.card_held_changed.connect(func(holding: bool) -> void:
+		if holding:
+			placing = -1)
 	treasury.gold_changed.connect(func(_gold: int) -> void: _refresh())
 	_build_ui()
 	_refresh()
@@ -216,8 +220,10 @@ func can_start_placing(kind: int) -> bool:
 func can_place(hex: Vector2i) -> bool:
 	var road := road_builder.network
 	# can_build_on() rules out water, road, the camp and blocked cells, and
-	# every tower blocks its cell.
-	return road != null and road.has_road() and road.can_build_on(hex)
+	# every tower blocks its cell. Cells open ends point at stay free, so a
+	# tower can't cut the road off.
+	return road != null and road.has_road() and road.can_build_on(hex) \
+			and road.exit_onto(hex) == null
 
 
 ## Builds a tower of `kind` on `hex`. A directional one faces
@@ -283,6 +289,8 @@ func selected_tower() -> Tower:
 ## Starts placing `kind`, or stops if it was already being placed.
 func _toggle_placing(kind: int) -> void:
 	placing = kind if placing != kind and can_start_placing(kind) else -1
+	if is_placing():
+		road_builder.drop_card()
 
 
 func _on_hex_selected(hex: Vector2i) -> void:

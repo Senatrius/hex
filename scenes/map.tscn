@@ -44,6 +44,7 @@ bevel_segments = 1
 wall_shade = 0.0
 ground_texture = ExtResource("4_2klcf")
 cliff_texture = ExtResource("5_2lpho")
+texture_strength = 0.375
 cliff_rim_color = Color(0.74138474, 0.7413847, 0.74138457, 1)
 cliff_rim_width = 0.21
 cliff_rim_strength = 0.1

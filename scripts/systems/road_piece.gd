@@ -1,17 +1,34 @@
 class_name RoadPiece
 extends Resource
-## A road card: one or more cells laid in a row from an open end of the road.
-## Pieces have no left or right: the player flips a piece's turns either way
-## when playing it (see variants()).
+## A road card: one or more cells laid in a row onto an open end of the road.
+## Every open end points at one cell (see RoadNetwork.Exit): the piece's first
+## cell goes there, and each of its cells sends the road on in a direction of
+## its own, its exit. Pieces have no left or right: the player flips a piece
+## either way when playing it (see variants()).
+
+## One way of playing a piece: its turns and branches as drawn, or mirrored.
+class Way:
+	var turns: Array[int] = []
+	var branches: Array[int] = []
+
+	func _init(p_turns: Array[int], p_branches: Array[int]) -> void:
+		turns = p_turns
+		branches = p_branches
+
 
 ## Shown on the card.
 @export var display_name: String = "Straight"
-## How the road turns entering each of the piece's cells, in 60 degree steps,
-## from the way it was heading: 0 straight on, 1 a gentle turn, 2 a sharp
-## turn. The sign picks the side (positive is clockwise seen from above), but
-## every piece can also be played mirrored, so only the shape matters. [0] is
-## one straight cell, [1, -1] an S-bend, [1, 1, 1] a U-turn.
+## Where each of the piece's cells sends the road on (its exit), as a turn in
+## 60 degree steps from the way the road came into it: 0 straight on, 1 a
+## gentle turn, 2 a sharp turn. The sign picks the side (positive is clockwise
+## seen from above), but every piece can also be played mirrored, so only the
+## shape matters. [0] is one straight cell, [1, -1] an S-bend, [1, 1, 1] a
+## U-turn.
 @export var turns: Array[int] = [0]
+## Extra exits of the piece's last cell, as turns like those in `turns`: a fork.
+## Each is an open end of its own. [] for no fork; turns [-1] with branches [1]
+## is a Y.
+@export var branches: Array[int] = []
 ## A ladder: may climb up or down cliffs (see HexGrid.is_cliff()), which no
 ## other piece can. Enemies climb it slowly (see Enemy.climb_speed).
 @export var crosses_cliffs: bool = false
@@ -19,14 +36,12 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 
 
-## The ways the piece can be played: its turns as drawn and mirrored. A piece
-## that mirrors onto itself (a straight) has one.
-func variants() -> Array[Array]:
-	var mirrored: Array[int] = []
-	for turn in turns:
-		mirrored.append(-turn)
-	var ways: Array[Array] = [turns]
-	if mirrored != turns:
+## The ways the piece can be played: as drawn and mirrored. A piece that
+## mirrors onto itself (a straight, a Y) has one.
+func variants() -> Array[Way]:
+	var ways: Array[Way] = [Way.new(turns, branches)]
+	var mirrored := Way.new(_negated(turns), _negated(branches))
+	if not _same(mirrored, ways[0]):
 		ways.append(mirrored)
 	return ways
 
@@ -34,3 +49,28 @@ func variants() -> Array[Array]:
 ## How many cells the piece adds.
 func length() -> int:
 	return turns.size()
+
+
+func is_fork() -> bool:
+	return not branches.is_empty()
+
+
+static func _negated(values: Array[int]) -> Array[int]:
+	var negated: Array[int] = []
+	for value in values:
+		negated.append(-value)
+	return negated
+
+
+## Whether two ways lay the same road: the same cells, and the same set of
+## exits from the last one (a Y's two exits mirror onto each other).
+static func _same(a: Way, b: Way) -> bool:
+	if a.turns.slice(0, -1) != b.turns.slice(0, -1):
+		return false
+	var exits_a := a.branches.duplicate()
+	exits_a.append(a.turns[-1])
+	var exits_b := b.branches.duplicate()
+	exits_b.append(b.turns[-1])
+	exits_a.sort()
+	exits_b.sort()
+	return exits_a == exits_b

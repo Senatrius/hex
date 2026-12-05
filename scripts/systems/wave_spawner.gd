@@ -20,6 +20,10 @@ signal camp_destroyed
 @export var wave_size_growth: int = 2
 ## Seconds between two enemies of a wave.
 @export var spawn_interval: float = 1.0
+## Extra enemies for every open end past the first, as a part of the wave:
+## with p = 0.2 a wave of 30 over 2 ends is 36, 18 from each. Branching
+## spreads enemies out but brings more of them.
+@export_range(0.0, 1.0, 0.01) var branch_penalty: float = 0.2
 ## Gold for clearing a wave.
 @export var wave_bonus: int = 5
 
@@ -61,8 +65,15 @@ func _process(delta: float) -> void:
 
 func can_start_wave() -> bool:
 	var road := road_builder.network
-	return not running and camp_health > 0 and road != null and not road.open_ends().is_empty() \
+	return not running and camp_health > 0 and road != null and not road.open_exits().is_empty() \
 			and road_builder.has_played_this_break()
+
+
+## How many enemies wave `number` has with `ends` open ends: the base size,
+## plus branch_penalty of it for every end past the first.
+func wave_size(number: int, ends: int) -> int:
+	var base := first_wave_size + (number - 1) * wave_size_growth
+	return roundi(base * (1.0 + branch_penalty * maxi(ends - 1, 0)))
 
 
 func start_wave() -> void:
@@ -70,12 +81,14 @@ func start_wave() -> void:
 		return
 	var road := road_builder.network
 	_routes.clear()
-	for end in road.open_ends():
-		_routes.append(road.route_from(end))
+	# One route per open end (a fork's cell has one per open exit), taken in
+	# turn, so each end gets an equal share of the wave.
+	for exit in road.open_exits():
+		_routes.append(road.route_from(exit.cell))
 	_next_route = 0
 	wave += 1
 	running = true
-	_to_spawn = first_wave_size + (wave - 1) * wave_size_growth
+	_to_spawn = wave_size(wave, _routes.size())
 	_spawn_timer = 0.0
 	road_builder.building_enabled = false
 	_refresh_ui()

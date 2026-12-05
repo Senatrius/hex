@@ -6,9 +6,9 @@ extends RefCounted
 ## pieces are placed there. The road never branches yet, but junctions only
 ## need a cell with two cells after it.
 ##
-## Pieces are laid as lists of turns (see RoadPiece.turns): each entry turns
-## the road by that many 60 degree steps, clockwise seen from above (the order
-## of HexGrid.DIRECTIONS), and steps into the next cell. Only ladders may step
+## Pieces are laid as lists of turns (see RoadPiece.turns): each cell's exit
+## turns the road by that many 60 degree steps, clockwise seen from above (the
+## order of HexGrid.DIRECTIONS). Only ladders may step
 ## up or down a cliff (HexGrid.is_cliff()).
 
 
@@ -28,7 +28,24 @@ class Cell:
 	## Direction (index into HexGrid.DIRECTIONS) the road travels from
 	## `previous` into this cell. -1 for the camp.
 	var heading := -1
+	## Directions the road leaves this cell in: one, or more at a fork.
+	var exits: Array[int] = []
 	var next: Array[Vector2i] = []
+
+
+## A way out of a road cell that nothing is built onto yet: an open end.
+## Enemies spawn at its cell, and the next piece goes on its target.
+class Exit:
+	var cell: Vector2i
+	## Index into HexGrid.DIRECTIONS.
+	var direction: int
+	## The cell a piece laid here starts on.
+	var target: Vector2i
+
+	func _init(p_cell: Vector2i, p_direction: int) -> void:
+		cell = p_cell
+		direction = p_direction
+		target = p_cell + HexGrid.DIRECTIONS[p_direction]
 
 
 var grid: HexGrid
@@ -70,13 +87,24 @@ func road_cells() -> Array[Vector2i]:
 	return _history.slice(1)
 
 
-## Road cells with nothing after them: where enemies spawn and pieces go.
-func open_ends() -> Array[Vector2i]:
-	var ends: Array[Vector2i] = []
+## Every exit nothing is built onto yet, in the order their cells were placed.
+## A fork's cell can have several.
+func open_exits() -> Array[Exit]:
+	var exits: Array[Exit] = []
 	for hex in road_cells():
-		if _cells[hex].next.is_empty():
-			ends.append(hex)
-	return ends
+		var cell := _cells[hex]
+		for direction in cell.exits:
+			if not cell.next.has(hex + HexGrid.DIRECTIONS[direction]):
+				exits.append(Exit.new(hex, direction))
+	return exits
+
+
+## The open exit whose target is `hex`, or null.
+func exit_onto(hex: Vector2i) -> Exit:
+	for exit in open_exits():
+		if exit.target == hex:
+			return exit
+	return null
 
 
 ## Whether a road may run through a hex. Water is off limits until bridges.
@@ -89,13 +117,14 @@ func set_camp(hex: Vector2i) -> bool:
 	if has_camp() or not can_build_on(hex):
 		return false
 	camp = hex
-	_add(hex, HexGrid.NO_HEX, -1)
+	var no_exits: Array[int] = []
+	_add(hex, HexGrid.NO_HEX, -1, no_exits)
 	_additions.append(1)
 	return true
 
 
 ## The first road cell, which also sets the direction the road leaves the
-## camp in: any free land hex next to the camp.
+## camp in: any free land hex next to the camp. It leaves straight on.
 func can_start_road(hex: Vector2i) -> bool:
 	return has_camp() and not has_road() and direction_between(camp, hex) != -1 \
 			and can_build_on(hex) and not grid.is_cliff(camp, hex)
@@ -104,38 +133,47 @@ func can_start_road(hex: Vector2i) -> bool:
 func start_road(hex: Vector2i) -> bool:
 	if not can_start_road(hex):
 		return false
-	_add(hex, camp, direction_between(camp, hex))
+	var heading := direction_between(camp, hex)
+	var straight_on: Array[int] = [heading]
+	_add(hex, camp, heading, straight_on)
 	_additions.append(1)
 	return true
 
 
-## Whether `end` is an open end pieces can be laid from.
-func is_open_end(end: Vector2i) -> bool:
-	return _cells.has(end) and end != camp and _cells[end].next.is_empty()
-
-
-## The cells a piece with these turns would fill, laid from the open end
-## `end`, in order (some may be off the map or taken).
-func piece_cells(end: Vector2i, turns: Array[int]) -> Array[Vector2i]:
+## The cells a piece with these turns would fill, laid onto `exit`, in order
+## (some may be off the map or taken): the first on the exit's target, each
+## next one where the one before leaves to.
+func piece_cells(exit: Exit, turns: Array[int]) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	var hex := end
-	var heading := _cells[end].heading
+	var hex := exit.target
+	var heading := exit.direction
 	for turn in turns:
+		cells.append(hex)
 		heading = posmod(heading + turn, 6)
 		hex = grid.neighbour(hex, heading)
-		cells.append(hex)
 	return cells
 
 
-## Whether a piece with these turns fits at `end`: every cell it fills is free
-## land, it doesn't cross itself, and it only steps up or down cliffs if it
-## is a ladder (`crosses_cliffs`).
-func can_place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -> bool:
-	if not is_open_end(end) or turns.is_empty():
+## The directions a piece laid onto `exit` leaves its last cell in.
+func piece_exits(exit: Exit, way: RoadPiece.Way) -> Array[int]:
+	var heading := exit.direction
+	for turn in way.turns.slice(0, -1):
+		heading = posmod(heading + turn, 6)
+	var directions: Array[int] = [posmod(heading + way.turns[-1], 6)]
+	for branch in way.branches:
+		directions.append(posmod(heading + branch, 6))
+	return directions
+
+
+## Whether a piece played this way fits onto `exit`: the exit is open, every
+## cell it fills is free land, it doesn't cross itself, and it only steps up or
+## down cliffs if it is a ladder (`crosses_cliffs`).
+func can_place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> bool:
+	if exit == null or way.turns.is_empty() or not _is_open(exit):
 		return false
 	var seen: Dictionary[Vector2i, bool] = {}
-	var previous := end
-	for hex in piece_cells(end, turns):
+	var previous := exit.cell
+	for hex in piece_cells(exit, way.turns):
 		if not can_build_on(hex) or seen.has(hex):
 			return false
 		if not crosses_cliffs and grid.is_cliff(previous, hex):
@@ -145,16 +183,21 @@ func can_place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -
 	return true
 
 
-## Lays a piece at an open end. Returns the cells it filled, or an empty array
-## if it doesn't fit.
-func place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -> Array[Vector2i]:
-	if not can_place(end, turns, crosses_cliffs):
+## Lays a piece onto an open exit. Returns the cells it filled, or an empty
+## array if it doesn't fit.
+func place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> Array[Vector2i]:
+	if not can_place(exit, way, crosses_cliffs):
 		return []
-	var cells := piece_cells(end, turns)
-	var previous := end
-	for hex in cells:
-		_add(hex, previous, direction_between(previous, hex))
-		previous = hex
+	var cells := piece_cells(exit, way.turns)
+	var previous := exit.cell
+	var heading := exit.direction
+	for i in cells.size():
+		var leaves: Array[int] = [posmod(heading + way.turns[i], 6)]
+		if i == cells.size() - 1:
+			leaves = piece_exits(exit, way)
+		_add(cells[i], previous, heading, leaves)
+		previous = cells[i]
+		heading = leaves[0]
 	_additions.append(cells.size())
 	return cells
 
@@ -163,6 +206,12 @@ func place(end: Vector2i, turns: Array[int], crosses_cliffs: bool = false) -> Ar
 ## has been built from.
 func addition_count() -> int:
 	return _additions.size()
+
+
+func _is_open(exit: Exit) -> bool:
+	var cell: Cell = _cells.get(exit.cell)
+	return cell != null and exit.cell != camp and cell.exits.has(exit.direction) \
+			and not cell.next.has(exit.target)
 
 
 ## Takes back the most recent addition: the last piece laid, or the first road
@@ -235,11 +284,12 @@ static func direction_between(from: Vector2i, to: Vector2i) -> int:
 	return HexGrid.DIRECTIONS.find(to - from)
 
 
-func _add(hex: Vector2i, previous: Vector2i, heading: int) -> void:
+func _add(hex: Vector2i, previous: Vector2i, heading: int, exits: Array[int]) -> void:
 	var cell := Cell.new()
 	cell.hex = hex
 	cell.previous = previous
 	cell.heading = heading
+	cell.exits = exits
 	_cells[hex] = cell
 	if previous != HexGrid.NO_HEX:
 		_cells[previous].next.append(hex)
