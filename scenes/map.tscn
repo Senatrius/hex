@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
 [ext_resource type="Resource" uid="uid://077m10do1262" path="res://resources/maps/heightmap_3.tres" id="2_gldc4"]
 [ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="3_2klcf"]
+[ext_resource type="Texture2D" uid="uid://dv60136rgt785" path="res://assets/images/grass.png" id="4_2klcf"]
+[ext_resource type="Texture2D" uid="uid://cous5o5xa3y68" path="res://assets/images/stone.png" id="5_2lpho"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -34,3 +36,5 @@ top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
 bevel_segments = 1
 wall_shade = 0.0
+ground_texture = ExtResource("4_2klcf")
+cliff_texture = ExtResource("5_2lpho")

@@ -5,19 +5,10 @@ extends RefCounted
 ## with nothing after them are the open ends: enemies spawn there, and new
 ## pieces are placed there. The road never branches yet, but junctions only
 ## need a cell with two cells after it.
-
-## A road piece fills one cell and sets how the road turns there.
-enum Piece { STRAIGHT, GENTLE_LEFT, GENTLE_RIGHT, SHARP_LEFT, SHARP_RIGHT }
-
-## How far each piece turns the road, in 60 degree steps. HexGrid.DIRECTIONS
-## go clockwise as seen from above, so a left turn is a negative step.
-const PIECE_TURNS: Dictionary[int, int] = {
-	Piece.STRAIGHT: 0,
-	Piece.GENTLE_LEFT: -1,
-	Piece.GENTLE_RIGHT: 1,
-	Piece.SHARP_LEFT: -2,
-	Piece.SHARP_RIGHT: 2,
-}
+##
+## Pieces are laid as lists of turns (see RoadPiece.turns): each entry turns
+## the road by that many 60 degree steps, clockwise seen from above (the order
+## of HexGrid.DIRECTIONS), and steps into the next cell.
 
 
 class Cell:
@@ -36,8 +27,11 @@ var camp := HexGrid.NO_HEX
 var blocked: Dictionary[Vector2i, bool] = {}
 
 var _cells: Dictionary[Vector2i, Cell] = {}
-## Every cell in the order it was added, camp first, for undo().
+## Every cell in the order it was added, camp first.
 var _history: Array[Vector2i] = []
+## How many cells each addition added (the camp, the first cell, each piece),
+## in order, so undo() takes back a whole piece.
+var _additions: Array[int] = []
 
 
 func _init(p_grid: HexGrid) -> void:
@@ -86,6 +80,7 @@ func set_camp(hex: Vector2i) -> bool:
 		return false
 	camp = hex
 	_add(hex, HexGrid.NO_HEX, -1)
+	_additions.append(1)
 	return true
 
 
@@ -100,43 +95,74 @@ func start_road(hex: Vector2i) -> bool:
 	if not can_start_road(hex):
 		return false
 	_add(hex, camp, direction_between(camp, hex))
+	_additions.append(1)
 	return true
 
 
-## The hex a piece would fill if placed at the open end `end`.
-func target_of(end: Vector2i, piece: Piece) -> Vector2i:
-	var direction := posmod(_cells[end].heading + PIECE_TURNS[piece], 6)
-	return grid.neighbour(end, direction)
+## Whether `end` is an open end pieces can be laid from.
+func is_open_end(end: Vector2i) -> bool:
+	return _cells.has(end) and end != camp and _cells[end].next.is_empty()
 
 
-func can_place(end: Vector2i, piece: Piece) -> bool:
-	if not _cells.has(end) or end == camp or not _cells[end].next.is_empty():
+## The cells a piece with these turns would fill, laid from the open end
+## `end`, in order (some may be off the map or taken).
+func piece_cells(end: Vector2i, turns: Array[int]) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var hex := end
+	var heading := _cells[end].heading
+	for turn in turns:
+		heading = posmod(heading + turn, 6)
+		hex = grid.neighbour(hex, heading)
+		cells.append(hex)
+	return cells
+
+
+## Whether a piece with these turns fits at `end`: every cell it fills is free
+## land, and it doesn't cross itself.
+func can_place(end: Vector2i, turns: Array[int]) -> bool:
+	if not is_open_end(end) or turns.is_empty():
 		return false
-	return can_build_on(target_of(end, piece))
+	var seen: Dictionary[Vector2i, bool] = {}
+	for hex in piece_cells(end, turns):
+		if not can_build_on(hex) or seen.has(hex):
+			return false
+		seen[hex] = true
+	return true
 
 
-## Places a piece at an open end. Returns the hex it fills, or HexGrid.NO_HEX
-## if it cannot go there.
-func place(end: Vector2i, piece: Piece) -> Vector2i:
-	if not can_place(end, piece):
-		return HexGrid.NO_HEX
-	var hex := target_of(end, piece)
-	_add(hex, end, direction_between(end, hex))
-	return hex
+## Lays a piece at an open end. Returns the cells it filled, or an empty array
+## if it doesn't fit.
+func place(end: Vector2i, turns: Array[int]) -> Array[Vector2i]:
+	if not can_place(end, turns):
+		return []
+	var cells := piece_cells(end, turns)
+	var previous := end
+	for hex in cells:
+		_add(hex, previous, direction_between(previous, hex))
+		previous = hex
+	_additions.append(cells.size())
+	return cells
 
 
-## Removes the most recently added cell (the camp too, once it is the only
-## one left). Returns false when there is nothing to undo.
+## How many additions (the camp, the first cell, then each piece) the road
+## has been built from.
+func addition_count() -> int:
+	return _additions.size()
+
+
+## Takes back the most recent addition: the last piece laid, or the first road
+## cell, or the camp. Returns false when there is nothing to undo.
 func undo() -> bool:
-	if _history.is_empty():
+	if _additions.is_empty():
 		return false
-	var hex: Vector2i = _history.pop_back()
-	var cell := _cells[hex]
-	if cell.previous != HexGrid.NO_HEX:
-		_cells[cell.previous].next.erase(hex)
-	else:
-		camp = HexGrid.NO_HEX
-	_cells.erase(hex)
+	for i in _additions.pop_back():
+		var hex: Vector2i = _history.pop_back()
+		var cell := _cells[hex]
+		if cell.previous != HexGrid.NO_HEX:
+			_cells[cell.previous].next.erase(hex)
+		else:
+			camp = HexGrid.NO_HEX
+		_cells.erase(hex)
 	return true
 
 

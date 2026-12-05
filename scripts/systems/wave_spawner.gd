@@ -61,7 +61,8 @@ func _process(delta: float) -> void:
 
 func can_start_wave() -> bool:
 	var road := road_builder.network
-	return not running and camp_health > 0 and road != null and not road.open_ends().is_empty()
+	return not running and camp_health > 0 and road != null and not road.open_ends().is_empty() \
+			and road_builder.has_played_this_break()
 
 
 func start_wave() -> void:

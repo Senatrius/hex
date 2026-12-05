@@ -1,26 +1,26 @@
 class_name RoadHand
 extends RefCounted
-## The road pieces the player holds. Cards are drawn at random from the piece
-## types, more often the higher their weight. Playing a card draws new ones,
+## The road pieces the player holds. Cards are drawn at random from the
+## pieces, more often the higher their weight. Playing a card draws new ones,
 ## up to the hand's size.
 
-## RoadNetwork.Piece values, in the order they were drawn.
-var cards: Array[int] = []
+## The cards held, in the order they were drawn.
+var cards: Array[RoadPiece] = []
 var size: int
 ## Cards drawn every time one is played (never past `size`).
 var draws_per_play: int
-## RoadNetwork.Piece -> how likely it is drawn, relative to the others.
-var weights: Dictionary[int, float]
+## The pieces that can be drawn (each RoadPiece.weight sets how often).
+var pieces: Array[RoadPiece]
 
 var _rng := RandomNumberGenerator.new()
 
 
 ## A `p_seed` of 0 picks a random one.
-func _init(p_size: int, p_draws_per_play: int, p_weights: Dictionary[int, float],
+func _init(p_size: int, p_draws_per_play: int, p_pieces: Array[RoadPiece],
 		p_seed: int = 0) -> void:
 	size = p_size
 	draws_per_play = p_draws_per_play
-	weights = p_weights
+	pieces = p_pieces
 	if p_seed != 0:
 		_rng.seed = p_seed
 	else:
@@ -30,8 +30,8 @@ func _init(p_size: int, p_draws_per_play: int, p_weights: Dictionary[int, float]
 
 
 ## Removes the card at `index` and returns its piece, then draws new cards.
-func play(index: int) -> int:
-	var piece: int = cards.pop_at(index)
+func play(index: int) -> RoadPiece:
+	var piece: RoadPiece = cards.pop_at(index)
 	for i in draws_per_play:
 		if cards.size() < size:
 			cards.append(_draw())
@@ -45,13 +45,13 @@ func redraw() -> void:
 		cards.append(_draw())
 
 
-func _draw() -> int:
+func _draw() -> RoadPiece:
 	var total := 0.0
-	for piece: int in weights:
-		total += maxf(weights[piece], 0.0)
+	for piece in pieces:
+		total += maxf(piece.weight, 0.0)
 	var roll := _rng.randf() * total
-	for piece: int in weights:
-		roll -= maxf(weights[piece], 0.0)
+	for piece in pieces:
+		roll -= maxf(piece.weight, 0.0)
 		if roll < 0.0:
 			return piece
-	return weights.keys()[0]
+	return pieces[0]

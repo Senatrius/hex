@@ -2,7 +2,10 @@ class_name RoadBuilder
 extends Node3D
 ## Builds the road. Click a land hex to set the camp, click a hex next to it to
 ## start the road, then grow the road from its open end by playing cards from
-## the hand. The hand UI is a placeholder until cards get real art.
+## the hand. Hovering a card previews its piece at the road's end; the mouse
+## wheel (over the card) or R flips it to turn the other way. At least one
+## piece must be played between waves, unless no card fits. The hand UI is a
+## placeholder until cards get real art.
 
 signal road_changed
 
@@ -21,30 +24,32 @@ signal road_changed
 @export_range(1, 10) var hand_size: int = 4
 ## Cards drawn each time one is played. The hand never grows past hand_size.
 @export_range(1, 5) var draws_per_play: int = 1
-## How likely each piece is drawn, relative to the others.
-@export var piece_weights: Dictionary[RoadNetwork.Piece, float] = {
-	RoadNetwork.Piece.STRAIGHT: 3.0,
-	RoadNetwork.Piece.GENTLE_LEFT: 3.0,
-	RoadNetwork.Piece.GENTLE_RIGHT: 3.0,
-	RoadNetwork.Piece.SHARP_LEFT: 1.5,
-	RoadNetwork.Piece.SHARP_RIGHT: 1.5,
-}
+## The pieces cards are drawn from. Each piece's weight sets how often.
+@export var pieces: Array[RoadPiece] = [
+	preload("res://resources/road_pieces/straight.tres"),
+	preload("res://resources/road_pieces/gentle_turn.tres"),
+	preload("res://resources/road_pieces/sharp_turn.tres"),
+	preload("res://resources/road_pieces/long_straight.tres"),
+	preload("res://resources/road_pieces/s_bend.tres"),
+	preload("res://resources/road_pieces/curve.tres"),
+	preload("res://resources/road_pieces/zigzag.tres"),
+	preload("res://resources/road_pieces/u_turn.tres"),
+]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.
 @export var hand_seed: int = 0
 
-const PIECE_LABELS: Dictionary[int, String] = {
-	RoadNetwork.Piece.SHARP_LEFT: "Sharp left",
-	RoadNetwork.Piece.GENTLE_LEFT: "Left",
-	RoadNetwork.Piece.STRAIGHT: "Straight",
-	RoadNetwork.Piece.GENTLE_RIGHT: "Right",
-	RoadNetwork.Piece.SHARP_RIGHT: "Sharp right",
-}
+## Input action that flips the hovered card to turn the other way. Added with
+## R if the project does not define it.
+const FLIP_ACTION := &"flip_piece"
 
 var network: RoadNetwork
 var hand: RoadHand
 ## Off while a wave runs: no cards can be played and the road cannot change.
 var building_enabled := true:
 	set(value):
+		if value and not building_enabled and network != null:
+			# A new break between waves: a piece must be played in it.
+			_additions_at_break = network.addition_count()
 		building_enabled = value
 		if is_node_ready():
 			_refresh()
@@ -57,6 +62,14 @@ var _card_row: HBoxContainer
 var _redraw_button: Button
 var _undo_button: Button
 var _hint: Label
+## Which of its variants (RoadPiece.variants()) each card in the hand is shown
+## and played as, by card index.
+var _card_variants: Array[int] = []
+## The card under the mouse, or -1.
+var _hovered_card := -1
+## The road's addition count when this break between waves began (or when the
+## road started). The next wave may start once the road has grown past it.
+var _additions_at_break := 0
 
 
 func _ready() -> void:
@@ -68,10 +81,12 @@ func _ready() -> void:
 	_spawn_markers = Node3D.new()
 	_spawn_markers.name = "SpawnMarkers"
 	add_child(_spawn_markers)
-	var weights: Dictionary[int, float] = {}
-	for piece: int in piece_weights:
-		weights[piece] = piece_weights[piece]
-	hand = RoadHand.new(hand_size, draws_per_play, weights, hand_seed)
+	if not InputMap.has_action(FLIP_ACTION):
+		InputMap.add_action(FLIP_ACTION)
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_R
+		InputMap.action_add_event(FLIP_ACTION, key)
+	hand = RoadHand.new(hand_size, draws_per_play, pieces, hand_seed)
 	_build_hand_ui()
 	_refresh()
 
@@ -79,6 +94,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_undo"):
 		_undo()
+		get_viewport().set_input_as_handled()
+	elif _hovered_card >= 0 and event.is_action_pressed(FLIP_ACTION):
+		_flip_card(_hovered_card, 1)
 		get_viewport().set_input_as_handled()
 
 
@@ -96,22 +114,37 @@ func _on_hex_selected(hex: Vector2i) -> void:
 	if not road.has_camp():
 		road.set_camp(hex)
 	elif not road.has_road():
-		road.start_road(hex)
+		if road.start_road(hex):
+			# The first wave also needs a piece played.
+			_additions_at_break = road.addition_count()
 	else:
 		return
 	_refresh()
 
 
-## Plays the card at `index` in the hand: places its piece at the open end.
+## Whether a piece has been played since the last wave (or the road started),
+## or no card fits so none can be. The next wave waits for this.
+func has_played_this_break() -> bool:
+	var road := _network()
+	return road.addition_count() > _additions_at_break or _is_stuck()
+
+
+## Plays the card at `index` in the hand, as the variant it is shown as: lays
+## its piece at the open end.
 func _play_card(index: int) -> void:
 	if not building_enabled:
 		return
 	var road := _network()
 	var ends := road.open_ends()
-	if ends.is_empty() or not road.can_place(ends[0], hand.cards[index]):
+	var turns := _card_turns(index)
+	if ends.is_empty() or not road.can_place(ends[0], turns):
 		return
-	road.place(ends[0], hand.play(index))
+	hand.play(index)
+	_card_variants.remove_at(index)
+	road.place(ends[0], turns)
+	_hovered_card = -1
 	_preview.visible = false
+	_reset_variants()
 	_refresh()
 
 
@@ -119,38 +152,104 @@ func _redraw() -> void:
 	if not building_enabled:
 		return
 	hand.redraw()
+	_card_variants.clear()
+	_reset_variants()
 	_refresh()
 
 
-## True when the road has an open end but no card in the hand fits there.
+## True when the road has an open end but no card in the hand fits there,
+## whichever way it is flipped.
 func _is_stuck() -> bool:
 	var road := _network()
-	var ends := road.open_ends()
-	if ends.is_empty():
+	if road.open_ends().is_empty():
 		return false
-	for piece in hand.cards:
-		if road.can_place(ends[0], piece):
+	for index in hand.cards.size():
+		if not _fitting_variants(index).is_empty():
 			return false
 	return true
 
 
 func _undo() -> void:
-	if building_enabled and _network().undo():
+	var road := _network()
+	if building_enabled and road.undo():
+		# Taking a piece back and laying another counts as playing one.
+		_additions_at_break = mini(_additions_at_break, road.addition_count())
 		_preview.visible = false
+		_reset_variants()
 		_refresh()
 
 
-func _show_preview(piece: RoadNetwork.Piece) -> void:
+## The turns card `index` is played with: its current variant.
+func _card_turns(index: int) -> Array[int]:
+	var variants := hand.cards[index].variants()
+	var turns: Array[int] = []
+	turns.assign(variants[clampi(_card_variants[index], 0, variants.size() - 1)])
+	return turns
+
+
+## The variants of card `index` that fit at the road's open end.
+func _fitting_variants(index: int) -> Array[int]:
+	var fitting: Array[int] = []
+	var road := _network()
+	var ends := road.open_ends()
+	if ends.is_empty():
+		return fitting
+	var variants := hand.cards[index].variants()
+	for variant in variants.size():
+		var turns: Array[int] = []
+		turns.assign(variants[variant])
+		if road.can_place(ends[0], turns):
+			fitting.append(variant)
+	return fitting
+
+
+## Shows every card as its first variant that fits (the one it was shown as,
+## if that still fits).
+func _reset_variants() -> void:
+	_card_variants.resize(hand.cards.size())
+	for index in hand.cards.size():
+		var fitting := _fitting_variants(index)
+		if not fitting.is_empty() and not fitting.has(_card_variants[index]):
+			_card_variants[index] = fitting[0]
+
+
+## Turns card `index` to its next (step 1) or previous (step -1) variant that
+## fits. Variants that don't fit are skipped, so every preview can be played.
+func _flip_card(index: int, step: int) -> void:
+	if not building_enabled:
+		return
+	var fitting := _fitting_variants(index)
+	if fitting.size() < 2:
+		return
+	var at := maxi(fitting.find(_card_variants[index]), 0)
+	_card_variants[index] = fitting[posmod(at + step, fitting.size())]
+	_show_preview(index)
+
+
+func _show_preview(index: int) -> void:
+	_hovered_card = index
+	_preview.visible = false
 	if not building_enabled:
 		return
 	var road := _network()
 	var ends := road.open_ends()
-	if ends.is_empty() or not road.can_place(ends[0], piece):
+	var turns := _card_turns(index)
+	if ends.is_empty() or not road.can_place(ends[0], turns):
 		return
-	_preview.mesh = RoadMesh.build(map.grid, [[ends[0], road.target_of(ends[0], piece)]],
-			_width(), road_lift * 2.0)
+	var segments: Array = []
+	var previous := ends[0]
+	for hex in road.piece_cells(ends[0], turns):
+		segments.append([previous, hex])
+		previous = hex
+	_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0)
 	_preview.global_transform = map.global_transform
 	_preview.visible = true
+
+
+func _hide_preview(index: int) -> void:
+	if _hovered_card == index:
+		_hovered_card = -1
+	_preview.visible = false
 
 
 ## Rebuilds the road's look and the hand. Call it after something else
@@ -161,6 +260,7 @@ func refresh() -> void:
 
 func _refresh() -> void:
 	var road := _network()
+	_reset_variants()
 	var segments: Array = []
 	for hex in road.road_cells():
 		segments.append([road.get_cell(hex).previous, hex])
@@ -188,9 +288,11 @@ func _refresh() -> void:
 	elif not road.has_road():
 		_hint.text = "Click a hex next to the camp to start the road."
 	elif _is_stuck():
-		_hint.text = "No card fits at the road's end. Redraw the hand."
+		_hint.text = "No card fits at the road's end. Redraw the hand, or undo a piece."
+	elif not has_played_this_break():
+		_hint.text = "Play at least one card before the next wave. Hover to preview, scroll or R to flip."
 	else:
-		_hint.text = "Play a card to grow the road from its end (red). Hover a card to preview it."
+		_hint.text = "Play a card to grow the road from its end (red). Hover to preview, scroll or R to flip."
 	road_changed.emit()
 
 
@@ -265,17 +367,31 @@ func _build_hand_ui() -> void:
 func _refresh_hand_ui() -> void:
 	for button in _card_row.get_children():
 		button.queue_free()
-	var road := _network()
-	var ends := road.open_ends()
 	for index in hand.cards.size():
 		var piece := hand.cards[index]
+		var fitting := _fitting_variants(index)
 		var button := Button.new()
-		button.text = PIECE_LABELS[piece]
+		button.text = "%s\n%d cell%s" % [piece.display_name, piece.length(),
+				"" if piece.length() == 1 else "s"]
 		button.custom_minimum_size = Vector2(96, 64)
-		button.disabled = not building_enabled or ends.is_empty() \
-				or not road.can_place(ends[0], piece)
+		button.focus_mode = Control.FOCUS_NONE
+		button.disabled = not building_enabled or fitting.is_empty()
 		button.pressed.connect(_play_card.bind(index))
-		button.mouse_entered.connect(_show_preview.bind(piece))
-		button.mouse_exited.connect(func() -> void: _preview.visible = false)
+		button.mouse_entered.connect(_show_preview.bind(index))
+		button.mouse_exited.connect(_hide_preview.bind(index))
+		# Buttons stop mouse events, so the wheel over a card flips it here
+		# and never reaches the camera.
+		button.gui_input.connect(func(event: InputEvent) -> void:
+			var wheel := event as InputEventMouseButton
+			if wheel == null or not wheel.pressed:
+				return
+			if wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_flip_card(index, 1)
+				button.accept_event()
+			elif wheel.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_flip_card(index, -1)
+				button.accept_event())
 		_card_row.add_child(button)
+	if _hovered_card >= hand.cards.size():
+		_hovered_card = -1
 	_redraw_button.disabled = not building_enabled or not _is_stuck()
