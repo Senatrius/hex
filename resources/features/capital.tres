@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cpryrbtu2vagj"]
+
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_keep"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.62, 0.6, 0.66, 1)
+roughness = 0.85
+
+[sub_resource type="PrismMesh" id="PrismMesh_keep"]
+material = SubResource("StandardMaterial3D_keep")
+size = Vector3(0.2, 0.26, 0.24)
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Capital"
+site = 1
+reward = 8
+garrison_per_cell = 8
+capital = true
+mesh = SubResource("PrismMesh_keep")
+min_count = 4
+min_scale = 0.9
+max_scale = 1.3
+spread = 0.7

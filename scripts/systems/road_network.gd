@@ -6,7 +6,12 @@ extends RefCounted
 ## nothing is built onto is an open end: enemies spawn at its cell, and the
 ## next piece goes onto the cell it points at. An exit pointing into a site (a
 ## settlement or treasure) connects that site instead: it is closed, and no
-## enemies spawn there. The last open end can't be closed.
+## enemies spawn there. A connected settlement that isn't captured yet is
+## hostile: it is a spawn point of its own. Captured settlements join the road
+## (see capture()): pieces can be laid from any free cell touching them, and
+## enemies on those roads walk through the settlement on their way. The road
+## always keeps at least one spawn point (an open end or a hostile
+## settlement).
 ##
 ## Pieces are laid as lists of turns (see RoadPiece.turns): each cell's exit
 ## turns the road by that many 60 degree steps, clockwise seen from above (the
@@ -58,6 +63,11 @@ var blocked: Dictionary[Vector2i, bool] = {}
 ## MapGenerator.site_cells). The road can't run through them; exits pointing
 ## into them connect the site.
 var site_cells: Dictionary[Vector2i, int] = {}
+## The map's sites (see MapGenerator.sites), to tell settlements from
+## treasures.
+var sites: Array[MapSite] = []
+## Captured settlements, by site index.
+var captured: Dictionary[int, bool] = {}
 
 var _cells: Dictionary[Vector2i, Cell] = {}
 ## Every cell in the order it was added, camp first.
@@ -65,6 +75,8 @@ var _history: Array[Vector2i] = []
 ## How many cells each addition added (the camp, the first cell, each piece),
 ## in order, so undo() takes back a whole piece.
 var _additions: Array[int] = []
+## Additions before this many are locked in (see lock()): undo() stops there.
+var _locked := 0
 
 
 func _init(p_grid: HexGrid) -> void:
@@ -132,7 +144,51 @@ func exit_onto(hex: Vector2i) -> Exit:
 	for exit in open_exits():
 		if exit.target == hex:
 			return exit
+	for exit in gate_exits():
+		if exit.target == hex:
+			return exit
 	return null
+
+
+## Every exit a piece can be laid onto: the open ends, then the gates of
+## captured settlements.
+func attach_exits() -> Array[Exit]:
+	var exits := open_exits()
+	exits.append_array(gate_exits())
+	return exits
+
+
+## Where pieces can be laid from a captured settlement: a way out onto every
+## free cell touching it. These are not open ends: nothing spawns there until
+## a piece is laid.
+func gate_exits() -> Array[Exit]:
+	var exits: Array[Exit] = []
+	var taken: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in site_cells:
+		if not captured.has(site_cells[hex]) or not _cells.has(hex):
+			continue
+		var cell := _cells[hex]
+		for direction in cell.exits:
+			var target := hex + HexGrid.DIRECTIONS[direction]
+			if not taken.has(target) and not cell.next.has(target) and can_build_on(target):
+				taken[target] = true
+				exits.append(Exit.new(hex, direction))
+	return exits
+
+
+## Connected settlements not captured yet (site indices): spawn points of
+## their own.
+func hostile_sites() -> Array[int]:
+	var hostile: Array[int] = []
+	for index in connected_sites():
+		if _is_settlement(index) and not captured.has(index):
+			hostile.append(index)
+	return hostile
+
+
+## Every open end and hostile settlement: where enemies come from.
+func spawn_point_count() -> int:
+	return open_exits().size() + hostile_sites().size()
 
 
 ## Whether a road may run through a hex. Water is off limits until bridges.
@@ -218,11 +274,14 @@ func can_place(exit: Exit, way: RoadPiece.Way, crosses_cliffs: bool = false) -> 
 ## open end: every exit it adds points into a site, and `exit` was the last
 ## one. Then no enemies could spawn, so it isn't allowed.
 func closes_last_end(exit: Exit, way: RoadPiece.Way) -> bool:
-	if open_exits().size() > 1:
+	var from_open_end := _is_open(exit) and not captured.has(site_cells.get(exit.cell, -1))
+	if spawn_point_count() - (1 if from_open_end else 0) > 0:
 		return false
 	var cells := piece_cells(exit, way.turns)
 	for direction in piece_exits(exit, way):
-		if not site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction]):
+		var site: int = site_cells.get(cells[-1] + HexGrid.DIRECTIONS[direction], -1)
+		# A new open end, or a newly connected (so hostile) settlement.
+		if site < 0 or (_is_settlement(site) and not captured.has(site)):
 			return false
 	return true
 
@@ -261,7 +320,7 @@ func _is_open(exit: Exit) -> bool:
 ## Takes back the most recent addition: the last piece laid, or the first road
 ## cell, or the camp. Returns false when there is nothing to undo.
 func undo() -> bool:
-	if _additions.is_empty():
+	if _additions.size() <= _locked:
 		return false
 	for i in _additions.pop_back():
 		var hex: Vector2i = _history.pop_back()
@@ -272,6 +331,55 @@ func undo() -> bool:
 			camp = HexGrid.NO_HEX
 		_cells.erase(hex)
 	return true
+
+
+## Locks the road built so far in: undo() can't take it back any more. Done
+## when a settlement is captured, so its connection can't be unpicked.
+func lock() -> void:
+	_locked = _additions.size()
+
+
+## Makes a connected settlement part of the road: its cells join the road
+## tree, linked through the settlement towards the road that connected it, so
+## enemies on roads laid from it walk through it to the camp. Its cells lead
+## out onto every neighbour that isn't part of it (see gate_exits()).
+func capture(index: int) -> void:
+	var connection := _connection_of(index)
+	if connection == null or captured.has(index):
+		return
+	captured[index] = true
+	# Walk the settlement outwards from the cell the road reaches, so each cell
+	# leads back towards that road.
+	var root := connection.target
+	var open: Array[Vector2i] = [root]
+	var parents: Dictionary[Vector2i, Vector2i] = {root: connection.cell}
+	while not open.is_empty():
+		var hex: Vector2i = open.pop_front()
+		var previous: Vector2i = parents[hex]
+		var exits: Array[int] = []
+		for direction in 6:
+			var neighbour := hex + HexGrid.DIRECTIONS[direction]
+			if site_cells.get(neighbour, -1) != index:
+				exits.append(direction)
+			elif not parents.has(neighbour):
+				parents[neighbour] = hex
+				open.append(neighbour)
+		var cell := Cell.new()
+		cell.hex = hex
+		cell.previous = previous
+		cell.heading = direction_between(previous, hex)
+		cell.exits = exits
+		_cells[hex] = cell
+		_cells[previous].next.append(hex)
+
+
+## The way a settlement's enemies walk to the camp: out of the cell the road
+## reaches, then down that road.
+func route_from_site(index: int) -> Route:
+	var connection := _connection_of(index)
+	var cells: Array[Vector2i] = [connection.target]
+	cells.append_array(route_to_camp(connection.cell))
+	return _route_along(cells)
 
 
 ## The cells an enemy walks from `start` to the camp, both included.
@@ -288,10 +396,14 @@ func route_to_camp(start: Vector2i) -> Array[Vector2i]:
 ## line on the terrain, the same line RoadMesh draws (see
 ## RoadMesh.centre_line()), with the ladders it climbs.
 func route_from(start: Vector2i) -> Route:
+	return _route_along(route_to_camp(start))
+
+
+## A route along neighbouring cells, the first one first.
+func _route_along(cells: Array[Vector2i]) -> Route:
 	var way := Route.new()
 	way.curve = Curve3D.new()
 	way.curve.bake_interval = 0.05 * grid.hex_size
-	var cells := route_to_camp(start)
 	var walked := 0.0
 	var last := Vector3.INF
 	var climb_start := -1.0
@@ -326,6 +438,18 @@ func route_from(start: Vector2i) -> Route:
 ## not neighbours.
 static func direction_between(from: Vector2i, to: Vector2i) -> int:
 	return HexGrid.DIRECTIONS.find(to - from)
+
+
+func _is_settlement(index: int) -> bool:
+	return index >= 0 and index < sites.size() and sites[index].is_settlement()
+
+
+## The first exit of the road pointing into site `index`, or null.
+func _connection_of(index: int) -> Exit:
+	for exit in site_exits():
+		if site_cells[exit.target] == index:
+			return exit
+	return null
 
 
 func _add(hex: Vector2i, previous: Vector2i, heading: int, exits: Array[int]) -> void:

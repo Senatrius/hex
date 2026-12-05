@@ -27,6 +27,9 @@ const GROUP := &"enemies"
 
 var health: float
 var route: Curve3D
+## Part of a besieged settlement's garrison (see WaveSpawner.besiege()): it
+## doesn't hurt the camp, it breaks the siege.
+var garrison := false
 ## The hex it stands in (the one its feet are inside), for towers to target.
 ## HexGrid.NO_HEX until it starts walking.
 var cell := HexGrid.NO_HEX

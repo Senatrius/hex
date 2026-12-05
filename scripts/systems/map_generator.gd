@@ -134,6 +134,7 @@ var import_heightmap = _import_heightmap
 	preload("res://resources/features/rocks.tres"),
 	preload("res://resources/features/settlement.tres"),
 	preload("res://resources/features/treasure.tres"),
+	preload("res://resources/features/capital.tres"),
 ]
 ## Settlement walls (see HexFeature.Site).
 @export var site_wall_color: Color = Color(0.66, 0.62, 0.55)

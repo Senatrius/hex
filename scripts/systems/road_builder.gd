@@ -194,6 +194,7 @@ func _network() -> RoadNetwork:
 	if network == null or network.grid != map.grid:
 		network = RoadNetwork.new(map.grid)
 	network.site_cells = map.site_cells
+	network.sites = map.sites
 	return network
 
 
@@ -246,7 +247,7 @@ func _fitting_ways(index: int, exit: RoadNetwork.Exit) -> Array[int]:
 
 ## Whether card `index` fits onto any open end.
 func _fits_anywhere(index: int) -> bool:
-	for exit in _network().open_exits():
+	for exit in _network().attach_exits():
 		if not _fitting_ways(index, exit).is_empty():
 			return true
 	return false
@@ -318,8 +319,9 @@ func _redraw() -> void:
 ## them, whichever way it is turned.
 func _is_stuck() -> bool:
 	var road := _network()
-	if road.open_exits().is_empty():
-		return false
+	if road.attach_exits().is_empty():
+		# Nowhere to lay anything (only hostile settlements left to fight).
+		return road.has_road()
 	for index in hand.cards.size():
 		if _fits_anywhere(index):
 			return false
@@ -410,23 +412,29 @@ func _refresh() -> void:
 		marker.mesh = _marker_mesh(0.0, 0.3, 0.6)
 		marker.global_transform = map.global_transform * _marker_transform(cell)
 
+	# A flag on every connected site: the camp's colour once it's ours, the
+	# spawn colour on hostile settlements. Settlements also show their
+	# garrison, or their income once captured.
 	for flag in _site_flags.get_children():
 		flag.queue_free()
-	for index in road.connected_sites():
-		if index >= map.sites.size():
-			continue
-		var site := map.sites[index]
-		var flag := _make_mesh_instance("Flag", camp_color, _site_flags)
-		flag.mesh = _marker_mesh(0.04, 0.04, 1.0)
-		var spot := _marker_transform(site.cells[0])
-		spot.origin.y += 0.2 * map.grid.hex_size
-		flag.global_transform = map.global_transform * spot
+	var connected := road.connected_sites()
+	for site in map.sites:
+		if connected.has(site.index):
+			var ours := not site.is_settlement() or road.captured.has(site.index)
+			var flag := _make_mesh_instance("Flag", camp_color if ours else spawn_color, _site_flags)
+			flag.mesh = _marker_mesh(0.04, 0.04, 1.0)
+			var spot := _marker_transform(site.cells[0])
+			spot.origin.y += 0.2 * map.grid.hex_size
+			flag.global_transform = map.global_transform * spot
+		if site.is_settlement():
+			_add_site_label(site, road.captured.has(site.index))
 
 	# Where pieces can go, while a card is held.
-	_exit_outlines.visible = is_holding() and building_enabled and not exits.is_empty()
+	var attach := road.attach_exits()
+	_exit_outlines.visible = is_holding() and building_enabled and not attach.is_empty()
 	if _exit_outlines.visible:
 		var targets: Array[Vector2i] = []
-		for exit in exits:
+		for exit in attach:
 			if map.grid.has_hex(exit.target):
 				targets.append(exit.target)
 		_exit_outlines.mesh = _outline_mesh(targets)
@@ -446,10 +454,36 @@ func _refresh() -> void:
 		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
 		_base_hint = "Play at least one card before the next wave. Click a card to pick it up."
+	elif not road.hostile_sites().is_empty():
+		_base_hint = "Click a hostile settlement and press Besiege to fight its garrison, or keep building."
 	else:
 		_base_hint = "Click a card to pick it up, then lay it on an open end of the road. Point an end into a settlement or treasure to connect it."
 	_update_preview()
 	road_changed.emit()
+
+
+## A label floating over a settlement: its garrison (a capital says so), or
+## the gold it pays once captured.
+func _add_site_label(site: MapSite, is_captured: bool) -> void:
+	var label := Label3D.new()
+	label.name = "SiteLabel"
+	var text := "Garrison %d" % site.garrison()
+	if is_captured:
+		text = "+%d gold per wave" % site.reward()
+	if site.is_capital():
+		text = "Capital\n" + text
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.font_size = 40
+	label.outline_size = 10
+	label.pixel_size = 0.01 * map.grid.hex_size
+	label.modulate = camp_color.lightened(0.5) if is_captured else spawn_color.lightened(0.4)
+	var centre := site.centre(map.grid)
+	var level := map.grid.get_height(site.cells[0])
+	centre.y = map.grid.surface_y(Vector2(centre.x, centre.z), level) + 0.9 * map.grid.hex_size
+	_site_flags.add_child(label)
+	label.global_transform = map.global_transform * Transform3D(Basis(), centre)
 
 
 func _width() -> float:
