@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://b2acrnf74o8x8"]
+
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="3_core"]
+[ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="4_other"]
+[ext_resource type="PackedScene" path="res://scenes/combos/fire_arrows.tscn" id="5_combo"]
+
+[sub_resource type="Resource" id="Resource_next"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 0)
+tower_scene = ExtResource("4_other")
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Fire arrows"
+description = "An arrow tower with a flamethrower next to it. Its arrows set enemies alight, and the fire spreads to enemies on the same cell."
+mode = 1
+core_scene = ExtResource("3_core")
+link_scene = ExtResource("5_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Resource_next")])

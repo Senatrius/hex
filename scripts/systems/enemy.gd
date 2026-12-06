@@ -12,6 +12,8 @@ signal raided(enemy: Enemy)
 
 ## Every living enemy is in this group, so towers can find them.
 const GROUP := &"enemies"
+## Seconds between a burning enemy setting the others on its cell alight.
+const SPREAD_INTERVAL := 0.5
 
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
@@ -41,6 +43,13 @@ var raid_site := -1
 var raid_distance := INF
 ## Damage taken while climbing a ladder is multiplied by this (rewards raise it).
 var climbing_damage_factor := 1.0
+## Burning (see ignite()): damage per second, seconds left, whether it spreads
+## to enemies on the same cell, and seconds to the next spread.
+var _burn_dps := 0.0
+var _burn_left := 0.0
+var _burn_spreads := false
+var _spread_in := 0.0
+var _flame: MeshInstance3D
 ## How far along the route this enemy has walked, in world units.
 var distance := 0.0
 
@@ -99,7 +108,13 @@ func start(p_route: Curve3D, cell_length: float, grid: HexGrid,
 
 
 func _process(delta: float) -> void:
-	if route == null or _done:
+	if _done:
+		return
+	if _burn_left > 0.0:
+		_burn(delta)
+		if _done:
+			return
+	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
 	distance += speed * _speed_factor() * _cell_length * delta
@@ -127,6 +142,62 @@ func slow(factor: float, seconds: float) -> void:
 
 func is_slowed() -> bool:
 	return _slow_left > 0.0
+
+
+## Sets it on fire: `dps` damage per second for `seconds`. A stronger fire
+## replaces a weaker one; the time is topped up. If `spreads`, every half
+## second it sets the other enemies on its cell alight too, with what's left of
+## its fire.
+func ignite(dps: float, seconds: float, spreads: bool = false) -> void:
+	if _done:
+		return
+	if _burn_left <= 0.0 or dps > _burn_dps:
+		_burn_dps = dps
+	_burn_left = maxf(_burn_left, seconds)
+	_burn_spreads = _burn_spreads or spreads
+	_show_flame(true)
+
+
+func is_burning() -> bool:
+	return _burn_left > 0.0
+
+
+func _burn(delta: float) -> void:
+	_burn_left -= delta
+	if _burn_spreads:
+		_spread_in -= delta
+		if _spread_in <= 0.0:
+			_spread_in = SPREAD_INTERVAL
+			for node in get_tree().get_nodes_in_group(GROUP):
+				var other := node as Enemy
+				if other != null and other != self and other.cell == cell and not other.is_burning():
+					other.ignite(_burn_dps, _burn_left, true)
+	if _burn_left <= 0.0:
+		_burn_spreads = false
+		_show_flame(false)
+	take_damage(_burn_dps * delta)
+
+
+## A small flame over its head while it burns (placeholder look).
+func _show_flame(on: bool) -> void:
+	if on and _flame == null:
+		_flame = MeshInstance3D.new()
+		_flame.name = "Flame"
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.1
+		mesh.height = 0.2
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(1.0, 0.5, 0.1)
+		mesh.material = material
+		_flame.mesh = mesh
+		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flame.position = Vector3(0.0, 0.85, 0.0)
+		add_child(_flame)
+	if _flame != null:
+		_flame.visible = on
 
 
 ## Drags it back `cells` cells along its route, towards where it came from

@@ -78,10 +78,23 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
+## The tower that acts for this one: its MERGE formation's tower, or itself
+## (also in a LINK formation, where every tower keeps acting).
+func acting_tower() -> Tower:
+	if formation != null and formation.tower != null:
+		return formation.tower
+	return self
+
+
 ## Gives the tower `mod`, once.
 func add_mod(mod: TowerMod) -> void:
 	if not mods.has(mod):
 		mods.append(mod)
+
+
+## Takes `mod` away again (a combo that gave it broke up, say).
+func remove_mod(mod: TowerMod) -> void:
+	mods.erase(mod)
 
 
 ## Projectiles each shot fires: targets_per_shot plus what mods add.

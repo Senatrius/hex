@@ -30,6 +30,11 @@ func _ready() -> void:
 		_base_alpha = _material.albedo_color.a
 
 
+## Starts its time again, as if just lit.
+func rekindle() -> void:
+	_age = 0.0
+
+
 func _process(delta: float) -> void:
 	_age += delta
 	if _age >= duration:

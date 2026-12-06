@@ -370,7 +370,7 @@ func _shown_cells() -> Array[Vector2i]:
 		return _template(placing).covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
-		return FormationSystem.acting_tower(selected_tower()).target_cells()
+		return selected_tower().acting_tower().target_cells()
 	return []
 
 

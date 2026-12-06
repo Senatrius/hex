@@ -65,7 +65,9 @@ func _ready() -> void:
 		tower_builder.tower_built.connect(_on_tower_added)
 	if formation_system != null:
 		formation_system.formed.connect(func(formation: Formation) -> void:
-			_on_tower_added(formation.tower))
+			# A combo (LINK) adds no tower.
+			if formation.tower != null:
+				_on_tower_added(formation.tower))
 
 
 ## What kind of settlement `site` is, or null (treasures, the capital).

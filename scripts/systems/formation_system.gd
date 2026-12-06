@@ -1,10 +1,12 @@
 class_name FormationSystem
 extends Node3D
 ## Finds tower formations and runs them. Whenever a tower is built or sold, or
-## the road changes, it checks every recipe: a completed shape turns its core
-## into the recipe's tower, and the other towers go dormant and feed it through
-## ribbons that pulse with each shot. Breaking the shape (selling one of its
-## towers, say) undoes all of that.
+## the road changes, it checks every recipe. A completed MERGE shape turns its
+## core into the recipe's tower, and the other towers go dormant and feed it
+## through ribbons that pulse with each shot. A completed LINK shape (a combo)
+## leaves every tower working and starts the recipe's ComboEffect; ribbons join
+## the towers and pulse when the combo does something. Breaking the shape
+## (selling one of its towers, say) undoes all of that.
 ##
 ## A tower belongs to one formation at a time. When a new tower completes
 ## several shapes, recipes earlier in the list win, and the newest tower that
@@ -19,6 +21,9 @@ const ORIENTATIONS := 12
 @export var tower_builder: TowerBuilder
 @export var recipes: Array[FormationRecipe] = [
 	preload("res://resources/formations/volley.tres"),
+	preload("res://resources/formations/tar_pit.tres"),
+	preload("res://resources/formations/conductive_mud.tres"),
+	preload("res://resources/formations/fire_arrows.tres"),
 ]
 ## Height of the ribbons' arc, in cells.
 @export var ribbon_arc: float = 0.35
@@ -50,11 +55,6 @@ func update() -> void:
 			var formation := _match(recipe, core)
 			if formation != null:
 				_form(formation)
-
-
-## The formation tower standing in for `tower`'s formation, or `tower` itself.
-static func acting_tower(tower: Tower) -> Tower:
-	return tower.formation.tower if tower.formation != null else tower
 
 
 ## Towers in no formation, in the order they were built.
@@ -124,6 +124,9 @@ func _holds(formation: Formation) -> bool:
 
 
 func _form(formation: Formation) -> void:
+	if formation.recipe.mode == FormationRecipe.Mode.LINK:
+		_link(formation)
+		return
 	var core := formation.core
 	var tower := formation.recipe.result_scene.instantiate() as Tower
 	# Facing the way the core faces, for directional formation towers.
@@ -151,8 +154,34 @@ func _form(formation: Formation) -> void:
 	formed.emit(formation)
 
 
+## Starts a LINK formation: every tower keeps working; the combo joins them.
+func _link(formation: Formation) -> void:
+	for member in formation.members():
+		member.formation = formation
+	var effect := formation.recipe.link_scene.instantiate() as ComboEffect
+	effect.formation = formation
+	formation.effect = effect
+	add_child(effect)
+	var length := formation.core.cell_length
+	var core := formation.core
+	var target := core.global_transform * (Vector3.UP * core.muzzle_height)
+	for feeder in formation.feeders:
+		var ribbon := Ribbon.new()
+		add_child(ribbon)
+		ribbon.build(feeder.global_transform * (Vector3.UP * feeder.muzzle_height), target,
+				ribbon_arc * length, ribbon_width * length)
+		effect.triggered.connect(ribbon.pulse)
+		formation.ribbons.append(ribbon)
+	formations.append(formation)
+	formed.emit(formation)
+
+
 func _break(formation: Formation) -> void:
-	formation.tower.queue_free()
+	if formation.tower != null:
+		formation.tower.queue_free()
+	if formation.effect != null:
+		formation.effect.stop()
+		formation.effect.queue_free()
 	for ribbon in formation.ribbons:
 		ribbon.queue_free()
 	for member in formation.members():

@@ -10,6 +10,7 @@ radial_segments = 6
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
+render_priority = 1
 transparency = 1
 shading_mode = 0
 albedo_color = Color(1, 0.45, 0.1, 0.65)

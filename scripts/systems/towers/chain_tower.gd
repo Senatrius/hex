@@ -6,6 +6,11 @@ extends Tower
 ## against bunched ones (slows, pins and holds bunch them). Jumps may leave the
 ## target cells.
 
+## Emitted when a strike's chain is worked out, before any damage. Listeners
+## (combos such as Conductive mud) may add enemies to `extra`: each takes one
+## jump's damage, and a bolt reaches it from the nearest enemy in the chain.
+signal chaining(chain: Array[Enemy], extra: Array[Enemy])
+
 ## Jumps after the first strike.
 @export_range(0, 10) var jumps: int = 4
 ## Each jump's damage as a share of the one before.
@@ -52,17 +57,35 @@ func _attack() -> bool:
 	if first.is_empty():
 		return false
 	var chain := chain_from(first[0])
+	var extra: Array[Enemy] = []
+	chaining.emit(chain, extra)
 	_aim_at(chain[0])
 	var points: Array[Vector3] = [global_transform * (Vector3.UP * muzzle_height)]
 	for enemy in chain:
 		points.append(enemy.aim_point())
+	var paths: Array = [points]
+	for enemy in extra:
+		paths.append([_nearest(chain, enemy).aim_point(), enemy.aim_point()] as Array[Vector3])
 	# Damage after working out the chain: a kill frees the enemy.
 	var hit := damage
 	for enemy in chain:
 		enemy.take_damage(hit)
 		hit *= damage_falloff
-	_draw_bolt(points)
+	for enemy in extra:
+		if is_instance_valid(enemy):
+			enemy.take_damage(damage * damage_falloff)
+	_draw_bolt(paths)
 	return true
+
+
+## The enemy of `chain` closest to `enemy`.
+static func _nearest(chain: Array[Enemy], enemy: Enemy) -> Enemy:
+	var best := chain[0]
+	for other in chain:
+		if other.global_position.distance_squared_to(enemy.global_position) \
+				< best.global_position.distance_squared_to(enemy.global_position):
+			best = other
+	return best
 
 
 ## The enemies a strike on `start` hits, in order: from each, the nearest
@@ -96,12 +119,23 @@ func chain_from(start: Enemy) -> Array[Enemy]:
 	return chain
 
 
-## A jagged ribbon through `points`, facing the camera.
-func _draw_bolt(points: Array[Vector3]) -> void:
+## Jagged ribbons, facing the camera, through each of `paths` (arrays of
+## points).
+func _draw_bolt(paths: Array) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var width := bolt_width * cell_length
 	var mesh := ImmediateMesh.new()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for path: Array[Vector3] in paths:
+		_add_bolt(mesh, path, camera, width)
+	mesh.surface_end()
+	_bolt.mesh = mesh
+	_bolt.global_transform = Transform3D.IDENTITY
+	_bolt_left = bolt_time
+	_material.albedo_color.a = 1.0
+
+
+func _add_bolt(mesh: ImmediateMesh, points: Array[Vector3], camera: Camera3D, width: float) -> void:
 	for i in range(1, points.size()):
 		var a := points[i - 1]
 		var b := points[i]
@@ -123,8 +157,3 @@ func _draw_bolt(points: Array[Vector3]) -> void:
 			mesh.surface_add_vertex(p - side)
 			mesh.surface_add_vertex(q + side)
 			mesh.surface_add_vertex(q - side)
-	mesh.surface_end()
-	_bolt.mesh = mesh
-	_bolt.global_transform = Transform3D.IDENTITY
-	_bolt_left = bolt_time
-	_material.albedo_color.a = 1.0
