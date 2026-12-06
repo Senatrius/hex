@@ -210,6 +210,14 @@ static func cells_covered(p_pattern: TargetPattern, hex: Vector2i, p_facing: int
 
 ## Where `hex`'s centre is, in global space, on the ground (or on the road,
 ## with `on_road`). Needs `grid`.
+## Where the road cell `spot` is, in the space towers live in (see
+## map_transform): on its deck if it is a bridge deck.
+func road_cell_position(spot: RoadSpot) -> Vector3:
+	var at := grid.axial_to_world(spot.hex)
+	at.y = spot.height(grid, Vector2(at.x, at.z))
+	return map_transform * at
+
+
 func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
 	var spot := grid.axial_to_world(hex)
 	var flat := Vector2(spot.x, spot.z)

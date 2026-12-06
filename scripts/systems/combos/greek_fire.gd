@@ -53,9 +53,13 @@ func is_burning() -> bool:
 func _on_flame() -> void:
 	var lit := false
 	var up := _pontoon.map_transform.basis.y.normalized()
+	var road := _pontoon.road
 	for hex in slick:
-		# On the water at bridge-deck height, so it shows over bridges too.
-		if _fires.light(hex, _pontoon.cell_position(hex, true) + up * 0.02 * _pontoon.grid.hex_size,
+		# The burning oil reaches up to a bridge over it: the fire is on the deck
+		# there, so it burns whoever is crossing.
+		var deck := road.get_deck(hex) if road != null else null
+		var at := _pontoon.road_cell_position(deck) if deck != null else _pontoon.cell_position(hex, true)
+		if _fires.light(hex, at + up * 0.02 * _pontoon.grid.hex_size,
 				_pontoon.cell_length, burn_seconds, damage_per_second):
 			lit = true
 	if lit:

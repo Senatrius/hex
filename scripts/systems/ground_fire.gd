@@ -10,6 +10,9 @@ extends Node3D
 @export var damage_per_second: float = 3.0
 ## Radius it burns, in cells.
 @export var radius_cells: float = 0.6
+## It burns only enemies about level with it, within this much of a cell above
+## or below: a fire on the ground doesn't reach a bridge deck over it.
+@export var reach_up_cells: float = 0.15
 ## The flat shape scaled to the radius. Its material is duplicated per fire.
 @export var flame: MeshInstance3D
 
@@ -56,5 +59,6 @@ func _burn(amount: float) -> void:
 		if enemy == null or not enemy.is_alive():
 			continue
 		var there := Vector2(enemy.global_position.x, enemy.global_position.z)
-		if centre.distance_to(there) <= radius:
+		if centre.distance_to(there) <= radius \
+				and absf(enemy.global_position.y - global_position.y) <= reach_up_cells * cell_length:
 			enemy.take_damage(amount)

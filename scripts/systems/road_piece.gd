@@ -13,10 +13,8 @@ class Way:
 	var branches: Array[int] = []
 	## See RoadPiece.crosses_cliffs.
 	var crosses_cliffs := false
-	## See RoadPiece.crosses_water.
-	var crosses_water := false
-	## See RoadPiece.overpass.
-	var overpass := false
+	## See RoadPiece.bridge.
+	var bridge := false
 
 	func _init(p_turns: Array[int], p_branches: Array[int] = []) -> void:
 		turns = p_turns
@@ -39,12 +37,10 @@ class Way:
 ## A ladder: may climb up or down cliffs (see HexGrid.is_cliff()), which no
 ## other piece can. Enemies climb it slowly (see Enemy.climb_speed).
 @export var crosses_cliffs: bool = false
-## A bridge: its cells may be on water, which no other piece's can.
-@export var crosses_water: bool = false
-## An overpass: between its first and second cell the road bridges over one
-## cell of road already built, so a branch can cross another. The bridged
-## cell must be road (not the camp or a settlement).
-@export var overpass: bool = false
+## A bridge: where a cell can't be road on the ground, it may be a deck
+## spanning water, a cliff drop or the player's own road, at the level the
+## bridge took off from (see RoadNetwork). Elsewhere it is plain road.
+@export var bridge: bool = false
 ## How likely the piece is drawn, relative to the others.
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 
@@ -72,10 +68,8 @@ func is_fork() -> bool:
 func special() -> String:
 	if crosses_cliffs:
 		return "climbs cliffs"
-	if crosses_water:
-		return "over water"
-	if overpass:
-		return "over the road"
+	if bridge:
+		return "bridge"
 	if is_fork():
 		return "fork"
 	return ""
@@ -84,8 +78,7 @@ func special() -> String:
 func _way(way_turns: Array[int], way_branches: Array[int]) -> Way:
 	var way := Way.new(way_turns, way_branches)
 	way.crosses_cliffs = crosses_cliffs
-	way.crosses_water = crosses_water
-	way.overpass = overpass
+	way.bridge = bridge
 	return way
 
 

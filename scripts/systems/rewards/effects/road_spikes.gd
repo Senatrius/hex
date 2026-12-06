@@ -20,8 +20,13 @@ extends RewardEffect
 @export var spread: float = 0.1
 @export var spike_material: Material
 
-## The spiked cells.
+## The spiked cells' hexes.
 var cells: Dictionary[Vector2i, bool] = {}
+## The spiked road cells themselves (on the ground or a deck).
+var spots: Array[RoadSpot] = []
+## (hex, 1 on a deck or 0) of each spiked road cell, so an enemy on a bridge
+## isn't hurt by spikes on the road under it, nor the other way round.
+var _layers: Dictionary[Vector3i, bool] = {}
 
 ## Instance id of each enemy that stepped on spikes → the cell it last did, so
 ## standing on (or crawling over) one cell hurts once.
@@ -44,20 +49,25 @@ func refresh() -> void:
 	var builder := system.road_builder()
 	var road := builder.network
 	cells.clear()
+	spots.clear()
+	_layers.clear()
 	if road != null:
-		for hex in road.road_cells():
-			if road.site_cells.has(hex):
+		for cell in road.nodes():
+			if road.site_cells.has(cell.hex):
 				continue
-			var steps := road.depth(hex)
+			var steps := road.depth_of(cell)
 			if steps > 0 and steps % every == 0:
-				cells[hex] = true
+				cells[cell.hex] = true
+				spots.append(cell)
+				_layers[_layer_key(cell.hex, cell.deck)] = true
 	_draw(builder.map)
 
 
 func _process(_delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or not cells.has(enemy.cell):
+		if enemy == null or not enemy.is_alive() \
+				or not _layers.has(_layer_key(enemy.cell, enemy.on_deck())):
 			continue
 		var id := enemy.get_instance_id()
 		if _hurt_on.get(id, HexGrid.NO_HEX) == enemy.cell:
@@ -81,18 +91,22 @@ func _draw(map: MapGenerator) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
-	multimesh.instance_count = cells.size() * spikes_per_cell
+	multimesh.instance_count = spots.size() * spikes_per_cell
 	var i := 0
-	for hex in cells:
-		var centre := grid.axial_to_world(hex)
+	for road_cell in spots:
+		var centre := grid.axial_to_world(road_cell.hex)
 		for k in spikes_per_cell:
 			# One in the middle, the rest round it, each leaning outwards a bit.
 			var angle := TAU * k / maxf(spikes_per_cell - 1, 1)
 			var offset := Vector3.ZERO if k == 0 else Vector3(cos(angle), 0.0, sin(angle)) * spread * size
 			var spot := centre + offset
-			spot.y = grid.road_y(Vector2(spot.x, spot.z), grid.get_height(hex)) + 0.5 * spike_height * size
+			spot.y = road_cell.height(grid, Vector2(spot.x, spot.z)) + 0.5 * spike_height * size
 			var lean := Basis() if k == 0 else Basis(Vector3(-offset.z, 0.0, offset.x).normalized(), 0.3)
 			multimesh.set_instance_transform(i, Transform3D(lean, spot))
 			i += 1
 	_spikes.multimesh = multimesh
 	_spikes.global_transform = map.global_transform
+
+
+static func _layer_key(hex: Vector2i, on_deck: bool) -> Vector3i:
+	return Vector3i(hex.x, hex.y, 1 if on_deck else 0)

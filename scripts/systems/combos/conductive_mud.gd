@@ -21,14 +21,9 @@ func _stop() -> void:
 
 
 func _on_chaining(chain: Array[Enemy], extra: Array[Enemy]) -> void:
-	var mud_cells: Dictionary[Vector2i, bool] = {}
-	for hex in _mud.target_cells():
-		mud_cells[hex] = true
-	if not chain.any(func(enemy: Enemy) -> bool: return mud_cells.has(enemy.cell)):
+	if not chain.any(func(enemy: Enemy) -> bool: return _mud.is_in_mud(enemy)):
 		return
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and mud_cells.has(enemy.cell) \
-				and not chain.has(enemy) and not extra.has(enemy):
+	for enemy in _mud.in_mud():
+		if not chain.has(enemy) and not extra.has(enemy):
 			extra.append(enemy)
 	triggered.emit()

@@ -91,4 +91,6 @@ func _scorch_road() -> void:
 		_scorch = CellFires.new(self, fire_scene)
 	for hex in target_cells():
 		if road.has_cell(hex):
-			_scorch.light(hex, cell_position(hex, true), cell_length, scorch_seconds, scorch_dps)
+			# On the ground road, or on the deck if that's all the road there is.
+			_scorch.light(hex, road_cell_position(road.get_cell(hex)), cell_length,
+					scorch_seconds, scorch_dps)

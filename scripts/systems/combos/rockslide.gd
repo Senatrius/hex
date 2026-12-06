@@ -38,17 +38,19 @@ func blocked_cell() -> Vector2i:
 
 func _drop() -> void:
 	var hex := blocked_cell()
-	if _roller.road == null or not _roller.road.has_cell(hex):
+	var road_cell := _roller.road.get_cell(hex) if _roller.road != null else null
+	if road_cell == null:
 		# The road there was torn back: try again later.
 		_rebuild_left = rebuild_seconds
 		return
 	barricade = barricade_scene.instantiate() as Barricade
 	barricade.cell = hex
+	barricade.deck = road_cell.deck
 	barricade.cell_length = _roller.cell_length
 	barricade.broken.connect(_on_broken)
 	add_child(barricade)
 	var up := _roller.map_transform.basis.y.normalized()
-	var landing := _roller.cell_position(hex, true) + up * barricade.radius_cells * _roller.cell_length
+	var landing := _roller.road_cell_position(road_cell) + up * barricade.radius_cells * _roller.cell_length
 	# Falls from the rockfall onto the road.
 	barricade.global_position = _rockfall.global_transform * (Vector3.UP * _rockfall.muzzle_height)
 	create_tween().tween_property(barricade, "global_position", landing, drop_seconds) \

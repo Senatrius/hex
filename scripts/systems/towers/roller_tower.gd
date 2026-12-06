@@ -47,13 +47,26 @@ func placement_hint() -> String:
 	return "a free land hex facing the road"
 
 
-## Up to roll_cells road cells from `start` away from the camp, taking the
-## longest branch at forks.
+## The hexes of up to roll_cells road cells from `start` away from the camp,
+## taking the longest branch at forks (see roll_cells_from()).
 func roll_path(start: Vector2i) -> Array[Vector2i]:
-	var path: Array[Vector2i] = [start]
+	var hexes: Array[Vector2i] = []
+	for cell in roll_cells_from(road.get_cell(start)):
+		hexes.append(cell.hex)
+	return hexes
+
+
+## Up to roll_cells road cells from `start` away from the camp, taking the
+## longest branch at forks. On a hex with road under a bridge too, it rolls on
+## the ground road (RoadNetwork.get_cell()).
+func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
+	var path: Array[RoadNetwork.Cell] = []
+	if start == null:
+		return path
+	path.append(start)
 	var here := start
 	while path.size() < roll_cells:
-		var ahead := road.upstream(here)
+		var ahead := road.upstream_of(here)
 		if ahead.is_empty():
 			break
 		var best := ahead[0]
@@ -82,10 +95,10 @@ func _process(delta: float) -> void:
 func _attack() -> bool:
 	if find_targets(1).is_empty():
 		return false
-	var path := target_cells()
+	var path := roll_cells_from(road.get_cell(cell + HexGrid.DIRECTIONS[posmod(facing, 6)]))
 	if path.size() < 2 or boulder_scene == null:
 		return false
-	var curve := road.route_along(path).curve
+	var curve := road.route_along_cells(path).curve
 	_roll(curve)
 	for i in range(1, boulders_per_roll):
 		# A method, not a lambda: the connection goes if the tower is sold.
@@ -112,10 +125,10 @@ func _roll(curve: Curve3D) -> void:
 
 ## How far the road goes from `hex` away from the camp, counting up to `limit`
 ## cells (enough to pick a branch without walking the whole tree).
-func _branch_length(hex: Vector2i, limit: int) -> int:
+func _branch_length(from: RoadNetwork.Cell, limit: int) -> int:
 	if limit <= 1:
 		return 1
 	var longest := 0
-	for ahead in road.upstream(hex):
+	for ahead in road.upstream_of(from):
 		longest = maxi(longest, _branch_length(ahead, limit - 1))
 	return 1 + longest

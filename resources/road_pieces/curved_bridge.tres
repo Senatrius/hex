@@ -6,5 +6,5 @@
 script = ExtResource("1_piece")
 display_name = "Curved bridge"
 turns = Array[int]([1, 1])
-crosses_water = true
+bridge = true
 weight = 0.3

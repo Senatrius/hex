@@ -219,7 +219,7 @@ func start_wave(site: MapSite = null) -> void:
 	# settlement, taken in turn, so each gets an equal share of the wave. A
 	# besieged settlement sends its garrison instead.
 	for exit in road.open_exits():
-		_routes.append(road.route_from(exit.cell))
+		_routes.append(road.route_from_cell(exit.node))
 	var open_ends := _routes.size()
 	for index in road.hostile_sites():
 		if site == null or index != site.index:
@@ -295,7 +295,7 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false) -> voi
 		# Garrison troops are a little bigger, so they stand out.
 		enemy.scale = Vector3.ONE * 1.25
 	var grid := road_builder.map.grid
-	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs)
+	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs, way.decks)
 	_alive += 1
 	enemy_spawned.emit(enemy)
 

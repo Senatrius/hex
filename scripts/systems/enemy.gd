@@ -70,6 +70,8 @@ var _cell_length := 1.0
 var _grid: HexGrid
 ## Ladder stretches of the route, as (from, to) distances along it.
 var _climbs := PackedVector2Array()
+## Stretches of its route on bridge decks (see RoadNetwork.Route.decks).
+var _decks := PackedVector2Array()
 ## A slow from traps and the like (see slow()): its speed factor and seconds left.
 var _slow_factor := 1.0
 var _slow_left := 0.0
@@ -109,11 +111,13 @@ func position_after(seconds: float) -> Vector3:
 ## between two neighbouring cell centres. `grid` is the map's, to tell which
 ## cell it is in; the enemy's parent must be in map space, like the route.
 func start(p_route: Curve3D, cell_length: float, grid: HexGrid,
-		climbs: PackedVector2Array = PackedVector2Array()) -> void:
+		climbs: PackedVector2Array = PackedVector2Array(),
+		decks: PackedVector2Array = PackedVector2Array()) -> void:
 	route = p_route
 	_cell_length = cell_length
 	_grid = grid
 	_climbs = climbs
+	_decks = decks
 	distance = 0.0
 	_move()
 
@@ -142,7 +146,8 @@ func _process(delta: float) -> void:
 	if not blocked_cells.is_empty() and _grid != null:
 		# Not into a blocked cell (unless already in it): wait where it was.
 		var next_cell := _grid.hex_at(route.sample_baked(minf(distance, route.get_baked_length())))
-		if next_cell != cell and blocked_cells.has(next_cell):
+		if next_cell != cell and blocked_cells.has(next_cell) \
+				and _blocks(blocked_cells[next_cell], distance):
 			distance = before
 			waiting_at = next_cell
 	if raid_site >= 0 and distance >= raid_distance:
@@ -302,6 +307,26 @@ func cell_ahead(cells: float) -> Vector2i:
 
 
 ## Whether it is on a ladder right now.
+## Whether it is on a bridge deck (not on the ground). Ground effects (mud,
+## spikes, burning ground) leave enemies on a deck above them alone.
+func on_deck() -> bool:
+	return _deck_at(distance)
+
+
+func _deck_at(at: float) -> bool:
+	for deck in _decks:
+		if at >= deck.x and at < deck.y:
+			return true
+	return false
+
+
+## Whether `blocker` (in blocked_cells) stops it at `at` along its route: one
+## with a `deck` flag only blocks its own layer.
+func _blocks(blocker: Object, at: float) -> bool:
+	var on_deck: Variant = blocker.get("deck") if is_instance_valid(blocker) else null
+	return on_deck == null or bool(on_deck) == _deck_at(at)
+
+
 func is_climbing() -> bool:
 	for climb in _climbs:
 		if distance >= climb.x and distance < climb.y:

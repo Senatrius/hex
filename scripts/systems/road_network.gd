@@ -15,8 +15,18 @@ extends RefCounted
 ##
 ## Pieces are laid as lists of turns (see RoadPiece.turns): each cell's exit
 ## turns the road by that many 60 degree steps, clockwise seen from above (the
-## order of HexGrid.DIRECTIONS). Only ladders may step up or down a cliff
-## (HexGrid.is_cliff()).
+## order of HexGrid.DIRECTIONS).
+##
+## A road cell is on the ground or on a bridge deck. Going from one cell to the
+## next hex (see plan()):
+## - land less than a cliff away from the cell's level: road on the ground;
+## - a cliff up or down to free land: only a ladder (and only from the ground);
+## - water, a cliff drop below, or the player's own road: only a bridge card,
+##   whose deck keeps the level it took off from (raised to clear road under
+##   it). A deck takes only the air: the ground under it stays free for road
+##   (an underpass), though not for towers. A hex holds at most one deck: two
+##   bridges can't cross.
+## So a hex can hold one ground cell and one deck cell.
 
 
 ## Additions before the first piece: the camp and the first road cell.
@@ -24,12 +34,17 @@ const FIRST_PIECE := 2
 
 ## The way an enemy walks from an open end to the camp.
 class Route:
-	## The path, in map space, along the road's centre line on the terrain.
+	## The path, in map space, along the road's centre line.
 	var curve: Curve3D
 	## Stretches of it that climb a ladder, as (from, to) distances along the
 	## curve.
 	var climbs := PackedVector2Array()
+	## Stretches of it on a bridge deck, as (from, to) distances along the
+	## curve.
+	var decks := PackedVector2Array()
 	## The cells it passes, in order.
+	var nodes: Array[Cell] = []
+	## Their hexes (a hex may come twice: over and under a bridge).
 	var cells: Array[Vector2i] = []
 	## For raiders (see raid_route()): the settlement it raids, or -1, and how
 	## far along the curve it gets there.
@@ -37,35 +52,42 @@ class Route:
 	var raid_distance := INF
 
 
-class Cell:
-	var hex: Vector2i
-	## The cell before this one, towards the camp. HexGrid.NO_HEX for the camp.
-	var previous := HexGrid.NO_HEX
+class Cell extends RoadSpot:
+	## The cell before this one, towards the camp. Null for the camp.
+	var previous: Cell
 	## Direction (index into HexGrid.DIRECTIONS) the road travels from
 	## `previous` into this cell. -1 for the camp.
 	var heading := -1
 	## Directions the road leaves this cell in: one, or more at a fork.
 	var exits: Array[int] = []
-	var next: Array[Vector2i] = []
-	## True for an overpass's first cell: its exit jumps over the road cell
-	## ahead onto the cell beyond, which the same piece always fills. So the
-	## exit is never open and never points into a site.
-	var jumps := false
+	var next: Array[Cell] = []
+
+	## The cell built onto it in `direction`, or null.
+	func next_in(direction: int) -> Cell:
+		var target := hex + HexGrid.DIRECTIONS[direction]
+		for cell in next:
+			if cell.hex == target:
+				return cell
+		return null
 
 
 ## A way out of a road cell that nothing is built onto yet: an open end.
 ## Enemies spawn at its cell, and the next piece goes on its target.
 class Exit:
+	## The road cell it leaves.
+	var node: Cell
+	## That cell's hex.
 	var cell: Vector2i
 	## Index into HexGrid.DIRECTIONS.
 	var direction: int
 	## The cell a piece laid here starts on.
 	var target: Vector2i
 
-	func _init(p_cell: Vector2i, p_direction: int) -> void:
-		cell = p_cell
+	func _init(p_node: Cell, p_direction: int) -> void:
+		node = p_node
+		cell = p_node.hex
 		direction = p_direction
-		target = p_cell + HexGrid.DIRECTIONS[p_direction]
+		target = cell + HexGrid.DIRECTIONS[p_direction]
 
 
 var grid: HexGrid
@@ -82,9 +104,11 @@ var sites: Array[MapSite] = []
 ## Captured settlements, by site index.
 var captured: Dictionary[int, bool] = {}
 
-var _cells: Dictionary[Vector2i, Cell] = {}
+## Road cells on the ground, and on bridge decks, by hex.
+var _ground: Dictionary[Vector2i, Cell] = {}
+var _decks: Dictionary[Vector2i, Cell] = {}
 ## Every cell in the order it was added, camp first.
-var _history: Array[Vector2i] = []
+var _history: Array[Cell] = []
 ## How many cells each addition added (the camp, the first cell, each piece),
 ## in order, so undo() takes back a whole piece.
 var _additions: Array[int] = []
@@ -96,65 +120,110 @@ func _init(p_grid: HexGrid) -> void:
 	grid = p_grid
 
 
+func _notification(what: int) -> void:
+	# Cells link both ways (previous and next), a reference cycle that would
+	# keep them alive: break it when the road goes.
+	if what == NOTIFICATION_PREDELETE:
+		for cells: Dictionary in [_ground, _decks]:
+			for cell: Cell in cells.values():
+				cell.previous = null
+				cell.next.clear()
+
+
 func has_camp() -> bool:
 	return camp != HexGrid.NO_HEX
 
 
 ## True once the first road cell next to the camp is placed.
 func has_road() -> bool:
-	return has_camp() and not _cells[camp].next.is_empty()
+	return has_camp() and not _ground[camp].next.is_empty()
 
 
+## Whether `hex` has road on it, on the ground or a deck.
 func has_cell(hex: Vector2i) -> bool:
-	return _cells.has(hex)
+	return _ground.has(hex) or _decks.has(hex)
 
 
+func has_ground_cell(hex: Vector2i) -> bool:
+	return _ground.has(hex)
+
+
+func has_deck(hex: Vector2i) -> bool:
+	return _decks.has(hex)
+
+
+## The road cell on `hex`: the one on the ground if there is one, else the
+## deck's, else null.
 func get_cell(hex: Vector2i) -> Cell:
-	return _cells.get(hex)
+	var cell: Cell = _ground.get(hex)
+	return cell if cell != null else _decks.get(hex)
+
+
+## The deck cell over `hex`, or null.
+func get_deck(hex: Vector2i) -> Cell:
+	return _decks.get(hex)
+
+
+## The road cells on `hex`: none, one, or the ground's and a deck's.
+func cells_at(hex: Vector2i) -> Array[Cell]:
+	var found: Array[Cell] = []
+	if _ground.has(hex):
+		found.append(_ground[hex])
+	if _decks.has(hex):
+		found.append(_decks[hex])
+	return found
+
+
+## The camp's cell, or null.
+func camp_cell() -> Cell:
+	return _ground.get(camp)
 
 
 ## Every road cell after the camp, in the order they were placed.
-func road_cells() -> Array[Vector2i]:
+func nodes() -> Array[Cell]:
 	return _history.slice(1)
+
+
+## The hexes of every road cell after the camp, in the order they were placed
+## (a hex comes twice if it has road on the ground and a deck).
+func road_cells() -> Array[Vector2i]:
+	var hexes: Array[Vector2i] = []
+	for cell in nodes():
+		hexes.append(cell.hex)
+	return hexes
 
 
 ## Every exit nothing is built onto yet, in the order their cells were placed.
 ## A fork's cell can have several.
 func open_exits() -> Array[Exit]:
 	var exits: Array[Exit] = []
-	for hex in road_cells():
-		var cell := _cells[hex]
-		if cell.jumps:
-			continue
+	for cell in nodes():
 		for direction in cell.exits:
-			var target := hex + HexGrid.DIRECTIONS[direction]
-			if not cell.next.has(target) and not site_cells.has(target):
-				exits.append(Exit.new(hex, direction))
+			var target := cell.hex + HexGrid.DIRECTIONS[direction]
+			if cell.next_in(direction) == null and not site_cells.has(target):
+				exits.append(Exit.new(cell, direction))
 	return exits
 
 
 ## Every exit that points into a site: the road's connections to them.
 func site_exits() -> Array[Exit]:
 	var exits: Array[Exit] = []
-	for hex in road_cells():
-		if _cells[hex].jumps:
+	for cell in nodes():
+		if site_cells.has(cell.hex):
 			continue
-		for direction in _cells[hex].exits:
-			if site_cells.has(hex + HexGrid.DIRECTIONS[direction]):
-				exits.append(Exit.new(hex, direction))
+		for direction in cell.exits:
+			if site_cells.has(cell.hex + HexGrid.DIRECTIONS[direction]):
+				exits.append(Exit.new(cell, direction))
 	return exits
 
 
 ## The sites the road connects to (indices, see site_cells), each once.
 func connected_sites() -> Array[int]:
 	var connected: Array[int] = []
-	for hex in road_cells():
-		if _cells[hex].jumps:
-			continue
-		for direction in _cells[hex].exits:
-			var site: int = site_cells.get(hex + HexGrid.DIRECTIONS[direction], -1)
-			if site >= 0 and not connected.has(site):
-				connected.append(site)
+	for exit in site_exits():
+		var site: int = site_cells[exit.target]
+		if not connected.has(site):
+			connected.append(site)
 	return connected
 
 
@@ -184,14 +253,14 @@ func gate_exits() -> Array[Exit]:
 	var exits: Array[Exit] = []
 	var taken: Dictionary[Vector2i, bool] = {}
 	for hex: Vector2i in site_cells:
-		if not captured.has(site_cells[hex]) or not _cells.has(hex):
+		if not captured.has(site_cells[hex]) or not _ground.has(hex):
 			continue
-		var cell := _cells[hex]
+		var cell := _ground[hex]
 		for direction in cell.exits:
 			var target := hex + HexGrid.DIRECTIONS[direction]
-			if not taken.has(target) and not cell.next.has(target) and can_lay_on(target, true):
+			if not taken.has(target) and cell.next_in(direction) == null and _could_start_on(target):
 				taken[target] = true
-				exits.append(Exit.new(hex, direction))
+				exits.append(Exit.new(cell, direction))
 	return exits
 
 
@@ -210,26 +279,25 @@ func spawn_point_count() -> int:
 	return open_exits().size() + hostile_sites().size()
 
 
-## Whether road can be laid on a hex: free land, or free water for a bridge.
-func can_lay_on(hex: Vector2i, on_water: bool) -> bool:
-	if on_water and grid.has_hex(hex) and grid.get_height(hex) == 0:
-		return not _cells.has(hex) and not blocked.has(hex) and not site_cells.has(hex)
-	return can_build_on(hex)
-
-
-## Whether a hex is free land: not water, road, a tower or a site. Towers need
-## this; road needs it too, except bridges (see can_lay_on()).
-func can_build_on(hex: Vector2i) -> bool:
-	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _cells.has(hex) \
+## Whether `hex` is free land for road on the ground: not water, a site, a
+## tower or ground road (a deck over it is fine: an underpass).
+func is_free_ground(hex: Vector2i) -> bool:
+	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _ground.has(hex) \
 			and not blocked.has(hex) and not site_cells.has(hex)
+
+
+## Whether a hex is free for a tower: land with no road on it or over it, no
+## tower and no site.
+func can_build_on(hex: Vector2i) -> bool:
+	return is_free_ground(hex) and not _decks.has(hex)
 
 
 func set_camp(hex: Vector2i) -> bool:
 	if has_camp() or not can_build_on(hex):
 		return false
 	camp = hex
-	var no_exits: Array[int] = []
-	_add(hex, HexGrid.NO_HEX, -1, no_exits)
+	var cell := _new_cell(hex)
+	_link(cell, null, -1, [] as Array[int])
 	_additions.append(1)
 	return true
 
@@ -245,16 +313,14 @@ func start_road(hex: Vector2i) -> bool:
 	if not can_start_road(hex):
 		return false
 	var heading := direction_between(camp, hex)
-	var straight_on: Array[int] = [heading]
-	_add(hex, camp, heading, straight_on)
+	_link(_new_cell(hex), _ground[camp], heading, [heading] as Array[int])
 	_additions.append(1)
 	return true
 
 
-## The cells a piece played this way would fill, laid onto `exit`, in order
+## The hexes a piece played this way would fill, laid onto `exit`, in order
 ## (some may be off the map or taken): the first on the exit's target, each
-## next one where the one before leaves to. An overpass skips the cell after
-## its first one (see bridged_cell()).
+## next one where the one before leaves to.
 func piece_cells(exit: Exit, way: RoadPiece.Way) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var hex := exit.target
@@ -263,17 +329,7 @@ func piece_cells(exit: Exit, way: RoadPiece.Way) -> Array[Vector2i]:
 		cells.append(hex)
 		heading = posmod(heading + way.turns[i], 6)
 		hex = grid.neighbour(hex, heading)
-		if way.overpass and i == 0:
-			hex = grid.neighbour(hex, heading)
 	return cells
-
-
-## The cell an overpass played this way onto `exit` bridges over, or
-## HexGrid.NO_HEX for other pieces.
-func bridged_cell(exit: Exit, way: RoadPiece.Way) -> Vector2i:
-	if not way.overpass:
-		return HexGrid.NO_HEX
-	return grid.neighbour(exit.target, posmod(exit.direction + way.turns[0], 6))
 
 
 ## The directions a piece laid onto `exit` leaves its last cell in.
@@ -287,30 +343,31 @@ func piece_exits(exit: Exit, way: RoadPiece.Way) -> Array[int]:
 	return directions
 
 
-## Whether a piece played this way fits onto `exit`: the exit is open, every
-## cell it fills is free land (or water, for a bridge), it doesn't cross
-## itself, it only steps up or down cliffs if it is a ladder, an overpass
-## bridges over road, and it doesn't close the road's last open end (see
-## closes_last_end()).
-func can_place(exit: Exit, way: RoadPiece.Way) -> bool:
-	if exit == null or way.turns.is_empty() or not _is_open(exit):
-		return false
-	if closes_last_end(exit, way):
-		return false
-	if way.overpass:
-		var below := bridged_cell(exit, way)
-		if not _cells.has(below) or below == camp or site_cells.has(below):
-			return false
+## The cells a piece played this way onto `exit` would become (not linked into
+## the road yet), each on the ground or a deck; empty if it doesn't fit: the
+## exit isn't open, a hex can't take it (see the class doc), it crosses
+## itself, or it closes the road's last open end (see closes_last_end()).
+func plan(exit: Exit, way: RoadPiece.Way) -> Array[Cell]:
+	var planned: Array[Cell] = []
+	if exit == null or way.turns.is_empty() or not _is_open(exit) or closes_last_end(exit, way):
+		return planned
 	var seen: Dictionary[Vector2i, bool] = {}
-	var previous := exit.cell
+	var from := exit.node
 	for hex in piece_cells(exit, way):
-		if not can_lay_on(hex, way.crosses_water) or seen.has(hex):
-			return false
-		if not way.crosses_cliffs and grid.is_cliff(previous, hex):
-			return false
+		if seen.has(hex):
+			return [] as Array[Cell]
+		var cell := _step(from, hex, way)
+		if cell == null:
+			return [] as Array[Cell]
 		seen[hex] = true
-		previous = hex
-	return true
+		planned.append(cell)
+		from = cell
+	return planned
+
+
+## Whether a piece played this way fits onto `exit` (see plan()).
+func can_place(exit: Exit, way: RoadPiece.Way) -> bool:
+	return not plan(exit, way).is_empty()
 
 
 ## Whether laying a piece this way onto `exit` would leave the road with no
@@ -329,24 +386,25 @@ func closes_last_end(exit: Exit, way: RoadPiece.Way) -> bool:
 	return true
 
 
-## Lays a piece onto an open exit. Returns the cells it filled, or an empty
+## Lays a piece onto an open exit. Returns the hexes it filled, or an empty
 ## array if it doesn't fit.
 func place(exit: Exit, way: RoadPiece.Way) -> Array[Vector2i]:
-	if not can_place(exit, way):
-		return []
-	var cells := piece_cells(exit, way)
-	var previous := exit.cell
+	var planned := plan(exit, way)
+	var hexes: Array[Vector2i] = []
+	if planned.is_empty():
+		return hexes
+	var previous := exit.node
 	var heading := exit.direction
-	for i in cells.size():
+	for i in planned.size():
 		var leaves: Array[int] = [posmod(heading + way.turns[i], 6)]
-		if i == cells.size() - 1:
+		if i == planned.size() - 1:
 			leaves = piece_exits(exit, way)
-		_add(cells[i], previous, heading, leaves)
-		_cells[cells[i]].jumps = way.overpass and i == 0
-		previous = cells[i]
+		_link(planned[i], previous, heading, leaves)
+		previous = planned[i]
 		heading = leaves[0]
-	_additions.append(cells.size())
-	return cells
+		hexes.append(planned[i].hex)
+	_additions.append(planned.size())
+	return hexes
 
 
 ## How many additions (the camp, the first cell, then each piece) the road
@@ -356,10 +414,10 @@ func addition_count() -> int:
 
 
 func _is_open(exit: Exit) -> bool:
-	var cell: Cell = _cells.get(exit.cell)
-	return cell != null and exit.cell != camp and not cell.jumps \
-			and cell.exits.has(exit.direction) \
-			and not cell.next.has(exit.target) and not site_cells.has(exit.target)
+	var cell := exit.node
+	return cell != null and _owns(cell) and exit.cell != camp \
+			and cell.exits.has(exit.direction) and cell.next_in(exit.direction) == null \
+			and not site_cells.has(exit.target)
 
 
 ## Takes back the most recent addition: the last piece laid, or the first road
@@ -368,13 +426,15 @@ func undo() -> bool:
 	if _additions.size() <= _locked:
 		return false
 	for i in _additions.pop_back():
-		var hex: Vector2i = _history.pop_back()
-		var cell := _cells[hex]
-		if cell.previous != HexGrid.NO_HEX:
-			_cells[cell.previous].next.erase(hex)
+		var cell: Cell = _history.pop_back()
+		if cell.previous != null:
+			cell.previous.next.erase(cell)
 		else:
 			camp = HexGrid.NO_HEX
-		_cells.erase(hex)
+		if cell.deck:
+			_decks.erase(cell.hex)
+		else:
+			_ground.erase(cell.hex)
 	return true
 
 
@@ -409,73 +469,110 @@ func capture(index: int) -> void:
 	# leads back towards that road.
 	var root := connection.target
 	var open: Array[Vector2i] = [root]
-	var parents: Dictionary[Vector2i, Vector2i] = {root: connection.cell}
+	var parents: Dictionary[Vector2i, Cell] = {root: connection.node}
 	while not open.is_empty():
 		var hex: Vector2i = open.pop_front()
-		var previous: Vector2i = parents[hex]
+		var previous: Cell = parents[hex]
 		var exits: Array[int] = []
+		var cell := _new_cell(hex)
 		for direction in 6:
 			var neighbour := hex + HexGrid.DIRECTIONS[direction]
 			if site_cells.get(neighbour, -1) != index:
 				exits.append(direction)
 			elif not parents.has(neighbour):
-				parents[neighbour] = hex
+				parents[neighbour] = cell
 				open.append(neighbour)
-		var cell := Cell.new()
-		cell.hex = hex
 		cell.previous = previous
-		cell.heading = direction_between(previous, hex)
+		cell.heading = direction_between(previous.hex, hex)
 		cell.exits = exits
-		_cells[hex] = cell
-		_cells[previous].next.append(hex)
+		_ground[hex] = cell
+		previous.next.append(cell)
 
 
 ## The way a settlement's enemies walk to the camp: out of the cell the road
 ## reaches, then down that road.
 func route_from_site(index: int) -> Route:
 	var connection := _connection_of(index)
-	var cells: Array[Vector2i] = [connection.target]
-	cells.append_array(route_to_camp(connection.cell))
-	return _route_along(cells)
+	var cells: Array[Cell] = [_ground.get(connection.target, _new_cell(connection.target))]
+	cells.append_array(chain_to_camp(connection.node))
+	return route_along_cells(cells)
 
 
 ## The cells an enemy walks from `start` to the camp, both included.
+func chain_to_camp(start: Cell) -> Array[Cell]:
+	var chain: Array[Cell] = []
+	var cell := start
+	while cell != null:
+		chain.append(cell)
+		cell = cell.previous
+	return chain
+
+
+## The hexes an enemy walks from the road cell on `start` (see get_cell()) to
+## the camp, both included.
 func route_to_camp(start: Vector2i) -> Array[Vector2i]:
-	var route: Array[Vector2i] = []
-	var hex := start
-	while _cells.has(hex):
-		route.append(hex)
-		hex = _cells[hex].previous
-	return route
+	var hexes: Array[Vector2i] = []
+	var cell := get_cell(start)
+	if cell == null:
+		return hexes
+	for step in chain_to_camp(cell):
+		hexes.append(step.hex)
+	return hexes
 
 
-## The road cells built onto `hex`, away from the camp (more than one at a
+## The road cells built onto `cell`, away from the camp (more than one at a
 ## fork; empty at an open end).
+func upstream_of(cell: Cell) -> Array[Cell]:
+	return cell.next.duplicate() if cell != null else ([] as Array[Cell])
+
+
+## The hexes of the road cells built onto the road cell on `hex` (see
+## get_cell()), away from the camp.
 func upstream(hex: Vector2i) -> Array[Vector2i]:
-	var road_cell: Cell = _cells.get(hex)
-	var cells: Array[Vector2i] = []
-	if road_cell != null:
-		cells.assign(road_cell.next)
-	return cells
+	var hexes: Array[Vector2i] = []
+	for cell in upstream_of(get_cell(hex)):
+		hexes.append(cell.hex)
+	return hexes
 
 
-## A route along `cells` (neighbouring road cells, or an overpass's two), the
-## first one first, as enemies would walk it.
-func route_along(cells: Array[Vector2i]) -> Route:
-	return _route_along(cells)
+## A route along linked road cells given by hex, the first one first, as
+## enemies would walk it. Each hex after the first is the cell linked to the
+## one before (before or after it on the road).
+func route_along(hexes: Array[Vector2i]) -> Route:
+	var cells: Array[Cell] = []
+	var cell := get_cell(hexes[0]) if not hexes.is_empty() else null
+	for i in hexes.size():
+		if i > 0:
+			cell = _linked(cell, hexes[i])
+		if cell == null:
+			break
+		cells.append(cell)
+	return route_along_cells(cells)
 
 
-## Steps along the road from the camp to `hex` (0 for the camp, 1 for the
-## first road cell), or -1 if it isn't road.
+## Steps along the road from the camp to `cell` (0 for the camp, 1 for the
+## first road cell).
+func depth_of(cell: Cell) -> int:
+	return chain_to_camp(cell).size() - 1
+
+
+## Steps along the road from the camp to the road cell on `hex` (see
+## get_cell()), or -1 if it isn't road.
 func depth(hex: Vector2i) -> int:
-	return route_to_camp(hex).size() - 1
+	var cell := get_cell(hex)
+	return depth_of(cell) if cell != null else -1
 
 
-## The way an enemy walks from `start` to the camp: along the road's centre
-## line on the terrain, the same line RoadMesh draws (see
-## RoadMesh.centre_line()), with the ladders it climbs.
+## The way an enemy walks from the road cell on `start` (see get_cell()) to
+## the camp: along the road's centre line (see RoadMesh.centre_line()), with
+## the ladders it climbs.
 func route_from(start: Vector2i) -> Route:
-	return _route_along(route_to_camp(start))
+	return route_along_cells(chain_to_camp(get_cell(start)))
+
+
+## The way an enemy walks from `start` to the camp.
+func route_from_cell(start: Cell) -> Route:
+	return route_along_cells(chain_to_camp(start))
 
 
 ## A raider's way: from where `route` starts to the nearest of the
@@ -483,21 +580,21 @@ func route_from(start: Vector2i) -> Route:
 ## nearest cell, then back out and on to the camp. Null if `targets` has
 ## none in the road.
 func raid_route(route: Route, targets: Array[int]) -> Route:
-	var from := route.cells
+	var from := route.nodes
 	if from.is_empty():
 		return null
-	var position_on_route: Dictionary[Vector2i, int] = {}
+	var position_on_route: Dictionary[Cell, int] = {}
 	for i in from.size():
 		position_on_route[from[i]] = i
 	var best_cost := -1
 	var best_site := -1
-	var best_way: Array[Vector2i] = []
+	var best_way: Array[Cell] = []
 	for index in targets:
 		for hex in sites[index].cells:
-			if not _cells.has(hex):
+			if not _ground.has(hex):
 				continue
 			# Its way to the camp meets ours where it first steps onto our route.
-			var home := route_to_camp(hex)
+			var home := chain_to_camp(_ground[hex])
 			for j in home.size():
 				if not position_on_route.has(home[j]):
 					continue
@@ -512,25 +609,27 @@ func raid_route(route: Route, targets: Array[int]) -> Route:
 				break
 	if best_site < 0:
 		return null
-	var there := _route_along(best_way)
-	var target := best_way[-1]
+	var there := route_along_cells(best_way)
 	var whole := best_way.duplicate()
-	whole.append_array(route_to_camp(target).slice(1))
-	var way := _route_along(whole)
+	whole.append_array(chain_to_camp(best_way[-1]).slice(1))
+	var way := route_along_cells(whole)
 	way.raid_site = best_site
 	way.raid_distance = there.curve.get_baked_length()
 	return way
 
 
 ## A route along neighbouring cells, the first one first.
-func _route_along(cells: Array[Vector2i]) -> Route:
+func route_along_cells(cells: Array[Cell]) -> Route:
 	var way := Route.new()
-	way.cells = cells.duplicate()
+	way.nodes = cells.duplicate()
+	for cell in cells:
+		way.cells.append(cell.hex)
 	way.curve = Curve3D.new()
 	way.curve.bake_interval = 0.05 * grid.hex_size
 	var walked := 0.0
 	var last := Vector3.INF
 	var climb_start := -1.0
+	var deck_start := -1.0
 	for i in range(1, cells.size()):
 		var from := cells[i - 1]
 		var to := cells[i]
@@ -541,8 +640,7 @@ func _route_along(cells: Array[Vector2i]) -> Route:
 				continue
 			var point := line[j]
 			var spot := Vector3(point.point.x,
-					RoadMesh.height_at(grid, from, to, point.point, point.blend, point.rise),
-					point.point.y)
+					RoadMesh.height_at(grid, from, to, point.point, point.blend), point.point.y)
 			var before := walked
 			if last != Vector3.INF:
 				walked += last.distance_to(spot)
@@ -554,8 +652,15 @@ func _route_along(cells: Array[Vector2i]) -> Route:
 				# The climb ended at the previous point, the ramp's top or foot.
 				way.climbs.append(Vector2(climb_start, before))
 				climb_start = -1.0
+			if point.deck and deck_start < 0.0:
+				deck_start = walked
+			elif not point.deck and deck_start >= 0.0:
+				way.decks.append(Vector2(deck_start, before))
+				deck_start = -1.0
 	if climb_start >= 0.0:
 		way.climbs.append(Vector2(climb_start, walked))
+	if deck_start >= 0.0:
+		way.decks.append(Vector2(deck_start, walked))
 	return way
 
 
@@ -563,6 +668,74 @@ func _route_along(cells: Array[Vector2i]) -> Route:
 ## not neighbours.
 static func direction_between(from: Vector2i, to: Vector2i) -> int:
 	return HexGrid.DIRECTIONS.find(to - from)
+
+
+## What going from road cell `from` onto `hex` makes, for a piece played
+## `way`: a ground or deck cell (not linked yet), or null if it can't go
+## there. See the class doc.
+func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
+	if not grid.has_hex(hex) or site_cells.has(hex) or hex == camp:
+		return null
+	if is_free_ground(hex):
+		var level := grid.get_height(hex)
+		var gap := absi(from.level - level)
+		if gap < grid.cliff_levels or (way.crosses_cliffs and not from.deck):
+			return _new_cell(hex)
+	if not way.bridge or _decks.has(hex) or blocked.has(hex):
+		return null
+	var below := grid.get_height(hex)
+	# Nothing a cliff above the deck can be spanned (it would be inside it).
+	if below >= from.level + grid.cliff_levels:
+		return null
+	if below > 0 and below > from.level - grid.cliff_levels and not _ground.has(hex):
+		return null
+	var deck := Cell.new()
+	deck.hex = hex
+	deck.deck = true
+	deck.level = from.level
+	deck.deck_y = _deck_height(hex, from.level)
+	return deck
+
+
+## A deck's height over `hex`, keeping `level`: that level's road height, and
+## clear of the water or of the player's road under it.
+func _deck_height(hex: Vector2i, level: int) -> float:
+	var centre3 := grid.axial_to_world(hex)
+	var centre := Vector2(centre3.x, centre3.z)
+	var height := grid.road_y(centre, level)
+	if grid.get_height(hex) <= 0:
+		height = maxf(height, grid.road_y(centre, 0))
+	if _ground.has(hex):
+		height = maxf(height, _ground[hex].height(grid, centre)
+				+ RoadMesh.OVERPASS_CLEARANCE * grid.hex_size)
+	return height
+
+
+## Whether a piece could start on `hex` from a gate: free ground, or water a
+## bridge could span.
+func _could_start_on(hex: Vector2i) -> bool:
+	if is_free_ground(hex):
+		return true
+	return grid.has_hex(hex) and grid.get_height(hex) == 0 and not _decks.has(hex) \
+			and not blocked.has(hex) and not site_cells.has(hex)
+
+
+## The road cell on `hex` linked to `cell` (built onto it or before it), or
+## null.
+func _linked(cell: Cell, hex: Vector2i) -> Cell:
+	if cell == null:
+		return null
+	if cell.previous != null and cell.previous.hex == hex:
+		return cell.previous
+	for after in cell.next:
+		if after.hex == hex:
+			return after
+	return null
+
+
+## Whether `cell` is part of this road (a captured settlement's cells too).
+func _owns(cell: Cell) -> bool:
+	return (_decks.get(cell.hex) if cell.deck else _ground.get(cell.hex)) == cell
 
 
 func _is_settlement(index: int) -> bool:
@@ -577,13 +750,23 @@ func _connection_of(index: int) -> Exit:
 	return null
 
 
-func _add(hex: Vector2i, previous: Vector2i, heading: int, exits: Array[int]) -> void:
+## A ground cell on `hex` (not linked yet).
+func _new_cell(hex: Vector2i) -> Cell:
 	var cell := Cell.new()
 	cell.hex = hex
+	cell.level = maxi(grid.get_height(hex), 0)
+	return cell
+
+
+## Adds `cell` to the road after `previous` (null for the camp).
+func _link(cell: Cell, previous: Cell, heading: int, exits: Array[int]) -> void:
 	cell.previous = previous
 	cell.heading = heading
 	cell.exits = exits
-	_cells[hex] = cell
-	if previous != HexGrid.NO_HEX:
-		_cells[previous].next.append(hex)
-	_history.append(hex)
+	if cell.deck:
+		_decks[cell.hex] = cell
+	else:
+		_ground[cell.hex] = cell
+	if previous != null:
+		previous.next.append(cell)
+	_history.append(cell)

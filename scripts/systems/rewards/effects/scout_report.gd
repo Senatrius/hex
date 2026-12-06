@@ -33,6 +33,7 @@ func refresh() -> void:
 		return
 	var map := system.road_builder().map
 	var grid := map.grid
+	var road := system.road_builder().network
 	var forecast := spawner.forecast()
 	var raiders := spawner.forecast_raiders()
 	for hex in forecast:
@@ -48,6 +49,10 @@ func refresh() -> void:
 		label.modulate = color
 		label.pixel_size = 0.008 * grid.hex_size
 		var spot := grid.axial_to_world(hex)
-		spot.y = grid.road_y(Vector2(spot.x, spot.z), grid.get_height(hex)) + height * grid.hex_size
+		# Over the road there: on a bridge deck if that's where the end is.
+		var road_cell: RoadSpot = road.get_cell(hex) if road != null else null
+		if road_cell == null:
+			road_cell = RoadMesh.ground(grid, hex)
+		spot.y = road_cell.height(grid, Vector2(spot.x, spot.z)) + height * grid.hex_size
 		_labels.add_child(label)
 		label.global_position = map.global_transform * spot

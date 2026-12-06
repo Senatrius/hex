@@ -20,6 +20,9 @@ signal broken
 var cell := HexGrid.NO_HEX
 var cell_length := 1.0
 
+## On a bridge deck: it blocks enemies on the deck, not the road under it
+## (see Enemy.blocked_cells).
+var deck := false
 var health := 0.0
 
 

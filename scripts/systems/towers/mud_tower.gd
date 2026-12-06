@@ -46,15 +46,29 @@ func _process(delta: float) -> void:
 	if sinkhole_interval > 0.0 and not dormant:
 		_sinkhole_wait -= delta
 		if _sinkhole_wait <= 0.0:
-			var stuck := find_targets(1 << 16)
+			var stuck := in_mud()
 			if not stuck.is_empty():
 				for enemy in stuck:
 					enemy.slow(0.0, sinkhole_seconds)
 				_sinkhole_wait = sinkhole_interval
 
 
+## Enemies in the mud: in its cells, on the ground (not on a bridge over it).
+func in_mud() -> Array[Enemy]:
+	var stuck: Array[Enemy] = []
+	for enemy in enemies_in_range():
+		if not enemy.on_deck():
+			stuck.append(enemy)
+	return stuck
+
+
+## Whether `enemy` is in the mud (see in_mud()).
+func is_in_mud(enemy: Enemy) -> bool:
+	return enemy.is_alive() and _targets.has(enemy.cell) and not enemy.on_deck()
+
+
 func _attack() -> bool:
-	var stuck := find_targets(1 << 16)
+	var stuck := in_mud()
 	for enemy in stuck:
 		enemy.slow(slow_factor, slow_linger)
 		if exposure > 1.0:

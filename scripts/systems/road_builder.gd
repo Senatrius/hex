@@ -68,7 +68,6 @@ const FLIP_ACTION := &"flip_piece"
 	preload("res://resources/road_pieces/long_bridge.tres"),
 	preload("res://resources/road_pieces/bridge_turn.tres"),
 	preload("res://resources/road_pieces/curved_bridge.tres"),
-	preload("res://resources/road_pieces/overpass.tres"),
 ]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.
 @export var hand_seed: int = 0
@@ -80,7 +79,7 @@ const FLIP_ACTION := &"flip_piece"
 
 @export_group("Nudge")
 ## Help the hand out when most open ends need a special card (a bridge onto
-## water, a ladder up a cliff, an overpass over the road) and no card held
+## gap, a ladder up a cliff) and no card held
 ## fits there: each draw then has a chance to deal one that does.
 @export var nudge_enabled: bool = true
 ## Help only when more than this share of the open ends need a special card.
@@ -370,7 +369,7 @@ func _redraw() -> void:
 	_refresh()
 
 
-## The special pieces (bridges, ladders, overpasses) that would help now, or
+## The special pieces (bridges, ladders) that would help now, or
 ## none if no help is needed: more than nudge_share of the open ends need one
 ## (no plain piece fits there, but a special one does), and none of the
 ## `held` cards fits at any of those ends.
@@ -399,10 +398,9 @@ func helpful_pieces(held: Array[RoadPiece]) -> Array[RoadPiece]:
 	return helping
 
 
-## Whether `piece` is a special card: it crosses water or cliffs, or jumps the
-## road.
+## Whether `piece` is a special card: a bridge or a ladder.
 static func is_special(piece: RoadPiece) -> bool:
-	return piece.crosses_water or piece.crosses_cliffs or piece.overpass
+	return piece.bridge or piece.crosses_cliffs
 
 
 ## Whether `piece` fits onto `exit` any way it can be turned.
@@ -499,24 +497,23 @@ func _update_preview() -> void:
 		var way := _held_way(exit)
 		cells = road.piece_cells(exit, way)
 		outlined = cells.duplicate()
-		fits = road.can_place(exit, way)
-		if way.overpass:
-			# The road it bridges over is part of the shape too.
-			outlined.append(road.bridged_cell(exit, way))
+		var planned := road.plan(exit, way)
+		fits = not planned.is_empty()
 		if road.closes_last_end(exit, way):
 			_hint.text = "That would close the road's last open end: enemies need somewhere to come from."
-		var segments: Array = []
-		var previous := exit.cell
-		for cell in cells:
-			segments.append([previous, cell])
-			previous = cell
-		var stubs: Array = []
-		for direction in road.piece_exits(exit, way):
-			var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
-			stubs.append([cells[-1], direction, into_site])
-		_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
-				Color.WHITE, Color.WHITE, stubs)
-		_preview.global_transform = map.global_transform
+		if fits:
+			var segments: Array = []
+			var previous: RoadSpot = exit.node
+			for cell in planned:
+				segments.append([previous, cell])
+				previous = cell
+			var stubs: Array = []
+			for direction in road.piece_exits(exit, way):
+				var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
+				stubs.append([planned[-1], direction, into_site])
+			_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
+					Color.WHITE, Color.WHITE, stubs)
+			_preview.global_transform = map.global_transform
 		_preview.visible = fits
 	(_outlines.material_override as StandardMaterial3D).albedo_color = \
 			valid_color if fits else invalid_color
@@ -530,14 +527,14 @@ func _refresh() -> void:
 	if held_card >= hand.cards.size():
 		held_card = -1
 	var segments: Array = []
-	for hex in road.road_cells():
-		segments.append([road.get_cell(hex).previous, hex])
+	for cell in road.nodes():
+		segments.append([cell.previous, cell])
 	var stubs: Array = []
 	var exits := road.open_exits()
 	for exit in exits:
-		stubs.append([exit.cell, exit.direction])
+		stubs.append([exit.node, exit.direction])
 	for exit in road.site_exits():
-		stubs.append([exit.cell, exit.direction, true])
+		stubs.append([exit.node, exit.direction, true])
 	_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color, ladder_color,
 			stubs)
 	_road.global_transform = map.global_transform
@@ -549,13 +546,14 @@ func _refresh() -> void:
 
 	for marker in _spawn_markers.get_children():
 		marker.queue_free()
-	var spawn_cells: Dictionary[Vector2i, bool] = {}
+	var spawn_cells: Array[RoadSpot] = []
 	for exit in exits:
-		spawn_cells[exit.cell] = true
+		if not spawn_cells.has(exit.node):
+			spawn_cells.append(exit.node)
 	for cell in spawn_cells:
 		var marker := _make_mesh_instance("Spawn", spawn_color, _spawn_markers)
 		marker.mesh = _marker_mesh(0.0, 0.3, 0.6)
-		marker.global_transform = map.global_transform * _marker_transform(cell)
+		marker.global_transform = map.global_transform * _spot_transform(cell)
 
 	# A flag on every connected site: the camp's colour once it's ours, the
 	# spawn colour on hostile settlements. Settlements also show their
@@ -639,6 +637,13 @@ func _width() -> float:
 
 
 ## A marker standing on a hex, in map space.
+## A marker's place over a road cell: on its deck if it is one.
+func _spot_transform(spot: RoadSpot) -> Transform3D:
+	var at := map.grid.axial_to_world(spot.hex)
+	at.y = spot.height(map.grid, Vector2(at.x, at.z)) + 0.3 * map.grid.hex_size
+	return Transform3D(Basis(), at)
+
+
 func _marker_transform(hex: Vector2i) -> Transform3D:
 	var spot := map.grid.axial_to_world(hex)
 	spot.y = map.grid.road_y(Vector2(spot.x, spot.z), map.grid.get_height(hex)) \
