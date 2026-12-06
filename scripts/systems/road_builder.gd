@@ -72,6 +72,24 @@ const FLIP_ACTION := &"flip_piece"
 ]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.
 @export var hand_seed: int = 0
+## How cards are drawn: from a shuffle bag (a fixed mix built from the
+## weights, dealt in random order; see RoadHand) or each one at random.
+@export var draw_mode: RoadHand.DrawMode = RoadHand.DrawMode.SHUFFLE_BAG
+## Shuffle bag copies of a piece per 1.0 of its weight.
+@export_range(0.5, 8.0, 0.5) var bag_copies_per_weight: float = 2.0
+
+@export_group("Nudge")
+## Help the hand out when most open ends need a special card (a bridge onto
+## water, a ladder up a cliff, an overpass over the road) and no card held
+## fits there: each draw then has a chance to deal one that does.
+@export var nudge_enabled: bool = true
+## Help only when more than this share of the open ends need a special card.
+@export_range(0.0, 1.0, 0.05) var nudge_share: float = 0.5
+## The chance a draw is helped, at first.
+@export_range(0.0, 1.0, 0.05) var nudge_chance: float = 0.3
+## How much the chance rises after each draw that wasn't helped (it starts
+## over once one is).
+@export_range(0.0, 1.0, 0.05) var nudge_step: float = 0.3
 
 @export_category("Tearing back")
 ## Gold it costs to tear back the most recent piece.
@@ -157,7 +175,11 @@ func _ready() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_R
 		InputMap.action_add_event(FLIP_ACTION, key)
-	hand = RoadHand.new(hand_size, draws_per_play, pieces, hand_seed)
+	hand = RoadHand.new(hand_size, draws_per_play, pieces, hand_seed, draw_mode, bag_copies_per_weight)
+	if nudge_enabled:
+		hand.helpful = helpful_pieces
+		hand.nudge_chance = nudge_chance
+		hand.nudge_step = nudge_step
 	_build_hand_ui()
 	_refresh()
 
@@ -346,6 +368,49 @@ func _redraw() -> void:
 	drop_card()
 	hand.redraw()
 	_refresh()
+
+
+## The special pieces (bridges, ladders, overpasses) that would help now, or
+## none if no help is needed: more than nudge_share of the open ends need one
+## (no plain piece fits there, but a special one does), and none of the
+## `held` cards fits at any of those ends.
+func helpful_pieces(held: Array[RoadPiece]) -> Array[RoadPiece]:
+	var helping: Array[RoadPiece] = []
+	if network == null or not network.has_road():
+		return helping
+	var ends := network.open_exits()
+	var needy: Array[RoadNetwork.Exit] = []
+	for exit in ends:
+		if not pieces.any(func(piece: RoadPiece) -> bool:
+				return not is_special(piece) and _fits_at(piece, exit)) \
+				and pieces.any(func(piece: RoadPiece) -> bool:
+				return is_special(piece) and _fits_at(piece, exit)):
+			needy.append(exit)
+	if ends.is_empty() or needy.size() <= nudge_share * ends.size():
+		return helping
+	for piece in held:
+		for exit in needy:
+			if _fits_at(piece, exit):
+				return helping
+	for piece in pieces:
+		if is_special(piece) and not helping.has(piece) \
+				and needy.any(func(exit: RoadNetwork.Exit) -> bool: return _fits_at(piece, exit)):
+			helping.append(piece)
+	return helping
+
+
+## Whether `piece` is a special card: it crosses water or cliffs, or jumps the
+## road.
+static func is_special(piece: RoadPiece) -> bool:
+	return piece.crosses_water or piece.crosses_cliffs or piece.overpass
+
+
+## Whether `piece` fits onto `exit` any way it can be turned.
+func _fits_at(piece: RoadPiece, exit: RoadNetwork.Exit) -> bool:
+	for way in piece.variants():
+		if network.can_place(exit, way):
+			return true
+	return false
 
 
 ## True when the road has an open end but no card in the hand fits any of

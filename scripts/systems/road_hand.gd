@@ -1,8 +1,27 @@
 class_name RoadHand
 extends RefCounted
-## The road pieces the player holds. Cards are drawn at random from the
-## pieces, more often the higher their weight. Playing a card draws new ones,
-## up to the hand's size.
+## The road pieces the player holds. Playing a card draws new ones, up to the
+## hand's size.
+##
+## Draws come from a shuffle bag by default: a deck holding each piece a number
+## of times in proportion to its weight, dealt in a random order and refilled
+## when empty. So the mix over a bag is fixed: streaks of one card are rare and
+## a missing card is sure to come. (INDEPENDENT draws each card at random by
+## weight instead.)
+##
+## A nudge can help out when the road needs a special card: each time cards
+## are drawn (a play, or a whole redraw), `helpful` is asked which pieces would
+## help (given the hand), and if any, one of the cards drawn becomes one of
+## them with `nudge_chance`. Each time that misses the chance rises by
+## `nudge_step`, so it never takes long; it starts over once it hits or the
+## need goes away. Nudged cards don't come out of the bag.
+
+enum DrawMode {
+	## Dealt from a shuffled deck built from the weights.
+	SHUFFLE_BAG,
+	## Each card drawn at random by weight.
+	INDEPENDENT,
+}
 
 ## The cards held, in the order they were drawn.
 var cards: Array[RoadPiece] = []
@@ -11,30 +30,44 @@ var size: int
 var draws_per_play: int
 ## The pieces that can be drawn (each RoadPiece.weight sets how often).
 var pieces: Array[RoadPiece]
+var mode: DrawMode
+## Bag copies of a piece per 1.0 of its weight (rounded; at least one for any
+## weight above 0).
+var copies_per_weight: float
+
+## Pieces that would help now, given the cards held: func(held:
+## Array[RoadPiece]) -> Array[RoadPiece]. Empty means no help is needed. Not
+## set means no nudging.
+var helpful: Callable
+var nudge_chance: float = 0.3
+var nudge_step: float = 0.3
 
 var _rng := RandomNumberGenerator.new()
+var _bag: Array[RoadPiece] = []
+var _chance := 0.0
 
 
-## A `p_seed` of 0 picks a random one.
+## A `p_seed` of 0 picks a random one. Set `helpful` (and the nudge numbers)
+## after making it: the first hand is dealt before there's a road to help with.
 func _init(p_size: int, p_draws_per_play: int, p_pieces: Array[RoadPiece],
-		p_seed: int = 0) -> void:
+		p_seed: int = 0, p_mode: DrawMode = DrawMode.SHUFFLE_BAG,
+		p_copies_per_weight: float = 2.0) -> void:
 	size = p_size
 	draws_per_play = p_draws_per_play
 	pieces = p_pieces
+	mode = p_mode
+	copies_per_weight = p_copies_per_weight
 	if p_seed != 0:
 		_rng.seed = p_seed
 	else:
 		_rng.randomize()
-	for i in size:
-		cards.append(_draw())
+	_deal(size)
 
 
 ## Removes the card at `index` and returns its piece, then draws new cards.
 func play(index: int) -> RoadPiece:
 	var piece: RoadPiece = cards.pop_at(index)
-	for i in draws_per_play:
-		if cards.size() < size:
-			cards.append(_draw())
+	_deal(mini(draws_per_play, size - cards.size()))
 	return piece
 
 
@@ -45,20 +78,81 @@ func give_back(piece: RoadPiece) -> void:
 	cards.append(piece)
 
 
-## Throws the whole hand away and draws a new one.
+## Throws the whole hand away and draws a new one (one nudge check, not one
+## per card).
 func redraw() -> void:
 	cards.clear()
-	for i in size:
-		cards.append(_draw())
+	_deal(size)
+
+
+## The cards left in the bag before it refills (empty with INDEPENDENT draws).
+func bag() -> Array[RoadPiece]:
+	return _bag.duplicate()
+
+
+## The chance the next draw is nudged, if help is needed then.
+func current_nudge_chance() -> float:
+	return _chance if _chance > 0.0 else nudge_chance
+
+
+## Draws `count` cards, one of them nudged if the dice say so.
+func _deal(count: int) -> void:
+	if count <= 0:
+		return
+	var help := _nudge()
+	for i in count:
+		cards.append(help if i == 0 and help != null else _draw())
+
+
+## The helpful piece to deal this time, or null.
+func _nudge() -> RoadPiece:
+	var options: Array[RoadPiece] = []
+	if helpful.is_valid():
+		options = helpful.call(cards)
+	if options.is_empty():
+		_chance = 0.0
+		return null
+	var chance := current_nudge_chance()
+	if _rng.randf() < chance:
+		_chance = 0.0
+		return _weighted(options)
+	_chance = minf(chance + nudge_step, 1.0)
+	return null
 
 
 func _draw() -> RoadPiece:
+	if mode == DrawMode.INDEPENDENT:
+		return _weighted(pieces)
+	if _bag.is_empty():
+		_fill_bag()
+	if _bag.is_empty():
+		return _weighted(pieces)
+	return _bag.pop_back()
+
+
+func _fill_bag() -> void:
+	for piece in pieces:
+		if piece.weight > 0.0:
+			for i in maxi(roundi(piece.weight * copies_per_weight), 1):
+				_bag.append(piece)
+	# Fisher–Yates with our own generator, so a seed gives the same order.
+	for i in range(_bag.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var swap := _bag[i]
+		_bag[i] = _bag[j]
+		_bag[j] = swap
+
+
+## One of `options` at random by weight.
+func _weighted(options: Array[RoadPiece]) -> RoadPiece:
 	var total := 0.0
-	for piece in pieces:
+	for piece in options:
 		total += maxf(piece.weight, 0.0)
+	if total <= 0.0:
+		return options[_rng.randi_range(0, options.size() - 1)]
 	var roll := _rng.randf() * total
-	for piece in pieces:
+	for piece in options:
 		roll -= maxf(piece.weight, 0.0)
 		if roll < 0.0:
 			return piece
-	return pieces[0]
+	return options[-1]
