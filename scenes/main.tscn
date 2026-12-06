@@ -44,7 +44,7 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.7155041
 environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
-transform = Transform3D(-0.79905224, -0.36727458, -0.47605157, -0.44857082, 0.89136314, 0.06523756, 0.40037477, 0.265671, -0.8769945, 0, 0, 0)
+transform = Transform3D(-0.7990522, -0.36727455, -0.4760515, -0.5507171, 0.7648122, 0.33432448, 0.24130116, 0.5293124, -0.8133892, 0, 0, 0)
 light_color = Color(0.8891604, 0.73404926, 0.4508801, 1)
 light_angular_distance = 28.93
 light_specular = 2.571
