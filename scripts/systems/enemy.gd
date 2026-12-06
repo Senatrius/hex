@@ -15,6 +15,11 @@ const GROUP := &"enemies"
 ## Seconds between a burning enemy setting the others on its cell alight.
 const SPREAD_INTERVAL := 0.5
 
+## Cells no enemy may step into (barricades), cell → what blocks it. An enemy
+## whose next step would enter one stays where it is (see waiting_at). Whatever
+## blocks a cell adds itself here and removes itself when it goes.
+static var blocked_cells: Dictionary[Vector2i, Object] = {}
+
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
 @export var speed: float = 1.0
@@ -41,6 +46,8 @@ var cell := HexGrid.NO_HEX
 ## far along the route they get there. Set before start().
 var raid_site := -1
 var raid_distance := INF
+## The blocked cell it is waiting to step into, or HexGrid.NO_HEX.
+var waiting_at := HexGrid.NO_HEX
 ## Damage taken while climbing a ladder is multiplied by this (rewards raise it).
 var climbing_damage_factor := 1.0
 ## Burning (see ignite()): damage per second, seconds left, whether it spreads
@@ -117,7 +124,15 @@ func _process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	var before := distance
 	distance += speed * _speed_factor() * _cell_length * delta
+	waiting_at = HexGrid.NO_HEX
+	if not blocked_cells.is_empty() and _grid != null:
+		# Not into a blocked cell (unless already in it): wait where it was.
+		var next_cell := _grid.hex_at(route.sample_baked(minf(distance, route.get_baked_length())))
+		if next_cell != cell and blocked_cells.has(next_cell):
+			distance = before
+			waiting_at = next_cell
 	if raid_site >= 0 and distance >= raid_distance:
 		raided.emit(self)
 		raid_site = -1
@@ -207,6 +222,15 @@ func pull_back(cells: float) -> void:
 		return
 	distance = maxf(distance - cells * _cell_length, 0.0)
 	_move()
+
+
+## The cell it will be in `cells` cells further along its route (its own cell
+## without a route; the last cell past the route's end).
+func cell_ahead(cells: float) -> Vector2i:
+	if route == null or _grid == null:
+		return cell
+	var ahead := minf(distance + cells * _cell_length, route.get_baked_length())
+	return _grid.hex_at(route.sample_baked(ahead))
 
 
 ## Whether it is on a ladder right now.

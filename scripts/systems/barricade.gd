@@ -1,0 +1,66 @@
+class_name Barricade
+extends Node3D
+## A boulder wedged on a road cell (see the Rockslide combo). No enemy can step
+## into its cell (see Enemy.blocked_cells): each one that reaches it waits and
+## hacks at it, `siege_dps` each, until it breaks. Enemies already in the cell
+## when it lands walk on out. Its look lives in barricade.tscn: a unit-radius
+## rock, scaled to `radius_cells` and shrinking a little as it is worn down.
+
+## Emitted when it breaks, just before it is freed.
+signal broken
+
+@export var max_health: float = 40.0
+## Damage each waiting enemy does to it per second.
+@export var siege_dps: float = 4.0
+@export var radius_cells: float = 0.35
+## The rock to scale.
+@export var rock: Node3D
+
+## Set by whoever drops it, before it enters the tree.
+var cell := HexGrid.NO_HEX
+var cell_length := 1.0
+
+var health := 0.0
+
+
+func _enter_tree() -> void:
+	Enemy.blocked_cells[cell] = self
+
+
+func _exit_tree() -> void:
+	if Enemy.blocked_cells.get(cell) == self:
+		Enemy.blocked_cells.erase(cell)
+
+
+func _ready() -> void:
+	health = max_health
+	_scale_rock()
+
+
+func _process(delta: float) -> void:
+	var waiting := waiting_enemies().size()
+	if waiting == 0:
+		return
+	health -= siege_dps * waiting * delta
+	_scale_rock()
+	if health <= 0.0:
+		# Open the cell at once, not at the end of the frame.
+		_exit_tree()
+		broken.emit()
+		queue_free()
+
+
+## The enemies waiting to step into its cell.
+func waiting_enemies() -> Array[Enemy]:
+	var waiting: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_alive() and enemy.waiting_at == cell:
+			waiting.append(enemy)
+	return waiting
+
+
+func _scale_rock() -> void:
+	if rock != null:
+		var worn := 0.6 + 0.4 * clampf(health / max_health, 0.0, 1.0)
+		rock.scale = Vector3.ONE * radius_cells * cell_length * worn

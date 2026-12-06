@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/greek_fire.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/ground_fire.tscn" id="2_fire"]
+
+[node name="GreekFire" type="Node3D"]
+script = ExtResource("1_combo")
+fire_scene = ExtResource("2_fire")
