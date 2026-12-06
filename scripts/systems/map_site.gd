@@ -10,6 +10,8 @@ var cells: Array[Vector2i] = []
 ## What kind of settlement it is and what capturing it offers. Set by
 ## RewardSystem; null for treasures, the capital, or with no rewards.
 var reward_pool: RewardPool
+## Waves a raided settlement still pays no gold for (see WaveSpawner raids).
+var raided_waves := 0
 
 
 func kind() -> HexFeature.Site:

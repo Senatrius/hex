@@ -5,8 +5,9 @@
 [ext_resource type="Resource" uid="uid://fjhx5tyins67" path="res://resources/rewards/extra_arrow.tres" id="3_arrow"]
 [ext_resource type="Resource" uid="uid://dcpkx3i5e2den" path="res://resources/rewards/burning_shells.tres" id="4_fire"]
 [ext_resource type="Resource" path="res://resources/rewards/piercing_bolts.tres" id="5_pierce"]
+[ext_resource type="Resource" path="res://resources/rewards/pinning_bolts.tres" id="6_pin"]
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Forge"
-rewards = Array[ExtResource("2_reward")]([ExtResource("3_arrow"), ExtResource("4_fire"), ExtResource("5_pierce")])
+rewards = Array[ExtResource("2_reward")]([ExtResource("3_arrow"), ExtResource("4_fire"), ExtResource("5_pierce"), ExtResource("6_pin")])

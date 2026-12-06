@@ -29,6 +29,12 @@ class Route:
 	## Stretches of it that climb a ladder, as (from, to) distances along the
 	## curve.
 	var climbs := PackedVector2Array()
+	## The cells it passes, in order.
+	var cells: Array[Vector2i] = []
+	## For raiders (see raid_route()): the settlement it raids, or -1, and how
+	## far along the curve it gets there.
+	var raid_site := -1
+	var raid_distance := INF
 
 
 class Cell:
@@ -456,9 +462,54 @@ func route_from(start: Vector2i) -> Route:
 	return _route_along(route_to_camp(start))
 
 
+## A raider's way: from where `route` starts to the nearest of the
+## settlements `targets` (site indices; nearest along the road), into its
+## nearest cell, then back out and on to the camp. Null if `targets` has
+## none in the road.
+func raid_route(route: Route, targets: Array[int]) -> Route:
+	var from := route.cells
+	if from.is_empty():
+		return null
+	var position_on_route: Dictionary[Vector2i, int] = {}
+	for i in from.size():
+		position_on_route[from[i]] = i
+	var best_cost := -1
+	var best_site := -1
+	var best_way: Array[Vector2i] = []
+	for index in targets:
+		for hex in sites[index].cells:
+			if not _cells.has(hex):
+				continue
+			# Its way to the camp meets ours where it first steps onto our route.
+			var home := route_to_camp(hex)
+			for j in home.size():
+				if not position_on_route.has(home[j]):
+					continue
+				var i := position_on_route[home[j]]
+				if best_cost < 0 or i + j < best_cost:
+					best_cost = i + j
+					best_site = index
+					best_way = from.slice(0, i + 1)
+					var back := home.slice(0, j)
+					back.reverse()
+					best_way.append_array(back)
+				break
+	if best_site < 0:
+		return null
+	var there := _route_along(best_way)
+	var target := best_way[-1]
+	var whole := best_way.duplicate()
+	whole.append_array(route_to_camp(target).slice(1))
+	var way := _route_along(whole)
+	way.raid_site = best_site
+	way.raid_distance = there.curve.get_baked_length()
+	return way
+
+
 ## A route along neighbouring cells, the first one first.
 func _route_along(cells: Array[Vector2i]) -> Route:
 	var way := Route.new()
+	way.cells = cells.duplicate()
 	way.curve = Curve3D.new()
 	way.curve.bake_interval = 0.05 * grid.hex_size
 	var walked := 0.0

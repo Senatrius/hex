@@ -10,6 +10,12 @@ extends Node3D
 ## time). Killing the whole garrison captures the settlement (see
 ## RoadNetwork.capture()); capturing the capital wins the island.
 ##
+## Raiders: once the player holds a settlement (not the capital), every
+## raider_every-th enemy of a wave is a raider. It heads for the nearest
+## captured settlement along the road, raids it (no gold from it for
+## raid_waves waves), then turns round and carries on to the camp like the
+## rest. Garrisons never bring raiders.
+##
 ## Also pays out what sites give: a treasure's gold once, when the road first
 ## reaches it, and every captured settlement's gold after each wave. The UI is
 ## a placeholder until there is a proper HUD.
@@ -21,6 +27,10 @@ signal siege_won(site: MapSite)
 signal siege_broken(site: MapSite)
 ## The capital was captured.
 signal island_captured
+## A raider got to a captured settlement.
+signal settlement_raided(site: MapSite)
+## An enemy (garrison and raiders included) just set off.
+signal enemy_spawned(enemy: Enemy)
 
 @export var road_builder: RoadBuilder
 ## Pays out bounties and wave bonuses. Optional.
@@ -43,6 +53,14 @@ signal island_captured
 ## Part of a garrison that must get through to the camp to break the siege.
 @export_range(0.05, 1.0, 0.01) var siege_break: float = 0.3
 
+@export_category("Raiders")
+@export var raider_scene: PackedScene = preload("res://scenes/raider.tscn")
+## Every this many enemies of a wave, one is a raider (while the player holds
+## a settlement). 0: no raiders.
+@export_range(0, 20) var raider_every: int = 5
+## Waves a raided settlement pays no gold for (this one included).
+@export_range(1, 10) var raid_waves: int = 2
+
 ## The current (or last finished) wave; 0 before the first.
 var wave := 0
 var running := false
@@ -52,6 +70,11 @@ var _spawn_timer := 0.0
 var _alive := 0
 ## One route per open end of the road; spawns take turns between them.
 var _routes: Array[RoadNetwork.Route] = []
+## The raiders' version of each route (same order), or empty with nothing to
+## raid.
+var _raid_routes: Array[RoadNetwork.Route] = []
+## Wave enemies (not garrison) spawned so far this wave.
+var _wave_spawned := 0
 var _next_route := 0
 var _enemies: Node3D
 var _status: Label
@@ -123,14 +146,7 @@ func wave_size(number: int, ends: int) -> int:
 ## The same split start_wave() makes: routes taken in turn.
 func forecast() -> Dictionary[Vector2i, int]:
 	var counts: Dictionary[Vector2i, int] = {}
-	var road := road_builder.network
-	if road == null:
-		return counts
-	var points: Array[Vector2i] = []
-	for exit in road.open_exits():
-		points.append(exit.cell)
-	for index in road.hostile_sites():
-		points.append(road.sites[index].anchor())
+	var points := _spawn_points()
 	if points.is_empty():
 		return counts
 	var total := wave_size(wave + 1, points.size())
@@ -139,6 +155,37 @@ func forecast() -> Dictionary[Vector2i, int]:
 		var share := total / points.size() + (1 if i < total % points.size() else 0)
 		counts[points[i]] = counts.get(points[i], 0) + share
 	return counts
+
+
+## How many of forecast()'s enemies from each spawn point are raiders.
+func forecast_raiders() -> Dictionary[Vector2i, int]:
+	var raiders: Dictionary[Vector2i, int] = {}
+	var road := road_builder.network
+	if road == null or raider_every <= 0 or raid_targets().is_empty():
+		return raiders
+	var points := _spawn_points()
+	if points.is_empty():
+		return raiders
+	var total := wave_size(wave + 1, points.size())
+	for n in total:
+		if is_raider(n):
+			var hex := points[n % points.size()]
+			raiders[hex] = raiders.get(hex, 0) + 1
+	return raiders
+
+
+## Where the next wave spawns, in spawn order: open ends' cells, then hostile
+## settlements' anchor cells.
+func _spawn_points() -> Array[Vector2i]:
+	var points: Array[Vector2i] = []
+	var road := road_builder.network
+	if road == null:
+		return points
+	for exit in road.open_exits():
+		points.append(exit.cell)
+	for index in road.hostile_sites():
+		points.append(road.sites[index].anchor())
+	return points
 
 
 ## Starts the next wave, with `site`'s garrison coming out of it as well (a
@@ -156,6 +203,12 @@ func start_wave(site: MapSite = null) -> void:
 	for index in road.hostile_sites():
 		if site == null or index != site.index:
 			_routes.append(road.route_from_site(index))
+	_raid_routes.clear()
+	var targets := raid_targets()
+	if raider_every > 0 and not targets.is_empty():
+		for way in _routes:
+			_raid_routes.append(road.raid_route(way, targets))
+	_wave_spawned = 0
 	_siege = site
 	_garrison_to_spawn = 0
 	_garrison_alive = 0
@@ -192,13 +245,23 @@ func _spawn_next() -> void:
 		_spawn(_siege_route, true)
 	else:
 		_to_spawn -= 1
-		_spawn(_routes[_next_route], false)
+		_wave_spawned += 1
+		var raider := is_raider(_wave_spawned - 1) and not _raid_routes.is_empty() \
+				and _raid_routes[_next_route] != null
+		if raider:
+			_spawn(_raid_routes[_next_route], false, true)
+		else:
+			_spawn(_routes[_next_route], false)
 		_next_route = (_next_route + 1) % _routes.size()
 
 
-func _spawn(way: RoadNetwork.Route, garrison: bool) -> void:
-	var enemy := enemy_scene.instantiate() as Enemy
+func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false) -> void:
+	var enemy := (raider_scene if raider else enemy_scene).instantiate() as Enemy
 	enemy.garrison = garrison
+	if raider:
+		enemy.raid_site = way.raid_site
+		enemy.raid_distance = way.raid_distance
+		enemy.raided.connect(_on_enemy_raided)
 	enemy.reached_camp.connect(_on_enemy_reached_camp)
 	enemy.died.connect(_on_enemy_died)
 	# Routes are in map space, so the enemies live there too.
@@ -210,6 +273,7 @@ func _spawn(way: RoadNetwork.Route, garrison: bool) -> void:
 	var grid := road_builder.map.grid
 	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs)
 	_alive += 1
+	enemy_spawned.emit(enemy)
 
 
 func _on_enemy_reached_camp(enemy: Enemy) -> void:
@@ -277,7 +341,7 @@ func _break_siege() -> void:
 	_refresh_ui()
 
 
-## Gold the captured settlements pay after a wave.
+## Gold the captured settlements pay after a wave (raided ones pay nothing).
 func settlement_income() -> int:
 	var income := 0
 	var road := road_builder.network
@@ -285,9 +349,38 @@ func settlement_income() -> int:
 		return income
 	for index in road.captured:
 		var site := road_builder.map.sites[index] if index < road_builder.map.sites.size() else null
-		if site != null and site.is_settlement():
+		if site != null and site.is_settlement() and site.raided_waves <= 0:
 			income += site.reward()
 	return income
+
+
+## The settlements raiders go for: captured ones, but not the capital.
+func raid_targets() -> Array[int]:
+	var targets: Array[int] = []
+	var road := road_builder.network
+	if road == null:
+		return targets
+	for index in road.captured:
+		if index < road.sites.size() and road.sites[index].is_settlement() \
+				and not road.sites[index].is_capital():
+			targets.append(index)
+	return targets
+
+
+## Whether the wave's `n`th enemy (from 0, garrison not counted) is a raider,
+## given something to raid.
+func is_raider(n: int) -> bool:
+	return raider_every > 0 and (n + 1) % raider_every == 0
+
+
+func _on_enemy_raided(enemy: Enemy) -> void:
+	var road := road_builder.network
+	var site := road.sites[enemy.raid_site]
+	site.raided_waves = raid_waves
+	_message = "Raiders hit a settlement: no gold from it for %d waves." % raid_waves
+	road_builder.refresh()
+	_refresh_ui()
+	settlement_raided.emit(site)
 
 
 ## Pays out every newly connected treasure.
@@ -309,6 +402,9 @@ func _finish_wave() -> void:
 	_siege = null
 	if treasury != null:
 		treasury.earn(wave_bonus + settlement_income())
+	# A raid's waves count down after each wave's pay.
+	for site in road_builder.map.sites:
+		site.raided_waves = maxi(site.raided_waves - 1, 0)
 	road_builder.building_enabled = true
 	_refresh_ui()
 	wave_finished.emit(wave)

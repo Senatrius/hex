@@ -10,8 +10,10 @@
 [ext_resource type="Script" uid="uid://dsoikrhgq04cr" path="res://scripts/systems/treasury.gd" id="9_choun"]
 [ext_resource type="Script" uid="uid://c5kihyu21a7gf" path="res://scripts/systems/formation_system.gd" id="11_ya4ey"]
 [ext_resource type="Script" uid="uid://c54u5pr2f1jcc" path="res://scripts/systems/rewards/reward_system.gd" id="12_a8y0u"]
+[ext_resource type="Resource" path="res://resources/rewards/pools/barracks.tres" id="13_a8y0u"]
 [ext_resource type="Script" uid="uid://bv42tv0udu124" path="res://scripts/systems/rewards/reward_pool.gd" id="13_jkv2x"]
 [ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="14_jbj1t"]
+[ext_resource type="Resource" path="res://resources/rewards/pools/workshop.tres" id="14_jkv2x"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
 panorama = ExtResource("1_tefeu")
@@ -112,4 +114,4 @@ script = ExtResource("12_a8y0u")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
 formation_system = NodePath("../FormationSystem")
-settlement_pools = Array[ExtResource("13_jkv2x")]([ExtResource("14_jbj1t")])
+settlement_pools = Array[ExtResource("13_jkv2x")]([ExtResource("14_jbj1t"), ExtResource("13_a8y0u"), ExtResource("14_jkv2x")])

@@ -1,8 +1,9 @@
 class_name ScoutReport
 extends RewardEffect
 ## Scouts: between waves, a label over every spawn point says how many enemies
-## the next wave sends from there (see WaveSpawner.forecast()). A besieged
-## settlement's garrison comes on top; its own label already says how many.
+## the next wave sends from there, and how many of them are raiders (see
+## WaveSpawner.forecast()). A besieged settlement's garrison comes on top; its
+## own label already says how many.
 
 ## How high the labels float above the road, in hex sizes.
 @export var height: float = 0.55
@@ -33,9 +34,13 @@ func refresh() -> void:
 	var map := system.road_builder().map
 	var grid := map.grid
 	var forecast := spawner.forecast()
+	var raiders := spawner.forecast_raiders()
 	for hex in forecast:
 		var label := Label3D.new()
 		label.text = "%d coming" % forecast[hex]
+		var raider_count: int = raiders.get(hex, 0)
+		if raider_count > 0:
+			label.text += "\n%d raider%s" % [raider_count, "" if raider_count == 1 else "s"]
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
 		label.font_size = font_size

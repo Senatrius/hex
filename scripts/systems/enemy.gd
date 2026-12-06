@@ -7,6 +7,8 @@ extends Node3D
 
 signal reached_camp(enemy: Enemy)
 signal died(enemy: Enemy)
+## A raider got to the settlement it raids (see raid_site).
+signal raided(enemy: Enemy)
 
 ## Every living enemy is in this group, so towers can find them.
 const GROUP := &"enemies"
@@ -33,6 +35,12 @@ var garrison := false
 ## The hex it stands in (the one its feet are inside), for towers to target.
 ## HexGrid.NO_HEX until it starts walking.
 var cell := HexGrid.NO_HEX
+## Raiders: the settlement (site index) they raid on the way, or -1, and how
+## far along the route they get there. Set before start().
+var raid_site := -1
+var raid_distance := INF
+## Damage taken while climbing a ladder is multiplied by this (rewards raise it).
+var climbing_damage_factor := 1.0
 ## How far along the route this enemy has walked, in world units.
 var distance := 0.0
 
@@ -95,6 +103,9 @@ func _process(delta: float) -> void:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
 	distance += speed * _speed_factor() * _cell_length * delta
+	if raid_site >= 0 and distance >= raid_distance:
+		raided.emit(self)
+		raid_site = -1
 	if distance >= route.get_baked_length():
 		_done = true
 		remove_from_group(GROUP)
@@ -118,18 +129,25 @@ func is_slowed() -> bool:
 	return _slow_left > 0.0
 
 
+## Whether it is on a ladder right now.
+func is_climbing() -> bool:
+	for climb in _climbs:
+		if distance >= climb.x and distance < climb.y:
+			return true
+	return false
+
+
 ## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
 	var factor := _slow_factor if _slow_left > 0.0 else 1.0
-	for climb in _climbs:
-		if distance >= climb.x and distance < climb.y:
-			return climb_speed * factor
-	return factor
+	return climb_speed * factor if is_climbing() else factor
 
 
 func take_damage(amount: float) -> void:
 	if _done:
 		return
+	if is_climbing():
+		amount *= climbing_damage_factor
 	health -= amount
 	if health <= 0.0:
 		_done = true

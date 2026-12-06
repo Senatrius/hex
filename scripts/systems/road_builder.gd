@@ -73,6 +73,8 @@ const FLIP_ACTION := &"flip_piece"
 @export_range(0, 100) var tear_back_cost: int = 5
 ## Whether a torn-back piece's card comes back into the hand.
 @export var tear_back_returns_card: bool = true
+## Tear-backs each break that cost nothing (rewards raise it).
+@export_range(0, 5) var free_tear_backs: int = 0
 ## For testing: Ctrl+Z takes back anything for free, including the first road
 ## cell and the camp (no card comes back). Otherwise Ctrl+Z tears back.
 @export var debug_undo: bool = false
@@ -85,6 +87,7 @@ var building_enabled := true:
 		if value and not building_enabled and network != null:
 			# A new break between waves: a piece must be played in it.
 			_additions_at_break = network.addition_count()
+			_free_tear_backs_left = free_tear_backs
 		building_enabled = value
 		if not value:
 			drop_card()
@@ -115,6 +118,8 @@ var _additions_at_break := 0
 ## The pieces laid, in order: one per road addition after the first road cell
 ## (see RoadNetwork.FIRST_PIECE), so a torn-back piece's card can come back.
 var _played: Array[RoadPiece] = []
+## Free tear-backs left this break.
+var _free_tear_backs_left := 0
 var _right_press_position := Vector2.INF
 
 
@@ -355,16 +360,31 @@ func _is_stuck() -> bool:
 ## locked in (by a capture) and the gold to pay for it.
 func can_tear_back() -> bool:
 	return building_enabled and _network().can_take_back() \
-			and (treasury == null or treasury.can_afford(tear_back_cost))
+			and (treasury == null or treasury.can_afford(tear_back_price()))
 
 
-## Tears back the most recent piece for tear_back_cost gold. Its card comes
+## What tearing back costs right now: nothing while free tear-backs are left.
+func tear_back_price() -> int:
+	return 0 if _free_tear_backs_left > 0 else tear_back_cost
+
+
+## Gives `count` more free tear-backs each break, starting with this one.
+func add_free_tear_backs(count: int) -> void:
+	free_tear_backs += count
+	_free_tear_backs_left += count
+	_refresh()
+
+
+## Tears back the most recent piece for tear_back_price() gold. Its card comes
 ## back into the hand (see tear_back_returns_card). Returns whether it did.
 func tear_back() -> bool:
 	if not can_tear_back():
 		return false
-	if treasury != null and not treasury.spend(tear_back_cost):
+	var price := tear_back_price()
+	if treasury != null and not treasury.spend(price):
 		return false
+	if _free_tear_backs_left > 0:
+		_free_tear_backs_left -= 1
 	_network().take_back()
 	if not _played.is_empty():
 		var piece: RoadPiece = _played.pop_back()
@@ -524,6 +544,8 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	var text := "Garrison %d" % site.garrison()
 	if is_captured:
 		text = "+%d gold per wave" % site.reward()
+		if site.raided_waves > 0:
+			text = "Raided: no gold for %d wave%s" % [site.raided_waves, "" if site.raided_waves == 1 else "s"]
 	var pool := site.reward_pool
 	if site.is_capital():
 		text = "Capital\n" + text
@@ -638,8 +660,13 @@ func _refresh_hand_ui() -> void:
 func _update_tear_back_button() -> void:
 	if _tear_back_button == null:
 		return
-	var cost := tear_back_cost if treasury != null else 0
-	_tear_back_button.text = "Tear back\n%d gold" % cost if cost > 0 else "Tear back"
+	var cost := tear_back_price() if treasury != null else 0
+	if _free_tear_backs_left > 0:
+		_tear_back_button.text = "Tear back\nfree"
+	elif cost > 0:
+		_tear_back_button.text = "Tear back\n%d gold" % cost
+	else:
+		_tear_back_button.text = "Tear back"
 	_tear_back_button.disabled = not can_tear_back()
 	var tip := "Take back the most recent piece"
 	if tear_back_returns_card:
