@@ -1,7 +1,8 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/sniper_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/far_ring_4.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/sniper_tower.tres" id="lv_levels"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_post"]
 top_radius = 0.1
@@ -43,6 +44,7 @@ damage = 15.0
 fire_interval = 3.0
 muzzle_height = 1.12
 turret = NodePath("Gun")
+levels = ExtResource("lv_levels")
 
 [node name="Post" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

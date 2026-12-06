@@ -51,7 +51,7 @@ var _chance := 0.0
 ## after making it: the first hand is dealt before there's a road to help with.
 func _init(p_size: int, p_draws_per_play: int, p_pieces: Array[RoadPiece],
 		p_seed: int = 0, p_mode: DrawMode = DrawMode.SHUFFLE_BAG,
-		p_copies_per_weight: float = 2.0) -> void:
+		p_copies_per_weight: float = 3.0) -> void:
 	size = p_size
 	draws_per_play = p_draws_per_play
 	pieces = p_pieces

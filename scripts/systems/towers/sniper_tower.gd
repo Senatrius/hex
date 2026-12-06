@@ -18,12 +18,15 @@ enum TargetRule {
 
 @export_group("Tracer")
 @export var tracer_color: Color = Color(1.0, 0.95, 0.75)
+## The tracer of a critical hit.
+@export var crit_color: Color = Color(1.0, 0.2, 0.1)
 ## Seconds the tracer stays on screen.
 @export var tracer_time: float = 0.15
 ## Tracer width, as a share of a cell.
 @export var tracer_width: float = 0.025
 
-var _tracer: Beam
+## One tracer per target of a shot (the first made in _ready).
+var _tracers: Array[Beam] = []
 ## `pattern` with the high ground bonus (made when first needed).
 var _high_pattern: TargetPattern
 var _high_source: TargetPattern
@@ -31,9 +34,7 @@ var _high_source: TargetPattern
 
 func _ready() -> void:
 	super()
-	_tracer = Beam.new()
-	_tracer.name = "Tracer"
-	add_child(_tracer)
+	_tracer(0)
 
 
 ## Whether `hex` is high ground: it has a neighbour lower than it across a
@@ -66,21 +67,39 @@ func placement_hint() -> String:
 
 ## The enemy it would shoot now, or null.
 func pick_target() -> Enemy:
-	var best: Enemy = null
-	for enemy in enemies_in_range():
-		if best == null or _better(enemy, best):
-			best = enemy
-	return best
+	var targets := pick_targets(1)
+	return targets[0] if not targets.is_empty() else null
+
+
+## Up to `count` enemies it would shoot now, best first (see target_rule; its
+## mods' preferred enemies come first).
+func pick_targets(count: int) -> Array[Enemy]:
+	var in_range := enemies_in_range()
+	var preferred: Dictionary[Enemy, bool] = {}
+	for enemy in in_range:
+		preferred[enemy] = _is_preferred(enemy) if not mods.is_empty() else false
+	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		if preferred[a] != preferred[b]:
+			return preferred[a]
+		return _better(a, b))
+	return in_range.slice(0, count)
 
 
 func _attack() -> bool:
-	var enemy := pick_target()
-	if enemy == null:
+	var targets := pick_targets(shots_per_volley())
+	if targets.is_empty():
 		return false
-	_aim_at(enemy)
-	_tracer.flash(global_transform * (Vector3.UP * muzzle_height), enemy.aim_point(),
-			tracer_color, tracer_width * cell_length, tracer_time)
-	enemy.take_damage(damage)
+	_aim_at(targets[0])
+	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	for i in targets.size():
+		var enemy := targets[i]
+		var amount := shot_damage(enemy)
+		_tracer(i).flash(muzzle, enemy.aim_point(), crit_color if last_shot_crit else tracer_color,
+				tracer_width * cell_length * (2.0 if last_shot_crit else 1.0), tracer_time)
+		var at := enemy.aim_point()
+		enemy.take_damage(amount)
+		for mod in mods:
+			mod.on_shot_landed(self, at)
 	return true
 
 
@@ -96,3 +115,13 @@ func _get_high_pattern() -> TargetPattern:
 		_high_pattern = pattern.duplicate() as TargetPattern
 		_high_pattern.reach = pattern.reach + high_ground_reach
 	return _high_pattern
+
+
+## Tracer number `index`, made when first needed.
+func _tracer(index: int) -> Beam:
+	while _tracers.size() <= index:
+		var beam := Beam.new()
+		beam.name = "Tracer" if _tracers.is_empty() else "Tracer%d" % (_tracers.size() + 1)
+		add_child(beam)
+		_tracers.append(beam)
+	return _tracers[index]

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TowerLevels" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("1_level_growth")
+property = &"damage"
+percent_per_level = 6.0
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("1_level_growth")
+property = &"fire_interval"
+percent_per_level = 2.0
+lower_is_better = true
+
+[resource]
+script = ExtResource("2_tower_levels")
+growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2")])

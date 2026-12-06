@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/mud_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/mud_tower.tres" id="lv_levels"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_vat"]
 top_radius = 0.3
@@ -29,6 +30,7 @@ pattern = ExtResource("2_pattern")
 damage = 0.0
 fire_interval = 0.1
 muzzle_height = 0.4
+levels = ExtResource("lv_levels")
 
 [node name="Vat" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)

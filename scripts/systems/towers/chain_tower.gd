@@ -157,3 +157,7 @@ func _add_bolt(mesh: ImmediateMesh, points: Array[Vector3], camera: Camera3D, wi
 			mesh.surface_add_vertex(p - side)
 			mesh.surface_add_vertex(q + side)
 			mesh.surface_add_vertex(q - side)
+
+
+func stat_summary() -> String:
+	return "%s, %d jumps at %d%%" % [super(), jumps, roundi(damage_falloff * 100.0)]

@@ -13,6 +13,8 @@ extends Node3D
 
 signal tower_built(tower: Tower)
 signal tower_sold(tower: Tower)
+## Emitted after a tower goes up a level (see level_up()).
+signal tower_levelled(tower: Tower)
 
 ## How far, in pixels, the mouse may move between pressing and releasing the
 ## right button for it to count as a click, not a camera drag.
@@ -26,6 +28,10 @@ const DEFAULT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_
 ## Input action that sells the selected tower. Added with Delete and Backspace
 ## if the project does not define it.
 const SELL_ACTION := &"sell_tower"
+## Input action that levels up the selected tower (plain levels only: upgrade
+## choices are picked with their buttons). Added with U if the project does
+## not define it.
+const LEVEL_UP_ACTION := &"level_up_tower"
 ## Input action that turns a directional tower being placed one step
 ## clockwise. Added with R if the project does not define it. The mouse wheel
 ## turns it too (instead of zooming) while placing one.
@@ -113,6 +119,10 @@ var _right_press_position := Vector2.INF
 var _buttons: Array[Button] = []
 var _hint: Label
 var _sell_button: Button
+## The selected tower's level and stats, and its level-up buttons.
+var _level_label: Label
+var _level_button: Button
+var _choice_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -130,6 +140,11 @@ func _ready() -> void:
 			var key := InputEventKey.new()
 			key.physical_keycode = keycode
 			InputMap.action_add_event(SELL_ACTION, key)
+	if not InputMap.has_action(LEVEL_UP_ACTION):
+		InputMap.add_action(LEVEL_UP_ACTION)
+		var level_key := InputEventKey.new()
+		level_key.physical_keycode = KEY_U
+		InputMap.action_add_event(LEVEL_UP_ACTION, level_key)
 	if not InputMap.has_action(ROTATE_ACTION):
 		InputMap.add_action(ROTATE_ACTION)
 		var rotate_key := InputEventKey.new()
@@ -193,6 +208,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(SELL_ACTION) and selected_tower() != null:
 		sell(selected_tower().cell)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(LEVEL_UP_ACTION) and selected_tower() != null \
+			and selected_tower().next_choices().is_empty():
+		level_up(selected_tower().cell)
 		get_viewport().set_input_as_handled()
 
 
@@ -314,10 +333,36 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	return tower
 
 
-## Gold given back for selling `tower` right now.
+## Gold given back for selling `tower` right now: what it cost to build and
+## level up, in full between waves.
 func refund_for(tower: Tower) -> int:
+	var spent := tower.cost + tower.invested
 	var wave_running := wave_spawner != null and wave_spawner.running
-	return floori(tower.cost * wave_refund_ratio) if wave_running else tower.cost
+	return floori(spent * wave_refund_ratio) if wave_running else spent
+
+
+## Whether the tower on `hex` can go up a level now: it has levels left, isn't
+## feeding a merged formation, and the gold is there.
+func can_level_up(hex: Vector2i) -> bool:
+	var tower: Tower = towers.get(hex)
+	return tower != null and not tower.dormant and tower.can_level_up() \
+			and treasury.can_afford(tower.level_up_cost())
+
+
+## Levels up the tower on `hex` and pays for it. At a milestone level, `perk`
+## must be one of its next_choices(); otherwise leave it out. Returns whether
+## it went up.
+func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
+	if not can_level_up(hex):
+		return false
+	var tower: Tower = towers[hex]
+	var price := tower.level_up_cost()
+	if not tower.level_up(perk):
+		return false
+	treasury.spend(price)
+	tower_levelled.emit(tower)
+	_refresh()
+	return true
 
 
 ## Removes the tower on `hex` and refunds it. Returns the refund, or -1 if
@@ -424,7 +469,59 @@ func _refresh() -> void:
 		_sell_button.text = "Sell %s (+%d gold)" % [tower.display_name, refund_for(tower)]
 		if tower.formation != null:
 			_sell_button.text += ", breaks %s" % tower.formation.recipe.display_name
+	_update_level_ui()
 	_update_highlight(cells)
+
+
+## The selected tower's level line, and its level-up button or the two upgrade
+## choices at a milestone.
+func _update_level_ui() -> void:
+	var tower := selected_tower()
+	var shown := tower != null and not is_placing()
+	_level_label.visible = shown
+	_level_button.visible = false
+	for button in _choice_buttons:
+		button.visible = false
+	if not shown:
+		return
+	var acting := tower.acting_tower()
+	var text := "%s, level %d" % [tower.display_name, tower.level]
+	if tower.levels != null:
+		text += "/%d" % tower.levels.max_level
+	text += ": " + acting.stat_summary()
+	if not tower.perks.is_empty():
+		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
+	if tower.dormant:
+		text += ". Feeds %s: no levels while it does." % tower.formation.recipe.display_name
+	_level_label.text = text
+	if tower.dormant or not tower.can_level_up():
+		return
+	var price := tower.level_up_cost()
+	var affordable := treasury.can_afford(price)
+	var choices := tower.next_choices()
+	if choices.is_empty():
+		_level_button.visible = true
+		_level_button.disabled = not affordable
+		_level_button.text = "Level %d (%d gold) [%s]" % [tower.level + 1, price, _action_key_name(LEVEL_UP_ACTION)]
+		return
+	for index in mini(choices.size(), _choice_buttons.size()):
+		var perk := choices[index]
+		var button := _choice_buttons[index]
+		button.visible = true
+		button.disabled = not affordable
+		button.text = "Level %d: %s (%d gold)" % [tower.level + 1, perk.display_name, price]
+		button.tooltip_text = perk.description
+
+
+## The key bound to `action` (its first key event), or "" if none.
+static func _action_key_name(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for event in InputMap.action_get_events(action):
+		var key := event as InputEventKey
+		if key != null:
+			return OS.get_keycode_string(key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
+	return ""
 
 
 ## Flat cell shapes for `cells` on the map, in map space: a see-through fill
@@ -539,6 +636,29 @@ func _build_ui() -> void:
 		_buttons.append(button)
 	_hint = Label.new()
 	column.add_child(_hint)
+	_level_label = Label.new()
+	_level_label.visible = false
+	column.add_child(_level_label)
+	var level_row := HBoxContainer.new()
+	level_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(level_row)
+	_level_button = Button.new()
+	_level_button.focus_mode = Control.FOCUS_NONE
+	_level_button.visible = false
+	_level_button.pressed.connect(func() -> void:
+		if selected_tower() != null:
+			level_up(selected_tower().cell))
+	level_row.add_child(_level_button)
+	for index in 2:
+		var choice := Button.new()
+		choice.focus_mode = Control.FOCUS_NONE
+		choice.visible = false
+		choice.pressed.connect(func() -> void:
+			var tower := selected_tower()
+			if tower != null and index < tower.next_choices().size():
+				level_up(tower.cell, tower.next_choices()[index]))
+		level_row.add_child(choice)
+		_choice_buttons.append(choice)
 	_sell_button = Button.new()
 	_sell_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sell_button.focus_mode = Control.FOCUS_NONE

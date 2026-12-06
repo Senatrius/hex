@@ -59,3 +59,9 @@ func _attack() -> bool:
 		enemy.take_damage(damage)
 	return true
 
+
+
+func stat_summary() -> String:
+	var rule := "%d%% health" % roundi(execute_share * 100.0) \
+			if execute_rule == ExecuteRule.SHARE_OF_HEALTH else "%s health" % _short(execute_health)
+	return "%s, drags under at %s" % [super(), rule]

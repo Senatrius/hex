@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/rockfall_tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/falling_boulder.tscn" id="2_boulder"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="3_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/rockfall_tower.tres" id="lv_levels"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_frame"]
 top_radius = 0.22
@@ -36,6 +37,7 @@ damage = 14.0
 fire_interval = 2.5
 splash_cells = 0.45
 muzzle_height = 0.45
+levels = ExtResource("lv_levels")
 
 [node name="Frame" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.175, 0)

@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/shell.tscn" id="2_shell"]
 [ext_resource type="Resource" path="res://resources/targeting/donut_2.tres" id="3_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/cannon_tower.tres" id="lv_levels"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.32
@@ -38,6 +39,7 @@ fire_interval = 2.2
 splash_cells = 0.75
 muzzle_height = 0.7
 turret = NodePath("Turret")
+levels = ExtResource("lv_levels")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)

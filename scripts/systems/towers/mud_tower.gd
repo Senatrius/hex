@@ -63,3 +63,7 @@ func _draw_mud() -> void:
 	_mud.multimesh = multimesh
 	add_child(_mud)
 	_mud.global_transform = Transform3D.IDENTITY
+
+
+func stat_summary() -> String:
+	return "slows to %d%% speed" % roundi(slow_factor * 100.0)

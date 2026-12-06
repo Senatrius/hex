@@ -76,7 +76,7 @@ const FLIP_ACTION := &"flip_piece"
 ## weights, dealt in random order; see RoadHand) or each one at random.
 @export var draw_mode: RoadHand.DrawMode = RoadHand.DrawMode.SHUFFLE_BAG
 ## Shuffle bag copies of a piece per 1.0 of its weight.
-@export_range(0.5, 8.0, 0.5) var bag_copies_per_weight: float = 2.0
+@export_range(0.5, 8.0, 0.5) var bag_copies_per_weight: float = 3.0
 
 @export_group("Nudge")
 ## Help the hand out when most open ends need a special card (a bridge onto

@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/line_4.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/ballista_tower.tres" id="lv_levels"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_base"]
 size = Vector3(0.6, 0.4, 0.6)
@@ -33,6 +34,7 @@ damage = 14.0
 fire_interval = 1.6
 muzzle_height = 0.55
 turret = NodePath("Turret")
+levels = ExtResource("lv_levels")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)

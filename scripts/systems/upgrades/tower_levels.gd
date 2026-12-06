@@ -1,0 +1,35 @@
+class_name TowerLevels
+extends Resource
+## How a kind of tower levels up (one resource per tower scene, in
+## resources/tower_levels/). Every level makes the stats in `growth` a little
+## stronger; at the `milestones` (levels 5, 10, 15, 20 by default) the player
+## picks one of two upgrades that change what the tower is good at.
+
+@export_range(1, 100) var max_level: int = 20
+## Stats that grow every level.
+@export var growth: Array[LevelGrowth] = []
+@export var milestones: Array[TowerMilestone] = []
+
+@export_group("Cost")
+## The first level-up costs this share of the tower's build cost.
+@export var cost_share: float = 0.5
+## Each level-up after that costs this many times the one before.
+@export var cost_growth: float = 1.12
+
+
+## The gold it costs to go from `level` to the next, for a tower that costs
+## `build_cost` (milestones cost more, see TowerMilestone.cost_factor).
+func cost_to_level_up(level: int, build_cost: int) -> int:
+	var price := build_cost * cost_share * pow(cost_growth, level - 1)
+	var milestone := milestone_at(level + 1)
+	if milestone != null:
+		price *= milestone.cost_factor
+	return maxi(ceili(price), 1)
+
+
+## The milestone at `level`, or null.
+func milestone_at(level: int) -> TowerMilestone:
+	for milestone in milestones:
+		if milestone.level == level:
+			return milestone
+	return null

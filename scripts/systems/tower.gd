@@ -9,6 +9,8 @@ extends Node3D
 
 ## Emitted once per shot, however many targets the shot has.
 signal fired
+## Emitted after level_up().
+signal levelled_up
 
 ## What a tower can be built on.
 enum Ground {
@@ -64,12 +66,35 @@ var dormant := false
 ## can_stand_at().
 @export var ground: Ground = Ground.LAND
 
+@export_group("Levels")
+## How it levels up (see TowerLevels); none means it can't.
+@export var levels: TowerLevels
+## The chance a shot is a critical hit (0 = never; upgrades raise it).
+@export_range(0.0, 1.0, 0.05) var crit_chance: float = 0.0
+## What a critical hit multiplies the shot's damage by.
+@export var crit_multiplier: float = 3.0
+@export_group("")
+
 ## The formation the tower belongs to, or null.
 var formation: Formation
 ## Changes to how it shoots, from rewards (see TowerMod). Add with add_mod().
 var mods: Array[TowerMod] = []
 
+## Its level, from 1. Raise with level_up().
+var level := 1
+## The upgrades picked at milestone levels, in order.
+var perks: Array[TowerPerk] = []
+## Gold spent levelling it up (refunded like its build cost when sold).
+var invested := 0
+## Whether the last shot_damage() rolled a critical hit.
+var last_shot_crit := false
+
 var _cooldown := 0.0
+## Stat values before levels and upgrades (property → value), kept from the
+## first time they were changed.
+var _base: Dictionary[StringName, Variant] = {}
+var _base_pattern: TargetPattern
+var _level_badge: Label3D
 ## The cells it shoots into, for quick lookups.
 var _targets: Dictionary[Vector2i, bool] = {}
 
@@ -188,6 +213,137 @@ func _attack() -> bool:
 	return true
 
 
+## Whether it can go up another level.
+func can_level_up() -> bool:
+	return levels != null and level < levels.max_level
+
+
+## The gold the next level costs, or -1 at the top.
+func level_up_cost() -> int:
+	return levels.cost_to_level_up(level, cost) if can_level_up() else -1
+
+
+## The upgrades to pick one of at the next level, or none if the next level is
+## a plain one.
+func next_choices() -> Array[TowerPerk]:
+	if not can_level_up():
+		return []
+	var milestone := levels.milestone_at(level + 1)
+	return milestone.choices if milestone != null else ([] as Array[TowerPerk])
+
+
+## Goes up a level, taking `perk` when the next level is a milestone (it must
+## be one of next_choices(); a plain level takes none). It doesn't pay: whoever
+## calls it does (TowerBuilder.level_up()). Returns whether it went up.
+func level_up(perk: TowerPerk = null) -> bool:
+	if not can_level_up():
+		return false
+	var choices := next_choices()
+	if (choices.is_empty() and perk != null) or (not choices.is_empty() and not choices.has(perk)):
+		return false
+	invested += level_up_cost()
+	level += 1
+	if perk != null:
+		perks.append(perk)
+		if perk.mod != null:
+			add_mod(perk.mod)
+	apply_upgrades()
+	_update_level_badge()
+	levelled_up.emit()
+	return true
+
+
+## Sets its stats from their base values, level growth and the upgrades
+## taken, in that order. Safe to call again.
+func apply_upgrades() -> void:
+	if levels == null:
+		return
+	var properties: Array[StringName] = []
+	for growth in levels.growth:
+		if not properties.has(growth.property):
+			properties.append(growth.property)
+	for perk in perks:
+		for change in perk.changes:
+			if not properties.has(change.property):
+				properties.append(change.property)
+	for property in properties:
+		if not _base.has(property):
+			_base[property] = get(property)
+		var value: Variant = _base[property]
+		for growth in levels.growth:
+			if growth.property == property:
+				value = growth.apply(value, level)
+		for perk in perks:
+			for change in perk.changes:
+				if change.property == property:
+					value = change.apply(value)
+		set(property, value)
+	var upgraded_pattern: TargetPattern = null
+	for perk in perks:
+		if perk.pattern != null:
+			upgraded_pattern = perk.pattern
+	if upgraded_pattern != null or _base_pattern != null:
+		if _base_pattern == null:
+			_base_pattern = pattern
+		var new_pattern := upgraded_pattern if upgraded_pattern != null else _base_pattern
+		if new_pattern != pattern:
+			pattern = new_pattern
+			if cell != HexGrid.NO_HEX:
+				_refresh_targets()
+
+
+## A small "Lv N" over the tower once it has gone up a level (placeholder).
+func _update_level_badge() -> void:
+	if level <= 1:
+		if _level_badge != null:
+			_level_badge.visible = false
+		return
+	if _level_badge == null:
+		_level_badge = Label3D.new()
+		_level_badge.name = "LevelBadge"
+		_level_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_level_badge.no_depth_test = true
+		# The same size on screen at any zoom (towers are small next to cells).
+		_level_badge.fixed_size = true
+		_level_badge.font_size = 28
+		_level_badge.outline_size = 8
+		_level_badge.pixel_size = 0.0012
+		_level_badge.position = Vector3(0.0, muzzle_height + 0.45, 0.0)
+		add_child(_level_badge)
+	_level_badge.visible = true
+	_level_badge.text = "Lv %d" % level
+	# Gold once it has picked an upgrade.
+	_level_badge.modulate = Color(1.0, 0.85, 0.3) if not perks.is_empty() else Color.WHITE
+
+
+## The damage one shot does to `target`: `damage`, times its mods'
+## multipliers, times crit_multiplier on a critical hit (see last_shot_crit).
+func shot_damage(target: Enemy) -> float:
+	var amount := damage * damage_factor_against(target)
+	last_shot_crit = crit_chance > 0.0 and randf() < crit_chance
+	if last_shot_crit:
+		amount *= crit_multiplier
+	return amount
+
+
+## A short line on what it does now, for the selection panel.
+func stat_summary() -> String:
+	var parts: PackedStringArray = []
+	if damage > 0.0:
+		parts.append("%s damage" % _short(damage))
+	parts.append("every %s s" % _short(fire_interval))
+	var shots := shots_per_volley()
+	if shots > 1:
+		parts.append("%d targets" % shots)
+	if crit_chance > 0.0:
+		parts.append("%d%% crits ×%s" % [roundi(crit_chance * 100.0), _short(crit_multiplier)])
+	return ", ".join(parts)
+
+
+static func _short(value: float) -> String:
+	return str(snappedf(value, 0.01 if absf(value) < 10.0 else 0.1))
+
+
 ## Up to `count` living enemies in its target cells: the ones its mods prefer
 ## (see TowerMod.prefers()) first, then the ones with the least road left to
 ## walk.
@@ -257,7 +413,7 @@ func _fire(target: Enemy) -> void:
 	projectile.cell_length = cell_length
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
-	projectile.launch(target, damage * damage_factor_against(target), splash_cells * cell_length)
+	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
 
 
 func _on_shot_landed(point: Vector3) -> void:
