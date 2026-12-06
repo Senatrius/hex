@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effects/wall_archers.gd" id="1_archers"]
+[ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="2_arrow"]
+
+[node name="WallArchers" type="Node3D"]
+script = ExtResource("1_archers")
+projectile_scene = ExtResource("2_arrow")

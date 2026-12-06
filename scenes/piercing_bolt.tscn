@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/piercing_bolt.gd" id="1_bolt"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_bolt"]
+size = Vector3(0.05, 0.05, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
+albedo_color = Color(0.25, 0.25, 0.28, 1)
+metallic = 0.6
+roughness = 0.4
+
+[node name="PiercingBolt" type="Node3D"]
+script = ExtResource("1_bolt")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_bolt")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")

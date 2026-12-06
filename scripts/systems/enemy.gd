@@ -42,6 +42,9 @@ var _cell_length := 1.0
 var _grid: HexGrid
 ## Ladder stretches of the route, as (from, to) distances along it.
 var _climbs := PackedVector2Array()
+## A slow from traps and the like (see slow()): its speed factor and seconds left.
+var _slow_factor := 1.0
+var _slow_left := 0.0
 var _done := false
 
 
@@ -90,6 +93,7 @@ func start(p_route: Curve3D, cell_length: float, grid: HexGrid,
 func _process(delta: float) -> void:
 	if route == null or _done:
 		return
+	_slow_left = maxf(_slow_left - delta, 0.0)
 	distance += speed * _speed_factor() * _cell_length * delta
 	if distance >= route.get_baked_length():
 		_done = true
@@ -100,12 +104,27 @@ func _process(delta: float) -> void:
 	_move()
 
 
-## climb_speed on a ladder, else 1.
+## Slows it to `factor` of its speed for `seconds`. A stronger slow replaces a
+## weaker one; the same slow again only tops up the time.
+func slow(factor: float, seconds: float) -> void:
+	if _slow_left <= 0.0 or factor < _slow_factor:
+		_slow_factor = factor
+		_slow_left = seconds
+	elif is_equal_approx(factor, _slow_factor):
+		_slow_left = maxf(_slow_left, seconds)
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
+## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
+	var factor := _slow_factor if _slow_left > 0.0 else 1.0
 	for climb in _climbs:
 		if distance >= climb.x and distance < climb.y:
-			return climb_speed
-	return 1.0
+			return climb_speed * factor
+	return factor
 
 
 func take_damage(amount: float) -> void:

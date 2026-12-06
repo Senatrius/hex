@@ -118,6 +118,29 @@ func wave_size(number: int, ends: int) -> int:
 	return roundi(base * (1.0 + branch_penalty * maxi(ends - 1, 0)))
 
 
+## How many enemies the next wave sends from each spawn point (an open end's
+## cell, or a hostile settlement's anchor cell), without any siege garrison.
+## The same split start_wave() makes: routes taken in turn.
+func forecast() -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	var road := road_builder.network
+	if road == null:
+		return counts
+	var points: Array[Vector2i] = []
+	for exit in road.open_exits():
+		points.append(exit.cell)
+	for index in road.hostile_sites():
+		points.append(road.sites[index].anchor())
+	if points.is_empty():
+		return counts
+	var total := wave_size(wave + 1, points.size())
+	for i in points.size():
+		@warning_ignore("integer_division")
+		var share := total / points.size() + (1 if i < total % points.size() else 0)
+		counts[points[i]] = counts.get(points[i], 0) + share
+	return counts
+
+
 ## Starts the next wave, with `site`'s garrison coming out of it as well (a
 ## siege) if one is given.
 func start_wave(site: MapSite = null) -> void:

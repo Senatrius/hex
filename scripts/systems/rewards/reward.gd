@@ -10,6 +10,12 @@ extends Resource
 @export_multiline var description: String = ""
 
 
+## Whether it may be offered in this game, e.g. a tower reward only when
+## one of its towers can be built.
+func is_available(_system: RewardSystem) -> bool:
+	return true
+
+
 ## Called once, when the player picks it. `system` gives access to the game
 ## (towers, road, waves).
 func on_taken(_system: RewardSystem) -> void:

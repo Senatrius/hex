@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TowerReward" format=3 uid="uid://dm5v4gid823i4"]
+
+[ext_resource type="Script" uid="uid://dspovn6bo8tqb" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
+[ext_resource type="Script" uid="uid://b8ic3jhkguici" path="res://scripts/systems/rewards/pierce_mod.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://scenes/piercing_bolt.tscn" id="3_bolt"]
+[ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="4_ballista"]
+
+[sub_resource type="Resource" id="Resource_pierce"]
+script = ExtResource("2_mod")
+scene = ExtResource("3_bolt")
+
+[resource]
+script = ExtResource("1_reward")
+mod = SubResource("Resource_pierce")
+towers = Array[PackedScene]([ExtResource("4_ballista")])
+display_name = "Piercing bolts"
+description = "Ballista bolts fly on 4 cells past their target, hitting everything on the way. Long straight roads pay off."

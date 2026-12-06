@@ -1,0 +1,48 @@
+class_name ScoutReport
+extends RewardEffect
+## Scouts: between waves, a label over every spawn point says how many enemies
+## the next wave sends from there (see WaveSpawner.forecast()). A besieged
+## settlement's garrison comes on top; its own label already says how many.
+
+## How high the labels float above the road, in hex sizes.
+@export var height: float = 0.55
+@export var font_size: int = 40
+@export var color: Color = Color(1.0, 0.85, 0.55)
+
+var _labels: Node3D
+
+
+func _ready() -> void:
+	_labels = Node3D.new()
+	_labels.name = "Labels"
+	add_child(_labels)
+	var builder := system.road_builder()
+	builder.road_changed.connect(refresh)
+	system.wave_spawner.wave_started.connect(func(_wave: int) -> void: refresh())
+	system.wave_spawner.wave_finished.connect(func(_wave: int) -> void: refresh())
+	refresh()
+
+
+## Redraws the labels: shown between waves, hidden during one.
+func refresh() -> void:
+	for label in _labels.get_children():
+		label.queue_free()
+	var spawner := system.wave_spawner
+	if spawner.running:
+		return
+	var map := system.road_builder().map
+	var grid := map.grid
+	var forecast := spawner.forecast()
+	for hex in forecast:
+		var label := Label3D.new()
+		label.text = "%d coming" % forecast[hex]
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		label.font_size = font_size
+		label.outline_size = roundi(font_size / 4.0)
+		label.modulate = color
+		label.pixel_size = 0.008 * grid.hex_size
+		var spot := grid.axial_to_world(hex)
+		spot.y = grid.road_y(Vector2(spot.x, spot.z), grid.get_height(hex)) + height * grid.hex_size
+		_labels.add_child(label)
+		label.global_position = map.global_transform * spot

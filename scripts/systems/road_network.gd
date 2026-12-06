@@ -443,6 +443,12 @@ func route_to_camp(start: Vector2i) -> Array[Vector2i]:
 	return route
 
 
+## Steps along the road from the camp to `hex` (0 for the camp, 1 for the
+## first road cell), or -1 if it isn't road.
+func depth(hex: Vector2i) -> int:
+	return route_to_camp(hex).size() - 1
+
+
 ## The way an enemy walks from `start` to the camp: along the road's centre
 ## line on the terrain, the same line RoadMesh draws (see
 ## RoadMesh.centre_line()), with the ladders it climbs.

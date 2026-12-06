@@ -7,13 +7,11 @@
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
 [ext_resource type="Script" uid="uid://bwqed2oqssrec" path="res://scripts/systems/wave_spawner.gd" id="5_tbgi4"]
 [ext_resource type="Script" uid="uid://di1tqaci73js0" path="res://scripts/systems/tower_builder.gd" id="8_85g3d"]
-[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="8_choun"]
 [ext_resource type="Script" uid="uid://dsoikrhgq04cr" path="res://scripts/systems/treasury.gd" id="9_choun"]
-[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="9_ya4ey"]
 [ext_resource type="Script" uid="uid://c5kihyu21a7gf" path="res://scripts/systems/formation_system.gd" id="11_ya4ey"]
 [ext_resource type="Script" uid="uid://c54u5pr2f1jcc" path="res://scripts/systems/rewards/reward_system.gd" id="12_a8y0u"]
 [ext_resource type="Script" uid="uid://bv42tv0udu124" path="res://scripts/systems/rewards/reward_pool.gd" id="13_jkv2x"]
-[ext_resource type="Resource" path="res://resources/rewards/pools/forge.tres" id="14_jbj1t"]
+[ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="14_jbj1t"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
 panorama = ExtResource("1_tefeu")
@@ -55,7 +53,7 @@ shadow_contact_shadows_blur = 2.143
 directional_shadow_mode = 0
 directional_shadow_split_1 = 0.379
 directional_shadow_fade_start = 0.962
-directional_shadow_max_distance = 292.5
+directional_shadow_max_distance = 229.8
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
@@ -100,7 +98,6 @@ selector = NodePath("../HexSelector")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
 wave_spawner = NodePath("../WaveSpawner")
-tower_scenes = Array[PackedScene]([ExtResource("8_choun"), ExtResource("9_ya4ey"), ExtResource("9_ya4ey"), ExtResource("8_choun")])
 
 [node name="Treasury" type="Node3D" parent="." unique_id=1775767366]
 script = ExtResource("9_choun")

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EffectReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effect_reward.gd" id="1_reward"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/scout_report.tscn" id="2_effect"]
+
+[resource]
+script = ExtResource("1_reward")
+display_name = "Scouts"
+description = "Between waves, see how many enemies the next wave sends from each spawn point."
+effect = ExtResource("2_effect")

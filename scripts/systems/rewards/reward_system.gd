@@ -18,9 +18,10 @@ signal reward_declined(site: MapSite)
 @export var tower_builder: TowerBuilder
 ## Formation towers get tower rewards too. Optional.
 @export var formation_system: FormationSystem
-## The kinds of settlement (resources/rewards/pools/). Each settlement is one
-## of them, picked by where it is, so it stays the same kind every time the map
-## loads. The capital offers no rewards (capturing it ends the island). No
+## The kinds of settlement (resources/rewards/pools/). They are handed out in
+## turn over the settlements in order of position, so every kind shows up once
+## there are enough settlements, and each stays the same kind every time the
+## map loads. The capital offers no rewards (capturing it ends the island). No
 ## preloaded default: rewards refer back to this script, and preloading them
 ## here would be a load cycle.
 @export var settlement_pools: Array[RewardPool] = []
@@ -37,6 +38,8 @@ var renown := 0
 var taken: Array[Reward] = []
 ## The rewards on offer right now (empty when there is no offer).
 var offer: Array[Reward] = []
+## Effects running from rewards taken (see EffectReward).
+var effects: Array[RewardEffect] = []
 
 var _rng := RandomNumberGenerator.new()
 ## The captured settlement the offer is for.
@@ -53,8 +56,7 @@ func _ready() -> void:
 	else:
 		_rng.randomize()
 	_build_ui()
-	var map := wave_spawner.road_builder.map
-	map.sites_changed.connect(_assign_pools)
+	road_builder().map.sites_changed.connect(_assign_pools)
 	_assign_pools()
 	wave_spawner.siege_won.connect(_on_siege_won)
 	if tower_builder != null:
@@ -64,16 +66,16 @@ func _ready() -> void:
 			_on_tower_added(formation.tower))
 
 
-## The kind of settlement `site` is (one of settlement_pools), or null for
-## treasures and the capital.
-func pool_for(site: MapSite) -> RewardPool:
-	if not site.is_settlement() or site.is_capital() or settlement_pools.is_empty():
-		return null
-	var anchor := site.anchor()
-	# A fixed mix of the coordinates (not hash(), which may change between
-	# engine versions).
-	var mix := absi(anchor.x * 73856093 ^ anchor.y * 19349663)
-	return settlement_pools[mix % settlement_pools.size()]
+## Sets `effect` running for the rest of the island.
+func add_effect(effect: RewardEffect) -> void:
+	effect.system = self
+	effects.append(effect)
+	add_child(effect)
+
+
+## The road builder (and through it the map and the road network).
+func road_builder() -> RoadBuilder:
+	return wave_spawner.road_builder
 
 
 ## Every tower on the map, formation towers included.
@@ -96,7 +98,8 @@ func offer_for(pool: RewardPool) -> Array[Reward]:
 	if pool == null:
 		return left
 	for reward in pool.rewards:
-		if reward != null and not taken.has(reward) and not left.has(reward):
+		if reward != null and not taken.has(reward) and not left.has(reward) \
+				and reward.is_available(self):
 			left.append(reward)
 	# Fisher-Yates with our own generator, so offer_seed repeats offers.
 	for i in range(left.size() - 1, 0, -1):
@@ -146,13 +149,25 @@ func _on_siege_won(site: MapSite) -> void:
 	offer_shown.emit(site, rewards)
 
 
-## Gives every site its kind, then has the road builder redraw the labels.
+## Gives every settlement but the capital its kind, in turn, in order of
+## position (lowest anchor cell first); then has the road builder redraw the
+## labels.
 func _assign_pools() -> void:
-	var road_builder := wave_spawner.road_builder
-	for site in road_builder.map.sites:
-		site.reward_pool = pool_for(site)
-	if road_builder.is_node_ready():
-		road_builder.refresh()
+	var builder := road_builder()
+	var towns: Array[MapSite] = []
+	for site in builder.map.sites:
+		site.reward_pool = null
+		if site.is_settlement() and not site.is_capital():
+			towns.append(site)
+	towns.sort_custom(func(a: MapSite, b: MapSite) -> bool:
+		var p := a.anchor()
+		var q := b.anchor()
+		return p.x < q.x or (p.x == q.x and p.y < q.y))
+	if not settlement_pools.is_empty():
+		for i in towns.size():
+			towns[i].reward_pool = settlement_pools[i % settlement_pools.size()]
+	if builder.is_node_ready():
+		builder.refresh()
 
 
 func _on_tower_added(tower: Tower) -> void:
