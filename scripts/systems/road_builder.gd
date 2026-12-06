@@ -60,9 +60,14 @@ const FLIP_ACTION := &"flip_piece"
 	preload("res://resources/road_pieces/zigzag.tres"),
 	preload("res://resources/road_pieces/u_turn.tres"),
 	preload("res://resources/road_pieces/ladder.tres"),
+	preload("res://resources/road_pieces/ladder_turn.tres"),
+	preload("res://resources/road_pieces/long_ladder.tres"),
 	preload("res://resources/road_pieces/fork.tres"),
 	preload("res://resources/road_pieces/side_branch.tres"),
 	preload("res://resources/road_pieces/bridge.tres"),
+	preload("res://resources/road_pieces/long_bridge.tres"),
+	preload("res://resources/road_pieces/bridge_turn.tres"),
+	preload("res://resources/road_pieces/curved_bridge.tres"),
 	preload("res://resources/road_pieces/overpass.tres"),
 ]
 ## Fixed seed for the draws, for testing. 0 draws differently every run.

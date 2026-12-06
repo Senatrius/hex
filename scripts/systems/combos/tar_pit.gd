@@ -12,25 +12,21 @@ extends ComboEffect
 
 var _mud: MudTower
 var _flame: FlameTower
-## Burning mud cell → its fire.
-var _fires: Dictionary[Vector2i, GroundFire] = {}
+var _fires: CellFires
 
 
 func _ready() -> void:
 	_mud = formation.member(MudTower) as MudTower
 	_flame = formation.member(FlameTower) as FlameTower
+	_fires = CellFires.new(self, fire_scene)
 	_flame.fired.connect(_on_flame)
 
 
 func _stop() -> void:
 	if is_instance_valid(_flame) and _flame.fired.is_connected(_on_flame):
 		_flame.fired.disconnect(_on_flame)
-	for fire in _fires.values():
-		if is_instance_valid(fire):
-			# Out now, not at the end of the frame.
-			fire.set_process(false)
-			fire.queue_free()
-	_fires.clear()
+	if _fires != null:
+		_fires.put_out()
 
 
 ## The mud cells the flame reaches.
@@ -47,21 +43,11 @@ func burning_reach() -> Array[Vector2i]:
 
 func _on_flame() -> void:
 	var lit := false
+	# Just above the mud patch, so the burning cell glows.
+	var up := _mud.map_transform.basis.y.normalized() * 0.08 * _mud.grid.hex_size
 	for hex in burning_reach():
-		var fire: GroundFire = _fires.get(hex)
-		if fire != null and is_instance_valid(fire) and not fire.is_queued_for_deletion():
-			# Still burning: keep it going.
-			fire.rekindle()
-			continue
-		fire = fire_scene.instantiate() as GroundFire
-		fire.cell_length = _mud.cell_length
-		fire.duration = burn_seconds
-		fire.damage_per_second = damage_per_second
-		add_child(fire)
-		# Just above the mud patch, so the burning cell glows.
-		var up := _mud.map_transform.basis.y.normalized()
-		fire.global_position = _mud.cell_position(hex, true) + up * 0.08 * _mud.grid.hex_size
-		_fires[hex] = fire
-		lit = true
+		if _fires.light(hex, _mud.cell_position(hex, true) + up, _mud.cell_length,
+				burn_seconds, damage_per_second):
+			lit = true
 	if lit:
 		triggered.emit()

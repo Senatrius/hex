@@ -21,7 +21,7 @@ var slick: Array[Vector2i] = []
 
 var _pontoon: PontoonTower
 var _flame: FlameTower
-var _fires: Dictionary[Vector2i, GroundFire] = {}
+var _fires: CellFires
 var _oil: MultiMeshInstance3D
 
 
@@ -33,47 +33,31 @@ func _ready() -> void:
 		if grid.has_hex(hex) and grid.get_height(hex) == 0:
 			slick.append(hex)
 	_draw_oil()
+	_fires = CellFires.new(self, fire_scene)
 	_flame.fired.connect(_on_flame)
 
 
 func _process(_delta: float) -> void:
-	var burning: Dictionary[Vector2i, bool] = {}
-	for hex in _fires:
-		var fire := _fires[hex]
-		if is_instance_valid(fire) and not fire.is_queued_for_deletion():
-			burning[hex] = true
-	if burning.is_empty():
+	if not _fires.any():
 		return
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and burning.has(enemy.cell):
+		if enemy != null and enemy.is_alive() and _fires.is_burning(enemy.cell):
 			enemy.ignite(ignite_dps, ignite_seconds)
 
 
 func is_burning() -> bool:
-	for fire in _fires.values():
-		if is_instance_valid(fire) and not fire.is_queued_for_deletion():
-			return true
-	return false
+	return _fires != null and _fires.any()
 
 
 func _on_flame() -> void:
 	var lit := false
 	var up := _pontoon.map_transform.basis.y.normalized()
 	for hex in slick:
-		var fire: GroundFire = _fires.get(hex)
-		if fire != null and is_instance_valid(fire) and not fire.is_queued_for_deletion():
-			fire.rekindle()
-			continue
-		fire = fire_scene.instantiate() as GroundFire
-		fire.cell_length = _pontoon.cell_length
-		fire.duration = burn_seconds
-		fire.damage_per_second = damage_per_second
-		add_child(fire)
 		# On the water at bridge-deck height, so it shows over bridges too.
-		fire.global_position = _pontoon.cell_position(hex, true) + up * 0.02 * _pontoon.grid.hex_size
-		_fires[hex] = fire
-		lit = true
+		if _fires.light(hex, _pontoon.cell_position(hex, true) + up * 0.02 * _pontoon.grid.hex_size,
+				_pontoon.cell_length, burn_seconds, damage_per_second):
+			lit = true
 	if lit:
 		triggered.emit()
 
@@ -116,11 +100,8 @@ func _draw_oil() -> void:
 func _stop() -> void:
 	if is_instance_valid(_flame) and _flame.fired.is_connected(_on_flame):
 		_flame.fired.disconnect(_on_flame)
-	for fire in _fires.values():
-		if is_instance_valid(fire):
-			fire.set_process(false)
-			fire.queue_free()
-	_fires.clear()
+	if _fires != null:
+		_fires.put_out()
 	if _oil != null:
 		_oil.visible = false
 	set_process(false)

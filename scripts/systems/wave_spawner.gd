@@ -11,7 +11,9 @@ extends Node3D
 ## RoadNetwork.capture()); capturing the capital wins the island.
 ##
 ## Raiders: once the player holds a settlement (not the capital), every
-## raider_every-th enemy of a wave is a raider. It heads for the nearest
+## raider_every-th enemy coming out of each hostile settlement is a raider
+## (open ends of the road send none, unless raider_sources says so). It heads
+## for the nearest
 ## captured settlement along the road, raids it (no gold from it for
 ## raid_waves waves), then turns round and carries on to the camp like the
 ## rest. Garrisons never bring raiders.
@@ -29,6 +31,13 @@ signal siege_broken(site: MapSite)
 signal island_captured
 ## A raider got to a captured settlement.
 signal settlement_raided(site: MapSite)
+
+enum RaiderSources {
+	## Only enemies coming out of hostile settlements.
+	HOSTILE_SETTLEMENTS,
+	## Enemies from every spawn point, open ends of the road included.
+	EVERY_SPAWN_POINT,
+}
 ## An enemy (garrison and raiders included) just set off.
 signal enemy_spawned(enemy: Enemy)
 
@@ -60,6 +69,9 @@ signal enemy_spawned(enemy: Enemy)
 @export_range(0, 20) var raider_every: int = 5
 ## Waves a raided settlement pays no gold for (this one included).
 @export_range(1, 10) var raid_waves: int = 2
+## Where raiders come from. Only hostile settlements by default: an open end
+## laid right next to a captured settlement would otherwise raid it at once.
+@export var raider_sources: RaiderSources = RaiderSources.HOSTILE_SETTLEMENTS
 
 ## The current (or last finished) wave; 0 before the first.
 var wave := 0
@@ -70,11 +82,11 @@ var _spawn_timer := 0.0
 var _alive := 0
 ## One route per open end of the road; spawns take turns between them.
 var _routes: Array[RoadNetwork.Route] = []
-## The raiders' version of each route (same order), or empty with nothing to
-## raid.
+## The raiders' version of each route (same order; null where that route
+## sends no raiders), or empty with nothing to raid.
 var _raid_routes: Array[RoadNetwork.Route] = []
-## Wave enemies (not garrison) spawned so far this wave.
-var _wave_spawned := 0
+## Wave enemies spawned so far from each route (same order as _routes).
+var _route_spawned: Array[int] = []
 var _next_route := 0
 var _enemies: Node3D
 var _status: Label
@@ -166,11 +178,19 @@ func forecast_raiders() -> Dictionary[Vector2i, int]:
 	var points := _spawn_points()
 	if points.is_empty():
 		return raiders
+	var open_ends := road.open_exits().size()
 	var total := wave_size(wave + 1, points.size())
-	for n in total:
-		if is_raider(n):
-			var hex := points[n % points.size()]
-			raiders[hex] = raiders.get(hex, 0) + 1
+	for i in points.size():
+		if not _sends_raiders(i >= open_ends):
+			continue
+		@warning_ignore("integer_division")
+		var share := total / points.size() + (1 if i < total % points.size() else 0)
+		var count := 0
+		for n in share:
+			if is_raider(n):
+				count += 1
+		if count > 0:
+			raiders[points[i]] = raiders.get(points[i], 0) + count
 	return raiders
 
 
@@ -200,15 +220,18 @@ func start_wave(site: MapSite = null) -> void:
 	# besieged settlement sends its garrison instead.
 	for exit in road.open_exits():
 		_routes.append(road.route_from(exit.cell))
+	var open_ends := _routes.size()
 	for index in road.hostile_sites():
 		if site == null or index != site.index:
 			_routes.append(road.route_from_site(index))
 	_raid_routes.clear()
 	var targets := raid_targets()
 	if raider_every > 0 and not targets.is_empty():
-		for way in _routes:
-			_raid_routes.append(road.raid_route(way, targets))
-	_wave_spawned = 0
+		for i in _routes.size():
+			_raid_routes.append(road.raid_route(_routes[i], targets)
+					if _sends_raiders(i >= open_ends) else null)
+	_route_spawned.clear()
+	_route_spawned.resize(_routes.size())
 	_siege = site
 	_garrison_to_spawn = 0
 	_garrison_alive = 0
@@ -245,8 +268,9 @@ func _spawn_next() -> void:
 		_spawn(_siege_route, true)
 	else:
 		_to_spawn -= 1
-		_wave_spawned += 1
-		var raider := is_raider(_wave_spawned - 1) and not _raid_routes.is_empty() \
+		var from_route := _route_spawned[_next_route]
+		_route_spawned[_next_route] += 1
+		var raider := is_raider(from_route) and not _raid_routes.is_empty() \
 				and _raid_routes[_next_route] != null
 		if raider:
 			_spawn(_raid_routes[_next_route], false, true)
@@ -367,10 +391,16 @@ func raid_targets() -> Array[int]:
 	return targets
 
 
-## Whether the wave's `n`th enemy (from 0, garrison not counted) is a raider,
-## given something to raid.
+## Whether the `n`th enemy (from 0) a spawn point sends this wave is a
+## raider, given something to raid and a spawn point that sends raiders.
 func is_raider(n: int) -> bool:
 	return raider_every > 0 and (n + 1) % raider_every == 0
+
+
+## Whether a spawn point sends raiders: a hostile settlement (`settlement`)
+## or, with EVERY_SPAWN_POINT, an open end too.
+func _sends_raiders(settlement: bool) -> bool:
+	return settlement or raider_sources == RaiderSources.EVERY_SPAWN_POINT
 
 
 func _on_enemy_raided(enemy: Enemy) -> void:

@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://b3nu2lsycwbr8"]
 
-[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
-[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="3_core"]
 [ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="4_other"]
 [ext_resource type="PackedScene" path="res://scenes/combos/mark.tscn" id="5_combo"]
