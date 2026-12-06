@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/chain_tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 0.18
+bottom_radius = 0.3
+height = 0.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
+albedo_color = Color(0.3, 0.32, 0.38, 1)
+roughness = 0.8
+
+[sub_resource type="TorusMesh" id="TorusMesh_coil"]
+inner_radius = 0.12
+outer_radius = 0.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_coil"]
+albedo_color = Color(0.72, 0.45, 0.2, 1)
+metallic = 0.8
+roughness = 0.3
+
+[sub_resource type="SphereMesh" id="SphereMesh_orb"]
+radius = 0.13
+height = 0.26
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_orb"]
+shading_mode = 0
+albedo_color = Color(0.6, 0.88, 1, 1)
+
+[node name="ChainTower" type="Node3D"]
+script = ExtResource("1_tower")
+display_name = "Chain lightning"
+cost = 25
+pattern = ExtResource("2_pattern")
+damage = 6.0
+fire_interval = 1.6
+muzzle_height = 1.0
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("CylinderMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_base")
+
+[node name="Coil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("TorusMesh_coil")
+surface_material_override/0 = SubResource("StandardMaterial3D_coil")
+
+[node name="Coil2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.76, 0)
+mesh = SubResource("TorusMesh_coil")
+surface_material_override/0 = SubResource("StandardMaterial3D_coil")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("SphereMesh_orb")
+surface_material_override/0 = SubResource("StandardMaterial3D_orb")

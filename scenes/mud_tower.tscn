@@ -1,0 +1,41 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/mud_tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="2_pattern"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_vat"]
+top_radius = 0.3
+bottom_radius = 0.26
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vat"]
+albedo_color = Color(0.45, 0.33, 0.2, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mud"]
+top_radius = 0.26
+bottom_radius = 0.26
+height = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mud"]
+albedo_color = Color(0.3, 0.22, 0.12, 1)
+roughness = 0.3
+
+[node name="MudTower" type="Node3D"]
+script = ExtResource("1_tower")
+display_name = "Mud pit"
+cost = 15
+pattern = ExtResource("2_pattern")
+damage = 0.0
+fire_interval = 0.1
+muzzle_height = 0.4
+
+[node name="Vat" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("CylinderMesh_vat")
+surface_material_override/0 = SubResource("StandardMaterial3D_vat")
+
+[node name="Mud" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
+mesh = SubResource("CylinderMesh_mud")
+surface_material_override/0 = SubResource("StandardMaterial3D_mud")

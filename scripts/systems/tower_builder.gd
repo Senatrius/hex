@@ -62,6 +62,9 @@ class Kind:
 	preload("res://scenes/tower.tscn"),
 	preload("res://scenes/cannon_tower.tscn"),
 	preload("res://scenes/ballista_tower.tscn"),
+	preload("res://scenes/flame_tower.tscn"),
+	preload("res://scenes/chain_tower.tscn"),
+	preload("res://scenes/mud_tower.tscn"),
 ]
 ## Part of a tower's cost given back when it is sold during a wave.
 @export_range(0.0, 1.0) var wave_refund_ratio: float = 0.5
@@ -237,6 +240,8 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	var turned := p_facing if kinds[kind].is_directional() else 0
 	tower.place(hex, turned)
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size
+	tower.grid = grid
+	tower.map_transform = map.global_transform
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
 	spot.y = grid.surface_y(Vector2(spot.x, spot.z), grid.get_height(hex))

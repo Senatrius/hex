@@ -3,7 +3,9 @@ extends Node3D
 ## Shoots enemies standing in its target cells (see TargetPattern), the one
 ## furthest along the road (closest to the camp) first. Each kind of tower is a
 ## scene with this script, its own numbers and its own look, such as
-## tower.tscn and cannon_tower.tscn.
+## tower.tscn and cannon_tower.tscn. Towers that attack some other way than
+## firing projectiles extend this script and override _attack() (see
+## FlameTower, ChainTower, MudTower).
 
 ## Emitted once per shot, however many targets the shot has.
 signal fired
@@ -40,6 +42,11 @@ var facing := 0
 ## Distance between neighbouring cell centres, in world units. Set by whoever
 ## places the tower, to scale splash.
 var cell_length := 1.0
+## The map's grid and the map's global transform (grid positions are in map
+## space), for towers that draw on cells. Set by whoever places the tower,
+## before it enters the tree.
+var grid: HexGrid
+var map_transform := Transform3D.IDENTITY
 ## Set while the tower feeds a formation (or is its core, hidden under the
 ## formation's tower). A dormant tower does not shoot.
 var dormant := false
@@ -96,18 +103,36 @@ static func cells_covered(p_pattern: TargetPattern, hex: Vector2i, p_facing: int
 	return cells
 
 
+## Where `hex`'s centre is, in global space, on the ground (or on the road,
+## with `on_road`). Needs `grid`.
+func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
+	var spot := grid.axial_to_world(hex)
+	var flat := Vector2(spot.x, spot.z)
+	var level := maxi(grid.get_height(hex), 0)
+	spot.y = grid.road_y(flat, level) if on_road else grid.surface_y(flat, level)
+	return map_transform * spot
+
+
 func _process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if dormant or _cooldown > 0.0:
 		return
+	if _attack():
+		_cooldown = fire_interval
+		fired.emit()
+
+
+## Makes one attack if there is anything to attack, and returns whether it
+## did. This one fires shots_per_volley() projectiles, each at a different
+## target if there are enough.
+func _attack() -> bool:
 	var shots := shots_per_volley()
 	var targets := find_targets(shots)
 	if targets.is_empty():
-		return
+		return false
 	for i in shots:
 		_fire(targets[i % targets.size()])
-	_cooldown = fire_interval
-	fired.emit()
+	return true
 
 
 ## Up to `count` living enemies in its target cells, the ones with the least
@@ -125,12 +150,17 @@ func find_targets(count: int) -> Array[Enemy]:
 	return in_range.slice(0, count)
 
 
-func _fire(target: Enemy) -> void:
+## Turns the turret (if any) to face `target`.
+func _aim_at(target: Enemy) -> void:
 	if turret != null:
-		var facing := target.global_position - turret.global_position
-		facing.y = 0.0
-		if facing.length_squared() > 0.0001:
-			turret.global_basis = Basis.looking_at(facing) * Basis.from_scale(turret.scale)
+		var ahead := target.global_position - turret.global_position
+		ahead.y = 0.0
+		if ahead.length_squared() > 0.0001:
+			turret.global_basis = Basis.looking_at(ahead) * Basis.from_scale(turret.scale)
+
+
+func _fire(target: Enemy) -> void:
+	_aim_at(target)
 	var projectile := projectile_scene.instantiate() as Projectile
 	# A sibling, not a child, so it does not move with the tower.
 	get_parent().add_child(projectile)

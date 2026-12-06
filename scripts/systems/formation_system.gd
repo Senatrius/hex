@@ -129,6 +129,8 @@ func _form(formation: Formation) -> void:
 	# Facing the way the core faces, for directional formation towers.
 	tower.place(core.cell, core.facing)
 	tower.cell_length = core.cell_length
+	tower.grid = core.grid
+	tower.map_transform = core.map_transform
 	add_child(tower)
 	tower.global_transform = core.global_transform
 	formation.tower = tower
