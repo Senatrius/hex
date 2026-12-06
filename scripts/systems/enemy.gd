@@ -129,6 +129,15 @@ func is_slowed() -> bool:
 	return _slow_left > 0.0
 
 
+## Drags it back `cells` cells along its route, towards where it came from
+## (not past its start).
+func pull_back(cells: float) -> void:
+	if route == null or _done:
+		return
+	distance = maxf(distance - cells * _cell_length, 0.0)
+	_move()
+
+
 ## Whether it is on a ladder right now.
 func is_climbing() -> bool:
 	for climb in _climbs:

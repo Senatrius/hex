@@ -7,9 +7,10 @@ extends RefCounted
 var index: int
 var feature: HexFeature
 var cells: Array[Vector2i] = []
-## What kind of settlement it is and what capturing it offers. Set by
-## RewardSystem; null for treasures, the capital, or with no rewards.
-var reward_pool: RewardPool
+## What kind of settlement it is ("Forge"), for its label; empty for none.
+## Set by RewardSystem, which keeps what each kind offers. (Only a name: map
+## data must not refer to gameplay scripts, or loading them goes in a circle.)
+var kind_name := ""
 ## Waves a raided settlement still pays no gold for (see WaveSpawner raids).
 var raided_waves := 0
 

@@ -10,6 +10,14 @@ extends Node3D
 ## Emitted once per shot, however many targets the shot has.
 signal fired
 
+## What a tower can be built on.
+enum Ground {
+	## Free land (the usual).
+	LAND,
+	## Free water: no road (bridges), no site.
+	WATER,
+}
+
 ## Every tower is in this group, formation towers included.
 const GROUP := &"towers"
 
@@ -47,9 +55,15 @@ var cell_length := 1.0
 ## before it enters the tree.
 var grid: HexGrid
 var map_transform := Transform3D.IDENTITY
+## The road, for towers whose cells follow it. Set like `grid`.
+var road: RoadNetwork
 ## Set while the tower feeds a formation (or is its core, hidden under the
 ## formation's tower). A dormant tower does not shoot.
 var dormant := false
+## Where it can be built. Towers may add their own conditions with
+## can_stand_at().
+@export var ground: Ground = Ground.LAND
+
 ## The formation the tower belongs to, or null.
 var formation: Formation
 ## Changes to how it shoots, from rewards (see TowerMod). Add with add_mod().
@@ -79,18 +93,44 @@ func shots_per_volley() -> int:
 
 
 ## Stands the tower on `hex`, facing HexGrid.DIRECTIONS[p_facing], and works
-## out the cells it covers. Positioning the node is up to the caller.
+## out the cells it covers. Positioning the node is up to the caller; set
+## `grid` and `road` first for towers whose cells depend on them.
 func place(hex: Vector2i, p_facing: int = 0) -> void:
 	cell = hex
 	facing = posmod(p_facing, 6)
-	_targets.clear()
-	for hex_covered in target_cells():
-		_targets[hex_covered] = true
+	_refresh_targets()
 
 
 ## The cells this tower shoots into (some may be off the map).
 func target_cells() -> Array[Vector2i]:
-	return cells_covered(pattern, cell, facing)
+	return covered_cells_at(cell, facing)
+
+
+## The cells it would shoot into standing on `hex` facing `p_facing`: its
+## pattern's. Towers whose cells depend on the terrain or the road override
+## this (it is also asked of an unplaced template, for the placing preview, with
+## `grid` and `road` set).
+func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
+	return cells_covered(pattern, hex, p_facing)
+
+
+## Its own conditions for standing on `hex` facing `p_facing`, on top of the
+## builder's (free `ground`, no open end pointing there). Asked of a template.
+func can_stand_at(_hex: Vector2i, _p_facing: int) -> bool:
+	return true
+
+
+## How the placing hint describes where it can go ("a free land hex").
+func placement_hint() -> String:
+	return "a free water hex" if ground == Ground.WATER else "a free land hex"
+
+
+## Works out the covered cells again (towers whose cells follow the road call
+## this when it changes).
+func _refresh_targets() -> void:
+	_targets.clear()
+	for hex_covered in target_cells():
+		_targets[hex_covered] = true
 
 
 ## The cells `pattern` covers from a tower on `hex` facing `p_facing`.

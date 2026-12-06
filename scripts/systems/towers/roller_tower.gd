@@ -1,0 +1,92 @@
+class_name RollerTower
+extends Tower
+## Roller: faces a road cell next to it and, when an enemy is on its stretch
+## of road, sends a boulder rolling from that cell along the road, away from
+## the camp (towards the enemies), for `roll_cells` cells. It follows bends;
+## at a fork it takes the longest branch. Every enemy it rolls over takes
+## `damage` once. Rewards long unbranched roads, however they wind. Its target
+## cells are the stretch it rolls, and follow the road as it grows.
+
+## How many road cells a boulder rolls.
+@export_range(2, 20) var roll_cells: int = 6
+## The rolling boulder (a scene with a RollingBoulder root).
+@export var boulder_scene: PackedScene
+
+## Road size the cached stretch was worked out for (see target_cells()).
+var _stretch_key := -1
+
+
+func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
+	if road == null:
+		return []
+	var start := hex + HexGrid.DIRECTIONS[posmod(p_facing, 6)]
+	if not road.has_cell(start) or start == road.camp:
+		return []
+	return roll_path(start)
+
+
+## Only facing road it can roll a boulder onto.
+func can_stand_at(hex: Vector2i, p_facing: int) -> bool:
+	return not covered_cells_at(hex, p_facing).is_empty()
+
+
+func placement_hint() -> String:
+	return "a free land hex facing the road"
+
+
+## Up to roll_cells road cells from `start` away from the camp, taking the
+## longest branch at forks.
+func roll_path(start: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = [start]
+	var here := start
+	while path.size() < roll_cells:
+		var ahead := road.upstream(here)
+		if ahead.is_empty():
+			break
+		var best := ahead[0]
+		var best_length := _branch_length(best, roll_cells - path.size())
+		for other in ahead.slice(1):
+			var length := _branch_length(other, roll_cells - path.size())
+			if length > best_length:
+				best = other
+				best_length = length
+		path.append(best)
+		here = best
+	return path
+
+
+func _process(delta: float) -> void:
+	# The stretch follows the road: work it out again when the road grows or
+	# shrinks.
+	if road != null:
+		var key := road.addition_count() * 4096 + road.road_cells().size()
+		if key != _stretch_key:
+			_stretch_key = key
+			_refresh_targets()
+	super(delta)
+
+
+func _attack() -> bool:
+	if find_targets(1).is_empty():
+		return false
+	var path := target_cells()
+	if path.size() < 2 or boulder_scene == null:
+		return false
+	var boulder := boulder_scene.instantiate() as RollingBoulder
+	boulder.route = road.route_along(path).curve
+	boulder.map_transform = map_transform
+	boulder.cell_length = cell_length
+	boulder.damage = damage
+	get_parent().add_child(boulder)
+	return true
+
+
+## How far the road goes from `hex` away from the camp, counting up to `limit`
+## cells (enough to pick a branch without walking the whole tree).
+func _branch_length(hex: Vector2i, limit: int) -> int:
+	if limit <= 1:
+		return 1
+	var longest := 0
+	for ahead in road.upstream(hex):
+		longest = maxi(longest, _branch_length(ahead, limit - 1))
+	return 1 + longest

@@ -38,6 +38,8 @@ var renown := 0
 var taken: Array[Reward] = []
 ## The rewards on offer right now (empty when there is no offer).
 var offer: Array[Reward] = []
+## Each settlement's kind, by site index (see _assign_pools()).
+var pools: Dictionary[int, RewardPool] = {}
 ## Effects running from rewards taken (see EffectReward).
 var effects: Array[RewardEffect] = []
 
@@ -64,6 +66,11 @@ func _ready() -> void:
 	if formation_system != null:
 		formation_system.formed.connect(func(formation: Formation) -> void:
 			_on_tower_added(formation.tower))
+
+
+## What kind of settlement `site` is, or null (treasures, the capital).
+func pool_of(site: MapSite) -> RewardPool:
+	return pools.get(site.index)
 
 
 ## Sets `effect` running for the rest of the island.
@@ -140,7 +147,7 @@ func earn_renown(amount: int) -> void:
 
 func _on_siege_won(site: MapSite) -> void:
 	earn_renown(site.feature.renown)
-	var rewards := offer_for(site.reward_pool)
+	var rewards := offer_for(pool_of(site))
 	if rewards.is_empty():
 		return
 	offer = rewards
@@ -155,8 +162,9 @@ func _on_siege_won(site: MapSite) -> void:
 func _assign_pools() -> void:
 	var builder := road_builder()
 	var towns: Array[MapSite] = []
+	pools.clear()
 	for site in builder.map.sites:
-		site.reward_pool = null
+		site.kind_name = ""
 		if site.is_settlement() and not site.is_capital():
 			towns.append(site)
 	towns.sort_custom(func(a: MapSite, b: MapSite) -> bool:
@@ -165,7 +173,9 @@ func _assign_pools() -> void:
 		return p.x < q.x or (p.x == q.x and p.y < q.y))
 	if not settlement_pools.is_empty():
 		for i in towns.size():
-			towns[i].reward_pool = settlement_pools[i % settlement_pools.size()]
+			var pool := settlement_pools[i % settlement_pools.size()]
+			pools[towns[i].index] = pool
+			towns[i].kind_name = pool.display_name if pool != null else ""
 	if builder.is_node_ready():
 		builder.refresh()
 
@@ -220,7 +230,7 @@ func _build_ui() -> void:
 
 
 func _show_offer() -> void:
-	var pool := _offer_site.reward_pool
+	var pool := pool_of(_offer_site)
 	_title.text = "%s captured! Choose a reward for the rest of the island." % pool.display_name
 	for child in _choices.get_children():
 		child.queue_free()

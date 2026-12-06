@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rolling_boulder.gd" id="1_boulder"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_rock"]
+radius = 1.0
+height = 1.85
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
+albedo_color = Color(0.52, 0.48, 0.43, 1)
+roughness = 1.0
+
+[node name="RollingBoulder" type="Node3D" node_paths=PackedStringArray("ball")]
+script = ExtResource("1_boulder")
+ball = NodePath("Ball")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_rock")
+surface_material_override/0 = SubResource("StandardMaterial3D_rock")

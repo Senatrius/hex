@@ -1,0 +1,42 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/roller_tower.gd" id="1_tower"]
+[ext_resource type="PackedScene" path="res://scenes/rolling_boulder.tscn" id="2_boulder"]
+[ext_resource type="Resource" path="res://resources/targeting/line_1.tres" id="3_pattern"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ramp"]
+size = Vector3(0.5, 0.12, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.45, 0.32, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_rock"]
+radius = 0.2
+height = 0.38
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
+albedo_color = Color(0.52, 0.48, 0.43, 1)
+roughness = 1.0
+
+[node name="RollerTower" type="Node3D"]
+script = ExtResource("1_tower")
+boulder_scene = ExtResource("2_boulder")
+display_name = "Roller"
+cost = 25
+pattern = ExtResource("3_pattern")
+damage = 12.0
+fire_interval = 6.0
+muzzle_height = 0.4
+
+[node name="Ramp" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 0.2, 0.05)
+mesh = SubResource("BoxMesh_ramp")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Rock" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.18)
+mesh = SubResource("SphereMesh_rock")
+surface_material_override/0 = SubResource("StandardMaterial3D_rock")

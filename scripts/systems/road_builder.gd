@@ -546,11 +546,10 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 		text = "+%d gold per wave" % site.reward()
 		if site.raided_waves > 0:
 			text = "Raided: no gold for %d wave%s" % [site.raided_waves, "" if site.raided_waves == 1 else "s"]
-	var pool := site.reward_pool
 	if site.is_capital():
 		text = "Capital\n" + text
-	elif pool != null and not is_captured:
-		text = "%s\n%s" % [pool.display_name, text]
+	elif not site.kind_name.is_empty() and not is_captured:
+		text = "%s\n%s" % [site.kind_name, text]
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true

@@ -449,6 +449,22 @@ func route_to_camp(start: Vector2i) -> Array[Vector2i]:
 	return route
 
 
+## The road cells built onto `hex`, away from the camp (more than one at a
+## fork; empty at an open end).
+func upstream(hex: Vector2i) -> Array[Vector2i]:
+	var road_cell: Cell = _cells.get(hex)
+	var cells: Array[Vector2i] = []
+	if road_cell != null:
+		cells.assign(road_cell.next)
+	return cells
+
+
+## A route along `cells` (neighbouring road cells, or an overpass's two), the
+## first one first, as enemies would walk it.
+func route_along(cells: Array[Vector2i]) -> Route:
+	return _route_along(cells)
+
+
 ## Steps along the road from the camp to `hex` (0 for the camp, 1 for the
 ## first road cell), or -1 if it isn't road.
 func depth(hex: Vector2i) -> int:

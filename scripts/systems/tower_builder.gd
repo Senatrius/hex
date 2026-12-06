@@ -31,20 +31,21 @@ const ROTATE_ACTION := &"rotate_tower"
 
 
 ## What the builder needs to know about one kind of tower, read once from its
-## scene.
+## scene. The template (never in the tree) answers placement questions; it gets
+## the grid and road before each.
 class Kind:
 	var scene: PackedScene
 	var display_name: String
 	var cost: int
 	var pattern: TargetPattern
+	var template: Tower
 
 	func _init(p_scene: PackedScene) -> void:
 		scene = p_scene
-		var template := scene.instantiate() as Tower
+		template = scene.instantiate() as Tower
 		display_name = template.display_name
 		cost = template.cost
 		pattern = template.pattern
-		template.free()
 
 	func is_directional() -> bool:
 		return pattern != null and pattern.is_directional()
@@ -65,6 +66,9 @@ class Kind:
 	preload("res://scenes/flame_tower.tscn"),
 	preload("res://scenes/chain_tower.tscn"),
 	preload("res://scenes/mud_tower.tscn"),
+	preload("res://scenes/rockfall_tower.tscn"),
+	preload("res://scenes/roller_tower.tscn"),
+	preload("res://scenes/pontoon_tower.tscn"),
 ]
 ## Part of a tower's cost given back when it is sold during a wave.
 @export_range(0.0, 1.0) var wave_refund_ratio: float = 0.5
@@ -160,6 +164,13 @@ func _ready() -> void:
 	_refresh()
 
 
+func _exit_tree() -> void:
+	# The kinds' templates never enter the tree, so nothing else frees them.
+	for kind in kinds:
+		if is_instance_valid(kind.template):
+			kind.template.free()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	for index in kinds.size():
 		if InputMap.has_action(_place_action(index)) \
@@ -219,32 +230,72 @@ func can_start_placing(kind: int) -> bool:
 	return road != null and road.has_road() and treasury.can_afford(kinds[kind].cost)
 
 
-## Whether a tower may go on `hex` right now, ignoring its cost.
-func can_place(hex: Vector2i) -> bool:
+## Whether a tower of `kind` (the one being placed if -1; a plain land tower
+## if none) may go on `hex` facing `p_facing` (`facing` if -1), ignoring its
+## cost.
+func can_place(hex: Vector2i, kind: int = -1, p_facing: int = -1) -> bool:
 	var road := road_builder.network
+	if road == null or not road.has_road() or road.exit_onto(hex) != null:
+		# Cells open ends point at stay free, so a tower can't cut the road off.
+		return false
+	if kind < 0:
+		kind = placing
+	var template := _template(kind)
+	var ground := template.ground if template != null else Tower.Ground.LAND
+	if ground == Tower.Ground.WATER:
+		if not _is_free_water(hex):
+			return false
 	# can_build_on() rules out water, road, the camp and blocked cells, and
-	# every tower blocks its cell. Cells open ends point at stay free, so a
-	# tower can't cut the road off.
-	return road != null and road.has_road() and road.can_build_on(hex) \
-			and road.exit_onto(hex) == null
+	# every tower blocks its cell.
+	elif not road.can_build_on(hex):
+		return false
+	if template == null:
+		return true
+	var turned := (facing if p_facing < 0 else p_facing) if kinds[kind].is_directional() else 0
+	return template.can_stand_at(hex, turned)
+
+
+## Whether `hex` is water with no road (a bridge), site or tower on it.
+func _is_free_water(hex: Vector2i) -> bool:
+	var grid := map.grid
+	var road := road_builder.network
+	return grid.has_hex(hex) and grid.get_height(hex) == 0 and not road.has_cell(hex) \
+			and not road.blocked.has(hex) and not road.site_cells.has(hex) and not towers.has(hex)
+
+
+## Kind `kind`'s template, set up with the current grid and road; null if
+## `kind` is out of range.
+func _template(kind: int) -> Tower:
+	if kind < 0 or kind >= kinds.size():
+		return null
+	var template := kinds[kind].template
+	template.grid = map.grid
+	template.map_transform = map.global_transform
+	template.road = road_builder.network
+	template.cell_length = HexGrid.SQRT3 * map.grid.hex_size
+	return template
 
 
 ## Builds a tower of `kind` on `hex`. A directional one faces
 ## HexGrid.DIRECTIONS[p_facing].
 func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
-	if not can_place(hex) or not treasury.spend(kinds[kind].cost):
+	if not can_place(hex, kind, p_facing) or not treasury.spend(kinds[kind].cost):
 		return null
 	var grid := map.grid
 	var tower := kinds[kind].scene.instantiate() as Tower
 	tower.name = "Tower_%d_%d" % [hex.x, hex.y]
 	var turned := p_facing if kinds[kind].is_directional() else 0
-	tower.place(hex, turned)
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size
 	tower.grid = grid
 	tower.map_transform = map.global_transform
+	tower.road = road_builder.network
+	tower.place(hex, turned)
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
-	spot.y = grid.surface_y(Vector2(spot.x, spot.z), grid.get_height(hex))
+	var flat := Vector2(spot.x, spot.z)
+	# On water it floats on the surface (road_y gives the bridge deck height).
+	spot.y = grid.road_y(flat, 0) if tower.ground == Tower.Ground.WATER \
+			else grid.surface_y(flat, grid.get_height(hex))
 	# A directional tower's front (-Z) points the way it faces.
 	var turn_basis := Basis()
 	if kinds[kind].is_directional():
@@ -316,7 +367,7 @@ func _shown_cells() -> Array[Vector2i]:
 		if selector.hovered_hex == HexGrid.NO_HEX:
 			return []
 		var turned := facing if kinds[placing].is_directional() else 0
-		return Tower.cells_covered(kinds[placing].pattern, selector.hovered_hex, turned)
+		return _template(placing).covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
 		return FormationSystem.acting_tower(selected_tower()).target_cells()
@@ -359,7 +410,8 @@ func _refresh() -> void:
 	var cells := _shown_cells()
 	_hint.text = ""
 	if is_placing():
-		_hint.text = "Covers %d road cells. Click a free land hex" % _road_cells_in(cells)
+		_hint.text = "Covers %d road cells. Click %s" % [_road_cells_in(cells),
+				_template(placing).placement_hint()]
 		if kinds[placing].is_directional():
 			_hint.text += ", scroll or R to turn"
 		_hint.text += ". Right-click or Esc cancels."
@@ -443,9 +495,19 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "TowerUI"
 	add_child(layer)
-	var box := HBoxContainer.new()
-	box.position = Vector2(16, 56)
-	layer.add_child(box)
+	# The tower buttons wrap onto more rows when they don't fit; the hint and
+	# the sell button go under them. The containers let clicks through to the
+	# map.
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	column.offset_left = 16
+	column.offset_right = -16
+	column.offset_top = 56
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(column)
+	var box := HFlowContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(box)
 	for index in kinds.size():
 		var kind := kinds[index]
 		var button := Button.new()
@@ -456,12 +518,12 @@ func _build_ui() -> void:
 		box.add_child(button)
 		_buttons.append(button)
 	_hint = Label.new()
-	box.add_child(_hint)
+	column.add_child(_hint)
 	_sell_button = Button.new()
-	_sell_button.position = Vector2(16, 96)
+	_sell_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sell_button.focus_mode = Control.FOCUS_NONE
 	_sell_button.visible = false
 	_sell_button.pressed.connect(func() -> void:
 		if selected_tower() != null:
 			sell(selected_tower().cell))
-	layer.add_child(_sell_button)
+	column.add_child(_sell_button)

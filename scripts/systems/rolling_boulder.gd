@@ -1,0 +1,73 @@
+class_name RollingBoulder
+extends Node3D
+## A boulder a RollerTower sends along the road: it rolls the route once,
+## hitting every enemy it passes once, then sinks away. Its look lives in
+## rolling_boulder.tscn: a unit-radius ball, scaled to `radius_cells`.
+
+## Cells per second.
+@export var speed: float = 5.0
+## Its radius, and how close an enemy must be to be hit, in cells.
+@export var radius_cells: float = 0.3
+## The ball to scale and spin.
+@export var ball: Node3D
+
+## Set by the tower before it enters the tree. The route is in map space.
+var route: Curve3D
+var map_transform := Transform3D.IDENTITY
+var cell_length := 1.0
+var damage := 0.0
+
+var _travelled := 0.0
+var _hit: Dictionary[Enemy, bool] = {}
+var _sinking := 0.0
+
+
+func _ready() -> void:
+	if ball != null:
+		ball.scale = Vector3.ONE * radius_cells * cell_length
+	_place()
+
+
+func _process(delta: float) -> void:
+	if route == null:
+		queue_free()
+		return
+	var length := route.get_baked_length()
+	if _travelled >= length:
+		# Sinks into the ground at the end, then goes.
+		_sinking += delta
+		global_position.y -= radius_cells * cell_length * delta * 2.0
+		if _sinking > 0.6:
+			queue_free()
+		return
+	var step := speed * cell_length * delta
+	_travelled = minf(_travelled + step, length)
+	_place()
+	if ball != null:
+		# Rolls forward (-Z) about its own sideways axis.
+		ball.rotate(Vector3.RIGHT, -step / maxf(radius_cells * cell_length, 0.001))
+	_hit_enemies()
+
+
+func _place() -> void:
+	var here := route.sample_baked(_travelled)
+	var ahead := route.sample_baked(minf(_travelled + 0.1, route.get_baked_length()))
+	var up := map_transform.basis.y.normalized()
+	global_position = map_transform * here + up * radius_cells * cell_length
+	var heading := map_transform.basis * (ahead - here)
+	heading.y = 0.0
+	if heading.length_squared() > 0.000001:
+		# The ball's own spin is its local transform, so turning this node keeps it.
+		global_basis = Basis.looking_at(heading)
+
+
+func _hit_enemies() -> void:
+	var reach := radius_cells * cell_length * 1.5
+	var here := Vector2(global_position.x, global_position.z)
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy == null or not enemy.is_alive() or _hit.has(enemy):
+			continue
+		if here.distance_to(Vector2(enemy.global_position.x, enemy.global_position.z)) <= reach:
+			_hit[enemy] = true
+			enemy.take_damage(damage)

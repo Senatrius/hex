@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shell.gd" id="1_shell"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="2_impact"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_rock"]
+radius = 0.24
+height = 0.42
+radial_segments = 7
+rings = 3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
+albedo_color = Color(0.5, 0.47, 0.43, 1)
+roughness = 1.0
+
+[node name="FallingBoulder" type="Node3D"]
+script = ExtResource("1_shell")
+speed = 2.0
+impact_scene = ExtResource("2_impact")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_rock")
+surface_material_override/0 = SubResource("StandardMaterial3D_rock")
