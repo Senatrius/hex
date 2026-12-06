@@ -26,6 +26,7 @@ const ORIENTATIONS := 12
 	preload("res://resources/formations/fire_arrows.tres"),
 	preload("res://resources/formations/greek_fire.tres"),
 	preload("res://resources/formations/rockslide.tres"),
+	preload("res://resources/formations/mark.tres"),
 ]
 ## Height of the ribbons' arc, in cells.
 @export var ribbon_arc: float = 0.35

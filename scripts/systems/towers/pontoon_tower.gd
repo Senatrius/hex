@@ -25,32 +25,14 @@ enum ExecuteRule {
 ## Rope width, as a share of a cell.
 @export var rope_width: float = 0.02
 
-var _rope: MeshInstance3D
-var _rope_left := 0.0
-var _material: StandardMaterial3D
+var _rope: Beam
 
 
 func _ready() -> void:
 	super()
-	_rope = MeshInstance3D.new()
+	_rope = Beam.new()
 	_rope.name = "Rope"
-	_rope.top_level = true
-	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_material = StandardMaterial3D.new()
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_rope.material_override = _material
 	add_child(_rope)
-
-
-func _process(delta: float) -> void:
-	super(delta)
-	if _rope_left > 0.0:
-		_rope_left -= delta
-		_material.albedo_color.a = clampf(_rope_left / rope_time, 0.0, 1.0)
-		if _rope_left <= 0.0:
-			_rope.mesh = null
 
 
 ## Whether the harpoon would drag `enemy` under.
@@ -67,8 +49,8 @@ func _attack() -> bool:
 	var enemy := targets[0]
 	_aim_at(enemy)
 	var executed := can_execute(enemy)
-	_draw_rope(global_transform * (Vector3.UP * muzzle_height), enemy.aim_point(),
-			kill_color if executed else rope_color)
+	_rope.flash(global_transform * (Vector3.UP * muzzle_height), enemy.aim_point(),
+			kill_color if executed else rope_color, rope_width * cell_length, rope_time)
 	if executed:
 		# Dragged under: whatever health it has left.
 		enemy.take_damage(enemy.health + 1.0)
@@ -77,17 +59,3 @@ func _attack() -> bool:
 		enemy.take_damage(damage)
 	return true
 
-
-func _draw_rope(from: Vector3, to: Vector3, color: Color) -> void:
-	var camera := get_viewport().get_camera_3d()
-	var to_camera := (camera.global_position - from) if camera != null else Vector3.UP
-	var side := (to - from).cross(to_camera).normalized() * rope_width * cell_length * 0.5
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for vertex in [from - side, from + side, to + side, from - side, to + side, to - side]:
-		mesh.surface_add_vertex(vertex)
-	mesh.surface_end()
-	_rope.mesh = mesh
-	_rope.global_transform = Transform3D.IDENTITY
-	_material.albedo_color = color
-	_rope_left = rope_time

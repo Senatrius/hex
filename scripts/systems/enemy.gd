@@ -57,6 +57,8 @@ var _burn_left := 0.0
 var _burn_spreads := false
 var _spread_in := 0.0
 var _flame: MeshInstance3D
+var _mark_left := 0.0
+var _mark: MeshInstance3D
 ## How far along the route this enemy has walked, in world units.
 var distance := 0.0
 
@@ -121,6 +123,10 @@ func _process(delta: float) -> void:
 		_burn(delta)
 		if _done:
 			return
+	if _mark_left > 0.0:
+		_mark_left -= delta
+		if _mark_left <= 0.0:
+			_show_mark(false)
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
@@ -191,6 +197,44 @@ func _burn(delta: float) -> void:
 		_burn_spreads = false
 		_show_flame(false)
 	take_damage(_burn_dps * delta)
+
+
+## Marks it for `seconds` (a sniper's mark): towers with a mod that cares
+## (see MarkedTargetMod) shoot it first and harder. Marking a marked enemy
+## tops the time up.
+func mark(seconds: float) -> void:
+	if _done:
+		return
+	_mark_left = maxf(_mark_left, seconds)
+	_show_mark(true)
+
+
+func is_marked() -> bool:
+	return _mark_left > 0.0
+
+
+## A red point over its head while it is marked (placeholder look).
+func _show_mark(on: bool) -> void:
+	if on and _mark == null:
+		_mark = MeshInstance3D.new()
+		_mark.name = "Mark"
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.09
+		mesh.bottom_radius = 0.0
+		mesh.height = 0.18
+		mesh.radial_segments = 8
+		mesh.rings = 1
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(1.0, 0.12, 0.1)
+		mesh.material = material
+		_mark.mesh = mesh
+		_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Above the flame, so both show.
+		_mark.position = Vector3(0.0, 1.1, 0.0)
+		add_child(_mark)
+	if _mark != null:
+		_mark.visible = on
 
 
 ## A small flame over its head while it burns (placeholder look).

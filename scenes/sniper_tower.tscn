@@ -1,0 +1,63 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/sniper_tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://resources/targeting/far_ring_4.tres" id="2_pattern"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+top_radius = 0.1
+bottom_radius = 0.2
+height = 1.0
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.42, 0.44, 0.48, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nest"]
+top_radius = 0.22
+bottom_radius = 0.18
+height = 0.14
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.45, 0.32, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrel"]
+top_radius = 0.025
+bottom_radius = 0.04
+height = 0.7
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
+albedo_color = Color(0.18, 0.18, 0.2, 1)
+metallic = 0.6
+roughness = 0.4
+
+[node name="SniperTower" type="Node3D" node_paths=PackedStringArray("turret")]
+script = ExtResource("1_tower")
+display_name = "Sniper"
+cost = 30
+pattern = ExtResource("2_pattern")
+damage = 15.0
+fire_interval = 3.0
+muzzle_height = 1.12
+turret = NodePath("Gun")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CylinderMesh_post")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="Nest" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, 0)
+mesh = SubResource("CylinderMesh_nest")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Gun" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+
+[node name="Barrel" type="MeshInstance3D" parent="Gun"]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.2)
+mesh = SubResource("CylinderMesh_barrel")
+surface_material_override/0 = SubResource("StandardMaterial3D_iron")

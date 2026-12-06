@@ -188,19 +188,55 @@ func _attack() -> bool:
 	return true
 
 
-## Up to `count` living enemies in its target cells, the ones with the least
-## road left to walk first.
+## Up to `count` living enemies in its target cells: the ones its mods prefer
+## (see TowerMod.prefers()) first, then the ones with the least road left to
+## walk.
 func find_targets(count: int) -> Array[Enemy]:
+	var in_range := enemies_in_range()
+	if mods.is_empty():
+		in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+			return a.remaining_distance() < b.remaining_distance())
+	else:
+		var preferred: Dictionary[Enemy, bool] = {}
+		for enemy in in_range:
+			preferred[enemy] = _is_preferred(enemy)
+		in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+			if preferred[a] != preferred[b]:
+				return preferred[a]
+			return a.remaining_distance() < b.remaining_distance())
+	return in_range.slice(0, count)
+
+
+## Every living enemy standing in its target cells, in no particular order.
+func enemies_in_range() -> Array[Enemy]:
 	var in_range: Array[Enemy] = []
-	if _targets.is_empty():
+	if _targets.is_empty() or not is_inside_tree():
 		return in_range
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy != null and enemy.is_alive() and _targets.has(enemy.cell):
 			in_range.append(enemy)
-	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-		return a.remaining_distance() < b.remaining_distance())
-	return in_range.slice(0, count)
+	return in_range
+
+
+## What its mods multiply its damage against `target` by.
+func damage_factor_against(target: Enemy) -> float:
+	var factor := 1.0
+	for mod in mods:
+		factor *= mod.damage_multiplier(self, target)
+	return factor
+
+
+func _is_preferred(enemy: Enemy) -> bool:
+	for mod in mods:
+		if mod.prefers(self, enemy):
+			return true
+	return false
+
+
+## Turns the turret (if any) to face `target` (combos aim their towers too).
+func aim_at(target: Enemy) -> void:
+	_aim_at(target)
 
 
 ## Turns the turret (if any) to face `target`.
@@ -221,7 +257,7 @@ func _fire(target: Enemy) -> void:
 	projectile.cell_length = cell_length
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
-	projectile.launch(target, damage, splash_cells * cell_length)
+	projectile.launch(target, damage * damage_factor_against(target), splash_cells * cell_length)
 
 
 func _on_shot_landed(point: Vector3) -> void:

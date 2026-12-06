@@ -21,6 +21,8 @@ const CLICK_SLOP := 6.0
 ## first in tower_scenes, and so on. Any missing from the project are added
 ## with the number keys, so they can be rebound in Project Settings > Input Map.
 const PLACE_ACTION_PREFIX := "place_tower_"
+## Keys the place actions get by default, in tower order: 1 to 9, then 0.
+const DEFAULT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0]
 ## Input action that sells the selected tower. Added with Delete and Backspace
 ## if the project does not define it.
 const SELL_ACTION := &"sell_tower"
@@ -69,6 +71,7 @@ class Kind:
 	preload("res://scenes/rockfall_tower.tscn"),
 	preload("res://scenes/roller_tower.tscn"),
 	preload("res://scenes/pontoon_tower.tscn"),
+	preload("res://scenes/sniper_tower.tscn"),
 ]
 ## Part of a tower's cost given back when it is sold during a wave.
 @export_range(0.0, 1.0) var wave_refund_ratio: float = 0.5
@@ -116,10 +119,10 @@ func _ready() -> void:
 	for index in tower_scenes.size():
 		kinds.append(Kind.new(tower_scenes[index]))
 		var action := _place_action(index)
-		if not InputMap.has_action(action) and index < 9:
+		if not InputMap.has_action(action) and index < DEFAULT_KEYS.size():
 			InputMap.add_action(action)
 			var key := InputEventKey.new()
-			key.physical_keycode = (KEY_1 + index) as Key
+			key.physical_keycode = DEFAULT_KEYS[index]
 			InputMap.action_add_event(action, key)
 	if not InputMap.has_action(SELL_ACTION):
 		InputMap.add_action(SELL_ACTION)
@@ -485,6 +488,21 @@ func _build_cells_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 	return mesh
 
 
+## The key bound to placing tower `index` (the first key event of its
+## action, so rebinding shows), or "" if none.
+static func _key_name(index: int) -> String:
+	var action := _place_action(index)
+	if not InputMap.has_action(action):
+		return ""
+	for event in InputMap.action_get_events(action):
+		var key := event as InputEventKey
+		if key == null:
+			continue
+		var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+		return OS.get_keycode_string(code)
+	return ""
+
+
 static func _place_action(index: int) -> StringName:
 	return StringName(PLACE_ACTION_PREFIX + str(index + 1))
 
@@ -511,7 +529,9 @@ func _build_ui() -> void:
 	for index in kinds.size():
 		var kind := kinds[index]
 		var button := Button.new()
-		button.text = "%d: %s (%d gold)" % [index + 1, kind.display_name, kind.cost]
+		var key_name := _key_name(index)
+		button.text = "%s%s (%d gold)" % ["" if key_name.is_empty() else key_name + ": ",
+				kind.display_name, kind.cost]
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggled.connect(func(_on: bool) -> void: _toggle_placing(index))

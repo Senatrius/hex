@@ -1,0 +1,11 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/sniper_mark.gd" id="1_combo"]
+[ext_resource type="Script" path="res://scripts/systems/rewards/marked_target_mod.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_marked"]
+script = ExtResource("2_mod")
+
+[node name="Mark" type="Node3D"]
+script = ExtResource("1_combo")
+mod = SubResource("Resource_marked")
