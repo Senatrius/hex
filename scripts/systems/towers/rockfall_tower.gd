@@ -17,6 +17,12 @@ func covered_cells_at(hex: Vector2i, _p_facing: int) -> Array[Vector2i]:
 		var below := grid.neighbour(hex, direction)
 		if grid.has_hex(below) and grid.get_height(below) < level and grid.is_cliff(hex, below):
 			cells.append(below)
+			# A longer throw reaches further out from the cliff foot.
+			var further := below
+			for i in extra_reach:
+				further = grid.neighbour(further, direction)
+				if grid.has_hex(further) and not cells.has(further):
+					cells.append(further)
 	return cells
 
 

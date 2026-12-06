@@ -23,6 +23,14 @@ signal chaining(chain: Array[Enemy], extra: Array[Enemy])
 ## Bolt width, as a share of a cell.
 @export var bolt_width: float = 0.03
 
+@export_group("Upgrades")
+## Seconds every enemy struck is held in place (0 = none).
+@export var stun_seconds: float = 0.0
+## Separate chains per strike, each starting on a different enemy in its
+## cells (the best ones first).
+@export_range(1, 4) var chains: int = 1
+@export_group("")
+
 var _bolt: MeshInstance3D
 var _bolt_left := 0.0
 var _material: StandardMaterial3D
@@ -53,29 +61,47 @@ func _process(delta: float) -> void:
 
 
 func _attack() -> bool:
-	var first := find_targets(1)
-	if first.is_empty():
+	var starts := find_targets(chains)
+	if starts.is_empty():
 		return false
-	var chain := chain_from(first[0])
-	var extra: Array[Enemy] = []
-	chaining.emit(chain, extra)
-	_aim_at(chain[0])
-	var points: Array[Vector3] = [global_transform * (Vector3.UP * muzzle_height)]
-	for enemy in chain:
-		points.append(enemy.aim_point())
-	var paths: Array = [points]
-	for enemy in extra:
-		paths.append([_nearest(chain, enemy).aim_point(), enemy.aim_point()] as Array[Vector3])
-	# Damage after working out the chain: a kill frees the enemy.
-	var hit := damage
-	for enemy in chain:
-		enemy.take_damage(hit)
-		hit *= damage_falloff
-	for enemy in extra:
-		if is_instance_valid(enemy):
-			enemy.take_damage(damage * damage_falloff)
+	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	var paths: Array = []
+	var strikes: Array = []  # [chain, extra] per chain
+	var struck: Dictionary[Enemy, bool] = {}
+	for start in starts:
+		if struck.has(start):
+			continue
+		var chain := chain_from(start, struck)
+		var extra: Array[Enemy] = []
+		chaining.emit(chain, extra)
+		for enemy in chain:
+			struck[enemy] = true
+		var points: Array[Vector3] = [muzzle]
+		for enemy in chain:
+			points.append(enemy.aim_point())
+		paths.append(points)
+		for enemy in extra:
+			paths.append([_nearest(chain, enemy).aim_point(), enemy.aim_point()] as Array[Vector3])
+		strikes.append([chain, extra])
+	_aim_at(starts[0])
+	# Damage after working out the chains: a kill frees the enemy.
+	for strike: Array in strikes:
+		var hit := damage
+		for enemy: Enemy in strike[0]:
+			_strike(enemy, hit)
+			hit *= damage_falloff
+		for enemy: Enemy in strike[1]:
+			_strike(enemy, damage * damage_falloff)
 	_draw_bolt(paths)
 	return true
+
+
+func _strike(enemy: Enemy, amount: float) -> void:
+	if not is_instance_valid(enemy) or not enemy.is_alive():
+		return
+	if stun_seconds > 0.0:
+		enemy.slow(0.0, stun_seconds)
+	enemy.take_damage(amount)
 
 
 ## The enemy of `chain` closest to `enemy`.
@@ -90,10 +116,11 @@ static func _nearest(chain: Array[Enemy], enemy: Enemy) -> Enemy:
 
 ## The enemies a strike on `start` hits, in order: from each, the nearest
 ## enemy not hit yet within jump_cells cells (the one furthest along the road
-## on a tie).
-func chain_from(start: Enemy) -> Array[Enemy]:
+## on a tie). Enemies in `skip` (struck by another chain) are never jumped to.
+func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy]:
 	var chain: Array[Enemy] = [start]
-	var hit: Dictionary[Enemy, bool] = {start: true}
+	var hit: Dictionary[Enemy, bool] = skip.duplicate()
+	hit[start] = true
 	var enemies: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy

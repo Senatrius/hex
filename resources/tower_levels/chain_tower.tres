@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://mfro4suxh38x"]
 
-[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
-[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
+[ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="5_tower_levels"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
@@ -14,6 +17,123 @@ property = &"fire_interval"
 percent_per_level = 2.0
 lower_is_better = true
 
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("2_stat_change")
+property = &"jumps"
+op = 1
+amount = 2
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("3_tower_perk")
+display_name = "Forked"
+description = "Two more jumps."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_3")])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 1.6
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("2_stat_change")
+property = &"jumps"
+op = 1
+amount = -1
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("3_tower_perk")
+display_name = "Overcharge"
+description = "60% more damage, one jump fewer."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_5"), SubResource("Resource_6")])
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("4_tower_milestone")
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubResource("Resource_7")])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("2_stat_change")
+property = &"jump_cells"
+op = 1
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("3_tower_perk")
+display_name = "Arc"
+description = "Jumps reach 2 cells."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_9")])
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("2_stat_change")
+property = &"damage_falloff"
+op = 3
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("3_tower_perk")
+display_name = "Capacitor"
+description = "No damage lost per jump."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_11")])
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_10"), SubResource("Resource_12")])
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("2_stat_change")
+property = &"stun_seconds"
+op = 1
+amount = 0.3
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("3_tower_perk")
+display_name = "Stun"
+description = "Every enemy struck is held for 0.3 s."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_14")])
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 1.6
+
+[sub_resource type="Resource" id="Resource_17"]
+script = ExtResource("3_tower_perk")
+display_name = "Storm"
+description = "Strikes 60% more often."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_16")])
+
+[sub_resource type="Resource" id="Resource_18"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_15"), SubResource("Resource_17")])
+
+[sub_resource type="Resource" id="Resource_19"]
+script = ExtResource("2_stat_change")
+property = &"chains"
+op = 1
+
+[sub_resource type="Resource" id="Resource_20"]
+script = ExtResource("3_tower_perk")
+display_name = "Ball lightning"
+description = "Two chains each strike, starting on different enemies."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_19")])
+
+[sub_resource type="Resource" id="Resource_21"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_22"]
+script = ExtResource("3_tower_perk")
+display_name = "Supercell"
+description = "Double damage."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_21")])
+
+[sub_resource type="Resource" id="Resource_23"]
+script = ExtResource("4_tower_milestone")
+level = 20
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_20"), SubResource("Resource_22")])
+
 [resource]
-script = ExtResource("2_tower_levels")
+script = ExtResource("5_tower_levels")
 growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_8"), SubResource("Resource_13"), SubResource("Resource_18"), SubResource("Resource_23")])

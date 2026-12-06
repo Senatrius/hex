@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://8iadjwiat8l3"]
 
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="1_o5qli"]
-[ext_resource type="Texture2D" uid="uid://bcq7uc150occu" path="res://assets/images/autumn_field_puresky_1k.hdr" id="1_tefeu"]
 [ext_resource type="Script" uid="uid://cpxcfh5bw3sk6" path="res://scripts/hex_selector.gd" id="3_jyhfs"]
 [ext_resource type="Script" uid="uid://k1k8o3t581mj" path="res://scripts/camera_3d.gd" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://cwop2pyfnv0nr" path="res://scripts/systems/road_builder.gd" id="4_jyhfs"]
@@ -15,18 +14,16 @@
 [ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="13_jbj1t"]
 [ext_resource type="Resource" uid="uid://xqxh2pb0fx3f" path="res://resources/rewards/pools/workshop.tres" id="14_muem4"]
 
-[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tefeu"]
-panorama = ExtResource("1_tefeu")
-energy_multiplier = 3.78
-
-[sub_resource type="Sky" id="Sky_sugp2"]
-sky_material = SubResource("PanoramaSkyMaterial_tefeu")
-radiance_size = 2
-
 [sub_resource type="Environment" id="Environment_jyhfs"]
-background_mode = 2
-sky = SubResource("Sky_sugp2")
-ambient_light_source = 3
+background_mode = 1
+background_color = Color(0.74275887, 0.6932773, 0.90229696, 1)
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 0.89
+tonemap_white = 2.94
+fog_light_energy = 0.26
+fog_height = 493.04
+fog_height_density = -4.4444
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
 frequency = 0.25
@@ -38,8 +35,8 @@ fractal_octaves = 3
 
 [sub_resource type="Gradient" id="Gradient_0cso3"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.24444444, 0.5102041, 0.78571427)
-colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.17919998, 1, 0.46336156, 0.5843446, 0.21654761, 1, 0.31631887, 0.5471057, 0.3092097, 1)
+offsets = PackedFloat32Array(0, 0.24444444, 0.50510204, 0.68877554, 0.8520408)
+colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.71550417, 0.35771242, 1, 0.5178667, 0.60992146, 0.34953964, 1, 0.4870808, 0.57282895, 0.2978141, 1, 0.31631887, 0.5471057, 0.3092097, 1)
 
 [node name="Main" type="Node3D" unique_id=2004134059]
 
@@ -47,9 +44,12 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.1791
 environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
-transform = Transform3D(-0.6538872, 0.07438557, -0.7529265, -0.21114223, 0.9376775, 0.27600655, 0.72653323, 0.3394518, -0.59742945, 0, 0, 0)
+transform = Transform3D(-0.79905224, -0.36727458, -0.47605157, -0.44857082, 0.89136314, 0.06523756, 0.40037477, 0.265671, -0.8769945, 0, 0, 0)
 light_color = Color(0.8891604, 0.73404926, 0.4508801, 1)
+light_angular_distance = 28.93
+light_specular = 2.571
 shadow_enabled = true
+shadow_opacity = 0.67
 shadow_contact_shadows_allow = false
 shadow_contact_shadows_blur = 2.143
 directional_shadow_mode = 0
@@ -70,7 +70,7 @@ cliff_strata_strength = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
-fov = 44.3
+fov = 39.8
 near = 0.004
 script = ExtResource("3_sugp2")
 map = NodePath("../Map")

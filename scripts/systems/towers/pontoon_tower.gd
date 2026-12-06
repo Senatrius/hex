@@ -25,14 +25,18 @@ enum ExecuteRule {
 ## Rope width, as a share of a cell.
 @export var rope_width: float = 0.02
 
-var _rope: Beam
+@export_group("Upgrades")
+## Whether a pulled enemy drags the others on its cell back with it.
+@export var drags_cell: bool = false
+@export_group("")
+
+## One rope per harpoon (the first made in _ready).
+var _ropes: Array[Beam] = []
 
 
 func _ready() -> void:
 	super()
-	_rope = Beam.new()
-	_rope.name = "Rope"
-	add_child(_rope)
+	_rope(0)
 
 
 ## Whether the harpoon would drag `enemy` under.
@@ -43,21 +47,50 @@ func can_execute(enemy: Enemy) -> bool:
 
 
 func _attack() -> bool:
-	var targets := find_targets(1)
+	var targets := find_targets(shots_per_volley())
 	if targets.is_empty():
 		return false
-	var enemy := targets[0]
-	_aim_at(enemy)
-	var executed := can_execute(enemy)
-	_rope.flash(global_transform * (Vector3.UP * muzzle_height), enemy.aim_point(),
-			kill_color if executed else rope_color, rope_width * cell_length, rope_time)
-	if executed:
-		# Dragged under: whatever health it has left.
-		enemy.take_damage(enemy.health + 1.0)
-	else:
-		enemy.pull_back(pull_cells)
+	_aim_at(targets[0])
+	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	for i in targets.size():
+		var enemy := targets[i]
+		if not enemy.is_alive():
+			continue
+		var executed := can_execute(enemy)
+		_rope(i).flash(muzzle, enemy.aim_point(), kill_color if executed else rope_color,
+				rope_width * cell_length, rope_time)
+		if executed:
+			# Dragged under: whatever health it has left.
+			enemy.take_damage(enemy.health + 1.0)
+			continue
+		if pull_cells > 0.0:
+			if drags_cell:
+				for other in _enemies_on(enemy.cell):
+					if other != enemy:
+						other.pull_back(pull_cells)
+			enemy.pull_back(pull_cells)
 		enemy.take_damage(damage)
 	return true
+
+
+## Living enemies standing on `hex`.
+func _enemies_on(hex: Vector2i) -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_alive() and enemy.cell == hex:
+			found.append(enemy)
+	return found
+
+
+## Rope number `index`, made when first needed.
+func _rope(index: int) -> Beam:
+	while _ropes.size() <= index:
+		var beam := Beam.new()
+		beam.name = "Rope" if _ropes.is_empty() else "Rope%d" % (_ropes.size() + 1)
+		add_child(beam)
+		_ropes.append(beam)
+	return _ropes[index]
 
 
 

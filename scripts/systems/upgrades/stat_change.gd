@@ -11,6 +11,8 @@ enum Op {
 	ADD,
 	## value ÷ amount: for times between things, so 2 is twice as often.
 	DIVIDE,
+	## amount itself (for a yes/no stat, anything but 0 is yes).
+	SET,
 }
 
 ## The tower property, such as damage, fire_interval or targets_per_shot.
@@ -20,6 +22,10 @@ enum Op {
 
 
 func apply(value: Variant) -> Variant:
+	if op == Op.SET:
+		if typeof(value) == TYPE_BOOL:
+			return amount != 0.0
+		return roundi(amount) if typeof(value) == TYPE_INT else amount
 	var result: float
 	match op:
 		Op.MULTIPLY:

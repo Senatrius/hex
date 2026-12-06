@@ -1,7 +1,12 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://c3bn3ytklxt2b"]
 
-[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
-[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
+[ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
+[ext_resource type="Script" uid="uid://du4egpk7nsclb" path="res://scripts/systems/rewards/landing_slow_mod.gd" id="5_landing_slow_mod"]
+[ext_resource type="Script" uid="uid://ebon7o13y48s" path="res://scripts/systems/rewards/shrapnel_mod.gd" id="6_shrapnel_mod"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="7_tower_levels"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
@@ -19,6 +24,135 @@ script = ExtResource("1_level_growth")
 property = &"splash_cells"
 percent_per_level = 1.0
 
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("2_stat_change")
+property = &"splash_cells"
+amount = 1.5
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 0.8
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("3_tower_perk")
+display_name = "Big bore"
+description = "A much wider blast, a little less damage."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_4"), SubResource("Resource_5")])
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("2_stat_change")
+property = &"splash_cells"
+amount = 0.4
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("3_tower_perk")
+display_name = "Solid shot"
+description = "Double damage, a small blast."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_7"), SubResource("Resource_8")])
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("4_tower_milestone")
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_6"), SubResource("Resource_9")])
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 1.5
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("3_tower_perk")
+display_name = "Quick loader"
+description = "Fires 50% more often."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_11")])
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("3_tower_perk")
+display_name = "Long barrel"
+description = "Reaches one cell further."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_13")])
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_12"), SubResource("Resource_14")])
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("5_landing_slow_mod")
+factor = 0.6
+seconds = 1.5
+radius_cells = 0.9
+
+[sub_resource type="Resource" id="Resource_17"]
+script = ExtResource("3_tower_perk")
+display_name = "Concussion"
+description = "Everything in the blast is slowed to 60% for 1.5 s."
+mod = SubResource("Resource_16")
+
+[sub_resource type="Resource" id="Resource_18"]
+script = ExtResource("6_shrapnel_mod")
+
+[sub_resource type="Resource" id="Resource_19"]
+script = ExtResource("3_tower_perk")
+display_name = "Shrapnel"
+description = "Each shell bursts: up to 3 enemies just outside the blast take 40% damage."
+mod = SubResource("Resource_18")
+
+[sub_resource type="Resource" id="Resource_20"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_17"), SubResource("Resource_19")])
+
+[sub_resource type="Resource" id="Resource_21"]
+script = ExtResource("2_stat_change")
+property = &"targets_per_shot"
+op = 1
+
+[sub_resource type="Resource" id="Resource_22"]
+script = ExtResource("3_tower_perk")
+display_name = "Twin barrels"
+description = "Fires two shells each time, at different enemies."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_21")])
+
+[sub_resource type="Resource" id="Resource_23"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 2.5
+
+[sub_resource type="Resource" id="Resource_24"]
+script = ExtResource("2_stat_change")
+property = &"splash_cells"
+amount = 1.5
+
+[sub_resource type="Resource" id="Resource_25"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 0.5
+
+[sub_resource type="Resource" id="Resource_26"]
+script = ExtResource("3_tower_perk")
+display_name = "Siege mortar"
+description = "2.5× damage and a 50% wider blast, but fires half as often."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_23"), SubResource("Resource_24"), SubResource("Resource_25")])
+
+[sub_resource type="Resource" id="Resource_27"]
+script = ExtResource("4_tower_milestone")
+level = 20
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_26")])
+
 [resource]
-script = ExtResource("2_tower_levels")
+script = ExtResource("7_tower_levels")
 growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_10"), SubResource("Resource_15"), SubResource("Resource_20"), SubResource("Resource_27")])

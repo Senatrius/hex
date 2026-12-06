@@ -3,8 +3,6 @@
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
 [ext_resource type="Resource" uid="uid://bd4vvtq68oumi" path="res://resources/maps/heightmap_7.tres" id="2_2klcf"]
 [ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="3_2klcf"]
-[ext_resource type="Texture2D" uid="uid://dv60136rgt785" path="res://assets/images/grass.png" id="4_2klcf"]
-[ext_resource type="Texture2D" uid="uid://cous5o5xa3y68" path="res://assets/images/stone.png" id="5_2lpho"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -14,10 +12,10 @@ seed = 7
 frequency = 0.3
 fractal_octaves = 3
 
-[sub_resource type="Gradient" id="Gradient_paxxb"]
+[sub_resource type="Gradient" id="Gradient_n0150"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.24444444, 0.5102041, 0.78571427)
-colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.57088, 0.64, 0.17919998, 1, 0.46336156, 0.5843446, 0.21654761, 1, 0.31631887, 0.5471057, 0.3092097, 1)
+offsets = PackedFloat32Array(0, 0.24444444, 0.50510204, 0.68877554, 0.8520408)
+colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.71550417, 0.35771242, 1, 0.5178667, 0.60992146, 0.34953964, 1, 0.4870808, 0.57282895, 0.2978141, 1, 0.31631887, 0.5471057, 0.3092097, 1)
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
@@ -36,15 +34,13 @@ terraced = true
 core_size = 0.72
 terraces_per_level = 0
 edge_wobble = 0.03
-layer_colors = SubResource("Gradient_paxxb")
-layer_wall_darkening = 0.354
+layer_colors = SubResource("Gradient_n0150")
+layer_wall_darkening = 0.185
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
 bevel_segments = 1
 wall_shade = 0.0
-ground_texture = ExtResource("4_2klcf")
-cliff_texture = ExtResource("5_2lpho")
-texture_strength = 0.375
+texture_strength = 0.179
 cliff_rim_color = Color(0.74138474, 0.7413847, 0.74138457, 1)
 cliff_rim_width = 0.21
 cliff_rim_strength = 0.1

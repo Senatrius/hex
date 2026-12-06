@@ -13,14 +13,43 @@ extends Tower
 ## Size of a flame puff, in cells (the particle mesh should be 1 unit across).
 @export var puff_cells: float = 0.2
 
+@export_group("Upgrades")
+## Seconds enemies keep burning after the flame touches them (0 = they
+## don't), at half the flame's damage per second.
+@export var afterburn_seconds: float = 0.0
+## Whether that fire spreads to other enemies on the same cell.
+@export var afterburn_spreads: bool = false
+## Seconds road cells it fires on keep burning (0 = they don't).
+@export var scorch_seconds: float = 0.0
+## Damage per second of the scorched road.
+@export var scorch_dps: float = 2.0
+## Speed of enemies in the flames, as a share of normal (1 = no slow).
+@export_range(0.1, 1.0, 0.05) var smoke_slow: float = 1.0
+## The burning road (made when scorching first).
+@export var fire_scene: PackedScene = preload("res://scenes/ground_fire.tscn")
+@export_group("")
+
 var _flame_left := 0.0
+var _scorch: CellFires
 
 
 func _ready() -> void:
 	super()
 	if flame != null:
 		flame.emitting = false
-		var reach := pattern.reach if pattern != null else 2
+		_size_flame()
+
+
+func _targets_changed() -> void:
+	if is_inside_tree():
+		_size_flame()
+
+
+## Makes the flame reach the end of its pattern.
+func _size_flame() -> void:
+	if flame != null:
+		var reached := reach_pattern()
+		var reach := reached.reach if reached != null else 2
 		# Particles fly the pattern's length in their lifetime (the tower may be
 		# scaled, so do it in the flame's own space).
 		var scale_factor := flame.global_basis.get_scale().z
@@ -41,7 +70,25 @@ func _attack() -> bool:
 	var targets := find_targets(1 << 16)
 	if targets.is_empty():
 		return false
+	var afterburn_dps := damage / maxf(fire_interval, 0.01) * 0.5
 	for enemy in targets:
+		if afterburn_seconds > 0.0:
+			enemy.ignite(afterburn_dps, afterburn_seconds, afterburn_spreads)
+		if smoke_slow < 1.0:
+			enemy.slow(smoke_slow, fire_interval + 0.1)
 		enemy.take_damage(damage)
+	if scorch_seconds > 0.0:
+		_scorch_road()
 	_flame_left = flame_linger
 	return true
+
+
+## Sets the road cells in its flames alight (or keeps them burning).
+func _scorch_road() -> void:
+	if road == null:
+		return
+	if _scorch == null:
+		_scorch = CellFires.new(self, fire_scene)
+	for hex in target_cells():
+		if road.has_cell(hex):
+			_scorch.light(hex, cell_position(hex, true), cell_length, scorch_seconds, scorch_dps)

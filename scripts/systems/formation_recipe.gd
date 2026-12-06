@@ -24,3 +24,6 @@ enum Mode {
 @export var link_scene: PackedScene
 ## Every other cell of the shape, relative to the core.
 @export var slots: Array[FormationSlot] = []
+## Every tower in it must be at least this level to form it (towers feeding a
+## merged formation don't level, so once formed it holds).
+@export_range(1, 100) var min_member_level: int = 1

@@ -12,6 +12,20 @@ extends Tower
 ## Mud patch radius, as a share of a hex's size.
 @export_range(0.3, 1.0, 0.05) var patch_size: float = 0.8
 
+@export_group("Upgrades")
+## Damage per second to every enemy in the mud.
+@export var bog_dps: float = 0.0
+## Enemies in the mud take this many times the damage from everything (1 =
+## normal), until a moment after they leave (see Enemy.expose()).
+@export var exposure: float = 1.0
+## Every this many seconds, everyone in the mud is held in place (0 = never).
+@export var sinkhole_interval: float = 0.0
+## How long a sinkhole holds them.
+@export var sinkhole_seconds: float = 1.0
+@export_group("")
+
+var _sinkhole_wait := 0.0
+
 var _mud: MultiMeshInstance3D
 
 
@@ -19,12 +33,34 @@ func _ready() -> void:
 	super()
 	if grid != null:
 		_draw_mud()
+	_sinkhole_wait = sinkhole_interval
+
+
+func _targets_changed() -> void:
+	if is_inside_tree() and grid != null:
+		_draw_mud()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if sinkhole_interval > 0.0 and not dormant:
+		_sinkhole_wait -= delta
+		if _sinkhole_wait <= 0.0:
+			var stuck := find_targets(1 << 16)
+			if not stuck.is_empty():
+				for enemy in stuck:
+					enemy.slow(0.0, sinkhole_seconds)
+				_sinkhole_wait = sinkhole_interval
 
 
 func _attack() -> bool:
 	var stuck := find_targets(1 << 16)
 	for enemy in stuck:
 		enemy.slow(slow_factor, slow_linger)
+		if exposure > 1.0:
+			enemy.expose(exposure, slow_linger + fire_interval)
+		if bog_dps > 0.0:
+			enemy.take_damage(bog_dps * fire_interval)
 	return not stuck.is_empty()
 
 
@@ -56,8 +92,10 @@ func _draw_mud() -> void:
 		# A little turned per cell, so the patches don't look stamped.
 		var turn := Basis(Vector3.UP, 0.15 * sin(cells[i].x * 1.7 + cells[i].y * 2.3))
 		multimesh.set_instance_transform(i, Transform3D(map_transform.basis * turn, spot))
+	if _mud != null:
+		_mud.free()
 	_mud = MultiMeshInstance3D.new()
-	_mud.name = "Mud"
+	_mud.name = "MudPatches"
 	_mud.top_level = true
 	_mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mud.multimesh = multimesh

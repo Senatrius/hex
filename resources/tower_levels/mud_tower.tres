@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://b5s2avknhv41v"]
 
-[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
-[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
+[ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="5_tower_levels"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
@@ -9,6 +12,118 @@ property = &"slow_factor"
 percent_per_level = 1.5
 lower_is_better = true
 
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("2_stat_change")
+property = &"slow_factor"
+amount = 0.7
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("3_tower_perk")
+display_name = "Deep mud"
+description = "Slows 30% harder."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_2")])
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("3_tower_perk")
+display_name = "Wide pit"
+description = "One more ring of mud."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_4")])
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("4_tower_milestone")
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_3"), SubResource("Resource_5")])
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("2_stat_change")
+property = &"slow_linger"
+op = 1
+amount = 1.2
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("3_tower_perk")
+display_name = "Sticky"
+description = "The slow lasts 1.5 s after leaving the mud."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_7")])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("2_stat_change")
+property = &"bog_dps"
+op = 1
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("3_tower_perk")
+display_name = "Bog"
+description = "2 damage per second to everything in the mud."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_9")])
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_8"), SubResource("Resource_10")])
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("2_stat_change")
+property = &"exposure"
+op = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("3_tower_perk")
+display_name = "Swamp gas"
+description = "Enemies in the mud take 30% more damage from everything."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_12")])
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("2_stat_change")
+property = &"sinkhole_interval"
+op = 3
+amount = 8.0
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("3_tower_perk")
+display_name = "Sinkhole"
+description = "Every 8 s, everyone in the mud is held for 1 s."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_14")])
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_13"), SubResource("Resource_15")])
+
+[sub_resource type="Resource" id="Resource_17"]
+script = ExtResource("2_stat_change")
+property = &"slow_factor"
+amount = 0.5
+
+[sub_resource type="Resource" id="Resource_18"]
+script = ExtResource("3_tower_perk")
+display_name = "Morass"
+description = "Slows twice as hard."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_17")])
+
+[sub_resource type="Resource" id="Resource_19"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+
+[sub_resource type="Resource" id="Resource_20"]
+script = ExtResource("3_tower_perk")
+display_name = "Spreading mud"
+description = "One more ring of mud."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_19")])
+
+[sub_resource type="Resource" id="Resource_21"]
+script = ExtResource("4_tower_milestone")
+level = 20
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_18"), SubResource("Resource_20")])
+
 [resource]
-script = ExtResource("2_tower_levels")
+script = ExtResource("5_tower_levels")
 growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_6"), SubResource("Resource_11"), SubResource("Resource_16"), SubResource("Resource_21")])

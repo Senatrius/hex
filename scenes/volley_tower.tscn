@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_3.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/volley_tower.tres" id="lv_levels"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.24
@@ -41,6 +42,7 @@ damage = 6.0
 fire_interval = 0.6
 targets_per_shot = 3
 muzzle_height = 1.15
+levels = ExtResource("lv_levels")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, 0)

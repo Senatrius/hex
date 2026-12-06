@@ -210,7 +210,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		sell(selected_tower().cell)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(LEVEL_UP_ACTION) and selected_tower() != null \
-			and selected_tower().next_choices().is_empty():
+			and level_target(selected_tower().cell).next_choices().is_empty():
 		level_up(selected_tower().cell)
 		get_viewport().set_input_as_handled()
 
@@ -334,28 +334,40 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 
 
 ## Gold given back for selling `tower` right now: what it cost to build and
-## level up, in full between waves.
+## level up, in full between waves. Selling a tower that feeds a merged
+## formation breaks it, so the formation tower's levels are refunded too.
 func refund_for(tower: Tower) -> int:
 	var spent := tower.cost + tower.invested
+	if tower.formation != null and tower.formation.tower != null:
+		spent += tower.formation.tower.invested
 	var wave_running := wave_spawner != null and wave_spawner.running
 	return floori(spent * wave_refund_ratio) if wave_running else spent
 
 
-## Whether the tower on `hex` can go up a level now: it has levels left, isn't
-## feeding a merged formation, and the gold is there.
-func can_level_up(hex: Vector2i) -> bool:
+## The tower that levels up when the one on `hex` is chosen: a tower feeding
+## a merged formation levels the formation's tower instead. Null if no tower.
+func level_target(hex: Vector2i) -> Tower:
 	var tower: Tower = towers.get(hex)
+	if tower != null and tower.dormant and tower.formation != null and tower.formation.tower != null:
+		return tower.formation.tower
+	return tower
+
+
+## Whether the tower on `hex` (see level_target()) can go up a level now: it
+## has levels left and the gold is there.
+func can_level_up(hex: Vector2i) -> bool:
+	var tower := level_target(hex)
 	return tower != null and not tower.dormant and tower.can_level_up() \
 			and treasury.can_afford(tower.level_up_cost())
 
 
-## Levels up the tower on `hex` and pays for it. At a milestone level, `perk`
-## must be one of its next_choices(); otherwise leave it out. Returns whether
-## it went up.
+## Levels up the tower on `hex` (see level_target()) and pays for it. At a
+## milestone level, `perk` must be one of its next_choices(); otherwise leave
+## it out. Returns whether it went up.
 func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	if not can_level_up(hex):
 		return false
-	var tower: Tower = towers[hex]
+	var tower := level_target(hex)
 	var price := tower.level_up_cost()
 	if not tower.level_up(perk):
 		return false
@@ -484,15 +496,17 @@ func _update_level_ui() -> void:
 		button.visible = false
 	if not shown:
 		return
-	var acting := tower.acting_tower()
+	var member := tower
+	# A tower feeding a merged formation shows (and levels) the formation's.
+	tower = level_target(tower.cell)
 	var text := "%s, level %d" % [tower.display_name, tower.level]
 	if tower.levels != null:
 		text += "/%d" % tower.levels.max_level
-	text += ": " + acting.stat_summary()
+	text += ": " + tower.stat_summary()
 	if not tower.perks.is_empty():
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
-	if tower.dormant:
-		text += ". Feeds %s: no levels while it does." % tower.formation.recipe.display_name
+	if member != tower:
+		text += ". Fed by this %s (level %d)." % [member.display_name, member.level]
 	_level_label.text = text
 	if tower.dormant or not tower.can_level_up():
 		return
@@ -654,9 +668,12 @@ func _build_ui() -> void:
 		choice.focus_mode = Control.FOCUS_NONE
 		choice.visible = false
 		choice.pressed.connect(func() -> void:
-			var tower := selected_tower()
-			if tower != null and index < tower.next_choices().size():
-				level_up(tower.cell, tower.next_choices()[index]))
+			if selected_tower() == null:
+				return
+			var hex := selected_tower().cell
+			var choices := level_target(hex).next_choices()
+			if index < choices.size():
+				level_up(hex, choices[index]))
 		level_row.add_child(choice)
 		_choice_buttons.append(choice)
 	_sell_button = Button.new()

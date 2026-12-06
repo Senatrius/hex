@@ -11,7 +11,10 @@ extends Resource
 @export var milestones: Array[TowerMilestone] = []
 
 @export_group("Cost")
-## The first level-up costs this share of the tower's build cost.
+## What level prices are worked out from, in gold. 0 uses the tower's build
+## cost (set it for towers that aren't built, like a formation's tower).
+@export var cost_base: int = 0
+## The first level-up costs this share of that.
 @export var cost_share: float = 0.5
 ## Each level-up after that costs this many times the one before.
 @export var cost_growth: float = 1.12
@@ -20,7 +23,8 @@ extends Resource
 ## The gold it costs to go from `level` to the next, for a tower that costs
 ## `build_cost` (milestones cost more, see TowerMilestone.cost_factor).
 func cost_to_level_up(level: int, build_cost: int) -> int:
-	var price := build_cost * cost_share * pow(cost_growth, level - 1)
+	var base := cost_base if cost_base > 0 else build_cost
+	var price := base * cost_share * pow(cost_growth, level - 1)
 	var milestone := milestone_at(level + 1)
 	if milestone != null:
 		price *= milestone.cost_factor

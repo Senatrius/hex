@@ -12,6 +12,19 @@ extends Tower
 ## The rolling boulder (a scene with a RollingBoulder root).
 @export var boulder_scene: PackedScene
 
+@export_group("Upgrades")
+## Cells every enemy hit is knocked back down the road (0 = none).
+@export var knockback_cells: float = 0.0
+## Speed of enemies hit, as a share of normal, for hit_slow_seconds (1 = no
+## slow).
+@export_range(0.0, 1.0, 0.05) var hit_slow_factor: float = 1.0
+@export var hit_slow_seconds: float = 2.0
+## Boulders per roll, one after another.
+@export_range(1, 4) var boulders_per_roll: int = 1
+## Seconds between boulders of one roll.
+@export var boulder_gap: float = 0.5
+@export_group("")
+
 ## Road size the cached stretch was worked out for (see target_cells()).
 var _stretch_key := -1
 
@@ -72,13 +85,29 @@ func _attack() -> bool:
 	var path := target_cells()
 	if path.size() < 2 or boulder_scene == null:
 		return false
+	var curve := road.route_along(path).curve
+	_roll(curve)
+	for i in range(1, boulders_per_roll):
+		# A method, not a lambda: the connection goes if the tower is sold.
+		get_tree().create_timer(boulder_gap * i, false).timeout.connect(_roll_later.bind(curve))
+	return true
+
+
+func _roll_later(curve: Curve3D) -> void:
+	if is_inside_tree() and not dormant:
+		_roll(curve)
+
+
+func _roll(curve: Curve3D) -> void:
 	var boulder := boulder_scene.instantiate() as RollingBoulder
-	boulder.route = road.route_along(path).curve
+	boulder.route = curve
 	boulder.map_transform = map_transform
 	boulder.cell_length = cell_length
 	boulder.damage = damage
+	boulder.knockback_cells = knockback_cells
+	boulder.slow_factor = hit_slow_factor
+	boulder.slow_seconds = hit_slow_seconds
 	get_parent().add_child(boulder)
-	return true
 
 
 ## How far the road goes from `hex` away from the camp, counting up to `limit`

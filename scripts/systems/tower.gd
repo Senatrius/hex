@@ -73,6 +73,9 @@ var dormant := false
 @export_range(0.0, 1.0, 0.05) var crit_chance: float = 0.0
 ## What a critical hit multiplies the shot's damage by.
 @export var crit_multiplier: float = 3.0
+## Cells its pattern reaches beyond the pattern's own reach (upgrades raise
+## it). Towers that work out their cells themselves may use it their own way.
+@export_range(0, 6) var extra_reach: int = 0
 @export_group("")
 
 ## The formation the tower belongs to, or null.
@@ -94,6 +97,8 @@ var _cooldown := 0.0
 ## first time they were changed.
 var _base: Dictionary[StringName, Variant] = {}
 var _base_pattern: TargetPattern
+## `pattern` with extra_reach added (made when needed; see reach_pattern()).
+var _reached: TargetPattern
 var _level_badge: Label3D
 ## The cells it shoots into, for quick lookups.
 var _targets: Dictionary[Vector2i, bool] = {}
@@ -149,7 +154,22 @@ func target_cells() -> Array[Vector2i]:
 ## this (it is also asked of an unplaced template, for the placing preview, with
 ## `grid` and `road` set).
 func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
-	return cells_covered(pattern, hex, p_facing)
+	return cells_covered(reach_pattern(), hex, p_facing)
+
+
+## Its pattern, reaching extra_reach cells further.
+func reach_pattern() -> TargetPattern:
+	if pattern == null or extra_reach <= 0:
+		return pattern
+	if _reached == null or _reached.resource_name != _reach_key():
+		_reached = pattern.duplicate() as TargetPattern
+		_reached.reach = pattern.reach + extra_reach
+		_reached.resource_name = _reach_key()
+	return _reached
+
+
+func _reach_key() -> String:
+	return "%d+%d" % [pattern.get_instance_id(), extra_reach]
 
 
 ## Its own conditions for standing on `hex` facing `p_facing`, on top of the
@@ -169,6 +189,13 @@ func _refresh_targets() -> void:
 	_targets.clear()
 	for hex_covered in target_cells():
 		_targets[hex_covered] = true
+	_targets_changed()
+
+
+## Called after its target cells are worked out again, for towers that draw
+## on them or size effects to them.
+func _targets_changed() -> void:
+	pass
 
 
 ## The cells `pattern` covers from a tower on `hex` facing `p_facing`.
@@ -192,12 +219,18 @@ func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	_cooldown = maxf(_cooldown - delta, 0.0)
-	if dormant or _cooldown > 0.0:
+	_cooldown -= delta
+	# Sold or replaced: it goes at the end of the frame and must not fire first.
+	if _cooldown > 0.0 or is_queued_for_deletion():
 		return
-	if _attack():
-		_cooldown = fire_interval
+	if not dormant and _attack():
+		# Carry over the time the frame overshot by, so it fires at its real
+		# rate at any frame rate (at most once a frame).
+		_cooldown = maxf(_cooldown + fire_interval, 0.0)
 		fired.emit()
+	else:
+		# Nothing to shoot: ready at once when something comes, no burst.
+		_cooldown = 0.0
 
 
 ## Makes one attack if there is anything to attack, and returns whether it
@@ -285,11 +318,10 @@ func apply_upgrades() -> void:
 	if upgraded_pattern != null or _base_pattern != null:
 		if _base_pattern == null:
 			_base_pattern = pattern
-		var new_pattern := upgraded_pattern if upgraded_pattern != null else _base_pattern
-		if new_pattern != pattern:
-			pattern = new_pattern
-			if cell != HexGrid.NO_HEX:
-				_refresh_targets()
+		pattern = upgraded_pattern if upgraded_pattern != null else _base_pattern
+	# Reach, pattern or a tower's own stats may have moved its cells.
+	if cell != HexGrid.NO_HEX:
+		_refresh_targets()
 
 
 ## A small "Lv N" over the tower once it has gone up a level (placeholder).

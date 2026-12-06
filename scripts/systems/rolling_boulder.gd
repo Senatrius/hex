@@ -16,6 +16,11 @@ var route: Curve3D
 var map_transform := Transform3D.IDENTITY
 var cell_length := 1.0
 var damage := 0.0
+## Cells each enemy hit is knocked back down the road.
+var knockback_cells := 0.0
+## Speed of enemies hit, as a share of normal (1 = no slow), for slow_seconds.
+var slow_factor := 1.0
+var slow_seconds := 0.0
 
 var _travelled := 0.0
 var _hit: Dictionary[Enemy, bool] = {}
@@ -70,4 +75,8 @@ func _hit_enemies() -> void:
 			continue
 		if here.distance_to(Vector2(enemy.global_position.x, enemy.global_position.z)) <= reach:
 			_hit[enemy] = true
+			if knockback_cells > 0.0:
+				enemy.pull_back(knockback_cells)
+			if slow_factor < 1.0:
+				enemy.slow(slow_factor, slow_seconds)
 			enemy.take_damage(damage)

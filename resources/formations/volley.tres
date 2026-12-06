@@ -22,3 +22,4 @@ description = "Three arrow towers in a straight line. The one at the end fires a
 core_scene = ExtResource("3_arrow")
 result_scene = ExtResource("4_volley")
 slots = Array[ExtResource("2_slot")]([SubResource("Resource_near"), SubResource("Resource_far")])
+min_member_level = 10

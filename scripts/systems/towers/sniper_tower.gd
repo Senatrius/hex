@@ -56,7 +56,7 @@ func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 		return []
 	if high_ground_reach > 0 and is_on_high_ground(hex):
 		return Tower.cells_covered(_get_high_pattern(), hex, p_facing)
-	return Tower.cells_covered(pattern, hex, p_facing)
+	return Tower.cells_covered(reach_pattern(), hex, p_facing)
 
 
 func placement_hint() -> String:
@@ -110,10 +110,11 @@ func _better(a: Enemy, b: Enemy) -> bool:
 
 
 func _get_high_pattern() -> TargetPattern:
-	if _high_source != pattern or _high_pattern.reach != pattern.reach + high_ground_reach:
-		_high_source = pattern
-		_high_pattern = pattern.duplicate() as TargetPattern
-		_high_pattern.reach = pattern.reach + high_ground_reach
+	var source := reach_pattern()
+	if _high_source != source or _high_pattern.reach != source.reach + high_ground_reach:
+		_high_source = source
+		_high_pattern = source.duplicate() as TargetPattern
+		_high_pattern.reach = source.reach + high_ground_reach
 	return _high_pattern
 
 

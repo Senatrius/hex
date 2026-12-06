@@ -1,7 +1,12 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://ctgbtdkeqc5jf"]
 
-[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
-[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
+[ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
+[ext_resource type="Script" uid="uid://du4egpk7nsclb" path="res://scripts/systems/rewards/landing_slow_mod.gd" id="5_landing_slow_mod"]
+[ext_resource type="Script" uid="uid://ceogv3bnc563c" path="res://scripts/systems/rewards/health_bonus_mod.gd" id="6_health_bonus_mod"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="7_tower_levels"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
@@ -14,6 +19,129 @@ property = &"fire_interval"
 percent_per_level = 2.0
 lower_is_better = true
 
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 0.6
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("3_tower_perk")
+display_name = "Repeater"
+description = "60% of the damage, twice as fast."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_3"), SubResource("Resource_4")])
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 1.8
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 0.7
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("3_tower_perk")
+display_name = "Heavy bolts"
+description = "1.8× damage, fires 30% less often."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_6"), SubResource("Resource_7")])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("4_tower_milestone")
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_5"), SubResource("Resource_8")])
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+amount = 2
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("3_tower_perk")
+display_name = "Long rail"
+description = "Reaches two cells further down its line."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_10")])
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("2_stat_change")
+property = &"targets_per_shot"
+op = 1
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("3_tower_perk")
+display_name = "Twin rails"
+description = "Fires two bolts each time, at different enemies."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_12")])
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_11"), SubResource("Resource_13")])
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("5_landing_slow_mod")
+factor = 0.5
+seconds = 2.0
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("3_tower_perk")
+display_name = "Barbed bolts"
+description = "Enemies hit are slowed to half speed for 2 s."
+mod = SubResource("Resource_15")
+
+[sub_resource type="Resource" id="Resource_17"]
+script = ExtResource("6_health_bonus_mod")
+threshold = 0.7
+when_above = true
+factor = 2.0
+
+[sub_resource type="Resource" id="Resource_18"]
+script = ExtResource("3_tower_perk")
+display_name = "Hunter"
+description = "Double damage to enemies above 70% health."
+mod = SubResource("Resource_17")
+
+[sub_resource type="Resource" id="Resource_19"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_16"), SubResource("Resource_18")])
+
+[sub_resource type="Resource" id="Resource_20"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 2.5
+
+[sub_resource type="Resource" id="Resource_21"]
+script = ExtResource("3_tower_perk")
+display_name = "Siege bolts"
+description = "2.5× damage."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_20")])
+
+[sub_resource type="Resource" id="Resource_22"]
+script = ExtResource("2_stat_change")
+property = &"targets_per_shot"
+op = 1
+amount = 2
+
+[sub_resource type="Resource" id="Resource_23"]
+script = ExtResource("3_tower_perk")
+display_name = "Battery"
+description = "Fires two more bolts each time, at other enemies."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_22")])
+
+[sub_resource type="Resource" id="Resource_24"]
+script = ExtResource("4_tower_milestone")
+level = 20
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_21"), SubResource("Resource_23")])
+
 [resource]
-script = ExtResource("2_tower_levels")
+script = ExtResource("7_tower_levels")
 growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_9"), SubResource("Resource_14"), SubResource("Resource_19"), SubResource("Resource_24")])

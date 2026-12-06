@@ -39,6 +39,8 @@ var formations: Array[Formation] = []
 func _ready() -> void:
 	tower_builder.tower_built.connect(func(_tower: Tower) -> void: update())
 	tower_builder.tower_sold.connect(func(_tower: Tower) -> void: update())
+	# A level-up may meet a recipe's min_member_level.
+	tower_builder.tower_levelled.connect(func(_tower: Tower) -> void: update())
 	tower_builder.road_builder.road_changed.connect(update)
 
 
@@ -53,7 +55,8 @@ func update() -> void:
 		cores.reverse()
 		for core in cores:
 			# An earlier match this round may have taken it.
-			if core.formation != null or not _is_kind(core, recipe.core_scene):
+			if core.formation != null or not _is_kind(core, recipe.core_scene) \
+					or core.level < recipe.min_member_level:
 				continue
 			var formation := _match(recipe, core)
 			if formation != null:
@@ -93,7 +96,8 @@ func _fits(slot: FormationSlot, hex: Vector2i, formation: Formation) -> bool:
 		FormationSlot.Need.TOWER:
 			var tower: Tower = tower_builder.towers.get(hex)
 			if tower == null or tower.formation != null or tower in formation.feeders \
-					or not _is_kind(tower, slot.tower_scene):
+					or not _is_kind(tower, slot.tower_scene) \
+					or tower.level < formation.recipe.min_member_level:
 				return false
 			formation.feeders.append(tower)
 			return true
@@ -181,6 +185,7 @@ func _link(formation: Formation) -> void:
 
 func _break(formation: Formation) -> void:
 	if formation.tower != null:
+		formation.tower.dormant = true
 		formation.tower.queue_free()
 	if formation.effect != null:
 		formation.effect.stop()
@@ -189,7 +194,9 @@ func _break(formation: Formation) -> void:
 		ribbon.queue_free()
 	for member in formation.members():
 		if is_instance_valid(member):
-			member.dormant = false
+			# A member being sold (freed at the end of the frame) stays dormant,
+			# or it could fire once more first.
+			member.dormant = member.is_queued_for_deletion()
 			member.formation = null
 			member.visible = true
 	formations.erase(formation)

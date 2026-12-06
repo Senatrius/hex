@@ -58,6 +58,8 @@ var _burn_spreads := false
 var _spread_in := 0.0
 var _flame: MeshInstance3D
 var _mark_left := 0.0
+var _exposed_factor := 1.0
+var _exposed_left := 0.0
 var _mark: MeshInstance3D
 ## How far along the route this enemy has walked, in world units.
 var distance := 0.0
@@ -127,6 +129,10 @@ func _process(delta: float) -> void:
 		_mark_left -= delta
 		if _mark_left <= 0.0:
 			_show_mark(false)
+	if _exposed_left > 0.0:
+		_exposed_left -= delta
+		if _exposed_left <= 0.0:
+			_exposed_factor = 1.0
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
@@ -197,6 +203,24 @@ func _burn(delta: float) -> void:
 		_burn_spreads = false
 		_show_flame(false)
 	take_damage(_burn_dps * delta)
+
+
+## Makes it take `factor` times the damage from everything for `seconds`
+## (swamp gas). A stronger exposure replaces a weaker one; the same one tops
+## up the time.
+func expose(factor: float, seconds: float) -> void:
+	if _done or factor <= 1.0:
+		return
+	if factor > _exposed_factor or _exposed_left <= 0.0:
+		_exposed_factor = factor
+		_exposed_left = seconds
+	elif is_equal_approx(factor, _exposed_factor):
+		_exposed_left = maxf(_exposed_left, seconds)
+
+
+## The factor it takes damage by from exposure right now (1 = none).
+func exposure() -> float:
+	return _exposed_factor if _exposed_left > 0.0 else 1.0
 
 
 ## Marks it for `seconds` (a sniper's mark): towers with a mod that cares
@@ -296,6 +320,7 @@ func take_damage(amount: float) -> void:
 		return
 	if is_climbing():
 		amount *= climbing_damage_factor
+	amount *= _exposed_factor
 	health -= amount
 	if health <= 0.0:
 		_done = true
