@@ -34,6 +34,17 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 ## Where projectiles aim, above the enemy's feet.
 @export var aim_height: float = 0.35
 
+@export_group("Defences")
+## The damage type it takes Damage.WEAK_FACTOR × from.
+@export var weakness: Damage.Type = Damage.Type.NONE
+## The damage type it takes Damage.RESIST_FACTOR × from.
+@export var resistance: Damage.Type = Damage.Type.NONE
+## Taken off every hit (not off burning or other damage over time), but a hit
+## never drops below Damage.ARMOUR_FLOOR of itself: punishes many small hits,
+## barely touches big ones.
+@export var armour: float = 0.0
+@export_group("")
+
 var health: float
 var route: Curve3D
 ## Part of a besieged settlement's garrison (see WaveSpawner.besiege()): it
@@ -207,7 +218,7 @@ func _burn(delta: float) -> void:
 	if _burn_left <= 0.0:
 		_burn_spreads = false
 		_show_flame(false)
-	take_damage(_burn_dps * delta)
+	take_damage(_burn_dps * delta, Damage.Type.FIRE, false)
 
 
 ## Makes it take `factor` times the damage from everything for `seconds`
@@ -340,18 +351,35 @@ func _speed_factor() -> float:
 	return climb_speed * factor if is_climbing() else factor
 
 
-func take_damage(amount: float) -> void:
+## Takes `amount` of `type` damage, changed by its weakness and resistance,
+## climbing and exposure, and its armour if it is a `hit` (a single blow, not
+## damage over time).
+func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool = true) -> void:
 	if _done:
 		return
+	amount *= Damage.factor(type, weakness, resistance)
 	if is_climbing():
 		amount *= climbing_damage_factor
 	amount *= _exposed_factor
+	if hit and armour > 0.0:
+		amount = maxf(amount - armour, amount * Damage.ARMOUR_FLOOR)
 	health -= amount
 	if health <= 0.0:
-		_done = true
-		remove_from_group(GROUP)
-		died.emit(self)
-		queue_free()
+		_die()
+
+
+## Kills it outright, whatever its health and defences (dragged under).
+func kill() -> void:
+	if not _done:
+		health = 0.0
+		_die()
+
+
+func _die() -> void:
+	_done = true
+	remove_from_group(GROUP)
+	died.emit(self)
+	queue_free()
 
 
 func _move() -> void:

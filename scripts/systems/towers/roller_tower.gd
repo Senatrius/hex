@@ -29,6 +29,11 @@ extends Tower
 var _stretch_key := -1
 
 
+func _init() -> void:
+	# Its kind of damage, unless its scene says otherwise.
+	damage_type = Damage.Type.CRUSH
+
+
 func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 	if road == null:
 		return []

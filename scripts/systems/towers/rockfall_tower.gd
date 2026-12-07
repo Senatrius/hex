@@ -8,6 +8,11 @@ extends Tower
 
 ## The cells at the foot of the cliffs next to `hex`: neighbours lower than it
 ## across a cliff (see HexGrid.is_cliff()).
+func _init() -> void:
+	# Its kind of damage, unless its scene says otherwise.
+	damage_type = Damage.Type.CRUSH
+
+
 func covered_cells_at(hex: Vector2i, _p_facing: int) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if grid == null or not grid.has_hex(hex):

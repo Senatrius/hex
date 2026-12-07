@@ -26,4 +26,4 @@ func on_shot_landed(tower: Tower, point: Vector3) -> void:
 			near.append([gap, enemy])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for pair: Array in near.slice(0, fragments):
-		(pair[1] as Enemy).take_damage(tower.damage * damage_factor)
+		(pair[1] as Enemy).take_damage(tower.damage * damage_factor, Damage.Type.CRUSH)

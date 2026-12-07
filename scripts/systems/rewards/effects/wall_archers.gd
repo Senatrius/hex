@@ -71,4 +71,5 @@ func _shoot(site: MapSite, map: MapGenerator, target: Enemy) -> void:
 	projectile.cell_length = HexGrid.SQRT3 * grid.hex_size
 	add_child(projectile)
 	projectile.global_position = map.global_transform * centre
+	projectile.damage_type = Damage.Type.PIERCE
 	projectile.launch(target, damage)

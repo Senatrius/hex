@@ -61,7 +61,7 @@ func _attack() -> bool:
 				rope_width * cell_length, rope_time)
 		if executed:
 			# Dragged under: whatever health it has left.
-			enemy.take_damage(enemy.health + 1.0)
+			enemy.kill()
 			continue
 		if pull_cells > 0.0:
 			if drags_cell:
@@ -69,7 +69,7 @@ func _attack() -> bool:
 					if other != enemy:
 						other.pull_back(pull_cells)
 			enemy.pull_back(pull_cells)
-		enemy.take_damage(damage)
+		enemy.take_damage(damage, damage_type)
 	return true
 
 

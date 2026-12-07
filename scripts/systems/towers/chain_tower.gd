@@ -36,6 +36,11 @@ var _bolt_left := 0.0
 var _material: StandardMaterial3D
 
 
+func _init() -> void:
+	# Its kind of damage, unless its scene says otherwise.
+	damage_type = Damage.Type.SHOCK
+
+
 func _ready() -> void:
 	super()
 	_bolt = MeshInstance3D.new()
@@ -101,7 +106,7 @@ func _strike(enemy: Enemy, amount: float) -> void:
 		return
 	if stun_seconds > 0.0:
 		enemy.slow(0.0, stun_seconds)
-	enemy.take_damage(amount)
+	enemy.take_damage(amount, damage_type)
 
 
 ## The enemy of `chain` closest to `enemy`.

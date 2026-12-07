@@ -75,7 +75,7 @@ func _process(_delta: float) -> void:
 		_hurt_on[id] = enemy.cell
 		# Slow first: the damage may kill it.
 		enemy.slow(slow_factor, slow_seconds)
-		enemy.take_damage(damage)
+		enemy.take_damage(damage, Damage.Type.PIERCE)
 
 
 func _draw(map: MapGenerator) -> void:

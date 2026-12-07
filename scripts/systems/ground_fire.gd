@@ -61,4 +61,4 @@ func _burn(amount: float) -> void:
 		var there := Vector2(enemy.global_position.x, enemy.global_position.z)
 		if centre.distance_to(there) <= radius \
 				and absf(enemy.global_position.y - global_position.y) <= reach_up_cells * cell_length:
-			enemy.take_damage(amount)
+			enemy.take_damage(amount, Damage.Type.FIRE, false)

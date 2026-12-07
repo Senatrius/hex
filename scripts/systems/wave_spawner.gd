@@ -48,8 +48,12 @@ signal enemy_spawned(enemy: Enemy)
 @export var camp_health: int = 20
 
 @export_category("Waves")
+## How this island's waves are made: kinds of enemy, difficulty, hand-made
+## waves (see WaveProfile and WavePlan). None: the simple waves below, all
+## enemy_scene, first_wave_size growing by wave_size_growth.
+@export var profile: WaveProfile = preload("res://resources/waves/default.tres")
 @export var first_wave_size: int = 5
-## Extra enemies in every wave after the first.
+## Extra enemies in every wave after the first (without a profile).
 @export var wave_size_growth: int = 2
 ## Seconds between two enemies of a wave.
 @export var spawn_interval: float = 1.0
@@ -78,6 +82,9 @@ var wave := 0
 var running := false
 
 var _to_spawn := 0
+## The scenes of this wave's enemies still to come, in order.
+var _queue: Array[PackedScene] = []
+var _plan: WavePlan
 var _spawn_timer := 0.0
 var _alive := 0
 ## One route per open end of the road; spawns take turns between them.
@@ -90,6 +97,10 @@ var _route_spawned: Array[int] = []
 var _next_route := 0
 var _enemies: Node3D
 var _status: Label
+## The next wave's enemies; the tooltip has the few after it.
+var _preview: Label
+## How many waves after the next the preview's tooltip lists.
+const PREVIEW_AHEAD := 4
 var _start_button: Button
 ## Treasures already paid out (site indices), so taking the road back and
 ## connecting again pays nothing.
@@ -149,8 +160,81 @@ func besiegeable_site() -> MapSite:
 ## How many enemies wave `number` has with `ends` open ends: the base size,
 ## plus branch_penalty of it for every end past the first.
 func wave_size(number: int, ends: int) -> int:
-	var base := first_wave_size + (number - 1) * wave_size_growth
-	return roundi(base * (1.0 + branch_penalty * maxi(ends - 1, 0)))
+	if profile == null:
+		var base := first_wave_size + (number - 1) * wave_size_growth
+		return roundi(base * _branch_factor(ends))
+	var total := 0
+	for group in wave_groups(number, ends):
+		total += group.count
+	return total
+
+
+## The plan making this island's waves from `profile` (null without one).
+func plan() -> WavePlan:
+	if profile == null:
+		return null
+	if _plan == null or _plan.profile != profile:
+		_plan = WavePlan.new(profile)
+	return _plan
+
+
+## The enemies of wave `number` with `ends` spawn points, kind by kind: the
+## plan's, each group grown by the branching extra (see branch_penalty).
+## Without a profile, one group of enemy_scene's kind (no EnemyKind).
+func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
+	var groups: Array[WaveGroup] = []
+	if profile == null:
+		var only := WaveGroup.new()
+		only.count = wave_size(number, ends)
+		groups.append(only)
+		return groups
+	var factor := _branch_factor(ends)
+	for group in plan().wave(number):
+		var grown := WaveGroup.new()
+		grown.kind = group.kind
+		grown.count = maxi(roundi(group.count * factor), 1)
+		groups.append(grown)
+	return groups
+
+
+## What enemies' health is multiplied by in wave `number`.
+func health_factor(number: int) -> float:
+	return profile.health_factor(number) if profile != null else 1.0
+
+
+## The scenes of wave `number`'s enemies with `ends` spawn points, in the
+## order they come: every kind spread through the wave, not in blocks.
+func wave_queue(number: int, ends: int) -> Array[PackedScene]:
+	var slots: Array = []  # [position, order, scene]
+	var order := 0
+	for group in wave_groups(number, ends):
+		var scene := group.kind.scene if group.kind != null else enemy_scene
+		for i in group.count:
+			slots.append([(i + 0.5) / group.count, order, scene])
+			order += 1
+	slots.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	var queue: Array[PackedScene] = []
+	for slot: Array in slots:
+		queue.append(slot[2])
+	return queue
+
+
+## "8 Grunts, 3 Runners" for wave `number` with the current spawn points, and
+## with `defences` each kind's weaknesses too.
+func wave_summary(number: int, defences: bool = false) -> String:
+	var parts: PackedStringArray = []
+	for group in wave_groups(number, maxi(_spawn_points().size(), 1)):
+		var name := group.kind.display_name if group.kind != null else "Enemy"
+		var part := "%d %s%s" % [group.count, name, "" if group.count == 1 else "s"]
+		if defences and group.kind != null and not group.kind.defences().is_empty():
+			part += " (%s)" % group.kind.defences()
+		parts.append(part)
+	return ", ".join(parts)
+
+
+func _branch_factor(ends: int) -> float:
+	return 1.0 + branch_penalty * maxi(ends - 1, 0)
 
 
 ## How many enemies the next wave sends from each spawn point (an open end's
@@ -244,7 +328,8 @@ func start_wave(site: MapSite = null) -> void:
 	_next_route = 0
 	wave += 1
 	running = true
-	_to_spawn = wave_size(wave, _routes.size()) if not _routes.is_empty() else 0
+	_queue = wave_queue(wave, _routes.size()) if not _routes.is_empty() else ([] as Array[PackedScene])
+	_to_spawn = _queue.size()
 	_spawn_timer = 0.0
 	road_builder.building_enabled = false
 	_refresh_ui()
@@ -268,6 +353,7 @@ func _spawn_next() -> void:
 		_spawn(_siege_route, true)
 	else:
 		_to_spawn -= 1
+		var scene: PackedScene = _queue.pop_front() if not _queue.is_empty() else enemy_scene
 		var from_route := _route_spawned[_next_route]
 		_route_spawned[_next_route] += 1
 		var raider := is_raider(from_route) and not _raid_routes.is_empty() \
@@ -275,13 +361,17 @@ func _spawn_next() -> void:
 		if raider:
 			_spawn(_raid_routes[_next_route], false, true)
 		else:
-			_spawn(_routes[_next_route], false)
+			_spawn(_routes[_next_route], false, false, scene)
 		_next_route = (_next_route + 1) % _routes.size()
 
 
-func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false) -> void:
-	var enemy := (raider_scene if raider else enemy_scene).instantiate() as Enemy
+func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
+		scene: PackedScene = null) -> void:
+	var packed := raider_scene if raider else (scene if scene != null else enemy_scene)
+	var enemy := packed.instantiate() as Enemy
 	enemy.garrison = garrison
+	# Tougher every wave (see WaveProfile.health_growth).
+	enemy.max_health *= health_factor(wave)
 	if raider:
 		enemy.raid_site = way.raid_site
 		enemy.raid_distance = way.raid_distance
@@ -443,6 +533,7 @@ func _finish_wave() -> void:
 func _lose() -> void:
 	running = false
 	_to_spawn = 0
+	_queue.clear()
 	for enemy in _enemies.get_children():
 		enemy.queue_free()
 	_alive = 0
@@ -469,6 +560,10 @@ func _build_ui() -> void:
 	box.add_child(_besiege_button)
 	_status = Label.new()
 	box.add_child(_status)
+	_preview = Label.new()
+	# Hover for the waves after it.
+	_preview.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_child(_preview)
 
 
 func _refresh_ui() -> void:
@@ -493,3 +588,10 @@ func _refresh_ui() -> void:
 	if income > 0:
 		state += "  Settlements +%d gold per wave" % income
 	_status.text = "  Wave %d   Camp health %d%s" % [wave, camp_health, state]
+	_preview.visible = not running and camp_health > 0
+	if _preview.visible:
+		_preview.text = "  Next: " + wave_summary(wave + 1)
+		var later: PackedStringArray = ["Wave %d: %s" % [wave + 1, wave_summary(wave + 1, true)]]
+		for ahead in range(2, PREVIEW_AHEAD + 2):
+			later.append("Wave %d: %s" % [wave + ahead, wave_summary(wave + ahead)])
+		_preview.tooltip_text = "\n".join(later)

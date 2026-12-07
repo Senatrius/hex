@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 	for enemy in _enemies_near():
 		if not _hit.has(enemy):
 			_hit[enemy] = true
-			enemy.take_damage(damage)
+			enemy.take_damage(damage, Damage.Type.PIERCE)
 	if _travelled >= reach:
 		queue_free()
 

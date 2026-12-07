@@ -1,0 +1,50 @@
+class_name EnemyKind
+extends Resource
+## A kind of enemy as the wave generator sees it (see WavePlan): its scene
+## (stats, defences and look live on the scene's Enemy root), what it costs
+## out of a wave's threat budget, and how it comes and goes over the waves.
+## One .tres per kind in resources/enemies/.
+
+@export var display_name: String = "Grunt"
+@export var scene: PackedScene
+## What one costs out of a wave's threat budget: about how much trouble it is
+## next to a grunt (1).
+@export var threat: float = 1.0
+## The earliest wave the generator sends it in (set pieces can bring it
+## sooner).
+@export_range(1, 1000) var first_wave: int = 1
+## Once it shows up, the chance it comes again next wave: high for the bulk
+## of a wave (it comes in stretches), low for surprises (one-offs).
+@export_range(0.0, 1.0, 0.05) var stickiness: float = 0.7
+## While it isn't coming, the chance it starts coming in the next wave.
+@export_range(0.0, 1.0, 0.05) var start_chance: float = 0.3
+
+
+## A stat of the enemy its scene makes (an Enemy property, such as weakness),
+## read from the scene without making one.
+func stat(property: StringName) -> Variant:
+	var state := scene.get_state()
+	for i in state.get_node_property_count(0):
+		if state.get_node_property_name(0, i) == property:
+			return state.get_node_property_value(0, i)
+	var script: Script = null
+	for i in state.get_node_property_count(0):
+		if state.get_node_property_name(0, i) == &"script":
+			script = state.get_node_property_value(0, i)
+	return script.get_property_default_value(property) if script != null else null
+
+
+## "weak to crush, resists pierce, armour 2" or "" for its defences.
+func defences() -> String:
+	var parts: PackedStringArray = []
+	var weak := Damage.name_of(stat(&"weakness"))
+	if not weak.is_empty():
+		parts.append("weak to " + weak)
+	var strong := Damage.name_of(stat(&"resistance"))
+	if not strong.is_empty():
+		parts.append("resists " + strong)
+	var armour: float = stat(&"armour")
+	if armour > 0.0:
+		parts.append("armour %s" % (str(roundi(armour)) if is_equal_approx(armour, roundf(armour))
+				else str(snappedf(armour, 0.1))))
+	return ", ".join(parts)

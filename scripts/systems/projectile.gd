@@ -15,6 +15,8 @@ signal landed(point: Vector3)
 @export var impact_scene: PackedScene
 
 var damage := 0.0
+## Set by whoever fires it, before launch().
+var damage_type: Damage.Type = Damage.Type.PIERCE
 ## Distance between neighbouring cell centres, in world units, to turn `speed`
 ## into world units per second. The tower sets it before launching.
 var cell_length := 1.0
@@ -52,9 +54,9 @@ func _land(point: Vector3) -> void:
 			var enemy := node as Enemy
 			var there := Vector2(enemy.global_position.x, enemy.global_position.z)
 			if enemy.is_alive() and centre.distance_to(there) <= splash_radius:
-				enemy.take_damage(damage)
+				enemy.take_damage(damage, damage_type)
 	elif _target_alive():
-		_target.take_damage(damage)
+		_target.take_damage(damage, damage_type)
 	if impact_scene != null:
 		var impact := impact_scene.instantiate()
 		if "radius" in impact:

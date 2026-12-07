@@ -501,6 +501,8 @@ func _update_preview() -> void:
 		fits = not planned.is_empty()
 		if road.closes_last_end(exit, way):
 			_hint.text = "That would close the road's last open end: enemies need somewhere to come from."
+		elif road.strands(exit, way):
+			_hint.text = "A bridge over a gap must reach the other side: its last cell has to land on the ground."
 		if fits:
 			var segments: Array = []
 			var previous: RoadSpot = exit.node

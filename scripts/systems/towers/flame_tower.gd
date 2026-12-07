@@ -33,6 +33,11 @@ var _flame_left := 0.0
 var _scorch: CellFires
 
 
+func _init() -> void:
+	# Its kind of damage, unless its scene says otherwise.
+	damage_type = Damage.Type.FIRE
+
+
 func _ready() -> void:
 	super()
 	if flame != null:
@@ -76,7 +81,8 @@ func _attack() -> bool:
 			enemy.ignite(afterburn_dps, afterburn_seconds, afterburn_spreads)
 		if smoke_slow < 1.0:
 			enemy.slow(smoke_slow, fire_interval + 0.1)
-		enemy.take_damage(damage)
+		# A stream, not blows: armour doesn't stop it.
+		enemy.take_damage(damage, damage_type, false)
 	if scorch_seconds > 0.0:
 		_scorch_road()
 	_flame_left = flame_linger

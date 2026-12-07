@@ -79,4 +79,4 @@ func _hit_enemies() -> void:
 				enemy.pull_back(knockback_cells)
 			if slow_factor < 1.0:
 				enemy.slow(slow_factor, slow_seconds)
-			enemy.take_damage(damage)
+			enemy.take_damage(damage, Damage.Type.CRUSH)

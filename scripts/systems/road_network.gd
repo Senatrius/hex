@@ -26,6 +26,11 @@ extends RefCounted
 ##   it). A deck takes only the air: the ground under it stays free for road
 ##   (an underpass), though not for towers. A hex holds at most one deck: two
 ##   bridges can't cross.
+## - Over water a bridge can end on its deck and be carried on by another
+##   bridge card. Over air (a drop, or the road) it can't: a bridge card that
+##   spans any air must land, its last cell on the ground (see lands()). So a
+##   bridge crosses a gap as wide as the card allows, and the road always comes
+##   back down to the terrain.
 ## So a hex can hold one ground cell and one deck cell.
 
 
@@ -61,6 +66,8 @@ class Cell extends RoadSpot:
 	## Directions the road leaves this cell in: one, or more at a fork.
 	var exits: Array[int] = []
 	var next: Array[Cell] = []
+	## For a deck: whether it spans water (not air: a drop or the road).
+	var over_water := false
 
 	## The cell built onto it in `direction`, or null.
 	func next_in(direction: int) -> Cell:
@@ -346,8 +353,35 @@ func piece_exits(exit: Exit, way: RoadPiece.Way) -> Array[int]:
 ## The cells a piece played this way onto `exit` would become (not linked into
 ## the road yet), each on the ground or a deck; empty if it doesn't fit: the
 ## exit isn't open, a hex can't take it (see the class doc), it crosses
-## itself, or it closes the road's last open end (see closes_last_end()).
+## itself, it closes the road's last open end (see closes_last_end()), or it
+## is a bridge over air that doesn't land (see lands()).
 func plan(exit: Exit, way: RoadPiece.Way) -> Array[Cell]:
+	var planned := _plan(exit, way)
+	if not planned.is_empty() and not _lands(planned):
+		return [] as Array[Cell]
+	return planned
+
+
+## Whether a piece played this way onto `exit` would fit but for not landing:
+## a bridge over air whose last cell is still on a deck.
+func strands(exit: Exit, way: RoadPiece.Way) -> bool:
+	var planned := _plan(exit, way)
+	return not planned.is_empty() and not _lands(planned)
+
+
+## Whether planned cells are allowed to end where they do: anything ends on
+## the ground, and a bridge that spans only water may end on its deck.
+static func _lands(planned: Array[Cell]) -> bool:
+	if not planned[-1].deck:
+		return true
+	for cell in planned:
+		if cell.deck and not cell.over_water:
+			return false
+	return true
+
+
+## plan() without the landing rule.
+func _plan(exit: Exit, way: RoadPiece.Way) -> Array[Cell]:
 	var planned: Array[Cell] = []
 	if exit == null or way.turns.is_empty() or not _is_open(exit) or closes_last_end(exit, way):
 		return planned
@@ -692,6 +726,7 @@ func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
 	var deck := Cell.new()
 	deck.hex = hex
 	deck.deck = true
+	deck.over_water = below == 0
 	deck.level = from.level
 	deck.deck_y = _deck_height(hex, from.level)
 	return deck

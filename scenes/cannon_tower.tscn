@@ -35,6 +35,7 @@ cost = 15
 projectile_scene = ExtResource("2_shell")
 pattern = ExtResource("3_pattern")
 damage = 6.0
+damage_type = 2
 fire_interval = 2.2
 splash_cells = 0.75
 muzzle_height = 0.7

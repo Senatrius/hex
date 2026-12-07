@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="WaveProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_set_piece.gd" id="2_piece"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="3_group"]
+[ext_resource type="Resource" path="res://resources/enemies/grunt.tres" id="4_grunt"]
+[ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="5_runner"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="6_brute"]
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="7_kind"]
+
+[sub_resource type="Resource" id="Resource_g1"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 6
+
+[sub_resource type="Resource" id="Resource_w1"]
+script = ExtResource("2_piece")
+wave = 1
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g1")])
+
+[sub_resource type="Resource" id="Resource_g2"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 8
+
+[sub_resource type="Resource" id="Resource_w2"]
+script = ExtResource("2_piece")
+wave = 2
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g2")])
+
+[sub_resource type="Resource" id="Resource_g3"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 8
+
+[sub_resource type="Resource" id="Resource_g4"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 3
+
+[sub_resource type="Resource" id="Resource_w3"]
+script = ExtResource("2_piece")
+wave = 3
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g3"), SubResource("Resource_g4")])
+
+[sub_resource type="Resource" id="Resource_g5"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 12
+
+[sub_resource type="Resource" id="Resource_w4"]
+script = ExtResource("2_piece")
+wave = 4
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g5")])
+
+[sub_resource type="Resource" id="Resource_g6"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 8
+
+[sub_resource type="Resource" id="Resource_g7"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 8
+
+[sub_resource type="Resource" id="Resource_w5"]
+script = ExtResource("2_piece")
+wave = 5
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g6"), SubResource("Resource_g7")])
+
+[sub_resource type="Resource" id="Resource_g8"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 12
+
+[sub_resource type="Resource" id="Resource_g9"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 1
+
+[sub_resource type="Resource" id="Resource_w6"]
+script = ExtResource("2_piece")
+wave = 6
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g8"), SubResource("Resource_g9")])
+
+[sub_resource type="Resource" id="Resource_g10"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 14
+
+[sub_resource type="Resource" id="Resource_g11"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 5
+
+[sub_resource type="Resource" id="Resource_w7"]
+script = ExtResource("2_piece")
+wave = 7
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g10"), SubResource("Resource_g11")])
+
+[sub_resource type="Resource" id="Resource_g12"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 12
+
+[sub_resource type="Resource" id="Resource_g13"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 2
+
+[sub_resource type="Resource" id="Resource_w8"]
+script = ExtResource("2_piece")
+wave = 8
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g12"), SubResource("Resource_g13")])
+
+[resource]
+script = ExtResource("1_profile")
+kinds = Array[ExtResource("7_kind")]([ExtResource("4_grunt"), ExtResource("5_runner"), ExtResource("6_brute")])
+set_pieces = Array[ExtResource("2_piece")]([SubResource("Resource_w1"), SubResource("Resource_w2"), SubResource("Resource_w3"), SubResource("Resource_w4"), SubResource("Resource_w5"), SubResource("Resource_w6"), SubResource("Resource_w7"), SubResource("Resource_w8")])

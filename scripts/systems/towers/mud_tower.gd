@@ -29,6 +29,11 @@ var _sinkhole_wait := 0.0
 var _mud: MultiMeshInstance3D
 
 
+func _init() -> void:
+	# Its kind of damage, unless its scene says otherwise.
+	damage_type = Damage.Type.NONE
+
+
 func _ready() -> void:
 	super()
 	if grid != null:
@@ -74,7 +79,7 @@ func _attack() -> bool:
 		if exposure > 1.0:
 			enemy.expose(exposure, slow_linger + fire_interval)
 		if bog_dps > 0.0:
-			enemy.take_damage(bog_dps * fire_interval)
+			enemy.take_damage(bog_dps * fire_interval, damage_type, false)
 	return not stuck.is_empty()
 
 

@@ -32,6 +32,9 @@ const GROUP := &"towers"
 ## faces.
 @export var pattern: TargetPattern
 @export var damage: float = 4.0
+## The kind of damage it does (see Damage): enemies may be weak to it or
+## resist it.
+@export var damage_type: Damage.Type = Damage.Type.PIERCE
 ## Seconds between shots.
 @export var fire_interval: float = 0.8
 ## Projectiles each shot fires, each at a different enemy, best first. With
@@ -453,6 +456,7 @@ func _fire(target: Enemy) -> void:
 	projectile.cell_length = cell_length
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
+	projectile.damage_type = damage_type
 	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
 
 

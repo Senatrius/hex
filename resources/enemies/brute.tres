@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://scenes/brute.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Brute"
+scene = ExtResource("2_scene")
+threat = 4.0
+first_wave = 6
+stickiness = 0.5
+start_chance = 0.25
