@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://scenes/ogre.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Ogre"
+scene = ExtResource("2_scene")
+threat = 20.0
+first_wave = 10
+stickiness = 0.0
+start_chance = 0.0

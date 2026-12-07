@@ -2,7 +2,7 @@ class_name Barricade
 extends Node3D
 ## A boulder wedged on a road cell (see the Rockslide combo). No enemy can step
 ## into its cell (see Enemy.blocked_cells): each one that reaches it waits and
-## hacks at it, `siege_dps` each, until it breaks. Enemies already in the cell
+## hacks at it, `siege_dps` each (times its siege_damage), until it breaks. Enemies already in the cell
 ## when it lands walk on out. Its look lives in barricade.tscn: a unit-radius
 ## rock, scaled to `radius_cells` and shrinking a little as it is worn down.
 
@@ -41,10 +41,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var waiting := waiting_enemies().size()
-	if waiting == 0:
+	var waiting := waiting_enemies()
+	if waiting.is_empty():
 		return
-	health -= siege_dps * waiting * delta
+	# Sappers hack harder than the rest (see Enemy.siege_damage).
+	var hacking := 0.0
+	for enemy in waiting:
+		hacking += enemy.siege_damage
+	health -= siege_dps * hacking * delta
 	_scale_rock()
 	if health <= 0.0:
 		# Open the cell at once, not at the end of the frame.

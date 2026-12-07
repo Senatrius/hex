@@ -68,6 +68,9 @@ var dormant := false
 ## Where it can be built. Towers may add their own conditions with
 ## can_stand_at().
 @export var ground: Ground = Ground.LAND
+## Whether it can hit flying enemies (see Enemy.flying). Ground-bound towers
+## (mud, rollers, rockfalls) can't, and their splash passes under them too.
+@export var hits_fliers: bool = true
 
 @export_group("Levels")
 ## How it levels up (see TowerLevels); none means it can't.
@@ -413,7 +416,8 @@ func enemies_in_range() -> Array[Enemy]:
 		return in_range
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and _targets.has(enemy.cell):
+		if enemy != null and enemy.is_alive() and _targets.has(enemy.cell) \
+				and (hits_fliers or not enemy.flying):
 			in_range.append(enemy)
 	return in_range
 
@@ -457,6 +461,7 @@ func _fire(target: Enemy) -> void:
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
 	projectile.damage_type = damage_type
+	projectile.hits_fliers = hits_fliers
 	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
 
 

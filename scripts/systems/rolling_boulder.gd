@@ -71,7 +71,7 @@ func _hit_enemies() -> void:
 	var here := Vector2(global_position.x, global_position.z)
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or _hit.has(enemy):
+		if enemy == null or not enemy.is_alive() or enemy.flying or _hit.has(enemy):
 			continue
 		if here.distance_to(Vector2(enemy.global_position.x, enemy.global_position.z)) <= reach:
 			_hit[enemy] = true

@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
+radius = 0.13
+height = 0.64
+
+[sub_resource type="StandardMaterial3D" id="Mat_0"]
+albedo_color = Color(0.45, 0.55, 0.3, 1)
+roughness = 0.8
+
+[sub_resource type="TorusMesh" id="TorusMesh_1"]
+inner_radius = 0.08
+outer_radius = 0.13
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(0.75, 0.6, 0.35, 1)
+roughness = 0.9
+
+[node name="Climber" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 8.0
+speed = 1.2
+climb_speed = 1.0
+bounty = 2
+aim_height = 0.32
+weakness = 2
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
+mesh = SubResource("CapsuleMesh_0")
+surface_material_override/0 = SubResource("Mat_0")
+
+[node name="Rope" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.38, 0.14)
+mesh = SubResource("TorusMesh_1")
+surface_material_override/0 = SubResource("Mat_1")

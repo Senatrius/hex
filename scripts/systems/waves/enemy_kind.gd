@@ -34,9 +34,11 @@ func stat(property: StringName) -> Variant:
 	return script.get_property_default_value(property) if script != null else null
 
 
-## "weak to crush, resists pierce, armour 2" or "" for its defences.
+## "flies, weak to pierce, armour 2" or "" for its defences and gifts.
 func defences() -> String:
 	var parts: PackedStringArray = []
+	if stat(&"flying"):
+		parts.append("flies")
 	var weak := Damage.name_of(stat(&"weakness"))
 	if not weak.is_empty():
 		parts.append("weak to " + weak)
@@ -47,4 +49,15 @@ func defences() -> String:
 	if armour > 0.0:
 		parts.append("armour %s" % (str(roundi(armour)) if is_equal_approx(armour, roundf(armour))
 				else str(snappedf(armour, 0.1))))
+	var shield: float = stat(&"shield")
+	if shield > 0.0:
+		parts.append("shield %d" % roundi(shield))
+	if stat(&"heal_per_second") > 0.0:
+		parts.append("heals others")
+	if stat(&"cargo_count") > 0:
+		parts.append("drops %d when killed" % stat(&"cargo_count"))
+	if stat(&"siege_damage") > 1.0:
+		parts.append("breaks barricades")
+	if stat(&"climb_speed") >= 0.99 and not stat(&"flying"):
+		parts.append("climbs fast")
 	return ", ".join(parts)

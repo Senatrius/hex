@@ -61,6 +61,8 @@ signal enemy_spawned(enemy: Enemy)
 ## with p = 0.2 a wave of 30 over 2 ends is 36, 18 from each. Branching
 ## spreads enemies out but brings more of them.
 @export_range(0.0, 1.0, 0.01) var branch_penalty: float = 0.2
+## Gap between the enemies a cart spills when it breaks, in cells.
+@export var cargo_spacing_cells: float = 0.25
 ## Gold for clearing a wave.
 @export var wave_bonus: int = 5
 ## Part of a garrison that must get through to the camp to break the siege.
@@ -370,24 +372,44 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 	var packed := raider_scene if raider else (scene if scene != null else enemy_scene)
 	var enemy := packed.instantiate() as Enemy
 	enemy.garrison = garrison
-	# Tougher every wave (see WaveProfile.health_growth).
-	enemy.max_health *= health_factor(wave)
 	if raider:
 		enemy.raid_site = way.raid_site
 		enemy.raid_distance = way.raid_distance
 		enemy.raided.connect(_on_enemy_raided)
-	enemy.reached_camp.connect(_on_enemy_reached_camp)
-	enemy.died.connect(_on_enemy_died)
-	# Routes are in map space, so the enemies live there too.
-	_enemies.global_transform = road_builder.map.global_transform
-	_enemies.add_child(enemy)
+	_add(enemy)
 	if garrison:
 		# Garrison troops are a little bigger, so they stand out.
 		enemy.scale = Vector3.ONE * 1.25
 	var grid := road_builder.map.grid
 	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs, way.decks)
+	_counted(enemy)
+
+
+## Toughens `enemy` for this wave, wires it up and puts it in the world.
+func _add(enemy: Enemy) -> void:
+	# Tougher every wave (see WaveProfile.health_growth).
+	enemy.toughen(health_factor(wave))
+	enemy.reached_camp.connect(_on_enemy_reached_camp)
+	enemy.died.connect(_on_enemy_died)
+	enemy.cargo_dropped.connect(_release_cargo)
+	# Routes are in map space, so the enemies live there too.
+	_enemies.global_transform = road_builder.map.global_transform
+	_enemies.add_child(enemy)
+
+
+func _counted(enemy: Enemy) -> void:
 	_alive += 1
 	enemy_spawned.emit(enemy)
+
+
+## A cart broke open: its cargo walks on from where it fell, in a short file
+## behind it. Called while the cart dies, so the wave never looks over.
+func _release_cargo(cart: Enemy) -> void:
+	for i in cart.cargo_count:
+		var enemy := cart.cargo_scene.instantiate() as Enemy
+		_add(enemy)
+		enemy.follow(cart, cargo_spacing_cells * i)
+		_counted(enemy)
 
 
 func _on_enemy_reached_camp(enemy: Enemy) -> void:

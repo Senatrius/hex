@@ -7,7 +7,8 @@ extends RefCounted
 ## last wave comes again with its stickiness (grunts run for stretches, a
 ## surprise kind is a one-off); one that didn't starts with its start chance,
 ## from its first wave on. At most max_kinds come at once; if none would, the
-## profile's first kind does. Hand-made waves (set pieces) replace generated
+## profile's first kind does. Every boss_every-th generated wave also brings the
+## profile's boss, the rest of it a little smaller. Hand-made waves (set pieces) replace generated
 ## ones, and the kinds in them count as having come. Everything is seeded per
 ## wave from the profile's seed, so the same island always gets the same waves
 ## and later waves can be shown ahead.
@@ -67,8 +68,11 @@ func _make(number: int) -> Array[WaveGroup]:
 	_on = coming
 	if coming.is_empty():
 		return groups
-	# An equal share of the budget each; what's left buys the cheapest.
 	var budget := profile.budget(number)
+	var bosses := profile.bosses(number)
+	if bosses > 0:
+		budget *= profile.boss_escort
+	# An equal share of the budget each; what's left buys the cheapest.
 	var share := budget / coming.size()
 	var spent := 0.0
 	var cheapest := coming[0]
@@ -86,6 +90,9 @@ func _make(number: int) -> Array[WaveGroup]:
 		for group in groups:
 			if group.kind == cheapest:
 				group.count += extra
+	if bosses > 0:
+		# Last, behind its escort.
+		groups.append(_group(profile.boss_kind, bosses))
 	return groups
 
 

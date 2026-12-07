@@ -56,7 +56,7 @@ func _burn(amount: float) -> void:
 	var centre := Vector2(global_position.x, global_position.z)
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive():
+		if enemy == null or not enemy.is_alive() or enemy.flying:
 			continue
 		var there := Vector2(enemy.global_position.x, enemy.global_position.z)
 		if centre.distance_to(there) <= radius \

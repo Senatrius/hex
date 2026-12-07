@@ -7,6 +7,13 @@
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="5_runner"]
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="6_brute"]
 [ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="7_kind"]
+[ext_resource type="Resource" path="res://resources/enemies/flier.tres" id="8_flier"]
+[ext_resource type="Resource" path="res://resources/enemies/shield_bearer.tres" id="9_shield_bearer"]
+[ext_resource type="Resource" path="res://resources/enemies/healer.tres" id="10_healer"]
+[ext_resource type="Resource" path="res://resources/enemies/supply_cart.tres" id="11_supply_cart"]
+[ext_resource type="Resource" path="res://resources/enemies/climber.tres" id="12_climber"]
+[ext_resource type="Resource" path="res://resources/enemies/sapper.tres" id="13_sapper"]
+[ext_resource type="Resource" path="res://resources/enemies/ogre.tres" id="14_ogre"]
 
 [sub_resource type="Resource" id="Resource_g1"]
 script = ExtResource("3_group")
@@ -113,7 +120,108 @@ script = ExtResource("2_piece")
 wave = 8
 groups = Array[ExtResource("3_group")]([SubResource("Resource_g12"), SubResource("Resource_g13")])
 
+[sub_resource type="Resource" id="Resource_g11_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 18
+
+[sub_resource type="Resource" id="Resource_g11_1"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 7
+
+[sub_resource type="Resource" id="Resource_w11"]
+script = ExtResource("2_piece")
+wave = 11
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g11_0"), SubResource("Resource_g11_1")])
+
+[sub_resource type="Resource" id="Resource_g14_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 20
+
+[sub_resource type="Resource" id="Resource_g14_1"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 6
+
+[sub_resource type="Resource" id="Resource_w14"]
+script = ExtResource("2_piece")
+wave = 14
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g14_0"), SubResource("Resource_g14_1")])
+
+[sub_resource type="Resource" id="Resource_g16_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 25
+
+[sub_resource type="Resource" id="Resource_g16_1"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 4
+
+[sub_resource type="Resource" id="Resource_g16_2"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 5
+
+[sub_resource type="Resource" id="Resource_w16"]
+script = ExtResource("2_piece")
+wave = 16
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g16_0"), SubResource("Resource_g16_1"), SubResource("Resource_g16_2")])
+
+[sub_resource type="Resource" id="Resource_g18_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 25
+
+[sub_resource type="Resource" id="Resource_g18_1"]
+script = ExtResource("3_group")
+kind = ExtResource("11_supply_cart")
+count = 3
+
+[sub_resource type="Resource" id="Resource_w18"]
+script = ExtResource("2_piece")
+wave = 18
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g18_0"), SubResource("Resource_g18_1")])
+
+[sub_resource type="Resource" id="Resource_g21_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 36
+
+[sub_resource type="Resource" id="Resource_g21_1"]
+script = ExtResource("3_group")
+kind = ExtResource("12_climber")
+count = 12
+
+[sub_resource type="Resource" id="Resource_w21"]
+script = ExtResource("2_piece")
+wave = 21
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g21_0"), SubResource("Resource_g21_1")])
+
+[sub_resource type="Resource" id="Resource_g23_0"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 30
+
+[sub_resource type="Resource" id="Resource_g23_1"]
+script = ExtResource("3_group")
+kind = ExtResource("13_sapper")
+count = 8
+
+[sub_resource type="Resource" id="Resource_g23_2"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 3
+
+[sub_resource type="Resource" id="Resource_w23"]
+script = ExtResource("2_piece")
+wave = 23
+groups = Array[ExtResource("3_group")]([SubResource("Resource_g23_0"), SubResource("Resource_g23_1"), SubResource("Resource_g23_2")])
+
 [resource]
 script = ExtResource("1_profile")
-kinds = Array[ExtResource("7_kind")]([ExtResource("4_grunt"), ExtResource("5_runner"), ExtResource("6_brute")])
-set_pieces = Array[ExtResource("2_piece")]([SubResource("Resource_w1"), SubResource("Resource_w2"), SubResource("Resource_w3"), SubResource("Resource_w4"), SubResource("Resource_w5"), SubResource("Resource_w6"), SubResource("Resource_w7"), SubResource("Resource_w8")])
+kinds = Array[ExtResource("7_kind")]([ExtResource("4_grunt"), ExtResource("5_runner"), ExtResource("6_brute"), ExtResource("8_flier"), ExtResource("9_shield_bearer"), ExtResource("10_healer"), ExtResource("11_supply_cart"), ExtResource("12_climber"), ExtResource("13_sapper")])
+set_pieces = Array[ExtResource("2_piece")]([SubResource("Resource_w1"), SubResource("Resource_w2"), SubResource("Resource_w3"), SubResource("Resource_w4"), SubResource("Resource_w5"), SubResource("Resource_w6"), SubResource("Resource_w7"), SubResource("Resource_w8"), SubResource("Resource_w11"), SubResource("Resource_w14"), SubResource("Resource_w16"), SubResource("Resource_w18"), SubResource("Resource_w21"), SubResource("Resource_w23")])
+boss_kind = ExtResource("14_ogre")

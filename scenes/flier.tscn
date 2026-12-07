@@ -1,0 +1,50 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
+radius = 0.12
+height = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Mat_0"]
+albedo_color = Color(0.55, 0.3, 0.7, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+size = Vector3(0.38, 0.03, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(0.4, 0.2, 0.55, 1)
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_2"]
+size = Vector3(0.38, 0.03, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_2"]
+albedo_color = Color(0.4, 0.2, 0.55, 1)
+roughness = 0.7
+
+[node name="Flier" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 7.0
+speed = 1.3
+climb_speed = 1.0
+bounty = 2
+aim_height = 0.95
+weakness = 1
+flying = true
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.95, 0)
+mesh = SubResource("CapsuleMesh_0")
+surface_material_override/0 = SubResource("Mat_0")
+
+[node name="WingLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, 0.342, 0, -0.342, 0.94, 0, 0, 0, 1, -0.25, 1.0, 0)
+mesh = SubResource("BoxMesh_1")
+surface_material_override/0 = SubResource("Mat_1")
+
+[node name="WingRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.342, 0, 0.342, 0.94, 0, 0, 0, 1, 0.25, 1.0, 0)
+mesh = SubResource("BoxMesh_2")
+surface_material_override/0 = SubResource("Mat_2")

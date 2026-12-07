@@ -66,7 +66,7 @@ func refresh() -> void:
 func _process(_delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() \
+		if enemy == null or not enemy.is_alive() or enemy.flying \
 				or not _layers.has(_layer_key(enemy.cell, enemy.on_deck())):
 			continue
 		var id := enemy.get_instance_id()

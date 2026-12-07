@@ -42,7 +42,8 @@ func _process(_delta: float) -> void:
 		return
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and _fires.is_burning(enemy.cell):
+		if enemy != null and enemy.is_alive() and not enemy.flying \
+				and _fires.is_burning(enemy.cell):
 			enemy.ignite(ignite_dps, ignite_seconds)
 
 

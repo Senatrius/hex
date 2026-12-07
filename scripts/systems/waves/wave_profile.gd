@@ -14,6 +14,16 @@ extends Resource
 ## At most this many kinds in one generated wave.
 @export_range(1, 6) var max_kinds: int = 2
 
+@export_group("Bosses")
+## Comes on top of every boss_every-th generated wave (hand-made waves bring
+## their own). None: no bosses.
+@export var boss_kind: EnemyKind
+@export_range(1, 100) var boss_every: int = 10
+## A boss wave adds one more boss every this many boss waves (1, 1, 1, 2...).
+@export_range(1, 20) var bosses_grow_every: int = 3
+## Share of the wave's budget still spent on the rest of a boss wave.
+@export_range(0.0, 1.0, 0.05) var boss_escort: float = 0.6
+
 @export_group("Difficulty")
 ## Wave 1's threat budget (a grunt costs 1; see EnemyKind.threat).
 @export var budget_first: float = 6.0
@@ -34,6 +44,13 @@ func budget(wave: int) -> float:
 ## What enemies' health is multiplied by in wave `wave`.
 func health_factor(wave: int) -> float:
 	return pow(1.0 + health_growth, wave - 1)
+
+
+## Bosses in wave `wave` if it's generated (0 if none).
+func bosses(wave: int) -> int:
+	if boss_kind == null or wave % boss_every != 0:
+		return 0
+	return 1 + (wave / boss_every - 1) / bosses_grow_every
 
 
 ## The hand-made wave `wave`, or null.

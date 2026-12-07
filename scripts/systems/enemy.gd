@@ -9,6 +9,9 @@ signal reached_camp(enemy: Enemy)
 signal died(enemy: Enemy)
 ## A raider got to the settlement it raids (see raid_site).
 signal raided(enemy: Enemy)
+## It died with cargo (see cargo_scene): whoever spawned it releases the cargo
+## where it died (WaveSpawner does).
+signal cargo_dropped(enemy: Enemy)
 
 ## Every living enemy is in this group, so towers can find them.
 const GROUP := &"enemies"
@@ -43,6 +46,30 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 ## never drops below Damage.ARMOUR_FLOOR of itself: punishes many small hits,
 ## barely touches big ones.
 @export var armour: float = 0.0
+## Damage a shield soaks up before its health (0 = no shield). It comes back
+## at shield_regen per second once it hasn't been hurt for shield_delay
+## seconds: many quick hits keep it down, a few big ones break it.
+@export var shield: float = 0.0
+@export var shield_regen: float = 6.0
+@export var shield_delay: float = 2.0
+
+@export_group("Kind")
+## Flies along the road: ladders don't slow it, barricades don't stop it, and
+## ground-only things (mud, rollers, rockfalls, spikes, burning ground) can't
+## touch it (see Tower.hits_fliers).
+@export var flying: bool = false
+## Heals every other enemy within heal_radius_cells by this much per second,
+## in a pulse every heal_interval seconds (0 = no healing).
+@export var heal_per_second: float = 0.0
+@export var heal_radius_cells: float = 1.5
+@export var heal_interval: float = 1.0
+## Released where it dies (not when dragged under or at the camp): this many
+## of this scene, walking on from there.
+@export var cargo_scene: PackedScene
+@export var cargo_count: int = 0
+## How hard it hacks at a barricade, as a multiple of an ordinary enemy (see
+## Barricade.siege_dps).
+@export var siege_damage: float = 1.0
 @export_group("")
 
 var health: float
@@ -70,6 +97,13 @@ var _spread_in := 0.0
 var _flame: MeshInstance3D
 var _mark_left := 0.0
 var _exposed_factor := 1.0
+## Shield left, and seconds since it was last hurt.
+var _shield := 0.0
+var _since_hurt := 0.0
+var _shield_bubble: MeshInstance3D
+var _heal_wait := 0.0
+var _heal_ring: MeshInstance3D
+var _heal_flash := 0.0
 var _exposed_left := 0.0
 var _mark: MeshInstance3D
 ## How far along the route this enemy has walked, in world units.
@@ -91,7 +125,29 @@ var _done := false
 
 func _ready() -> void:
 	health = max_health
+	_shield = shield
+	_heal_wait = heal_interval
 	add_to_group(GROUP)
+	_show_shield()
+
+
+## Makes it `factor` times as tough (a later wave): health, shield and
+## healing. Call before it enters the tree.
+func toughen(factor: float) -> void:
+	max_health *= factor
+	shield *= factor
+	heal_per_second *= factor
+
+
+## The shield it has left.
+func shield_left() -> float:
+	return _shield
+
+
+## Heals it by `amount`, up to its full health.
+func heal(amount: float) -> void:
+	if not _done:
+		health = minf(health + amount, max_health)
 
 
 func is_alive() -> bool:
@@ -133,6 +189,14 @@ func start(p_route: Curve3D, cell_length: float, grid: HexGrid,
 	_move()
 
 
+## Puts the enemy on `leader`'s road, `behind_cells` behind it (cargo spilling
+## from a cart). Its parent must be the leader's.
+func follow(leader: Enemy, behind_cells: float) -> void:
+	start(leader.route, leader._cell_length, leader._grid, leader._climbs, leader._decks)
+	distance = maxf(leader.distance - behind_cells * _cell_length, 0.0)
+	_move()
+
+
 func _process(delta: float) -> void:
 	if _done:
 		return
@@ -148,6 +212,13 @@ func _process(delta: float) -> void:
 		_exposed_left -= delta
 		if _exposed_left <= 0.0:
 			_exposed_factor = 1.0
+	if shield > 0.0:
+		_since_hurt += delta
+		if _since_hurt >= shield_delay and _shield < shield:
+			_shield = minf(_shield + shield_regen * delta, shield)
+			_show_shield()
+	if heal_per_second > 0.0:
+		_heal_nearby(delta)
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
@@ -157,7 +228,7 @@ func _process(delta: float) -> void:
 	if not blocked_cells.is_empty() and _grid != null:
 		# Not into a blocked cell (unless already in it): wait where it was.
 		var next_cell := _grid.hex_at(route.sample_baked(minf(distance, route.get_baked_length())))
-		if next_cell != cell and blocked_cells.has(next_cell) \
+		if not flying and next_cell != cell and blocked_cells.has(next_cell) \
 				and _blocks(blocked_cells[next_cell], distance):
 			distance = before
 			waiting_at = next_cell
@@ -339,6 +410,8 @@ func _blocks(blocker: Object, at: float) -> bool:
 
 
 func is_climbing() -> bool:
+	if flying:
+		return false
 	for climb in _climbs:
 		if distance >= climb.x and distance < climb.y:
 			return true
@@ -363,6 +436,12 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	amount *= _exposed_factor
 	if hit and armour > 0.0:
 		amount = maxf(amount - armour, amount * Damage.ARMOUR_FLOOR)
+	if shield > 0.0:
+		_since_hurt = 0.0
+		var soaked := minf(_shield, amount)
+		_shield -= soaked
+		amount -= soaked
+		_show_shield()
 	health -= amount
 	if health <= 0.0:
 		_die()
@@ -372,14 +451,89 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 func kill() -> void:
 	if not _done:
 		health = 0.0
-		_die()
+		# Dragged under: its cargo goes down with it.
+		_die(false)
 
 
-func _die() -> void:
+func _die(release_cargo: bool = true) -> void:
 	_done = true
 	remove_from_group(GROUP)
 	died.emit(self)
+	if release_cargo and cargo_scene != null and cargo_count > 0:
+		cargo_dropped.emit(self)
 	queue_free()
+
+
+## The pulse of a healer: every heal_interval, every other enemy in reach
+## heals, and a green ring shows.
+func _heal_nearby(delta: float) -> void:
+	if _heal_flash > 0.0:
+		_heal_flash -= delta
+		if _heal_ring != null:
+			_heal_ring.visible = _heal_flash > 0.0
+	_heal_wait -= delta
+	if _heal_wait > 0.0:
+		return
+	_heal_wait = heal_interval
+	var reach := heal_radius_cells * _cell_length
+	var here := Vector2(global_position.x, global_position.z)
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var other := node as Enemy
+		if other != null and other != self and other.is_alive() \
+				and here.distance_to(Vector2(other.global_position.x, other.global_position.z)) <= reach:
+			other.heal(heal_per_second * heal_interval)
+	_show_heal_ring(reach)
+
+
+func _show_heal_ring(reach: float) -> void:
+	if _heal_ring == null:
+		_heal_ring = MeshInstance3D.new()
+		_heal_ring.name = "HealRing"
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.92
+		ring.outer_radius = 1.0
+		ring.rings = 24
+		ring.ring_segments = 4
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(0.4, 1.0, 0.45, 0.6)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring.material = material
+		_heal_ring.mesh = ring
+		_heal_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_heal_ring.position = Vector3(0.0, 0.05, 0.0)
+		add_child(_heal_ring)
+	# The ring is in its own space: undo its scale to keep the reach.
+	var s := maxf(scale.x, 0.001)
+	_heal_ring.scale = Vector3.ONE * reach / s
+	_heal_ring.visible = true
+	_heal_flash = 0.3
+
+
+## A see-through bubble while the shield holds, fainter as it wears down.
+func _show_shield() -> void:
+	if shield <= 0.0:
+		return
+	if _shield_bubble == null:
+		_shield_bubble = MeshInstance3D.new()
+		_shield_bubble.name = "Shield"
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.42
+		sphere.height = 0.84
+		sphere.radial_segments = 16
+		sphere.rings = 8
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(0.4, 0.7, 1.0, 0.35)
+		sphere.material = material
+		_shield_bubble.mesh = sphere
+		_shield_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shield_bubble.position = Vector3(0.0, aim_height, 0.0)
+		add_child(_shield_bubble)
+	var share := _shield / shield
+	_shield_bubble.visible = share > 0.01
+	(_shield_bubble.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = 0.1 + 0.3 * share
 
 
 func _move() -> void:

@@ -11,6 +11,8 @@ extends Tower
 func _init() -> void:
 	# Its kind of damage, unless its scene says otherwise.
 	damage_type = Damage.Type.CRUSH
+	# On the ground: fliers pass over it.
+	hits_fliers = false
 
 
 func covered_cells_at(hex: Vector2i, _p_facing: int) -> Array[Vector2i]:

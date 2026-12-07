@@ -1,0 +1,55 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
+radius = 0.17
+height = 0.68
+
+[sub_resource type="StandardMaterial3D" id="Mat_0"]
+albedo_color = Color(0.55, 0.45, 0.35, 1)
+roughness = 0.8
+
+[sub_resource type="SphereMesh" id="SphereMesh_1"]
+radius = 0.15
+height = 0.15
+is_hemisphere = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(0.4, 0.4, 0.42, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="SphereMesh_2"]
+radius = 0.11
+height = 0.22
+
+[sub_resource type="StandardMaterial3D" id="Mat_2"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+roughness = 0.5
+
+[node name="Sapper" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 12.0
+speed = 0.9
+camp_damage = 2
+bounty = 2
+aim_height = 0.34
+weakness = 3
+armour = 1.0
+siege_damage = 6.0
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
+mesh = SubResource("CapsuleMesh_0")
+surface_material_override/0 = SubResource("Mat_0")
+
+[node name="Helmet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("SphereMesh_1")
+surface_material_override/0 = SubResource("Mat_1")
+
+[node name="Charge" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.18)
+mesh = SubResource("SphereMesh_2")
+surface_material_override/0 = SubResource("Mat_2")

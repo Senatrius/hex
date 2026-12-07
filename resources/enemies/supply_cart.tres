@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://scenes/supply_cart.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Supply cart"
+scene = ExtResource("2_scene")
+threat = 6.0
+first_wave = 18
+stickiness = 0.3
+start_chance = 0.2

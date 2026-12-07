@@ -32,6 +32,8 @@ var _mud: MultiMeshInstance3D
 func _init() -> void:
 	# Its kind of damage, unless its scene says otherwise.
 	damage_type = Damage.Type.NONE
+	# On the ground: fliers pass over it.
+	hits_fliers = false
 
 
 func _ready() -> void:
@@ -69,7 +71,8 @@ func in_mud() -> Array[Enemy]:
 
 ## Whether `enemy` is in the mud (see in_mud()).
 func is_in_mud(enemy: Enemy) -> bool:
-	return enemy.is_alive() and _targets.has(enemy.cell) and not enemy.on_deck()
+	return enemy.is_alive() and _targets.has(enemy.cell) and not enemy.on_deck() \
+			and not enemy.flying
 
 
 func _attack() -> bool:
