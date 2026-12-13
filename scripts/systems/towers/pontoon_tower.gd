@@ -51,13 +51,13 @@ func _attack() -> bool:
 	if targets.is_empty():
 		return false
 	_aim_at(targets[0])
-	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	var from := muzzle_position()
 	for i in targets.size():
 		var enemy := targets[i]
 		if not enemy.is_alive():
 			continue
 		var executed := can_execute(enemy)
-		_rope(i).flash(muzzle, enemy.aim_point(), kill_color if executed else rope_color,
+		_rope(i).flash(from, enemy.aim_point(), kill_color if executed else rope_color,
 				rope_width * cell_length, rope_time)
 		if executed:
 			# Dragged under: whatever health it has left.

@@ -35,6 +35,7 @@ speed = 0.45
 climb_speed = 0.2
 camp_damage = 10
 bounty = 30
+head_height = 1.6
 aim_height = 0.8
 armour = 3.0
 

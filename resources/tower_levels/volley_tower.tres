@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://clmqudulinrr8"]
 
-[ext_resource type="Script" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
-[ext_resource type="Script" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="2_7vwcp"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="2_tower_levels"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")

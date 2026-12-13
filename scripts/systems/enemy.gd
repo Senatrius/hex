@@ -34,8 +34,31 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 @export var camp_damage: int = 1
 ## Gold the player earns for killing it.
 @export var bounty: int = 1
-## Where projectiles aim, above the enemy's feet.
+
+@export_group("Model")
+## Where projectiles aim, above the enemy's feet (when there's no aim_marker).
 @export var aim_height: float = 0.35
+## Optional Marker3D on the model where shots aim (the chest, say). It follows
+## the model's animation. None: aim_height above the feet.
+@export var aim_marker: Node3D
+## The top of its head: status icons (burning, marked) float above this.
+@export var head_height: float = 0.7
+## Radius of the shield bubble, if it has a shield.
+@export var shield_radius: float = 0.42
+## Optional: plays walk / climb / hack / held animations as it moves. Missing
+## animations are skipped (climb falls back to walk, held to none).
+@export var animation_player: AnimationPlayer
+@export var walk_animation: StringName = &"walk"
+@export var climb_animation: StringName = &"climb"
+## While it waits at a barricade, hacking at it.
+@export var hack_animation: StringName = &"hack"
+## While it's held in place (pinned, militia).
+@export var held_animation: StringName = &"idle"
+## Walk and climb animations play at the speed it moves (slowed = slower).
+@export var scale_animation_speed: bool = true
+## Spawned where it dies (a puff, a corpse that sinks), beside it in the tree.
+## Not when it reaches the camp.
+@export var death_effect: PackedScene
 
 @export_group("Defences")
 ## The damage type it takes Damage.WEAK_FACTOR × from.
@@ -162,6 +185,8 @@ func remaining_distance() -> float:
 
 ## The point projectiles fly at, in global space.
 func aim_point() -> Vector3:
+	if aim_marker != null and aim_marker.is_inside_tree():
+		return aim_marker.global_position
 	return global_transform * (Vector3.UP * aim_height)
 
 
@@ -242,6 +267,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_move()
+	_animate()
 
 
 ## Slows it to `factor` of its speed for `seconds`. A stronger slow replaces a
@@ -342,7 +368,7 @@ func _show_mark(on: bool) -> void:
 		_mark.mesh = mesh
 		_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Above the flame, so both show.
-		_mark.position = Vector3(0.0, 1.1, 0.0)
+		_mark.position = Vector3(0.0, head_height + 0.4, 0.0)
 		add_child(_mark)
 	if _mark != null:
 		_mark.visible = on
@@ -364,7 +390,7 @@ func _show_flame(on: bool) -> void:
 		mesh.material = material
 		_flame.mesh = mesh
 		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flame.position = Vector3(0.0, 0.85, 0.0)
+		_flame.position = Vector3(0.0, head_height + 0.15, 0.0)
 		add_child(_flame)
 	if _flame != null:
 		_flame.visible = on
@@ -459,6 +485,10 @@ func _die(release_cargo: bool = true) -> void:
 	_done = true
 	remove_from_group(GROUP)
 	died.emit(self)
+	if death_effect != null and get_parent() != null:
+		var effect := death_effect.instantiate() as Node3D
+		get_parent().add_child(effect)
+		effect.global_transform = global_transform
 	if release_cargo and cargo_scene != null and cargo_count > 0:
 		cargo_dropped.emit(self)
 	queue_free()
@@ -518,8 +548,8 @@ func _show_shield() -> void:
 		_shield_bubble = MeshInstance3D.new()
 		_shield_bubble.name = "Shield"
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.42
-		sphere.height = 0.84
+		sphere.radius = shield_radius
+		sphere.height = shield_radius * 2.0
 		sphere.radial_segments = 16
 		sphere.rings = 8
 		var material := StandardMaterial3D.new()
@@ -546,3 +576,24 @@ func _move() -> void:
 	var facing := Vector3(ahead.x - here.x, 0.0, ahead.z - here.z)
 	if facing.length_squared() > 0.000001:
 		basis = Basis.looking_at(facing)
+
+
+## Plays the animation for what it's doing now (see animation_player).
+func _animate() -> void:
+	if animation_player == null:
+		return
+	var factor := _speed_factor()
+	var wanted := walk_animation
+	if waiting_at != HexGrid.NO_HEX:
+		wanted = hack_animation
+	elif factor <= 0.0:
+		wanted = held_animation
+	elif is_climbing() and animation_player.has_animation(climb_animation):
+		wanted = climb_animation
+	if not animation_player.has_animation(wanted):
+		animation_player.stop()
+		return
+	var moving := wanted == walk_animation or wanted == climb_animation
+	animation_player.speed_scale = factor if moving and scale_animation_speed else 1.0
+	if animation_player.current_animation != wanted:
+		animation_player.play(wanted)

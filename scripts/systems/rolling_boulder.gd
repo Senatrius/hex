@@ -29,7 +29,8 @@ var _sinking := 0.0
 
 func _ready() -> void:
 	if ball != null:
-		ball.scale = Vector3.ONE * radius_cells * cell_length
+		# Built one unit across its radius; its scene scale multiplies on top.
+		ball.scale *= radius_cells * cell_length
 	_place()
 
 

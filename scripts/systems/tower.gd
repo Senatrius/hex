@@ -48,6 +48,16 @@ const GROUP := &"towers"
 ## Turned to face each target as it fires. Optional. Its forward is -Z.
 @export var turret: Node3D
 
+@export_group("Model")
+## Where shots, ropes, tracers and combo ribbons start: a Marker3D on the
+## model, usually under the turret so it swings with it. None: muzzle_height
+## above the tower's base.
+@export var muzzle: Node3D
+## Plays fire_animation each time the tower attacks, if set and it has one.
+@export var animation_player: AnimationPlayer
+@export var fire_animation: StringName = &"fire"
+@export_group("")
+
 ## The cell it stands on. Set with place().
 var cell := HexGrid.NO_HEX
 ## Which of HexGrid.DIRECTIONS it faces (0 to 5). Set with place().
@@ -112,6 +122,21 @@ var _targets: Dictionary[Vector2i, bool] = {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if animation_player != null:
+		fired.connect(_play_fire_animation)
+
+
+## Where its shots start, in world space (see muzzle).
+func muzzle_position() -> Vector3:
+	if muzzle != null and muzzle.is_inside_tree():
+		return muzzle.global_position
+	return global_transform * (Vector3.UP * muzzle_height)
+
+
+func _play_fire_animation() -> void:
+	if animation_player.has_animation(fire_animation):
+		animation_player.stop()
+		animation_player.play(fire_animation)
 
 
 ## The tower that acts for this one: its MERGE formation's tower, or itself
@@ -456,7 +481,7 @@ func _fire(target: Enemy) -> void:
 	var projectile := projectile_scene.instantiate() as Projectile
 	# A sibling, not a child, so it does not move with the tower.
 	get_parent().add_child(projectile)
-	projectile.global_position = global_transform * (Vector3.UP * muzzle_height)
+	projectile.global_position = muzzle_position()
 	projectile.cell_length = cell_length
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)

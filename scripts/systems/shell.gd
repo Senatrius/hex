@@ -32,6 +32,8 @@ func _process(delta: float) -> void:
 	var t := minf(_time / _flight_time, 1.0)
 	var height := _from.distance_to(_to) * arc_ratio
 	# A parabola on top of the straight line: 0 at both ends, `height` midway.
+	var before := global_position
 	global_position = _from.lerp(_to, t) + Vector3.UP * (4.0 * height * t * (1.0 - t))
+	_face(global_position - before)
 	if t >= 1.0:
 		_land(_to)

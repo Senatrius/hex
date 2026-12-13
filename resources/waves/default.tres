@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="WaveProfile" format=3]
+[gd_resource type="Resource" script_class="WaveProfile" format=3 uid="uid://cm0jo15qpvlac"]
 
-[ext_resource type="Script" path="res://scripts/systems/waves/wave_profile.gd" id="1_profile"]
-[ext_resource type="Script" path="res://scripts/systems/waves/wave_set_piece.gd" id="2_piece"]
-[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="3_group"]
+[ext_resource type="Script" uid="uid://01qxbpsyrs22" path="res://scripts/systems/waves/wave_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://c16rdkqqg17tt" path="res://scripts/systems/waves/wave_set_piece.gd" id="2_piece"]
+[ext_resource type="Script" uid="uid://das416osf6pcr" path="res://scripts/systems/waves/wave_group.gd" id="3_group"]
 [ext_resource type="Resource" path="res://resources/enemies/grunt.tres" id="4_grunt"]
 [ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="5_runner"]
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="6_brute"]
-[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="7_kind"]
+[ext_resource type="Script" uid="uid://bohgmilrwsyvo" path="res://scripts/systems/waves/enemy_kind.gd" id="7_kind"]
 [ext_resource type="Resource" path="res://resources/enemies/flier.tres" id="8_flier"]
 [ext_resource type="Resource" path="res://resources/enemies/shield_bearer.tres" id="9_shield_bearer"]
 [ext_resource type="Resource" path="res://resources/enemies/healer.tres" id="10_healer"]
@@ -22,7 +22,6 @@ count = 6
 
 [sub_resource type="Resource" id="Resource_w1"]
 script = ExtResource("2_piece")
-wave = 1
 groups = Array[ExtResource("3_group")]([SubResource("Resource_g1")])
 
 [sub_resource type="Resource" id="Resource_g2"]
@@ -83,7 +82,6 @@ count = 12
 [sub_resource type="Resource" id="Resource_g9"]
 script = ExtResource("3_group")
 kind = ExtResource("6_brute")
-count = 1
 
 [sub_resource type="Resource" id="Resource_w6"]
 script = ExtResource("2_piece")

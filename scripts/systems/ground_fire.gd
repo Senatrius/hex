@@ -13,8 +13,10 @@ extends Node3D
 ## It burns only enemies about level with it, within this much of a cell above
 ## or below: a fire on the ground doesn't reach a bridge deck over it.
 @export var reach_up_cells: float = 0.15
-## The flat shape scaled to the radius. Its material is duplicated per fire.
-@export var flame: MeshInstance3D
+## The look, scaled to the radius (one unit across). If it's a mesh with a
+## StandardMaterial3D override, that is duplicated per fire to flicker and fade;
+## anything else (particles, an animated model) is left to do its own thing.
+@export var flame: Node3D
 
 ## Distance between neighbouring cell centres, in world units. Set by whoever
 ## spawns it, before it enters the tree.
@@ -27,10 +29,15 @@ var _base_alpha := 1.0
 
 func _ready() -> void:
 	if flame != null:
-		flame.scale = Vector3(radius_cells * cell_length, 1.0, radius_cells * cell_length)
-		_material = flame.material_override.duplicate() as StandardMaterial3D
-		flame.material_override = _material
-		_base_alpha = _material.albedo_color.a
+		# One unit across its radius; its scene scale multiplies on top.
+		flame.scale *= Vector3(radius_cells * cell_length, 1.0, radius_cells * cell_length)
+		# A StandardMaterial3D override flickers and fades; any other look
+		# (particles, a shader) is left alone.
+		var override := flame.get(&"material_override") as StandardMaterial3D
+		if override != null:
+			_material = override.duplicate() as StandardMaterial3D
+			flame.set(&"material_override", _material)
+			_base_alpha = _material.albedo_color.a
 
 
 ## Starts its time again, as if just lit.

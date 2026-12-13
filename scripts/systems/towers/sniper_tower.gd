@@ -90,11 +90,11 @@ func _attack() -> bool:
 	if targets.is_empty():
 		return false
 	_aim_at(targets[0])
-	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	var from := muzzle_position()
 	for i in targets.size():
 		var enemy := targets[i]
 		var amount := shot_damage(enemy)
-		_tracer(i).flash(muzzle, enemy.aim_point(), crit_color if last_shot_crit else tracer_color,
+		_tracer(i).flash(from, enemy.aim_point(), crit_color if last_shot_crit else tracer_color,
 				tracer_width * cell_length * (2.0 if last_shot_crit else 1.0), tracer_time)
 		var at := enemy.aim_point()
 		enemy.take_damage(amount, damage_type)

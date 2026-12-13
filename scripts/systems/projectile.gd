@@ -19,6 +19,9 @@ var damage := 0.0
 var damage_type: Damage.Type = Damage.Type.PIERCE
 ## Whether its splash hurts flying enemies (see Tower.hits_fliers).
 var hits_fliers := true
+## Turns the model to point the way it flies (models face -Z, like Godot's
+## forward). Off for round things where it doesn't matter.
+@export var face_travel: bool = true
 ## Distance between neighbouring cell centres, in world units, to turn `speed`
 ## into world units per second. The tower sets it before launching.
 var cell_length := 1.0
@@ -44,7 +47,16 @@ func _process(delta: float) -> void:
 	if to_aim.length() <= step:
 		_land(_aim)
 		return
-	global_position += to_aim.normalized() * step
+	var motion := to_aim.normalized() * step
+	global_position += motion
+	_face(motion)
+
+
+## Points the projectile along `motion` (see face_travel).
+func _face(motion: Vector3) -> void:
+	if face_travel and motion.length_squared() > 0.0000001 \
+			and absf(motion.normalized().y) < 0.999:
+		look_at(global_position + motion, Vector3.UP)
 
 
 ## Deals the damage at `point`, shows the impact and removes the projectile.

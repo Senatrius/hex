@@ -69,7 +69,9 @@ func _attack() -> bool:
 	var starts := find_targets(chains)
 	if starts.is_empty():
 		return false
-	var muzzle := global_transform * (Vector3.UP * muzzle_height)
+	# Turn first, so a muzzle on the turret is where the bolt starts.
+	_aim_at(starts[0])
+	var from := muzzle_position()
 	var paths: Array = []
 	var strikes: Array = []  # [chain, extra] per chain
 	var struck: Dictionary[Enemy, bool] = {}
@@ -81,14 +83,13 @@ func _attack() -> bool:
 		chaining.emit(chain, extra)
 		for enemy in chain:
 			struck[enemy] = true
-		var points: Array[Vector3] = [muzzle]
+		var points: Array[Vector3] = [from]
 		for enemy in chain:
 			points.append(enemy.aim_point())
 		paths.append(points)
 		for enemy in extra:
 			paths.append([_nearest(chain, enemy).aim_point(), enemy.aim_point()] as Array[Vector3])
 		strikes.append([chain, extra])
-	_aim_at(starts[0])
 	# Damage after working out the chains: a kill frees the enemy.
 	for strike: Array in strikes:
 		var hit := damage

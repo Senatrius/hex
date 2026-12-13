@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 		return
 	enemy.mark(mark_seconds)
 	_sniper.aim_at(enemy)
-	_laser.flash(_sniper.global_transform * (Vector3.UP * _sniper.muzzle_height),
+	_laser.flash(_sniper.muzzle_position(),
 			enemy.aim_point(), laser_color, laser_width * _sniper.cell_length, laser_time)
 	_wait = mark_interval
 	triggered.emit()

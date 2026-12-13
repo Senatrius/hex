@@ -13,7 +13,8 @@ signal broken
 ## Damage each waiting enemy does to it per second.
 @export var siege_dps: float = 4.0
 @export var radius_cells: float = 0.35
-## The rock to scale.
+## The rock to scale: built one unit across its radius; the scale it has in the
+## scene multiplies on top, to fine-tune a model's size.
 @export var rock: Node3D
 
 ## Set by whoever drops it, before it enters the tree.
@@ -35,8 +36,13 @@ func _exit_tree() -> void:
 		Enemy.blocked_cells.erase(cell)
 
 
+var _rock_scale := Vector3.ONE
+
+
 func _ready() -> void:
 	health = max_health
+	if rock != null:
+		_rock_scale = rock.scale
 	_scale_rock()
 
 
@@ -70,4 +76,4 @@ func waiting_enemies() -> Array[Enemy]:
 func _scale_rock() -> void:
 	if rock != null:
 		var worn := 0.6 + 0.4 * clampf(health / max_health, 0.0, 1.0)
-		rock.scale = Vector3.ONE * radius_cells * cell_length * worn
+		rock.scale = _rock_scale * radius_cells * cell_length * worn

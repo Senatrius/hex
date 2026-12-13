@@ -149,11 +149,11 @@ func _form(formation: Formation) -> void:
 		member.dormant = true
 		member.formation = formation
 	var length := core.cell_length
-	var target := tower.global_transform * (Vector3.UP * tower.muzzle_height)
+	var target := tower.muzzle_position()
 	for feeder in formation.feeders:
 		var ribbon := Ribbon.new()
 		add_child(ribbon)
-		ribbon.build(feeder.global_transform * (Vector3.UP * feeder.muzzle_height), target,
+		ribbon.build(feeder.muzzle_position(), target,
 				ribbon_arc * length, ribbon_width * length)
 		tower.fired.connect(ribbon.pulse)
 		formation.ribbons.append(ribbon)
@@ -171,11 +171,11 @@ func _link(formation: Formation) -> void:
 	add_child(effect)
 	var length := formation.core.cell_length
 	var core := formation.core
-	var target := core.global_transform * (Vector3.UP * core.muzzle_height)
+	var target := core.muzzle_position()
 	for feeder in formation.feeders:
 		var ribbon := Ribbon.new()
 		add_child(ribbon)
-		ribbon.build(feeder.global_transform * (Vector3.UP * feeder.muzzle_height), target,
+		ribbon.build(feeder.muzzle_position(), target,
 				ribbon_arc * length, ribbon_width * length)
 		effect.triggered.connect(ribbon.pulse)
 		formation.ribbons.append(ribbon)

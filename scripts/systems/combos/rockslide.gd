@@ -52,7 +52,7 @@ func _drop() -> void:
 	var up := _roller.map_transform.basis.y.normalized()
 	var landing := _roller.road_cell_position(road_cell) + up * barricade.radius_cells * _roller.cell_length
 	# Falls from the rockfall onto the road.
-	barricade.global_position = _rockfall.global_transform * (Vector3.UP * _rockfall.muzzle_height)
+	barricade.global_position = _rockfall.muzzle_position()
 	create_tween().tween_property(barricade, "global_position", landing, drop_seconds) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	triggered.emit()
