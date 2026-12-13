@@ -1,111 +1,300 @@
 class_name SiteWalls
 extends RefCounted
-## A placeholder look for settlements: a wall along the outside of the site's
-## hexes, with a post at every corner, on top of the terrain. Treasures get no
-## wall.
+## Builds settlement boundaries from imported modular meshes.
+## Wall mesh convention: local +Z is the length axis, local +Y is up.
+## Its pivot can be anywhere; the transform code uses the mesh AABB to place it.
+## Post mesh convention: local +Y is up. Its X/Z proportions are preserved.
+
+const EPSILON := 0.0001
 
 
-## Builds the walls of every settlement in `sites`, in map space. Sizes are in
-## world units: `height` above the ground, `thickness` inwards from the hex
-## borders, and `drop` below the ground (so walls on slopes don't float).
-static func build(grid: HexGrid, sites: Array[MapSite], height: float, thickness: float,
-		drop: float) -> ArrayMesh:
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
+## Returns a Node3D containing one wall MultiMesh and one post MultiMesh per
+## settlement. The source Mesh resources (including their surface materials)
+## are instanced directly; geometry and materials are not copied.
+static func build(
+		grid: HexGrid,
+		sites: Array[MapSite],
+		wall_mesh: Mesh,
+		post_mesh: Mesh,
+		height: float,
+		thickness: float,
+		drop: float
+) -> Node3D:
+	var root := Node3D.new()
+	root.name = "GeneratedSiteWalls"
+
+	if grid == null:
+		push_warning("SiteWalls: no HexGrid was supplied.")
+		return root
+	if wall_mesh == null and post_mesh == null:
+		return root
+
+	var wall_aabb := AABB()
+	var wall_length := 0.0
+	if wall_mesh != null:
+		wall_aabb = wall_mesh.get_aabb()
+		wall_length = wall_aabb.size.z
+		if wall_mesh.get_surface_count() == 0 or wall_length <= EPSILON \
+				or wall_aabb.size.x <= EPSILON or wall_aabb.size.y <= EPSILON:
+			push_warning("SiteWalls: wall mesh needs visible geometry with non-zero X, Y and Z dimensions.")
+			wall_mesh = null
+
+	var post_aabb := AABB()
+	if post_mesh != null:
+		post_aabb = post_mesh.get_aabb()
+		if post_mesh.get_surface_count() == 0 or post_aabb.size.x <= EPSILON \
+				or post_aabb.size.y <= EPSILON or post_aabb.size.z <= EPSILON:
+			push_warning("SiteWalls: post mesh needs visible geometry with non-zero X, Y and Z dimensions.")
+			post_mesh = null
+
+	if wall_mesh == null and post_mesh == null:
+		return root
+
 	for site in sites:
-		if not site.is_settlement():
+		if not site.is_settlement() or site.cells.is_empty():
 			continue
+
 		var inside: Dictionary[Vector2i, bool] = {}
-		for hex in site.cells:
+		for hex: Vector2i in site.cells:
 			inside[hex] = true
-		var posts: Dictionary[Vector2i, Vector3] = {}
-		for hex in site.cells:
+
+		var wall_transforms: Array[Transform3D] = []
+		# Include elevation in the key: a shared X/Z corner on two levels must
+		# not silently overwrite one of the posts.
+		var posts: Dictionary[Vector3i, Vector2] = {}
+
+		for hex: Vector2i in site.cells:
 			var level := maxi(grid.get_height(hex), 0)
 			var centre_3d := grid.axial_to_world(hex)
 			var centre := Vector2(centre_3d.x, centre_3d.z)
 			var corners := grid.cell_outline(hex)
-			for k in 6:
-				if inside.has(hex + HexGrid.DIRECTIONS[k]):
+
+			for side in 6:
+				if inside.has(hex + HexGrid.DIRECTIONS[side]):
 					continue
-				var a := corners[k]
-				var b := corners[(k + 1) % 6]
+
+				var a: Vector2 = corners[side]
+				var b: Vector2 = corners[(side + 1) % 6]
 				var inward := (centre - (a + b) * 0.5).normalized()
-				_add_wall(vertices, normals, grid, level, a, b, inward, height, thickness, drop)
-				for point in [a, b]:
-					var key := Vector2i(roundi(point.x * 100.0), roundi(point.y * 100.0))
-					posts[key] = Vector3(point.x, float(level), point.y)
-		for post: Vector3 in posts.values():
-			_add_post(vertices, normals, grid, int(post.y), Vector2(post.x, post.z),
-					thickness * 1.6, height * 1.35, drop)
-	var mesh := ArrayMesh.new()
-	if vertices.is_empty():
-		return mesh
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+
+				if wall_mesh != null:
+					_append_wall_edge(
+							wall_transforms, grid, level, a, b, inward,
+							wall_aabb, wall_length, height, thickness, drop
+					)
+
+				if post_mesh != null:
+					var edge_points: Array[Vector2] = [a, b]
+					for point: Vector2 in edge_points:
+						var key := Vector3i(
+								roundi(point.x * 1000.0),
+								roundi(point.y * 1000.0),
+								level
+						)
+						posts[key] = point
+
+		var post_transforms: Array[Transform3D] = []
+		if post_mesh != null:
+			for key: Vector3i in posts:
+				_append_post(
+						post_transforms, grid, key.z, posts[key], post_aabb,
+							thickness * 1.6, height * 1.35 + drop, drop
+				)
+
+		if wall_transforms.is_empty() and post_transforms.is_empty():
+			continue
+
+		var site_node := Node3D.new()
+		site_node.name = "Settlement_%d" % site.index
+		root.add_child(site_node)
+
+		if wall_mesh != null and not wall_transforms.is_empty():
+			site_node.add_child(_make_multimesh_instance(
+					wall_mesh, wall_transforms, "WallSegments"
+			))
+		if post_mesh != null and not post_transforms.is_empty():
+			site_node.add_child(_make_multimesh_instance(
+					post_mesh, post_transforms, "WallPosts"
+			))
+
+	return root
 
 
-## One wall piece along a hex edge a-b: outer face, inner face and top.
-static func _add_wall(vertices: PackedVector3Array, normals: PackedVector3Array, grid: HexGrid,
-		level: int, a: Vector2, b: Vector2, inward: Vector2, height: float, thickness: float,
-		drop: float) -> void:
-	var inner_a := a + inward * thickness
-	var inner_b := b + inward * thickness
-	var out := Vector3(-inward.x, 0.0, -inward.y)
-	_add_quad(vertices, normals, out,
-			_at(grid, a, level, -drop), _at(grid, b, level, -drop),
-			_at(grid, b, level, height), _at(grid, a, level, height))
-	_add_quad(vertices, normals, -out,
-			_at(grid, inner_a, level, -drop), _at(grid, inner_b, level, -drop),
-			_at(grid, inner_b, level, height), _at(grid, inner_a, level, height))
-	_add_quad(vertices, normals, Vector3.UP,
-			_at(grid, a, level, height), _at(grid, b, level, height),
-			_at(grid, inner_b, level, height), _at(grid, inner_a, level, height))
+## Adds repeated wall transforms along one exposed hex edge.
+## The edge is offset inward by half the wall thickness, centring the wall on
+## the boundary. Each segment is independently aligned to the local terrain
+## slope so the bottom follows the wobbled terrain surface.
+static func _append_wall_edge(
+		transforms: Array[Transform3D],
+		grid: HexGrid,
+		level: int,
+		a: Vector2,
+		b: Vector2,
+		inward: Vector2,
+		wall_aabb: AABB,
+		wall_length: float,
+		height: float,
+		thickness: float,
+		drop: float
+) -> void:
+	var offset := inward * (thickness * 0.5)
+	var edge_a := a + offset
+	var edge_b := b + offset
+
+	var base_a := Vector3(
+			edge_a.x,
+			grid.surface_y(edge_a, level) - drop,
+			edge_a.y
+	)
+	var base_b := Vector3(
+			edge_b.x,
+			grid.surface_y(edge_b, level) - drop,
+			edge_b.y
+	)
+
+	var total_length := base_a.distance_to(base_b)
+	if total_length <= EPSILON:
+		return
+
+	# Round to the nearest count so a short remainder does not create a tiny
+	# final segment. All pieces on this edge are scaled evenly to fit.
+	var count := maxi(1, roundi(total_length / wall_length))
+	var local_height := height + drop
+	if local_height <= EPSILON or thickness <= EPSILON:
+		return
+
+	for i in count:
+		var t0 := float(i) / float(count)
+		var t1 := float(i + 1) / float(count)
+		var p0 := edge_a.lerp(edge_b, t0)
+		var p1 := edge_a.lerp(edge_b, t1)
+		var start := Vector3(p0.x, grid.surface_y(p0, level) - drop, p0.y)
+		var finish := Vector3(p1.x, grid.surface_y(p1, level) - drop, p1.y)
+		var segment_vector := finish - start
+		var segment_length := segment_vector.length()
+		if segment_length <= EPSILON:
+			continue
+
+		var edge_direction := segment_vector / segment_length
+
+		# Local +Z follows the boundary edge. A right-handed basis with +Y
+		# pointing up therefore has local +X facing away from the settlement.
+		# The wall mesh is centred on X, so this still places its thickness around
+		# the edge after the inward half-thickness offset above.
+		var z_axis := edge_direction
+		var x_hint := -Vector3(inward.x, 0.0, inward.y)
+		var x_axis := x_hint - z_axis * x_hint.dot(z_axis)
+		if x_axis.length_squared() <= EPSILON:
+			continue
+		x_axis = x_axis.normalized()
+		var y_axis := z_axis.cross(x_axis).normalized()
+
+		# Protect against unexpected edge winding while keeping a right-handed
+		# basis. The X direction is the wall's symmetric thickness axis.
+		if y_axis.dot(Vector3.UP) < 0.0:
+			x_axis = -x_axis
+			y_axis = -y_axis
+
+		var scale_x := thickness / wall_aabb.size.x
+		var scale_y := local_height / wall_aabb.size.y
+		var scale_z := segment_length / wall_aabb.size.z
+		var basis := Basis(
+				x_axis * scale_x,
+				y_axis * scale_y,
+				z_axis * scale_z
+		)
+
+		var midpoint := (start + finish) * 0.5
+		# Centre the mesh's local X/Z bounds on the edge and put its local
+		# bottom (AABB minimum Y) at the sampled terrain base.
+		var local_anchor := Vector3(
+				wall_aabb.position.x + wall_aabb.size.x * 0.5,
+					wall_aabb.position.y,
+				wall_aabb.position.z + wall_aabb.size.z * 0.5
+		)
+		var origin := midpoint - basis * local_anchor
+		transforms.append(Transform3D(basis, origin))
 
 
-## A square post of side `size` centred on `point`: four sides and a top.
-static func _add_post(vertices: PackedVector3Array, normals: PackedVector3Array, grid: HexGrid,
-		level: int, point: Vector2, size: float, height: float, drop: float) -> void:
-	var half := size * 0.5
-	var base := grid.surface_y(point, level)
-	var low := base - drop
-	var high := base + height
-	var corners: Array[Vector2] = [Vector2(-half, -half), Vector2(half, -half),
-			Vector2(half, half), Vector2(-half, half)]
-	for i in 4:
-		var c0 := point + corners[i]
-		var c1 := point + corners[(i + 1) % 4]
-		var side := (corners[i] + corners[(i + 1) % 4]) * 0.5
-		_add_quad(vertices, normals, Vector3(side.x, 0.0, side.y).normalized(),
-				Vector3(c0.x, low, c0.y), Vector3(c1.x, low, c1.y),
-				Vector3(c1.x, high, c1.y), Vector3(c0.x, high, c0.y))
-	var top: Array[Vector3] = []
-	for corner: Vector2 in corners:
-		top.append(Vector3(point.x + corner.x, high, point.y + corner.y))
-	_add_quad(vertices, normals, Vector3.UP, top[0], top[1], top[2], top[3])
+## Adds a corner post transform. The post keeps its original X/Z proportions
+## and is centred over its boundary vertex.
+static func _append_post(
+		transforms: Array[Transform3D],
+		grid: HexGrid,
+		level: int,
+		point: Vector2,
+		post_aabb: AABB,
+		target_size: float,
+		target_height: float,
+		drop: float
+) -> void:
+	if target_size <= EPSILON or target_height <= EPSILON:
+		return
+
+	var native_width := maxf(post_aabb.size.x, post_aabb.size.z)
+	if native_width <= EPSILON:
+		return
+
+	var xz_scale := target_size / native_width
+	var y_scale := target_height / post_aabb.size.y
+	var basis := Basis(
+			Vector3.RIGHT * xz_scale,
+			Vector3.UP * y_scale,
+			Vector3(0.0, 0.0, 1.0) * xz_scale
+	)
+
+	var base_y := grid.surface_y(point, level) - drop
+	var base_position := Vector3(point.x, base_y, point.y)
+	var local_anchor := Vector3(
+			post_aabb.position.x + post_aabb.size.x * 0.5,
+			post_aabb.position.y,
+			post_aabb.position.z + post_aabb.size.z * 0.5
+	)
+	var origin := base_position - basis * local_anchor
+	transforms.append(Transform3D(basis, origin))
 
 
-static func _at(grid: HexGrid, point: Vector2, level: int, above: float) -> Vector3:
-	return Vector3(point.x, grid.surface_y(point, level) + above, point.y)
+## Creates a MultiMeshInstance3D using the imported Mesh directly. This keeps
+## every source surface and its material assignment intact.
+static func _make_multimesh_instance(
+		mesh: Mesh,
+		transforms: Array[Transform3D],
+		node_name: String
+) -> MultiMeshInstance3D:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+
+	for i in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+
+	# Supply the combined bounds for the transformed instances. This keeps
+	# visibility/culling correct even though the instances are not at the
+	# source mesh's original location.
+	multimesh.custom_aabb = _combined_aabb(mesh.get_aabb(), transforms)
+
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	return instance
 
 
-## Two triangles, wound to face `facing` (Godot's front faces wind clockwise).
-static func _add_quad(vertices: PackedVector3Array, normals: PackedVector3Array,
-		facing: Vector3, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for tri in [[a, b, c], [a, c, d]]:
-		var p0: Vector3 = tri[0]
-		var p1: Vector3 = tri[1]
-		var p2: Vector3 = tri[2]
-		# The cross product of a clockwise front face points away from its front.
-		if (p1 - p0).cross(p2 - p0).dot(facing) > 0.0:
-			var swap := p1
-			p1 = p2
-			p2 = swap
-		vertices.append(p0)
-		vertices.append(p1)
-		vertices.append(p2)
-		for i in 3:
-			normals.append(facing)
+static func _combined_aabb(local_aabb: AABB, transforms: Array[Transform3D]) -> AABB:
+	var first_transform := transforms[0]
+	var first_point := first_transform * local_aabb.position
+	var bounds := AABB(first_point, Vector3.ZERO)
+
+	for transform_index in transforms.size():
+		var xform := transforms[transform_index]
+		for x in 2:
+			for y in 2:
+				for z in 2:
+					var corner := local_aabb.position + Vector3(
+							local_aabb.size.x * float(x),
+							local_aabb.size.y * float(y),
+							local_aabb.size.z * float(z)
+					)
+					bounds = bounds.expand(xform * corner)
+
+	return bounds

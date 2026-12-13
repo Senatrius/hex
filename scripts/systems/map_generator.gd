@@ -137,7 +137,8 @@ var import_heightmap = _import_heightmap
 	preload("res://resources/features/capital.tres"),
 ]
 ## Settlement walls (see HexFeature.Site).
-@export var site_wall_color: Color = Color(0.66, 0.62, 0.55)
+@export var wall_mesh: Mesh
+@export var post_mesh: Mesh
 ## Wall height, as a part of hex_size.
 @export_range(0.02, 1.0, 0.01) var site_wall_height: float = 0.18
 ## Wall thickness, as a part of hex_size.
@@ -159,7 +160,7 @@ var sites: Array[MapSite] = []
 var site_cells: Dictionary[Vector2i, int] = {}
 
 var _terrain: Node3D
-var _site_walls: MeshInstance3D
+var _site_walls: Node3D
 var _style: HexTerrain.Style
 var _material: ShaderMaterial
 ## Chunk width in hexes, the hexes of each chunk, and each chunk's nodes.
@@ -269,12 +270,8 @@ func _build_terrain() -> void:
 	_terrain.name = "Terrain"
 	# No owner is set, so the generated nodes are never saved into the scene file.
 	add_child(_terrain)
-	_site_walls = MeshInstance3D.new()
+	_site_walls = Node3D.new()
 	_site_walls.name = "SiteWalls"
-	var wall_material := StandardMaterial3D.new()
-	wall_material.albedo_color = site_wall_color
-	wall_material.roughness = 0.9
-	_site_walls.material_override = wall_material
 	_terrain.add_child(_site_walls)
 	_update_sites()
 
@@ -494,8 +491,21 @@ func _update_sites() -> void:
 						open.append(next)
 			sites.append(site)
 	if _site_walls != null:
-		_site_walls.mesh = SiteWalls.build(grid, sites, site_wall_height * hex_size,
-				site_wall_thickness * hex_size, height_step)
+		for child in _site_walls.get_children():
+			_site_walls.remove_child(child)
+			child.free()
+
+		var generated_walls := SiteWalls.build(
+			grid,
+			sites,
+			wall_mesh,
+			post_mesh,
+			site_wall_height * hex_size,
+			site_wall_thickness * hex_size,
+			height_step
+		)
+		_site_walls.add_child(generated_walls)
+
 	sites_changed.emit()
 
 
