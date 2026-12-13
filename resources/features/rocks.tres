@@ -16,6 +16,7 @@ rings = 3
 [resource]
 script = ExtResource("1_feature")
 display_name = "Rocks"
+region = 3
 mesh = SubResource("SphereMesh_rock")
 min_count = 2
 max_count = 5

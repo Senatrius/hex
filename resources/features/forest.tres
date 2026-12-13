@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_feature")
 display_name = "Forest"
+region = 1
 mesh = ExtResource("1_e0ryd")
 max_count = 5
 min_scale = 0.3

@@ -27,6 +27,7 @@ var _grid: HexGrid
 ## stroke, by index.
 var _stroke: Dictionary = {}
 var _feature_stroke: Dictionary = {}
+var _region_stroke: Dictionary = {}
 var _stroking := false
 ## Painting on the real terrain (see the panel's Live terrain).
 var _live := false
@@ -217,10 +218,13 @@ func _stroke_to(centre: Vector2i) -> void:
 		path = HexGrid.line(_last_centre, centre).slice(1)
 	_last_centre = centre
 	for hex in path:
-		if _panel.mode == PainterPanel.Mode.FEATURE:
-			_data.set_features(_feature_changes(hex))
-		else:
-			_data.set_levels(_brush_changes(hex))
+		match _panel.mode:
+			PainterPanel.Mode.FEATURE:
+				_data.set_features(_feature_changes(hex))
+			PainterPanel.Mode.REGION:
+				_data.set_regions(_region_changes(hex))
+			_:
+				_data.set_levels(_brush_changes(hex))
 
 
 ## The new feature of every cell under the brush at `centre`, by index.
@@ -235,6 +239,15 @@ func _feature_changes(centre: Vector2i) -> Dictionary:
 		changes[index] = feature
 	return changes
 
+func _region_changes(centre: Vector2i) -> Dictionary:
+	var changes := {}
+	for hex in _brush_cells(centre):
+		var index := _index(hex)
+		var region := _panel.region if _data.levels[index] > 0 else 0
+		if not _region_stroke.has(index):
+			_region_stroke[index] = _data.get_region(index % _data.width, index / _data.width)
+		changes[index] = region
+	return changes
 
 ## The new level of every cell the brush changes at `centre`, by index.
 func _brush_changes(centre: Vector2i) -> Dictionary:
@@ -374,12 +387,21 @@ func _end_stroke() -> void:
 	_stroke.clear()
 	var features_before := {}
 	var features_after := {}
+	var regions_before := {}
+	var regions_after := {}
 	for index: int in _feature_stroke:
 		if _data.features[index] != _feature_stroke[index]:
 			features_before[index] = _feature_stroke[index]
 			features_after[index] = _data.features[index]
 	_feature_stroke.clear()
-	if after.is_empty() and features_after.is_empty():
+
+	for index: int in _region_stroke:
+		if _data.regions[index] != _region_stroke[index]:
+			regions_before[index] = _region_stroke[index]
+			regions_after[index] = _data.regions[index]
+	_feature_stroke.clear()
+
+	if after.is_empty() and features_after.is_empty() and regions_after.is_empty():
 		return
 	var undo_redo := get_undo_redo()
 	# The map node as context puts the step in its scene's history, which also
@@ -391,6 +413,9 @@ func _end_stroke() -> void:
 	if not features_after.is_empty():
 		undo_redo.add_do_method(_data, &"set_features", features_after)
 		undo_redo.add_undo_method(_data, &"set_features", features_before)
+	if not regions_after.is_empty():
+		undo_redo.add_do_method(_data, &"set_regions", regions_after)
+		undo_redo.add_undo_method(_data, &"set_regions", regions_before)
 	# Already painted, so not executed again now.
 	undo_redo.commit_action(false)
 
@@ -402,10 +427,12 @@ func _watch(data: HexMapData) -> void:
 	if _data != null:
 		_data.cells_changed.disconnect(_on_cells_changed)
 		_data.features_changed.disconnect(_on_features_changed)
+		_data.regions_changed.disconnect(_on_regions_changed)
 	_data = data
 	if _data != null:
 		_data.cells_changed.connect(_on_cells_changed)
 		_data.features_changed.connect(_on_features_changed)
+		_data.regions_changed.connect(_on_regions_changed)
 
 
 func _on_cells_changed(indices: PackedInt32Array) -> void:
@@ -437,6 +464,14 @@ func _on_features_changed(indices: PackedInt32Array) -> void:
 		hexes.append(HexGrid.offset_to_axial(index % _data.width, index / _data.width))
 	_map.update_features(hexes)
 
+func _on_regions_changed(indices: PackedInt32Array) -> void:
+	_data_dirty = true
+	if _map == null or _map.map_data != _data:
+		return
+	var hexes: Array[Vector2i] = []
+	for index in indices:
+		hexes.append(HexGrid.offset_to_axial(index % _data.width, index / _data.width))
+	_map.update_regions(hexes)
 
 func _flush_stale_cells() -> void:
 	if _stale_cells.is_empty():

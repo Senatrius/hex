@@ -83,7 +83,7 @@ func set_regions(changes: Dictionary) -> void:
 	var changed := PackedInt32Array()
 	for index: int in changes:
 		var region: int = changes[index]
-		if features[index] != region:
+		if regions[index] != region:
 			regions[index] = region
 			changed.append(index)
 	if not changed.is_empty():
@@ -130,6 +130,7 @@ func _resize(new_width: int, new_height: int) -> void:
 		return
 	levels = _resized(levels, new_width, new_height)
 	features = _resized(features, new_width, new_height)
+	regions = _resized(regions, new_width, new_height)
 	_width = new_width
 	_height = new_height
 	emit_changed()
