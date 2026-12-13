@@ -21,6 +21,7 @@ extends RefCounted
 const KIND_GROUND := 0.0
 const KIND_WALL := 1.0
 const KIND_CLIFF := 2.0
+const KIND_BEACH := 3.0
 
 const EPSILON := 1e-4
 

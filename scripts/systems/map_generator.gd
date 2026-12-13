@@ -126,6 +126,18 @@ var import_heightmap = _import_heightmap
 ## move. More is smoother and costs more.
 @export_range(1, 6) var water_subdivisions: int = 2
 
+@export_category("Shorelines")
+## Add a shallow, slightly softened beach transition on terraced land/water edges.
+@export var beaches_enabled: bool = true
+## Where the sand shelf starts and ends across the land-to-water bridge (0..1).
+@export_range(0.05, 0.8, 0.01) var beach_start: float = 0.32
+@export_range(0.1, 0.95, 0.01) var beach_end: float = 0.62
+## Height of the sand shelf above the water surface, as a fraction of height_step.
+@export_range(0.0, 0.25, 0.005) var beach_lift: float = 0.08
+@export_range(2, 12, 1) var beach_subdivisions: int = 6
+@export var beach_color: Color = Color(0.79, 0.72, 0.56)
+@export var beach_texture: Texture2D
+
 @export_category("Features")
 ## What can be painted on hexes: map data feature 1 is the first of these, and
 ## so on. Items are placed the same way every time (see HexFeature).
@@ -314,6 +326,13 @@ func _make_style() -> HexTerrain.Style:
 	style.edge_wobble = edge_wobble * hex_size
 	style.wobble_noise = wobble_noise
 	style.surface_rings = surface_rings
+	style.beaches_enabled = beaches_enabled and water and terraced
+	style.water_surface_height = water_surface_y()
+	style.beach_shelf_lift = beach_lift * height_step
+	style.beach_start = clampf(beach_start, 0.05, 0.9)
+	style.beach_end = clampf(beach_end, style.beach_start + 0.02, 0.98)
+	style.beach_subdivisions = maxi(beach_subdivisions, 2)
+	style.beach_color = beach_color.srgb_to_linear()
 	return style
 
 
@@ -323,6 +342,8 @@ func _make_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"ground_texture", ground_texture)
 	material.set_shader_parameter(&"wall_texture", wall_texture)
 	material.set_shader_parameter(&"cliff_texture", cliff_texture)
+	if beach_texture != null:
+		material.set_shader_parameter(&"beach_texture", beach_texture)
 	material.set_shader_parameter(&"texture_scale", 1.0 / maxf(texture_size, 0.01))
 	material.set_shader_parameter(&"texture_strength", texture_strength)
 	material.set_shader_parameter(&"rim_color", cliff_rim_color)

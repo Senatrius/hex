@@ -1,0 +1,25 @@
+diff a/scripts/systems/hex_terrain.gd b/scripts/systems/hex_terrain.gd	(rejected hunks)
+@@ -22,4 +22,5 @@ const KIND_GROUND := 0.0
+ const KIND_WALL := 1.0
+ const KIND_CLIFF := 2.0
++const KIND_BEACH := 3.0
+ 
+ const EPSILON := 1e-4
+@@ -60,6 +61,17 @@ class Style:
+ 	## Rings a hex's flat core is cut into, so ground bumps have points
+ 	## to move (terraced style).
+ 	var surface_rings := 1
++	## Optional shallow beach shelf on non-cliff land/water boundaries.
++	var beaches_enabled := true
++	## Water surface height in map-space world units.
++	var water_surface_height := 0.0
++	## Beach shelf sits this far above the water surface, in world units.
++	var beach_shelf_lift := 0.04
++	## Cross-shore fractions where the shelf starts and ends.
++	var beach_start := 0.32
++	var beach_end := 0.62
++	var beach_subdivisions := 6
++	var beach_color := Color(0.79, 0.72, 0.56)
+ 
+ 	func color_of(level: int) -> Color:
+ 		if level <= 0:

@@ -32,6 +32,7 @@ static func top_polygon(grid: HexGrid, hex: Vector2i, style: HexTerrain.Style) -
 	var builder := Builder.new(grid, style)
 	var centre := builder.centre_of(hex)
 	var core := builder.core_corners(hex)
+
 	var shrink := 1.0 - style.edge_wobble / maxf(grid.hex_size * style.core_size * 0.866, 0.001)
 	for k in core.size():
 		core[k] = centre + (core[k] - centre) * maxf(shrink, 0.1)
@@ -155,6 +156,12 @@ class Builder:
 		far.reverse()
 		var a := _level(hex)
 		var b := _level(other)
+		# Give ordinary land/water transitions a shallow, softly tapered beach.
+		# High differences remain cliffs and keep the existing cliff treatment.
+		if style.beaches_enabled and ((a == 0 and b > 0) or (b == 0 and a > 0)) \
+				and _edge_type(a, b) != Edge.CLIFF:
+			_add_coastal_bridge(near, far, a, b)
+			return
 		if _edge_type(a, b) == Edge.CLIFF:
 			for i in near.size() - 1:
 				_quad([near[i], a], [near[i + 1], a], [far[i + 1], b], [far[i], b], true)
@@ -168,6 +175,100 @@ class Builder:
 			for i in near.size() - 1:
 				_quad([near[i].lerp(far[i], u0), e0], [near[i + 1].lerp(far[i + 1], u0), e0],
 						[near[i + 1].lerp(far[i + 1], u1), e1], [near[i].lerp(far[i], u1), e1])
+
+	## Builds a beach profile across a land/water bridge. Its deformation fades
+	## towards both ends of the edge, so it joins the existing three-hex corner
+	## triangles without requiring extra corner geometry.
+	func _add_coastal_bridge(near: PackedVector2Array, far: PackedVector2Array,
+			a: int, b: int) -> void:
+		var land_on_near := a > 0
+		var land_points: PackedVector2Array = near if land_on_near else far
+		var water_points: PackedVector2Array = far if land_on_near else near
+		var land_level := a if land_on_near else b
+		var land_y := _height(_terrace_height(float(land_level)))
+		var water_y := _height(_terrace_height(0.0))
+		var shelf_y := clampf(style.water_surface_height + style.beach_shelf_lift,
+				water_y + 0.01, land_y - 0.01)
+		var land_color := style.color_of(land_level)
+		var cuts := _coast_cuts()
+
+		for i in land_points.size() - 1:
+			var along0 := float(i) / float(land_points.size() - 1)
+			var along1 := float(i + 1) / float(land_points.size() - 1)
+			for band in cuts.size() - 1:
+				var t0 := cuts[band]
+				var t1 := cuts[band + 1]
+				var p00 := _coast_point(land_points[i], water_points[i], t0, along0,
+						land_level, land_y, water_y, shelf_y)
+				var p01 := _coast_point(land_points[i + 1], water_points[i + 1], t0, along1,
+						land_level, land_y, water_y, shelf_y)
+				var p11 := _coast_point(land_points[i + 1], water_points[i + 1], t1, along1,
+						land_level, land_y, water_y, shelf_y)
+				var p10 := _coast_point(land_points[i], water_points[i], t1, along0,
+						land_level, land_y, water_y, shelf_y)
+
+				var c00 := _coast_color(t0, along0, land_color)
+				var c01 := _coast_color(t0, along1, land_color)
+				var c11 := _coast_color(t1, along1, land_color)
+				var c10 := _coast_color(t1, along0, land_color)
+				data.triangle(p00, p01, p11, c00, c01, c11,
+						HexTerrain.KIND_BEACH, Vector3.UP)
+				data.triangle(p00, p11, p10, c00, c11, c10,
+						HexTerrain.KIND_BEACH, Vector3.UP)
+
+	## Cross-shore samples include the shelf boundaries plus evenly spaced
+	## points for curved ramps. The additional geometry is limited to beaches.
+	func _coast_cuts() -> PackedFloat32Array:
+		var subdivisions := maxi(style.beach_subdivisions, 2)
+		var values := [0.0, style.beach_start, style.beach_end, 1.0]
+		for i in range(1, subdivisions):
+			values.append(float(i) / float(subdivisions))
+		values.sort()
+		var cuts := PackedFloat32Array()
+		for value: float in values:
+			if cuts.is_empty() or value - cuts[-1] > 0.0001:
+				cuts.append(value)
+		return cuts
+
+	## A point on the coastal bridge. At either edge endpoint `along` is 0 or 1,
+	## so the profile returns to the original terrain interpolation and meets
+	## the existing corner triangles exactly.
+	func _coast_point(land_point: Vector2, water_point: Vector2, t: float, along: float,
+			land_level: int, land_y: float, water_y: float, shelf_y: float) -> Vector3:
+		var point := land_point.lerp(water_point, t)
+		var placed := _wobble(point)
+		var interpolated_level := lerpf(float(land_level), 0.0, t)
+		var baseline_y := _height(_terrace_height(interpolated_level))
+		var profile_y: float
+		if t < style.beach_start:
+			profile_y = lerpf(land_y, shelf_y,
+					_smooth01(t / maxf(style.beach_start, 0.0001)))
+		elif t <= style.beach_end:
+			profile_y = shelf_y
+		else:
+			profile_y = lerpf(shelf_y, water_y,
+					_smooth01((t - style.beach_end) / maxf(1.0 - style.beach_end, 0.0001)))
+		var taper := sin(PI * along)
+		var y := lerpf(baseline_y, profile_y, taper) + grid.surface_offset(placed)
+		return Vector3(placed.x, y, placed.y)
+
+	## Vertex tint fades from the land palette into sand and then the sea floor.
+	## It also fades at the ends of the edge to match the unmodified corners.
+	func _coast_color(t: float, along: float, land_color: Color) -> Color:
+		var coast_color: Color
+		if t < style.beach_start:
+			coast_color = land_color.lerp(style.beach_color,
+					_smooth01(t / maxf(style.beach_start, 0.0001)))
+		elif t <= style.beach_end:
+			coast_color = style.beach_color
+		else:
+			coast_color = style.beach_color.lerp(style.floor_color,
+					_smooth01((t - style.beach_end) / maxf(1.0 - style.beach_end, 0.0001)))
+		return land_color.lerp(coast_color, sin(PI * along))
+
+	static func _smooth01(value: float) -> float:
+		var t := clampf(value, 0.0, 1.0)
+		return t * t * (3.0 - 2.0 * t)
 
 	## Where (0..1 from level a to b) the terrace shape changes between flat and
 	## ramp, ends included.
