@@ -1,10 +1,16 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Resource" uid="uid://bd4vvtq68oumi" path="res://resources/maps/heightmap_7.tres" id="2_2klcf"]
-[ext_resource type="Texture2D" uid="uid://whqafxrom3ml" path="res://assets/images/heightmap.png" id="3_2klcf"]
+[ext_resource type="Resource" uid="uid://b772djow7fq3q" path="res://resources/maps/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre_3.tres" id="2_2klcf"]
+[ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="3_2lpho"]
 [ext_resource type="ArrayMesh" uid="uid://rn4nw247gax4" path="res://assets/meshes/pallisade_segment_wall_segment.res" id="4_2klcf"]
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="4_mlgqr"]
 [ext_resource type="ArrayMesh" uid="uid://c24a1ojxi4ekh" path="res://assets/meshes/pallisade_post.res" id="5_2lpho"]
+[ext_resource type="Resource" uid="uid://cq5xcnjyhgonn" path="res://resources/features/forest.tres" id="5_wslke"]
+[ext_resource type="Resource" uid="uid://cgu0nq7a7enut" path="res://resources/features/rocks.tres" id="6_gw3fx"]
+[ext_resource type="Resource" uid="uid://cnc4h6cq7op2g" path="res://resources/features/settlement.tres" id="7_n1psn"]
+[ext_resource type="Resource" uid="uid://d0ryq32flnand" path="res://resources/features/treasure.tres" id="8_c00ee"]
+[ext_resource type="Resource" uid="uid://cpryrbtu2vagj" path="res://resources/features/capital.tres" id="9_p7tei"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -24,8 +30,7 @@ script = ExtResource("1_4xfga")
 map_data = ExtResource("2_2klcf")
 hex_size = 5.0
 level_count = 12
-height_step = 0.5
-heightmap = ExtResource("3_2klcf")
+heightmap = ExtResource("3_2lpho")
 grid_width = 55
 grid_height = 55
 corner_wobble = 0.2
@@ -50,6 +55,8 @@ cliff_strata_per_level = 0.0
 cliff_strata_strength = 0.22
 cliff_foot_shade = 0.0
 cliff_lip_strength = 0.0
+features = Array[ExtResource("4_mlgqr")]([ExtResource("5_wslke"), ExtResource("6_gw3fx"), ExtResource("7_n1psn"), ExtResource("8_c00ee"), ExtResource("9_p7tei")])
 wall_mesh = ExtResource("4_2klcf")
 post_mesh = ExtResource("5_2lpho")
 site_wall_height = 0.4
+regions = Array[ExtResource("4_mlgqr")]([])

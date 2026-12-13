@@ -11,6 +11,7 @@ extends Resource
 signal cells_changed(indices: PackedInt32Array)
 ## Emitted when cells change feature, with their indices into `features`.
 signal features_changed(indices: PackedInt32Array)
+signal regions_changed(indices: PackedInt32Array)
 
 ## Columns. Changing it keeps what is painted, anchored at column 0.
 @export_range(1, 1024) var width: int = 64:
@@ -30,33 +31,34 @@ signal features_changed(indices: PackedInt32Array)
 ## One feature per cell, laid out like `levels`: 0 for none, otherwise the
 ## MapGenerator's features[value - 1].
 @export_storage var features: PackedByteArray = PackedByteArray()
+@export_storage var regions: PackedByteArray = PackedByteArray()
 
 var _width := 64
 var _height := 64
 
-
 func _init() -> void:
 	levels.resize(_width * _height)
 	features.resize(_width * _height)
-
+	regions.resize(_width * _height)
 
 func index_of(column: int, row: int) -> int:
 	return row * width + column
 
-
 func has_cell(column: int, row: int) -> bool:
 	return column >= 0 and column < width and row >= 0 and row < height
 
-
 func get_level(column: int, row: int) -> int:
 	return levels[index_of(column, row)] if has_cell(column, row) else -1
-
 
 func get_feature(column: int, row: int) -> int:
 	if not has_cell(column, row) or features.size() != levels.size():
 		return 0
 	return features[index_of(column, row)]
 
+func get_region(column: int, row: int) -> int:
+	if not has_cell(column, row) or regions.size() != levels.size():
+		return 0
+	return regions[index_of(column, row)]
 
 ## Sets cells' features by index ({index: feature}) and tells listeners which
 ## changed.
@@ -74,6 +76,19 @@ func set_features(changes: Dictionary) -> void:
 		features_changed.emit(changed)
 		emit_changed()
 
+func set_regions(changes: Dictionary) -> void:
+	# Maps saved before features existed load without any.
+	if regions.size() != levels.size():
+		regions.resize(levels.size())
+	var changed := PackedInt32Array()
+	for index: int in changes:
+		var region: int = changes[index]
+		if features[index] != region:
+			regions[index] = region
+			changed.append(index)
+	if not changed.is_empty():
+		regions_changed.emit(changed)
+		emit_changed()
 
 ## Sets cells by index ({index: level}) and tells listeners which changed.
 func set_levels(changes: Dictionary) -> void:

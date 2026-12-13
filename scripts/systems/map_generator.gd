@@ -130,11 +130,9 @@ var import_heightmap = _import_heightmap
 ## What can be painted on hexes: map data feature 1 is the first of these, and
 ## so on. Items are placed the same way every time (see HexFeature).
 @export var features: Array[HexFeature] = [
-	preload("res://resources/features/forest.tres"),
-	preload("res://resources/features/rocks.tres"),
 	preload("res://resources/features/settlement.tres"),
 	preload("res://resources/features/treasure.tres"),
-	preload("res://resources/features/capital.tres"),
+	preload("res://resources/features/capital.tres")
 ]
 ## Settlement walls (see HexFeature.Site).
 @export var wall_mesh: Mesh
@@ -143,6 +141,16 @@ var import_heightmap = _import_heightmap
 @export_range(0.02, 1.0, 0.01) var site_wall_height: float = 0.18
 ## Wall thickness, as a part of hex_size.
 @export_range(0.01, 0.3, 0.005) var site_wall_thickness: float = 0.05
+
+@export_category("Regions")
+@export var regions: Array[HexFeature] = [
+	preload("res://resources/features/forest.tres"),
+	preload("res://resources/features/rocks.tres")
+]
+## Assets covering the ground in the region
+@export var ground_cover: Array[Mesh] = []
+## Color tint of the ground in the region
+@export var ground_tint: Color
 
 @export_category("Chunks")
 ## Side length of a terrain chunk in world units. Every chunk is its own mesh,
@@ -232,9 +240,18 @@ func update_cells(hexes: Array[Vector2i]) -> void:
 	_queue_update()
 
 
-## Places the feature items of these hexes again after their features changed
-## in map_data. Several calls in one frame are done together at its end.
+## Rebuilds scenery in these cells after either the feature or region layer
+## changed. Both layers share the same generated chunk nodes.
 func update_features(hexes: Array[Vector2i]) -> void:
+	_queue_scenery_update(hexes)
+
+
+## Rebuilds scenery after the painted region layer changed.
+func update_regions(hexes: Array[Vector2i]) -> void:
+	_queue_scenery_update(hexes)
+
+
+func _queue_scenery_update(hexes: Array[Vector2i]) -> void:
 	if grid == null:
 		return
 	for hex in hexes:
@@ -470,6 +487,7 @@ func _update_sites() -> void:
 		for hex: Vector2i in grid.heights:
 			if site_cells.has(hex):
 				continue
+
 			var feature_id := _feature_id(hex)
 			var feature := _site_feature(feature_id)
 			if feature == null:
@@ -516,6 +534,11 @@ func _feature_id(hex: Vector2i) -> int:
 	var offset := HexGrid.axial_to_offset(hex)
 	return map_data.get_feature(offset.x, offset.y)
 
+func _region_id(hex: Vector2i) -> int:
+	if grid.get_height(hex) <= 0:
+		return 0
+	var offset := HexGrid.axial_to_offset(hex)
+	return map_data.get_region(offset.x, offset.y)
 
 ## The site feature with this id, or null if it isn't one.
 func _site_feature(feature_id: int) -> HexFeature:
@@ -524,21 +547,35 @@ func _site_feature(feature_id: int) -> HexFeature:
 	var feature := features[feature_id - 1]
 	return feature if feature != null and feature.site != HexFeature.Site.NONE else null
 
+## Region definition selected by a map cell's region ID (0 means none).
+func _region_definition(region_id: int) -> HexFeature:
+	if region_id <= 0 or region_id > regions.size():
+		return null
+	return regions[region_id - 1]
 
-## Places the feature items of these chunks, one MultiMesh per chunk and
-## feature. Positions are worked out on all CPU cores.
+## Places feature and region assets for these chunks. Feature assets take
+## priority: a cell with any painted gameplay feature does not spawn region
+## assets, but its region ID remains intact for region ground appearance.
+## Placement is calculated on worker threads; scene nodes are made here.
 func _build_features(chunks: Array[Vector2i]) -> void:
-	if map_data == null or features.is_empty() or chunks.is_empty():
+	if map_data == null or (features.is_empty() and regions.is_empty()) or chunks.is_empty():
 		return
+
 	var results: Array = []
 	results.resize(chunks.size())
 	var mutex := Mutex.new()
+
 	var place := func(index: int) -> void:
-		var items := _place_features(_chunk_hexes.get(chunks[index], []))
+		var chunk_hexes: Array = _chunk_hexes.get(chunks[index], [])
+		var placed_features := _place_features(chunk_hexes)
+		var placed_regions := _place_regions(chunk_hexes)
+
 		mutex.lock()
-		results[index] = items
+		results[index] = [placed_features, placed_regions]
 		mutex.unlock()
-	var task := WorkerThreadPool.add_group_task(place, chunks.size(), -1, false, "Features")
+
+	var task := WorkerThreadPool.add_group_task(place, chunks.size(), -1, false,
+			"Scenery placement")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 
 	for index in chunks.size():
@@ -547,29 +584,64 @@ func _build_features(chunks: Array[Vector2i]) -> void:
 		if old != null:
 			old.queue_free()
 			_feature_nodes.erase(chunk)
-		var items: Array = results[index]
+
+		var placed_features: Array = results[index][0]
+		var placed_regions: Array = results[index][1]
 		var holder: Node3D = null
-		for kind in features.size():
-			var transforms: Array = items[kind][0]
-			if transforms.is_empty():
-				continue
-			if holder == null:
-				holder = Node3D.new()
-				holder.name = "Features_%d_%d" % [chunk.x, chunk.y]
-				_terrain.add_child(holder)
-				_feature_nodes[chunk] = holder
-			var multimesh := MultiMesh.new()
-			multimesh.transform_format = MultiMesh.TRANSFORM_3D
-			multimesh.use_colors = true
-			multimesh.mesh = features[kind].mesh
-			multimesh.instance_count = transforms.size()
-			var shades: PackedFloat32Array = items[kind][1]
-			for i in transforms.size():
-				multimesh.set_instance_transform(i, transforms[i])
-				multimesh.set_instance_color(i, Color(shades[i], shades[i], shades[i]))
-			var instance := MultiMeshInstance3D.new()
-			instance.multimesh = multimesh
-			holder.add_child(instance)
+
+		holder = _append_asset_multimeshes(
+				holder, features, placed_features, "Feature"
+		)
+		holder = _append_asset_multimeshes(
+				holder, regions, placed_regions, "Region"
+		)
+
+		if holder != null:
+			holder.name = "Scenery_%d_%d" % [chunk.x, chunk.y]
+			_terrain.add_child(holder)
+			_feature_nodes[chunk] = holder
+
+
+## Appends one MultiMeshInstance3D per populated asset definition.
+## `placements[kind]` contains [transforms, brightness values].
+func _append_asset_multimeshes(
+		holder: Node3D,
+		definitions: Array[HexFeature],
+		placements: Array,
+		name_prefix: String
+) -> Node3D:
+	for kind in mini(definitions.size(), placements.size()):
+		var definition: HexFeature = definitions[kind]
+		if definition == null or definition.mesh == null:
+			continue
+
+		var transforms: Array = placements[kind][0]
+		if transforms.is_empty():
+			continue
+
+		if holder == null:
+			holder = Node3D.new()
+
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.mesh = definition.mesh
+		multimesh.instance_count = transforms.size()
+
+		var shades: PackedFloat32Array = placements[kind][1]
+		for instance_index in transforms.size():
+			multimesh.set_instance_transform(instance_index, transforms[instance_index])
+			multimesh.set_instance_color(
+					instance_index,
+					Color(shades[instance_index], shades[instance_index], shades[instance_index])
+			)
+
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "%s_%d" % [name_prefix, kind]
+		instance.multimesh = multimesh
+		holder.add_child(instance)
+
+	return holder
 
 
 ## Where the items of these hexes' features go: per feature, [transforms,
@@ -582,8 +654,7 @@ func _place_features(hexes: Array) -> Array:
 		items.append([[], PackedFloat32Array()])
 	var rng := RandomNumberGenerator.new()
 	for hex: Vector2i in hexes:
-		var offset := HexGrid.axial_to_offset(hex)
-		var kind := map_data.get_feature(offset.x, offset.y) - 1
+		var kind := _feature_id(hex) - 1
 		var level := grid.get_height(hex)
 		if kind < 0 or kind >= features.size() or level <= 0:
 			continue
@@ -614,6 +685,72 @@ func _place_features(hexes: Array) -> Array:
 					Vector3(point.x, ground + foot * scale, point.y)))
 			items[kind][1].append(shade)
 			placed += 1
+	return items
+
+func _place_regions(hexes: Array) -> Array:
+	var items: Array = []
+	for kind in regions.size():
+		items.append([[], PackedFloat32Array()])
+
+	var rng := RandomNumberGenerator.new()
+
+	for hex: Vector2i in hexes:
+		# Gameplay features own their cell's visible assets. Keep the region
+		# assignment in map_data, but suppress its scenery on this cell.
+		if _feature_id(hex) != 0:
+			continue
+
+		var kind := _region_id(hex) - 1
+		var level := grid.get_height(hex)
+		if kind < 0 or kind >= regions.size() or level <= 0:
+			continue
+
+		var region := _region_definition(kind + 1)
+		if region == null or region.mesh == null:
+			continue
+
+		# Only on the hex's flat top, inside any ledges and bevels.
+		var top := HexTerraces.top_polygon(grid, hex, _style) if terraced \
+				else HexTerrain.top_polygon(grid, hex, _style)
+		var centre := grid.axial_to_world(hex)
+		var foot := -region.mesh.get_aabb().position.y
+
+		# Seed by the cell and region type so unrelated map edits do not
+		# reshuffle this cell's deterministic scenery.
+		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
+		var count := rng.randi_range(
+				region.min_count, maxi(region.max_count, region.min_count)
+		)
+		var placed := 0
+
+		for attempt in count * 4:
+			if placed == count:
+				break
+
+			var angle := rng.randf() * TAU
+			var reach := sqrt(rng.randf()) * region.spread * hex_size
+			var scale := rng.randf_range(region.min_scale, region.max_scale) * hex_size
+			var turn := rng.randf() * TAU if region.random_turn else 0.0
+			var shade := 1.0 + rng.randf_range(
+					-region.color_variation, region.color_variation
+			)
+			var point := Vector2(
+					centre.x + cos(angle) * reach,
+					centre.z + sin(angle) * reach
+			)
+
+			if not Geometry2D.is_point_in_polygon(point, top):
+				continue
+
+			var ground := grid.surface_y(point, level)
+			var transform := Transform3D(
+					Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
+					Vector3(point.x, ground + foot * scale, point.y)
+			)
+			items[kind][0].append(transform)
+			items[kind][1].append(shade)
+			placed += 1
+
 	return items
 
 

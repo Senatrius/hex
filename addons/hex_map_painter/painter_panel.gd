@@ -7,7 +7,7 @@ signal paint_mode_toggled(on: bool)
 signal build_requested
 signal live_toggled(on: bool)
 
-enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY, ERODE, FEATURE }
+enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY, ERODE, FEATURE, REGION }
 
 ## What each tool does, shown under the tool list.
 const MODE_HELP := {
@@ -19,7 +19,8 @@ const MODE_HELP := {
 	Mode.MOUNTAIN: "Raises the brush to Level with slopes all around it, never lowering anything. Drag for a ridge.",
 	Mode.VALLEY: "Lowers the brush to Level with slopes all around it, never raising anything. Drag for a valley or river bed.",
 	Mode.ERODE: "Wears cliffs down: each cliff top under the brush gives one level to the hex below it. Drag over an area again to keep eroding.",
-	Mode.FEATURE: "Paints the chosen feature (forest, rocks...) on hexes, or clears it with None. Leaves levels alone.",
+	Mode.FEATURE: "Paints the chosen feature (settlements, treasure...) on hexes, or clears it with None. Leaves levels alone.",
+	Mode.REGION: "Paints the chosen feature (forest, desert, tundra...) on hexes, or clears it with None. Leaves levels alone."
 }
 
 const MAX_BRUSH_SIZE := 12
@@ -53,6 +54,10 @@ var roughness: float:
 var feature: int:
 	get:
 		return _feature.get_selected_id()
+## Region brush: 0 for none, otherwise the map's regions[region - 1].
+var region: int:
+	get:
+		return _region.get_selected_id()
 ## Paint on the real terrain, rebuilt as you go, instead of the column preview.
 var live: bool:
 	get:
@@ -68,6 +73,7 @@ var _roughness: SpinBox
 var _status: Label
 var _live: CheckBox
 var _feature: OptionButton
+var _region: OptionButton
 
 
 func _init() -> void:
@@ -103,6 +109,7 @@ func _init() -> void:
 	_mode.add_item("Valley", Mode.VALLEY)
 	_mode.add_item("Erode", Mode.ERODE)
 	_mode.add_item("Feature", Mode.FEATURE)
+	_mode.add_item("Region", Mode.REGION)
 	_mode.item_selected.connect(_on_mode_selected)
 	add_child(_mode)
 
@@ -119,6 +126,10 @@ func _init() -> void:
 	_feature.tooltip_text = "The feature the Feature brush paints."
 	_feature.add_item("None", 0)
 	add_child(_feature)
+	_region = OptionButton.new()
+	_region.tooltip_text = "The region the Region brush paints."
+	_region.add_item("None", 0)
+	add_child(_region)
 	_steepness = _spin_row("Steepness", 0.25, 4, "Levels the slope drops per hex. 1 drops a level each hex.")
 	_steepness.step = 0.25
 	_steepness.rounded = false
@@ -152,13 +163,24 @@ func set_map(map: MapGenerator) -> void:
 		_level.max_value = map.level_count
 		if _level.value == 0:
 			_level.value = 1
-		var chosen := feature
+		var chosen_feature := feature
+		var chosen_region := region
+
 		_feature.clear()
+		_region.clear()
 		_feature.add_item("None", 0)
+		_region.add_item("None", 0)
+
 		for i in map.features.size():
 			var item := map.features[i]
 			_feature.add_item(item.display_name if item != null else "(empty)", i + 1)
-		_feature.select(maxi(_feature.get_item_index(chosen), 0))
+
+		for i in map.regions.size():
+			var item := map.regions[i]
+			_region.add_item(item.display_name if item != null else "(empty)", i + 1)
+
+		_region.select(maxi(_region.get_item_index(chosen_region), 0))
+		_region.select(maxi(_region.get_item_index(chosen_region), 0))
 	_status.text = ""
 
 
@@ -177,6 +199,7 @@ func _on_mode_selected(index: int) -> void:
 	var sloped := selected == Mode.MOUNTAIN or selected == Mode.VALLEY
 	_level.get_parent().visible = selected == Mode.SET or sloped
 	_feature.visible = selected == Mode.FEATURE
+	_region.visible = selected == Mode.REGION
 	_steepness.get_parent().visible = sloped
 	_roughness.get_parent().visible = sloped
 
