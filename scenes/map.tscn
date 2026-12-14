@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="4_mlgqr"]
 [ext_resource type="ArrayMesh" uid="uid://c24a1ojxi4ekh" path="res://assets/meshes/pallisade_post.res" id="5_2lpho"]
 [ext_resource type="ArrayMesh" uid="uid://vfrfgttyuyhd" path="res://assets/meshes/pine_tree_1_Pine.res" id="7_nakos"]
+[ext_resource type="ArrayMesh" uid="uid://lqht8p2x6flb" path="res://assets/meshes/grass_Grass.res" id="8_jh32y"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -26,12 +27,19 @@ script = ExtResource("4_mlgqr")
 display_name = "Forest"
 region = 1
 mesh = ExtResource("7_nakos")
+min_scale = 0.3
+max_scale = 0.6
 metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [sub_resource type="Resource" id="Resource_hybnu"]
 script = ExtResource("4_mlgqr")
 display_name = "Rocks"
 region = 3
+mesh = ExtResource("8_jh32y")
+min_count = 25
+max_count = 35
+min_scale = 0.05
+max_scale = 0.1
 metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [node name="Map" type="Node3D" unique_id=2017003438]
@@ -54,7 +62,7 @@ layer_colors = SubResource("Gradient_n0150")
 layer_wall_darkening = 0.185
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
-bevel_segments = 1
+cliff_color = Color(0.720883, 0.75210434, 0.72039175, 1)
 wall_shade = 0.0
 texture_strength = 0.179
 cliff_rim_color = Color(0.74138474, 0.7413847, 0.74138457, 1)
@@ -64,6 +72,8 @@ cliff_strata_per_level = 0.0
 cliff_strata_strength = 0.22
 cliff_foot_shade = 0.0
 cliff_lip_strength = 0.0
+sea_depth = 1.4
+sea_floor_color = Color(0.49974966, 0.290812, 0.26247096, 1)
 wall_mesh = ExtResource("4_2klcf")
 post_mesh = ExtResource("5_2lpho")
 site_wall_height = 0.4

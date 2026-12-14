@@ -1,10 +1,9 @@
-[gd_resource type="Resource" script_class="RoadPiece" format=3]
+[gd_resource type="Resource" script_class="RoadPiece" format=3 uid="uid://bogtpkx0a8sv"]
 
-[ext_resource type="Script" path="res://scripts/systems/road_piece.gd" id="1_piece"]
+[ext_resource type="Script" uid="uid://53wkwvth1khw" path="res://scripts/systems/road_piece.gd" id="1_piece"]
 
 [resource]
 script = ExtResource("1_piece")
 display_name = "Fork"
 turns = Array[int]([-1])
 branches = Array[int]([1])
-weight = 0.6
