@@ -42,3 +42,16 @@ enum Region {
 @export var random_turn: bool = true
 @export_range(0.1, 1.0) var spread: float = 0.85
 @export_range(0.0, 0.5) var color_variation: float = 0.15
+
+@export_group("Region scatter")
+## Regions spread their items over the whole region by position, not hex by
+## hex: min_count to max_count is the density per hex, varying in patches of
+## about this many hexes (thicker woods, clearings).
+@export_range(0.25, 10.0, 0.05) var clump_size: float = 2.0
+## Items thin out towards the region's edge over this distance (a part of
+## hex_size), so it doesn't end on a hex edge. 0 = up to the edge.
+@export_range(0.0, 1.5, 0.01) var edge_fade: float = 0.4
+## Steepest ground an item stands on, in degrees (smooth style; the other
+## styles keep to flat ground).
+@export_range(0.0, 60.0, 1.0) var max_slope: float = 20.0
+@export_group("")

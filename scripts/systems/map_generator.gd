@@ -7,6 +7,8 @@ extends Node3D
 
 ## The settlements and treasures changed (see `sites`).
 signal sites_changed
+## The painted regions were found again (see map_regions).
+signal regions_changed
 
 const TERRAIN_SHADER := preload("res://assets/shaders/hex_terrain.gdshader")
 
@@ -195,6 +197,10 @@ var grid: HexGrid
 var sites: Array[MapSite] = []
 ## The site each site hex belongs to, as an index into `sites`.
 var site_cells: Dictionary[Vector2i, int] = {}
+## Regions: touching hexes painted with the same region, and which one each
+## painted hex is in (index into map_regions).
+var map_regions: Array[MapRegion] = []
+var region_cells: Dictionary[Vector2i, int] = {}
 
 var _terrain: Node3D
 var _site_walls: Node3D
@@ -325,6 +331,7 @@ func _build_terrain() -> void:
 	_site_walls.name = "SiteWalls"
 	_terrain.add_child(_site_walls)
 	_update_sites()
+	_update_regions()
 
 	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
 	_chunk_hexes.clear()
@@ -525,6 +532,11 @@ func _apply_pending() -> void:
 	var feature_chunks := {}
 	for hex: Vector2i in _pending_features:
 		feature_chunks[_chunk_of(hex)] = true
+		# Region scenery thins out towards a region's edge, so neighbours
+		# change too.
+		for direction in HexGrid.DIRECTIONS:
+			if grid.has_hex(hex + direction):
+				feature_chunks[_chunk_of(hex + direction)] = true
 	_pending_features.clear()
 	for hex: Vector2i in _pending_cells:
 		if not grid.has_hex(hex):
@@ -555,6 +567,7 @@ func _apply_pending() -> void:
 	_build_features(feature_list)
 	if not chunks.is_empty() or not feature_list.is_empty():
 		_update_sites()
+		_update_regions()
 
 
 ## Finds the settlements and treasures (hexes painted with a site feature that
@@ -625,6 +638,42 @@ func _site_feature(feature_id: int) -> HexFeature:
 		return null
 	var feature := features[feature_id - 1]
 	return feature if feature != null and feature.site != HexFeature.Site.NONE else null
+
+## Finds the regions (touching hexes painted with the same region) and tells
+## listeners.
+func _update_regions() -> void:
+	map_regions.clear()
+	region_cells.clear()
+	if map_data != null:
+		for hex: Vector2i in grid.heights:
+			if region_cells.has(hex):
+				continue
+			var id := _region_id(hex)
+			if _region_definition(id) == null:
+				continue
+			var region := MapRegion.new()
+			region.index = map_regions.size()
+			region.id = id
+			region.definition = _region_definition(id)
+			var open: Array[Vector2i] = [hex]
+			region_cells[hex] = region.index
+			while not open.is_empty():
+				var cell: Vector2i = open.pop_back()
+				region.cells.append(cell)
+				for direction in HexGrid.DIRECTIONS:
+					var next: Vector2i = cell + direction
+					if grid.has_hex(next) and not region_cells.has(next) and _region_id(next) == id:
+						region_cells[next] = region.index
+						open.append(next)
+			map_regions.append(region)
+	regions_changed.emit()
+
+
+## The region painted on `hex` (0 for none, or on water) that shows its
+## scenery there: none where a feature (a settlement) owns the hex.
+func _scenery_region_id(hex: Vector2i) -> int:
+	return 0 if _feature_id(hex) != 0 else _region_id(hex)
+
 
 ## Region definition selected by a map cell's region ID (0 means none).
 func _region_definition(region_id: int) -> HexFeature:
@@ -774,79 +823,131 @@ func _place_features(hexes: Array) -> Array:
 			placed += 1
 	return items
 
+## Candidate spots per region item (see _place_regions()).
+const OVERSAMPLE := 2.0
+
+
+## Where the region scenery of these hexes goes: per region kind,
+## [transforms, brightness per item]. Items are spread by position over the
+## whole region, not hex by hex: candidate spots come from a jittered grid in
+## map space (OVERSAMPLE spots per item at max_count per hex), and each spot is kept by its own
+## hashed dice roll against a density that drifts between min_count and
+## max_count in patches (clump_size) and fades out near the region's edge
+## (edge_fade). Spots on steep ground (max_slope) or off flat ground are
+## skipped. Each spot belongs to the hex it falls in, so chunks are built
+## separately, and repainting a hex only changes the items in and next to it.
 func _place_regions(hexes: Array) -> Array:
 	var items: Array = []
+	var noises: Array[FastNoiseLite] = []
 	for kind in regions.size():
 		items.append([[], PackedFloat32Array()])
-
+		var noise := FastNoiseLite.new()
+		noise.seed = 7919 * (kind + 1)
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		var definition := regions[kind]
+		noise.frequency = 1.0 / maxf((definition.clump_size if definition != null else 2.0)
+				* HexGrid.SQRT3 * hex_size, 0.01)
+		noises.append(noise)
+	var hex_area := 1.5 * HexGrid.SQRT3 * hex_size * hex_size
 	var rng := RandomNumberGenerator.new()
-
 	for hex: Vector2i in hexes:
-		# Gameplay features own their cell's visible assets. Keep the region
-		# assignment in map_data, but suppress its scenery on this cell.
-		if _feature_id(hex) != 0:
-			continue
-
-		var kind := _region_id(hex) - 1
+		var id := _scenery_region_id(hex)
+		var kind := id - 1
 		var level := grid.get_height(hex)
 		if kind < 0 or kind >= regions.size() or level <= 0:
 			continue
-
-		var region := _region_definition(kind + 1)
-		if region == null or region.mesh == null:
+		var region := regions[kind]
+		if region == null or region.mesh == null or region.max_count <= 0:
 			continue
-
-		# Only on the hex's flat top, inside any ledges and bevels.
-		var top := _top_polygon(hex)
-		var centre := grid.axial_to_world(hex)
-		# The smooth style: only hexes with a slope or shore in them need
-		# their items checked.
+		var outline := grid.corners_2d(hex)
+		# Edges where the region ends (another region, a feature, water, the
+		# map's edge), for the fade.
+		var ends: Array[int] = []
+		for k in 6:
+			var other: Vector2i = hex + HexGrid.DIRECTIONS[k]
+			if not grid.has_hex(other) or _scenery_region_id(other) != id:
+				ends.append(k)
 		var area: HexShape.Area = null
 		if smooth_shapes and not HexShape.is_level_around(grid, hex):
 			area = HexShape.Area.new(grid, hex)
 		var foot := -region.mesh.get_aabb().position.y
-
-		# Seed by the cell and region type so unrelated map edits do not
-		# reshuffle this cell's deterministic scenery.
-		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
-		var count := rng.randi_range(
-				region.min_count, maxi(region.max_count, region.min_count)
-		)
-		var placed := 0
-
-		for attempt in count * 4:
-			if placed == count:
-				break
-
-			var angle := rng.randf() * TAU
-			var reach := sqrt(rng.randf()) * region.spread * hex_size
-			var scale := rng.randf_range(region.min_scale, region.max_scale) * hex_size
-			var turn := rng.randf() * TAU if region.random_turn else 0.0
-			var shade := 1.0 + rng.randf_range(
-					-region.color_variation, region.color_variation
-			)
-			var point := Vector2(
-					centre.x + cos(angle) * reach,
-					centre.z + sin(angle) * reach
-			)
-
-			if not Geometry2D.is_point_in_polygon(point, top):
-				continue
-
-			if area != null and not area.flat and not _is_flat_at(point, level, area):
-				continue
-			# On the smooth style's flat ground the height is known.
-			var ground := HexShape.height_of(grid.shape, level) + grid.surface_offset(point) \
-					if smooth_shapes else grid.surface_y(point, level)
-			var transform := Transform3D(
-					Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
-					Vector3(point.x, ground + foot * scale, point.y)
-			)
-			items[kind][0].append(transform)
-			items[kind][1].append(shade)
-			placed += 1
-
+		var fade := region.edge_fade * hex_size
+		var thin := float(region.min_count) / float(maxi(region.max_count, 1))
+		# Twice as many spots as items, each kept half as often: random enough
+		# not to show rows, still never in a heap.
+		var spacing := sqrt(hex_area / (region.max_count * OVERSAMPLE))
+		var low := outline[0]
+		var high := outline[0]
+		for corner in outline:
+			low = Vector2(minf(low.x, corner.x), minf(low.y, corner.y))
+			high = Vector2(maxf(high.x, corner.x), maxf(high.y, corner.y))
+		for i in range(floori(low.x / spacing), floori(high.x / spacing) + 1):
+			for j in range(floori(low.y / spacing), floori(high.y / spacing) + 1):
+				# Every grid cell has one spot of its own, the same wherever it
+				# is asked from. Kept inside the middle of its cell, so spots
+				# never crowd.
+				rng.seed = hash(Vector3i(i, j, kind))
+				var point := Vector2((i + rng.randf_range(0.05, 0.95)) * spacing,
+						(j + rng.randf_range(0.05, 0.95)) * spacing)
+				var keep := rng.randf()
+				var scale := rng.randf_range(region.min_scale, region.max_scale) * hex_size
+				var turn := rng.randf() * TAU if region.random_turn else 0.0
+				var shade := 1.0 + rng.randf_range(-region.color_variation, region.color_variation)
+				if not Geometry2D.is_point_in_polygon(point, outline):
+					continue
+				var patch := noises[kind].get_noise_2d(point.x, point.y) * 0.5 + 0.5
+				var density := lerpf(thin, 1.0, patch) / OVERSAMPLE
+				if fade > 0.0 and not ends.is_empty():
+					var edge := INF
+					for k in ends:
+						var on := Geometry2D.get_closest_point_to_segment(point, outline[k],
+								outline[(k + 1) % 6])
+						edge = minf(edge, point.distance_to(on))
+					# Wobbled, so the edge isn't a clean line either.
+					edge += (patch - 0.5) * fade
+					density *= smoothstep(0.0, fade, edge)
+				if keep >= density:
+					continue
+				var ground := _scenery_ground(point, hex, level, area, region.max_slope)
+				if is_nan(ground):
+					continue
+				items[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
+						Vector3(point.x, ground + foot * scale, point.y)))
+				items[kind][1].append(shade)
 	return items
+
+
+## Height of the ground for an item at `point` in `hex`, or NAN where it
+## shouldn't stand: steeper than max_slope degrees (smooth style), or off
+## the flat ground (the other styles: not on a slope or cliff between hexes).
+func _scenery_ground(point: Vector2, hex: Vector2i, level: int, area: HexShape.Area,
+		max_slope: float) -> float:
+	if smooth_shapes:
+		if area == null or area.flat:
+			return HexShape.height_of(grid.shape, level) + grid.surface_offset(point)
+		var step := 0.05 * hex_size
+		var here := HexShape.ground_y(grid, point, area)
+		var dx := HexShape.ground_y(grid, point + Vector2(step, 0.0), area) - here
+		var dz := HexShape.ground_y(grid, point + Vector2(0.0, step), area) - here
+		var normal := Vector3(-dx, step, -dz).normalized()
+		if normal.y < cos(deg_to_rad(max_slope)):
+			return NAN
+		if grid.water_y > -INF and here < grid.water_y + 0.02 * hex_size:
+			return NAN
+		return here + grid.surface_offset(point)
+	if not Geometry2D.is_point_in_polygon(point, _top_polygon(hex)):
+		# Between the flat tops: fine where the neighbour is on the same level
+		# (the ground runs on flat), not on a slope or cliff.
+		var outline := grid.corners_2d(hex)
+		var margin := (1.0 - core_size) * 0.866 * hex_size if terraced else bevel_size
+		for k in 6:
+			var other: Vector2i = hex + HexGrid.DIRECTIONS[k]
+			if grid.get_height(other) == level:
+				continue
+			var on := Geometry2D.get_closest_point_to_segment(point, outline[k], outline[(k + 1) % 6])
+			if point.distance_to(on) < margin + 0.02 * hex_size:
+				return NAN
+	return grid.surface_y(point, level)
 
 
 func _import_heightmap() -> void:
