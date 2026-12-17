@@ -99,6 +99,9 @@ class Exit:
 
 var grid: HexGrid
 var camp := HexGrid.NO_HEX
+## How round the road's turns are (see RoadMesh.piece()): 0 turns sharply at
+## a cell's centre, 1 curves across the whole cell. Set by RoadBuilder.
+var bend := 0.7
 ## Cells the road may not run through, such as towers.
 var blocked: Dictionary[Vector2i, bool] = {}
 ## Site cells (settlements, treasures), each with its site's index (see
@@ -652,7 +655,9 @@ func raid_route(route: Route, targets: Array[int]) -> Route:
 	return way
 
 
-## A route along neighbouring cells, the first one first.
+## A route along neighbouring cells, the first one first: through each cell
+## along its piece of road (see RoadMesh.piece()), so enemies walk where the
+## road is drawn.
 func route_along_cells(cells: Array[Cell]) -> Route:
 	var way := Route.new()
 	way.nodes = cells.duplicate()
@@ -664,31 +669,34 @@ func route_along_cells(cells: Array[Cell]) -> Route:
 	var last := Vector3.INF
 	var climb_start := -1.0
 	var deck_start := -1.0
-	for i in range(1, cells.size()):
-		var from := cells[i - 1]
-		var to := cells[i]
-		var line := RoadMesh.centre_line(grid, from, to)
-		for j in line.size():
-			# Each segment starts where the last one ended.
-			if i > 1 and j == 0:
+	for i in cells.size():
+		var from: Cell = cells[i - 1] if i > 0 else null
+		var to: Cell = cells[i + 1] if i + 1 < cells.size() else null
+		var path := RoadMesh.piece(grid, cells[i], from, to, bend)
+		for j in path.size():
+			# Each piece starts where the last one ended.
+			if i > 0 and j == 0:
 				continue
-			var point := line[j]
-			var spot := Vector3(point.point.x,
-					RoadMesh.height_at(grid, from, to, point.point, point.blend), point.point.y)
+			var point := path[j]
 			var before := walked
 			if last != Vector3.INF:
-				walked += last.distance_to(spot)
-			way.curve.add_point(spot)
-			last = spot
-			if point.climbing and climb_start < 0.0:
-				climb_start = walked
-			elif not point.climbing and climb_start >= 0.0:
+				var step := last.distance_to(point.position)
+				if step < 1e-5:
+					continue
+				walked += step
+			way.curve.add_point(point.position)
+			last = point.position
+			var climbing := point.kind == RoadMesh.KIND_LADDER
+			var on_deck := point.kind == RoadMesh.KIND_BRIDGE
+			if climbing and climb_start < 0.0:
+				climb_start = before
+			elif not climbing and climb_start >= 0.0:
 				# The climb ended at the previous point, the ramp's top or foot.
 				way.climbs.append(Vector2(climb_start, before))
 				climb_start = -1.0
-			if point.deck and deck_start < 0.0:
-				deck_start = walked
-			elif not point.deck and deck_start >= 0.0:
+			if on_deck and deck_start < 0.0:
+				deck_start = before
+			elif not on_deck and deck_start >= 0.0:
 				way.decks.append(Vector2(deck_start, before))
 				deck_start = -1.0
 	if climb_start >= 0.0:
@@ -696,6 +704,19 @@ func route_along_cells(cells: Array[Cell]) -> Route:
 	if deck_start >= 0.0:
 		way.decks.append(Vector2(deck_start, walked))
 	return way
+
+
+## Where the road runs through `cell`, at its middle (map space): the point
+## things standing on the cell's road go (see RoadMesh.piece_middle()). The
+## road curves at turns, so this isn't always the hex's centre.
+func road_point(cell: Cell) -> Vector3:
+	var to: Cell = cell.next[0] if not cell.next.is_empty() else null
+	var end := Vector2.INF
+	if to == null and not cell.exits.is_empty():
+		var centre := grid.axial_to_world(cell.hex)
+		var next := grid.axial_to_world(cell.hex + HexGrid.DIRECTIONS[cell.exits[0]])
+		end = Vector2(centre.x, centre.z).lerp(Vector2(next.x, next.z), 0.4)
+	return RoadMesh.piece_middle(RoadMesh.piece(grid, cell, cell.previous, to, bend, end))
 
 
 ## The direction index from one hex to a neighbouring hex, or -1 if they are
@@ -737,7 +758,9 @@ func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
 func _deck_height(hex: Vector2i, level: int) -> float:
 	var centre3 := grid.axial_to_world(hex)
 	var centre := Vector2(centre3.x, centre3.z)
-	var height := grid.road_y(centre, level)
+	# The level it keeps, not the ground under it (the smooth style's
+	# surface_y() follows the terrain at the point).
+	var height := grid.level_surface_y(centre, level)
 	if grid.get_height(hex) <= 0:
 		height = maxf(height, grid.road_y(centre, 0))
 	if _ground.has(hex):

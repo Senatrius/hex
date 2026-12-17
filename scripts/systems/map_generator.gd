@@ -675,6 +675,11 @@ func _scenery_region_id(hex: Vector2i) -> int:
 	return 0 if _feature_id(hex) != 0 else _region_id(hex)
 
 
+## The region painted on `hex` (null for none).
+func region_definition_at(hex: Vector2i) -> HexFeature:
+	return _region_definition(_region_id(hex))
+
+
 ## Region definition selected by a map cell's region ID (0 means none).
 func _region_definition(region_id: int) -> HexFeature:
 	if region_id <= 0 or region_id > regions.size():

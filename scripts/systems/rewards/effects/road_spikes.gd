@@ -60,7 +60,7 @@ func refresh() -> void:
 				cells[cell.hex] = true
 				spots.append(cell)
 				_layers[_layer_key(cell.hex, cell.deck)] = true
-	_draw(builder.map)
+	_draw(builder.map, road)
 
 
 func _process(_delta: float) -> void:
@@ -78,7 +78,7 @@ func _process(_delta: float) -> void:
 		enemy.take_damage(damage, Damage.Type.PIERCE)
 
 
-func _draw(map: MapGenerator) -> void:
+func _draw(map: MapGenerator, road: RoadNetwork) -> void:
 	var grid := map.grid
 	var size := grid.hex_size
 	var mesh := CylinderMesh.new()
@@ -94,7 +94,9 @@ func _draw(map: MapGenerator) -> void:
 	multimesh.instance_count = spots.size() * spikes_per_cell
 	var i := 0
 	for road_cell in spots:
-		var centre := grid.axial_to_world(road_cell.hex)
+		# Where the road runs through the cell (it curves at turns).
+		var centre := road.road_point(road_cell as RoadNetwork.Cell) if road != null \
+				else grid.axial_to_world(road_cell.hex)
 		for k in spikes_per_cell:
 			# One in the middle, the rest round it, each leaning outwards a bit.
 			var angle := TAU * k / maxf(spikes_per_cell - 1, 1)

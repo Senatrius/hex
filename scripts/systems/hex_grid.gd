@@ -292,6 +292,14 @@ func surface_y(point: Vector2, level: int) -> float:
 
 ## Height a road runs at on a hex of `level` at `point`: the ground, or on
 ## water (level 0) a bridge deck a little above the water.
+## Height of `level`'s flat ground at a point, whatever the terrain there is
+## (for a bridge deck that keeps the level it set off from).
+func level_surface_y(point: Vector2, level: int) -> float:
+	if shape != null:
+		return HexShape.height_of(shape, level) + surface_offset(point)
+	return level_to_y(level) + surface_offset(point)
+
+
 func road_y(point: Vector2, level: int) -> float:
 	var ground := surface_y(point, level)
 	if level <= 0 and water_y > -INF:

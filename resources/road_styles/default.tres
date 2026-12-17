@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RoadStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_style.gd" id="1_style"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/road_Road.res" id="2_road"]
+
+[resource]
+script = ExtResource("1_style")
+road = ExtResource("2_road")

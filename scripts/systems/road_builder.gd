@@ -26,6 +26,13 @@ const FLIP_ACTION := &"flip_piece"
 @export var selector: HexSelector
 ## Pays for tearing back pieces. Without one, tearing back is free.
 @export var treasury: Treasury
+## How the road looks: meshes repeated along it (see RoadStyle). A region can
+## have its own (HexFeature.road_style). None: the old coloured ribbon.
+@export var road_style: RoadStyle = preload("res://resources/road_styles/default.tres")
+## How round the road's turns are: 0 turns sharply at a cell's centre, 1
+## curves across the whole cell. Enemies walk the same curves.
+@export_range(0.0, 1.0, 0.01) var road_bend: float = 0.7
+## The ribbon's colours (when there's no road_style).
 @export var road_color: Color = Color(0.82, 0.72, 0.52)
 ## Ladders up and down cliffs (rungs are drawn a little darker).
 @export var ladder_color: Color = Color(0.55, 0.36, 0.2)
@@ -38,7 +45,7 @@ const FLIP_ACTION := &"flip_piece"
 @export var exit_color: Color = Color(1.0, 1.0, 1.0, 0.45)
 @export var camp_color: Color = Color(0.35, 0.55, 0.9)
 @export var spawn_color: Color = Color(0.85, 0.25, 0.2)
-## Width of the road ribbon, as a fraction of hex_size.
+## Width of the road, as a fraction of hex_size.
 @export_range(0.05, 1.0) var road_width: float = 0.35
 ## How far the road floats above the terrain top, to avoid flickering.
 @export var road_lift: float = 0.02
@@ -142,6 +149,8 @@ var _additions_at_break := 0
 var _played: Array[RoadPiece] = []
 ## Free tear-backs left this break.
 var _free_tear_backs_left := 0
+## The ribbon's material (vertex colours), for when there's no road style.
+var _ribbon_material: StandardMaterial3D
 var _right_press_position := Vector2.INF
 
 
@@ -150,9 +159,9 @@ func _ready() -> void:
 	selector.hex_hovered.connect(func(_hex: Vector2i) -> void: _update_preview())
 	_road = _make_mesh_instance("Road", Color.WHITE)
 	# The road mesh's vertex colours carry road_color and ladder_color.
-	var road_material := _road.material_override as StandardMaterial3D
-	road_material.vertex_color_use_as_albedo = true
-	road_material.vertex_color_is_srgb = true
+	_ribbon_material = _road.material_override as StandardMaterial3D
+	_ribbon_material.vertex_color_use_as_albedo = true
+	_ribbon_material.vertex_color_is_srgb = true
 	_preview = _make_mesh_instance("RoadPreview", preview_color)
 	_preview.visible = false
 	_outlines = _make_mesh_instance("PieceOutlines", valid_color)
@@ -247,6 +256,7 @@ func _network() -> RoadNetwork:
 	if network == null or network.grid != map.grid:
 		network = RoadNetwork.new(map.grid)
 		_played.clear()
+	network.bend = road_bend
 	network.site_cells = map.site_cells
 	network.sites = map.sites
 	return network
@@ -513,8 +523,12 @@ func _update_preview() -> void:
 			for direction in road.piece_exits(exit, way):
 				var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
 				stubs.append([planned[-1], direction, into_site])
-			_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
-					Color.WHITE, Color.WHITE, stubs)
+			if _uses_style():
+				_preview.mesh = RoadMesh.build_tiled(map.grid, segments, stubs, _style_of,
+						road.bend, _width(), road_lift * 2.0)
+			else:
+				_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
+						Color.WHITE, Color.WHITE, stubs)
 			_preview.global_transform = map.global_transform
 		_preview.visible = fits
 	(_outlines.material_override as StandardMaterial3D).albedo_color = \
@@ -537,8 +551,15 @@ func _refresh() -> void:
 		stubs.append([exit.node, exit.direction])
 	for exit in road.site_exits():
 		stubs.append([exit.node, exit.direction, true])
-	_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color, ladder_color,
-			stubs)
+	if _uses_style():
+		# The meshes' own materials.
+		_road.material_override = null
+		_road.mesh = RoadMesh.build_tiled(map.grid, segments, stubs, _style_of, road.bend,
+				_width(), road_lift)
+	else:
+		_road.material_override = _ribbon_material
+		_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color,
+				ladder_color, stubs)
 	_road.global_transform = map.global_transform
 
 	_camp_marker.visible = road.has_camp()
@@ -636,6 +657,18 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 
 func _width() -> float:
 	return road_width * map.grid.hex_size
+
+
+func _uses_style() -> bool:
+	return road_style != null and road_style.road != null
+
+
+## The road style on `hex`: its region's, or road_style.
+func _style_of(hex: Vector2i) -> RoadStyle:
+	var region := map.region_definition_at(hex)
+	if region != null and region.road_style != null and region.road_style.road != null:
+		return region.road_style
+	return road_style
 
 
 ## A marker standing on a hex, in map space.

@@ -1,7 +1,12 @@
 class_name RoadMesh
 extends RefCounted
-## A placeholder look for the road until path pieces get real art: a ribbon on
-## top of the terrain, running from cell centre to cell centre. Between two
+## The road's shape and look. The shape: piece() is the road's path through a
+## cell, from the edge it comes in by to the edge it leaves by, rounding the
+## turn at the centre (RoadNetwork.bend); enemy routes and the drawn road both
+## follow it. The look: build_tiled() repeats a RoadStyle's meshes along those
+## paths (road, bridge decks, ladders). build() is the old placeholder, kept
+## for when no style is set: a ribbon on top of the terrain, running from cell
+## centre to cell centre. Between two
 ## cells on different levels it follows the terrain: flat across each hex's
 ## core, then a ramp over the slope between them (see centre_line()). Ramps up
 ## or down a cliff are ladders, drawn in their own colour with rungs. Bridge
@@ -22,6 +27,18 @@ const RAMP_STEPS := 8
 ## Height of a deck over the player's own road above that road, as a part of
 ## hex_size (decks over drops and water clear what's under them anyway).
 const OVERPASS_CLEARANCE := 0.3
+
+
+## What a stretch of road is, for which mesh it gets (see RoadStyle).
+const KIND_ROAD := 0
+const KIND_BRIDGE := 1
+const KIND_LADDER := 2
+## Points along the curve of a piece (see piece()), and along each straight
+## part before and after it.
+const CURVE_STEPS := 24
+const STRAIGHT_STEPS := 8
+## The point halfway along a piece (STRAIGHT_STEPS + half of CURVE_STEPS).
+const MIDDLE := 20
 
 
 ## A spot on the ground of `hex`.
@@ -201,3 +218,276 @@ static func _add_quad(vertices: PackedVector3Array, colors: PackedColorArray,
 	for i in 4:
 		colors.append(color)
 	indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+
+
+## One point of a road's path through a cell: where it is (map space, at the
+## road's height) and what the road is there (KIND_*).
+class PathPoint:
+	var position: Vector3
+	var kind := KIND_ROAD
+
+	func _init(p_position: Vector3, p_kind: int) -> void:
+		position = p_position
+		kind = p_kind
+
+
+## The road's path through `spot`: from where it comes in from `from` (the
+## middle of their shared edge; the centre if null) to where it leaves for
+## `to` (likewise), or to `end` if given (an open end's stub). Straight in
+## from the edge, a curve round the centre (`bend`: 0 a sharp corner at the
+## centre, 1 a curve across the whole cell), straight out. On each side the
+## height ramps between the two cells like the ribbon's (see centre_line()):
+## ladders where that's a cliff, bridge decks where either cell is a deck.
+## Both cells on an edge give it the same point and height, so paths join up.
+static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, bend: float,
+		end: Vector2 = Vector2.INF) -> Array[PathPoint]:
+	var centre := _flat(grid, spot.hex)
+	var start := (centre + _flat(grid, from.hex)) * 0.5 if from != null else centre
+	var finish := end
+	if finish == Vector2.INF:
+		finish = (centre + _flat(grid, to.hex)) * 0.5 if to != null else centre
+	var flat: Array[Vector2] = []
+	var in_corner := centre + (start - centre) * bend
+	var out_corner := centre + (finish - centre) * bend
+	for i in STRAIGHT_STEPS:
+		flat.append(start.lerp(in_corner, float(i) / STRAIGHT_STEPS))
+	for i in CURVE_STEPS + 1:
+		var t := float(i) / CURVE_STEPS
+		var a := in_corner.lerp(centre, t)
+		var b := centre.lerp(out_corner, t)
+		flat.append(a.lerp(b, t))
+	for i in range(1, STRAIGHT_STEPS + 1):
+		flat.append(out_corner.lerp(finish, float(i) / STRAIGHT_STEPS))
+	var core_end := clampf(grid.core_size, 0.0, 1.0) * 0.5
+	var points: Array[PathPoint] = []
+	for i in flat.size():
+		var p := flat[i]
+		# The first half ramps towards where the road came from, the second
+		# towards where it goes.
+		var other := from if i < MIDDLE else to
+		var blend := 0.0
+		if other != null:
+			var towards := _flat(grid, other.hex) - centre
+			var s := (p - centre).dot(towards) / towards.length_squared()
+			if 1.0 - 2.0 * core_end < 0.001:
+				# No slope between the cores (the flat style): a step at the edge.
+				blend = 0.5 if s >= 0.499 else 0.0
+			else:
+				blend = clampf((s - core_end) / (1.0 - 2.0 * core_end), 0.0, 0.5)
+		var height := spot.height(grid, p)
+		var kind := KIND_ROAD
+		if other != null and blend > 0.0:
+			height = lerpf(height, other.height(grid, p), blend)
+			if spot.deck or other.deck:
+				kind = KIND_BRIDGE
+			elif absi(spot.level - other.level) >= grid.cliff_levels:
+				kind = KIND_LADDER
+		elif spot.deck:
+			kind = KIND_BRIDGE
+		points.append(PathPoint.new(Vector3(p.x, height, p.y), kind))
+	return points
+
+
+## The middle of a piece's path (see piece()): where things standing on the
+## cell's road go.
+static func piece_middle(points: Array[PathPoint]) -> Vector3:
+	return points[MIDDLE].position
+
+
+## Builds the road from RoadStyle meshes: each road segment [from, to] (as for
+## build()) is a link between two cells; every cell gets a piece (see piece())
+## from the cell before it to each cell after it, and to each of its `stubs`
+## ([spot, direction] or [spot, direction, true] to reach the cell's border,
+## as for build()). Each stretch of one kind (road, bridge, ladder) has its
+## style's mesh repeated along it, scaled to `width` across and stretched so
+## whole copies fit. `style_of` gives each hex its RoadStyle. `lift` raises
+## the road above the ground. One surface per mesh surface, with its material.
+static func build_tiled(grid: HexGrid, segments: Array, stubs: Array, style_of: Callable,
+		bend: float, width: float, lift: float) -> ArrayMesh:
+	var before: Dictionary[RoadSpot, RoadSpot] = {}
+	var after: Dictionary[RoadSpot, Array] = {}
+	var spots: Array[RoadSpot] = []
+	for segment: Array in segments:
+		var from: RoadSpot = segment[0]
+		var to: RoadSpot = segment[1]
+		before[to] = from
+		if not after.has(from):
+			after[from] = []
+		after[from].append(segment)
+		for spot: RoadSpot in [from, to]:
+			if not spots.has(spot):
+				spots.append(spot)
+	var ends: Dictionary[RoadSpot, Array] = {}
+	for stub: Array in stubs:
+		var spot: RoadSpot = stub[0]
+		if not ends.has(spot):
+			ends[spot] = []
+		ends[spot].append(stub)
+		if not spots.has(spot):
+			spots.append(spot)
+	var surfaces := {}
+	for spot in spots:
+		var style := style_of.call(spot.hex) as RoadStyle
+		if style == null or style.road == null:
+			continue
+		var from: RoadSpot = before.get(spot)
+		var paths: Array = []
+		for segment: Array in after.get(spot, []):
+			paths.append(piece(grid, spot, from, segment[1], bend))
+		for stub: Array in ends.get(spot, []):
+			var direction: int = stub[1]
+			var to_border: bool = stub.size() > 2 and stub[2]
+			var centre := _flat(grid, spot.hex)
+			var next := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
+			var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
+			paths.append(piece(grid, spot, from, null, bend, centre.lerp(next, reach)))
+		if paths.is_empty() and from != null:
+			paths.append(piece(grid, spot, from, null, bend))
+		for n in paths.size():
+			# Forks' pieces overlap near where they share an edge: each a hair
+			# higher, so they don't flicker.
+			_tile_path(paths[n], style, width, lift + n * 0.002 * grid.hex_size, surfaces)
+	var mesh := ArrayMesh.new()
+	for key: Array in surfaces:
+		var surface: Dictionary = surfaces[key]
+		if (surface.indices as PackedInt32Array).is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = surface.vertices
+		arrays[Mesh.ARRAY_NORMAL] = surface.normals
+		if not (surface.uvs as PackedVector2Array).is_empty():
+			arrays[Mesh.ARRAY_TEX_UV] = surface.uvs
+		arrays[Mesh.ARRAY_INDEX] = surface.indices
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var source: Mesh = key[0]
+		mesh.surface_set_material(mesh.get_surface_count() - 1, source.surface_get_material(key[1]))
+	return mesh
+
+
+## Repeats the style's meshes along a piece's path, one stretch of each kind
+## at a time, into `surfaces` ([mesh, surface index] -> arrays).
+static func _tile_path(path: Array[PathPoint], style: RoadStyle, width: float, lift: float,
+		surfaces: Dictionary) -> void:
+	var start := 0
+	while start < path.size() - 1:
+		# A stretch: the following steps of the same kind (a step takes the
+		# kind of whichever end isn't plain road).
+		var kind := _step_kind(path, start)
+		var stop := start + 1
+		while stop < path.size() - 1 and _step_kind(path, stop) == kind:
+			stop += 1
+		var line := PackedVector3Array()
+		for i in range(start, stop + 1):
+			var point := path[i].position + Vector3.UP * lift
+			# A curve with no straight parts (bend 1) repeats its ends.
+			if line.is_empty() or line[-1].distance_squared_to(point) > 1e-10:
+				line.append(point)
+		_tile_line(line, style.mesh_for(kind), style, width, surfaces)
+		start = stop
+
+
+static func _step_kind(path: Array[PathPoint], i: int) -> int:
+	return path[i + 1].kind if path[i].kind == KIND_ROAD else path[i].kind
+
+
+## Repeats `mesh` along the polyline `line`: across is the mesh's X, scaled
+## to `width`; its Z runs along the line, whole copies stretched to fit.
+static func _tile_line(line: PackedVector3Array, mesh: Mesh, style: RoadStyle, width: float,
+		surfaces: Dictionary) -> void:
+	if mesh == null or line.size() < 2:
+		return
+	var lengths := PackedFloat32Array([0.0])
+	for i in range(1, line.size()):
+		lengths.append(lengths[-1] + line[i - 1].distance_to(line[i]))
+	var total := lengths[-1]
+	if total < 1e-4:
+		return
+	# Directions at each point: the average of the steps either side, so the
+	# copies bend smoothly.
+	var tangents := PackedVector3Array()
+	for i in line.size():
+		var back := line[maxi(i - 1, 0)]
+		var ahead := line[mini(i + 1, line.size() - 1)]
+		var tangent := (ahead - back).normalized()
+		tangents.append(tangent if tangent != Vector3.ZERO else (tangents[-1] if i > 0 else Vector3.FORWARD))
+	var box := mesh.get_aabb()
+	var scale := width / maxf(box.size.x, 1e-4)
+	var piece_length := (style.tile_length * width) if style.tile_length > 0.0 else box.size.z * scale
+	var copies := maxi(roundi(total / maxf(piece_length, 1e-4)), 1)
+	var along := total / copies
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var source_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var source_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] \
+				if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var source_uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] \
+				if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var source_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] \
+				if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if source_indices.is_empty():
+			for i in source_vertices.size():
+				source_indices.append(i)
+		var key := [mesh, s]
+		if not surfaces.has(key):
+			surfaces[key] = {vertices = PackedVector3Array(), normals = PackedVector3Array(),
+					uvs = PackedVector2Array(), indices = PackedInt32Array()}
+		var surface: Dictionary = surfaces[key]
+		var vertices: PackedVector3Array = surface.vertices
+		var normals: PackedVector3Array = surface.normals
+		var uvs: PackedVector2Array = surface.uvs
+		var indices: PackedInt32Array = surface.indices
+		for copy in copies:
+			var first := vertices.size()
+			for v in source_vertices.size():
+				var local := source_vertices[v]
+				var u := clampf((local.z - box.position.z) / maxf(box.size.z, 1e-4), 0.0, 1.0)
+				var frame := _frame_at(line, lengths, tangents, (copy + u) * along)
+				var origin: Vector3 = frame[0]
+				var side: Vector3 = frame[1]
+				var up: Vector3 = frame[2]
+				var forward: Vector3 = frame[3]
+				vertices.append(origin + side * (local.x * scale) + up * (local.y * scale))
+				if source_normals.size() == source_vertices.size():
+					var n := source_normals[v]
+					normals.append((side * n.x + up * n.y + forward * n.z).normalized())
+				else:
+					normals.append(up)
+				if source_uvs.size() == source_vertices.size():
+					uvs.append(source_uvs[v])
+			for index in source_indices:
+				indices.append(first + index)
+		surface.vertices = vertices
+		surface.normals = normals
+		surface.uvs = uvs
+		surface.indices = indices
+
+
+## Where along the polyline `distance` is: [point, side, up, forward]. Side
+## stays level (the road never leans sideways); up and forward tilt with the
+## slope.
+static func _frame_at(line: PackedVector3Array, lengths: PackedFloat32Array,
+		tangents: PackedVector3Array, distance: float) -> Array:
+	var low := 0
+	var high := lengths.size() - 1
+	while high - low > 1:
+		var mid := (low + high) / 2
+		if lengths[mid] <= distance:
+			low = mid
+		else:
+			high = mid
+	var span := maxf(lengths[high] - lengths[low], 1e-6)
+	var t := clampf((distance - lengths[low]) / span, 0.0, 1.0)
+	var point := line[low].lerp(line[high], t)
+	var forward := tangents[low].lerp(tangents[high], t).normalized()
+	var level := Vector3(forward.x, 0.0, forward.z)
+	if level.length_squared() < 1e-8:
+		# Straight up or down (a ladder in the flat style): across stays as it
+		# was beside the step.
+		level = Vector3(line[high].x - line[low].x, 0.0, line[high].z - line[low].z)
+		if level.length_squared() < 1e-8:
+			level = Vector3.FORWARD
+	level = level.normalized()
+	var side := Vector3(level.z, 0.0, -level.x)
+	var up := forward.cross(side).normalized()
+	return [point, side, up, forward]
