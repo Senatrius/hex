@@ -56,6 +56,9 @@ var water_y := -INF
 ## Share of a hex its flat core covers (the terraced style; 1 for flat hexes
 ## that meet edge to edge). The road ramps over the rest, like the terrain.
 var core_size := 1.0
+## The smooth terrain style's settings (see HexShape), or null for the other
+## styles. With it, surface_y() follows the smooth terrain.
+var shape: HexShapeSettings
 
 func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	hex_size = p_hex_size
@@ -229,7 +232,14 @@ func pick(ray_origin: Vector3, ray_direction: Vector3) -> Vector2i:
 
 func _is_inside_terrain(point: Vector3) -> bool:
 	var level := get_height(hex_at(point))
-	return level >= 0 and point.y <= surface_y(Vector2(point.x, point.z), level)
+	if level < 0:
+		return false
+	var ground := surface_y(Vector2(point.x, point.z), level)
+	if shape != null:
+		# The smooth terrain dips under the water: water and its shore pick
+		# at the water's surface, like the other styles' level 0.
+		ground = maxf(ground, minf(water_y, level_to_y(0)) if water_y > -INF else level_to_y(0))
+	return point.y <= ground
 
 
 ## Rounds fractional axial coordinates to the hex that contains them. Rounding
@@ -273,6 +283,10 @@ func surface_offset(point: Vector2) -> float:
 ## Height of the ground at `point` on a hex of `level`: its level plus the
 ## bumps there. For things standing on the terrain, like towers and the road.
 func surface_y(point: Vector2, level: int) -> float:
+	if shape != null:
+		# The smooth terrain is one surface: its height doesn't depend on
+		# which hex asks.
+		return HexShape.ground_y(self, point) + surface_offset(point)
 	return level_to_y(level) + surface_offset(point)
 
 

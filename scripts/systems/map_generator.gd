@@ -67,6 +67,35 @@ var import_heightmap = _import_heightmap
 @export_range(1, 6) var surface_rings: int = 2
 @export_group("")
 
+@export_group("Smooth style")
+## Dorfromantik style: the hexes' outlines are rounded into soft shores,
+## narrow rivers and rounded slopes; cliffs (cliff_levels or more apart) keep
+## steep faces along the hex edges. Gameplay still goes by the painted hexes.
+## Replaces the terraced and flat styles while on; uses ground_bumps and
+## terraces_per_level from the terraced settings.
+@export var smooth_shapes: bool = false
+## Rounds every level's outline, not only the shore and rivers, so slopes
+## between levels look like the shore.
+@export var smooth_land: bool = true
+## How round outlines get (outer corners rounded, inner ones filled), as a
+## part of hex_size. Rounding, half the widest slope and the wobble together
+## stay under 0.75 hex sizes.
+@export_range(0.0, 0.5, 0.01) var rounding: float = 0.3
+## Width of the slope between levels a slope apart, as a part of hex_size.
+@export_range(0.05, 0.9, 0.01) var slope_width: float = 0.6
+## Width of the beach from the sea floor up to level 1, as a part of hex_size.
+@export_range(0.05, 0.9, 0.01) var shore_width: float = 0.7
+## Width of a cliff face, as a part of hex_size.
+@export_range(0.05, 1.0, 0.01) var cliff_width: float = 0.25
+## Width of a river one hex wide, as a part of hex_size (a hex is about 1.7
+## across). Wider water fills its hexes.
+@export_range(0.1, 1.7, 0.01) var river_width: float = 0.6
+## Noise on the rounded outlines (not cliffs), as a part of hex_size.
+@export_range(0.0, 0.3, 0.005) var shape_wobble: float = 0.08
+## Lattice steps along each hex edge: smoother curves, more triangles.
+@export_range(2, 12) var smooth_detail: int = 6
+@export_group("")
+
 @export_category("Look")
 ## Colours levels from the bottom of the gradient (level 1) to its top (the
 ## highest level), evenly spaced. Set the gradient's interpolation to Constant
@@ -219,7 +248,12 @@ func regenerate() -> void:
 	grid.water_y = water_surface_y() if water else -INF
 	grid.core_size = core_size if terraced else 1.0
 	grid.relief_noise = bump_noise
-	grid.relief = ground_bumps * hex_size if terraced else 0.0
+	grid.relief = ground_bumps * hex_size if terraced or smooth_shapes else 0.0
+	grid.shape = _make_shape() if smooth_shapes else null
+	if smooth_shapes:
+		# Ladders climb the cliff face, which is cliff_width wide across the
+		# edge, out of the distance between the two centres.
+		grid.core_size = clampf(1.0 - cliff_width / HexGrid.SQRT3, 0.0, 1.0)
 	_build_terrain()
 
 
@@ -334,6 +368,42 @@ func _make_style() -> HexTerrain.Style:
 	return style
 
 
+func _make_shape() -> HexShapeSettings:
+	var shape := HexShapeSettings.new()
+	shape.smooth_land = smooth_land
+	shape.rounding = rounding * hex_size
+	shape.slope_width = slope_width * hex_size
+	shape.shore_width = shore_width * hex_size
+	shape.cliff_width = cliff_width * hex_size
+	shape.river_width = river_width * hex_size
+	shape.wobble = shape_wobble * hex_size
+	var widest := maxf(maxf(slope_width, shore_width), cliff_width) * 0.5
+	shape.reach = minf(widest + rounding + shape_wobble + 0.05, 0.75) * hex_size
+	shape.wobble_noise = wobble_noise
+	shape.detail = smooth_detail
+	shape.level_height = height_step
+	shape.base_depth = sea_depth * height_step
+	shape.terraces = terraces_per_level
+	return shape
+
+
+## Whether the smooth terrain at a point is still the flat top of its level,
+## not the slope or shore beside it.
+func _is_flat_at(point: Vector2, level: int, area: HexShape.Area) -> bool:
+	return absf(HexShape.ground_y(grid, point, area) - HexShape.height_of(grid.shape, level)) \
+			< 0.04 * height_step
+
+
+## The part of a hex that is flat whatever its neighbours are, for items.
+func _top_polygon(hex: Vector2i) -> PackedVector2Array:
+	if smooth_shapes:
+		# Items check the ground under them instead (see _is_flat_at()).
+		return grid.corners_2d(hex)
+	if terraced:
+		return HexTerraces.top_polygon(grid, hex, _style)
+	return HexTerrain.top_polygon(grid, hex, _style)
+
+
 func _make_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = TERRAIN_SHADER
@@ -368,7 +438,8 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 	var built_grid := grid
 	var style := _style
 	var hexes_of := _chunk_hexes
-	var use_terraces := terraced
+	var use_terraces := terraced and not smooth_shapes
+	var use_smooth := smooth_shapes
 	var with_water := water
 	var subdivisions := water_subdivisions
 	var water_depth := water_surface_y() + sea_depth * height_step
@@ -376,8 +447,13 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 	water_meshes.resize(chunks.size())
 	var build_one := func(index: int) -> void:
 		var hexes: Array = hexes_of.get(chunks[index], [])
-		var data := HexTerraces.build_chunk(built_grid, hexes, style) if use_terraces \
-				else HexTerrain.build_chunk(built_grid, hexes, style)
+		var data: HexTerrain.MeshData
+		if use_smooth:
+			data = HexShape.build_chunk(built_grid, hexes, style)
+		elif use_terraces:
+			data = HexTerraces.build_chunk(built_grid, hexes, style)
+		else:
+			data = HexTerrain.build_chunk(built_grid, hexes, style)
 		var sheet: ArrayMesh = HexWater.build_chunk(built_grid, hexes, subdivisions, style,
 				use_terraces, water_depth) if with_water else null
 		mutex.lock()
@@ -458,8 +534,11 @@ func _apply_pending() -> void:
 				if map_data != null else grid.get_height(hex)
 		# A hex's pieces depend on its neighbours, and the walls along a
 		# neighbour's border on theirs: everything within two steps changes.
-		for dq in range(-2, 3):
-			for dr in range(maxi(-2, -dq - 2), mini(2, -dq + 2) + 1):
+		# The smooth style looks one step further (whether water nearby
+		# is wide or a river).
+		var reach := 3 if smooth_shapes else 2
+		for dq in range(-reach, reach + 1):
+			for dr in range(maxi(-reach, -dq - reach), mini(reach, -dq + reach) + 1):
 				var near := hex + Vector2i(dq, dr)
 				if grid.has_hex(near):
 					terrain_chunks[_chunk_of(near)] = true
@@ -662,9 +741,13 @@ func _place_features(hexes: Array) -> Array:
 		if feature == null or feature.mesh == null:
 			continue
 		# Only on the hex's flat top, inside any ledges and bevels.
-		var top := HexTerraces.top_polygon(grid, hex, _style) if terraced \
-				else HexTerrain.top_polygon(grid, hex, _style)
+		var top := _top_polygon(hex)
 		var centre := grid.axial_to_world(hex)
+		# The smooth style: only hexes with a slope or shore in them need
+		# their items checked.
+		var area: HexShape.Area = null
+		if smooth_shapes and not HexShape.is_level_around(grid, hex):
+			area = HexShape.Area.new(grid, hex)
 		var foot := -feature.mesh.get_aabb().position.y
 		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
 		var count := rng.randi_range(feature.min_count, maxi(feature.max_count, feature.min_count))
@@ -680,7 +763,11 @@ func _place_features(hexes: Array) -> Array:
 			var point := Vector2(centre.x + cos(angle) * reach, centre.z + sin(angle) * reach)
 			if not Geometry2D.is_point_in_polygon(point, top):
 				continue
-			var ground := grid.surface_y(point, level)
+			if area != null and not area.flat and not _is_flat_at(point, level, area):
+				continue
+			# On the smooth style's flat ground the height is known.
+			var ground := HexShape.height_of(grid.shape, level) + grid.surface_offset(point) \
+					if smooth_shapes else grid.surface_y(point, level)
 			items[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
 					Vector3(point.x, ground + foot * scale, point.y)))
 			items[kind][1].append(shade)
@@ -710,9 +797,13 @@ func _place_regions(hexes: Array) -> Array:
 			continue
 
 		# Only on the hex's flat top, inside any ledges and bevels.
-		var top := HexTerraces.top_polygon(grid, hex, _style) if terraced \
-				else HexTerrain.top_polygon(grid, hex, _style)
+		var top := _top_polygon(hex)
 		var centre := grid.axial_to_world(hex)
+		# The smooth style: only hexes with a slope or shore in them need
+		# their items checked.
+		var area: HexShape.Area = null
+		if smooth_shapes and not HexShape.is_level_around(grid, hex):
+			area = HexShape.Area.new(grid, hex)
 		var foot := -region.mesh.get_aabb().position.y
 
 		# Seed by the cell and region type so unrelated map edits do not
@@ -742,7 +833,11 @@ func _place_regions(hexes: Array) -> Array:
 			if not Geometry2D.is_point_in_polygon(point, top):
 				continue
 
-			var ground := grid.surface_y(point, level)
+			if area != null and not area.flat and not _is_flat_at(point, level, area):
+				continue
+			# On the smooth style's flat ground the height is known.
+			var ground := HexShape.height_of(grid.shape, level) + grid.surface_offset(point) \
+					if smooth_shapes else grid.surface_y(point, level)
 			var transform := Transform3D(
 					Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
 					Vector3(point.x, ground + foot * scale, point.y)

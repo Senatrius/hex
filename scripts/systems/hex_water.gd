@@ -33,7 +33,10 @@ static func build_chunk(grid: HexGrid, hexes: Array, subdivisions: int,
 	for hex: Vector2i in hexes:
 		if not _is_wet(grid, hex):
 			continue
-		sheet.shore_edges = _shore_edges(grid, hex)
+		if grid.shape != null:
+			sheet.shore = HexShape.Shore.new(grid, hex)
+		else:
+			sheet.shore_edges = _shore_edges(grid, hex)
 		if terraced:
 			_add_terraced(sheet, hex, style)
 		else:
@@ -130,6 +133,8 @@ class Sheet:
 	var style: HexTerrain.Style
 	## Shore edges near the hex being added (see HexWater._shore_edges()).
 	var shore_edges := PackedVector2Array()
+	## The smooth style's shore around the hex being added.
+	var shore: HexShape.Shore
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -222,6 +227,9 @@ class Sheet:
 				1.0 if position.y < 0.0 else 0.0))
 
 	func _shore_distance(point: Vector2) -> float:
+		if grid.shape != null:
+			# The smooth style's shore isn't the hex edges.
+			return shore.distance(point)
 		var nearest := NO_SHORE * grid.hex_size
 		for i in range(0, shore_edges.size(), 2):
 			var on_edge := Geometry2D.get_closest_point_to_segment(point, shore_edges[i],

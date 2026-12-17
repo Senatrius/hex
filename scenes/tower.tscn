@@ -1,17 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://d08c5ut5h42y1"]
 
-[ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://bh6yy8lqjqpul" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
-[ext_resource type="Resource" path="res://resources/tower_levels/arrow_tower.tres" id="lv_levels"]
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
-top_radius = 0.22
-bottom_radius = 0.32
-height = 0.7
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
-albedo_color = Color(0.55, 0.5, 0.45, 1)
-roughness = 0.9
+[ext_resource type="ArrayMesh" uid="uid://lq1eisanf0b" path="res://assets/meshes/arrow_tower_Arrow_tower.res" id="4_qrbg1"]
+[ext_resource type="Resource" uid="uid://c8nnwrrcxhov" path="res://resources/tower_levels/arrow_tower.tres" id="lv_levels"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.2
@@ -21,18 +13,20 @@ height = 0.4
 albedo_color = Color(0.9, 0.75, 0.3, 1)
 roughness = 0.6
 
-[node name="Tower" type="Node3D"]
+[node name="Tower" type="Node3D" unique_id=1721341835 node_paths=PackedStringArray("turret", "muzzle")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 0)
 script = ExtResource("1_tower")
 display_name = "Arrow tower"
 pattern = ExtResource("2_pattern")
+turret = NodePath("Head")
+muzzle = NodePath("Head")
 levels = ExtResource("lv_levels")
 
-[node name="Base" type="MeshInstance3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1596098447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
-mesh = SubResource("CylinderMesh_base")
-surface_material_override/0 = SubResource("StandardMaterial3D_base")
+mesh = ExtResource("4_qrbg1")
 
-[node name="Head" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+[node name="Head" type="MeshInstance3D" parent="." unique_id=929624433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5014224, 0)
 mesh = SubResource("SphereMesh_head")
 surface_material_override/0 = SubResource("StandardMaterial3D_head")
