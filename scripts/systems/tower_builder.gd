@@ -101,6 +101,11 @@ class Kind:
 
 ## Every tower, by the cell it stands on.
 var towers: Dictionary[Vector2i, Tower] = {}
+## Set by RegionEffects (this script doesn't know it): the stat changes a
+## region makes to a tower on a hex (tower, hex) -> Array[StatChange], and
+## what the region does there for the player (hex) -> String.
+var region_changes_at: Callable
+var region_note_at: Callable
 var kinds: Array[Kind] = []
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
@@ -427,7 +432,11 @@ func _shown_cells() -> Array[Vector2i]:
 		if selector.hovered_hex == HexGrid.NO_HEX:
 			return []
 		var turned := facing if kinds[placing].is_directional() else 0
-		return _template(placing).covered_cells_at(selector.hovered_hex, turned)
+		var template := _template(placing)
+		if region_changes_at.is_valid():
+			# The region changes its reach before it's even built.
+			template.set_region(region_changes_at.call(template, selector.hovered_hex), "")
+		return template.covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
 		return selected_tower().acting_tower().target_cells()
@@ -475,6 +484,10 @@ func _refresh() -> void:
 		if kinds[placing].is_directional():
 			_hint.text += ", scroll or R to turn"
 		_hint.text += ". Right-click or Esc cancels."
+		if region_note_at.is_valid() and selector.hovered_hex != HexGrid.NO_HEX:
+			var note: String = region_note_at.call(selector.hovered_hex)
+			if note != "":
+				_hint.text += "\n" + note
 	var tower := selected_tower()
 	_sell_button.visible = tower != null and not is_placing()
 	if tower != null:
@@ -507,6 +520,8 @@ func _update_level_ui() -> void:
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
 	if member != tower:
 		text += ". Fed by this %s (level %d)." % [member.display_name, member.level]
+	if tower.region_note != "":
+		text += "\n" + tower.region_note
 	_level_label.text = text
 	if tower.dormant or not tower.can_level_up():
 		return

@@ -8,6 +8,8 @@
 [ext_resource type="ArrayMesh" uid="uid://c24a1ojxi4ekh" path="res://assets/meshes/pallisade_post.res" id="5_2lpho"]
 [ext_resource type="ArrayMesh" uid="uid://vfrfgttyuyhd" path="res://assets/meshes/pine_tree_1_Pine.res" id="7_nakos"]
 [ext_resource type="ArrayMesh" uid="uid://lqht8p2x6flb" path="res://assets/meshes/grass_Grass.res" id="8_jh32y"]
+[ext_resource type="Resource" path="res://resources/region_rules/forest_cover.tres" id="9_forest_rule"]
+[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="10_region_rule"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -26,6 +28,7 @@ colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.7155041
 script = ExtResource("4_mlgqr")
 display_name = "Forest"
 region = 1
+rules = Array[ExtResource("10_region_rule")]([ExtResource("9_forest_rule")])
 mesh = ExtResource("7_nakos")
 min_scale = 0.3
 max_scale = 0.6

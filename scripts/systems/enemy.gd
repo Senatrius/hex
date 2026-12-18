@@ -22,6 +22,9 @@ const SPREAD_INTERVAL := 0.5
 ## whose next step would enter one stays where it is (see waiting_at). Whatever
 ## blocks a cell adds itself here and removes itself when it goes.
 static var blocked_cells: Dictionary[Vector2i, Object] = {}
+## Region rules on enemies, by hex: [speed, damage taken, flier speed, flier
+## damage taken]. Filled by RegionEffects.
+static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
@@ -447,7 +450,19 @@ func is_climbing() -> bool:
 ## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
 	var factor := _slow_factor if _slow_left > 0.0 else 1.0
+	factor *= _region_effect(0)
 	return climb_speed * factor if is_climbing() else factor
+
+
+## The region rules on its cell (see RegionEffects): 0 for speed, 1 for
+## damage taken. Not on a bridge over the region.
+func _region_effect(which: int) -> float:
+	if region_effects.is_empty() or on_deck():
+		return 1.0
+	var effect: PackedFloat32Array = region_effects.get(cell, PackedFloat32Array())
+	if effect.is_empty():
+		return 1.0
+	return effect[which + 2] if flying else effect[which]
 
 
 ## Takes `amount` of `type` damage, changed by its weakness and resistance,
@@ -460,6 +475,7 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	if is_climbing():
 		amount *= climbing_damage_factor
 	amount *= _exposed_factor
+	amount *= _region_effect(1)
 	if hit and armour > 0.0:
 		amount = maxf(amount - armour, amount * Damage.ARMOUR_FLOOR)
 	if shield > 0.0:

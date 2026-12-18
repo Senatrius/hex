@@ -91,7 +91,7 @@ var dormant := false
 @export var crit_multiplier: float = 3.0
 ## Cells its pattern reaches beyond the pattern's own reach (upgrades raise
 ## it). Towers that work out their cells themselves may use it their own way.
-@export_range(0, 6) var extra_reach: int = 0
+@export_range(-3, 6) var extra_reach: int = 0
 @export_group("")
 
 ## The formation the tower belongs to, or null.
@@ -103,6 +103,10 @@ var mods: Array[TowerMod] = []
 var level := 1
 ## The upgrades picked at milestone levels, in order.
 var perks: Array[TowerPerk] = []
+## Stat changes from the region the tower stands in (see RegionEffects),
+## made after level growth and perks, and what they are for the player.
+var region_changes: Array[StatChange] = []
+var region_note := ""
 ## Gold spent levelling it up (refunded like its build cost when sold).
 var invested := 0
 ## Whether the last shot_damage() rolled a critical hit.
@@ -190,11 +194,13 @@ func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 
 ## Its pattern, reaching extra_reach cells further.
 func reach_pattern() -> TargetPattern:
-	if pattern == null or extra_reach <= 0:
+	if pattern == null or extra_reach == 0:
 		return pattern
 	if _reached == null or _reached.resource_name != _reach_key():
 		_reached = pattern.duplicate() as TargetPattern
-		_reached.reach = pattern.reach + extra_reach
+		# Less reach (a region's) never takes it below one cell past what it
+		# skips.
+		_reached.reach = maxi(pattern.reach + extra_reach, pattern.skip + 1)
 		_reached.resource_name = _reach_key()
 	return _reached
 
@@ -331,27 +337,37 @@ func level_up(perk: TowerPerk = null) -> bool:
 ## Sets its stats from their base values, level growth and the upgrades
 ## taken, in that order. Safe to call again.
 func apply_upgrades() -> void:
-	if levels == null:
-		return
 	var properties: Array[StringName] = []
-	for growth in levels.growth:
-		if not properties.has(growth.property):
-			properties.append(growth.property)
+	if levels != null:
+		for growth in levels.growth:
+			if not properties.has(growth.property):
+				properties.append(growth.property)
 	for perk in perks:
 		for change in perk.changes:
 			if not properties.has(change.property):
 				properties.append(change.property)
+	# Stats the region took away or gave last time must go back too.
+	for property in _base:
+		if not properties.has(property):
+			properties.append(property)
+	for change in region_changes:
+		if not properties.has(change.property):
+			properties.append(change.property)
 	for property in properties:
 		if not _base.has(property):
 			_base[property] = get(property)
 		var value: Variant = _base[property]
-		for growth in levels.growth:
-			if growth.property == property:
-				value = growth.apply(value, level)
+		if levels != null:
+			for growth in levels.growth:
+				if growth.property == property:
+					value = growth.apply(value, level)
 		for perk in perks:
 			for change in perk.changes:
 				if change.property == property:
 					value = change.apply(value)
+		for change in region_changes:
+			if change.property == property:
+				value = change.apply(value)
 		set(property, value)
 	var upgraded_pattern: TargetPattern = null
 	for perk in perks:
@@ -364,6 +380,14 @@ func apply_upgrades() -> void:
 	# Reach, pattern or a tower's own stats may have moved its cells.
 	if cell != HexGrid.NO_HEX:
 		_refresh_targets()
+
+
+## Sets the changes the region it stands in makes (see RegionEffects), and
+## what they are for the player, and works its stats out again.
+func set_region(changes: Array[StatChange], note: String) -> void:
+	region_changes = changes
+	region_note = note
+	apply_upgrades()
 
 
 ## A small "Lv N" over the tower once it has gone up a level (placeholder).

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="EnemyRegionRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/regions/enemy_region_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+speed_factor = 0.75
+description = "Enemies wade through the wet ground at three quarters of their speed (fliers don't)."

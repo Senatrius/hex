@@ -43,6 +43,8 @@ enum Region {
 @export_range(0.1, 1.0) var spread: float = 0.85
 @export_range(0.0, 0.5) var color_variation: float = 0.15
 
+## What the region does to towers and enemies in it (see RegionEffects).
+@export var rules: Array[RegionRule] = []
 ## How roads look in this region (see RoadStyle). None: RoadBuilder's.
 @export var road_style: RoadStyle
 

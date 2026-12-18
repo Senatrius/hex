@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="RoadStyle" format=3]
+[gd_resource type="Resource" script_class="RoadStyle" format=3 uid="uid://dfnwehj4kp4sx"]
 
-[ext_resource type="Script" path="res://scripts/systems/road_style.gd" id="1_style"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/road_Road.res" id="2_road"]
+[ext_resource type="Script" uid="uid://drj4s6ueg6dw8" path="res://scripts/systems/road_style.gd" id="1_style"]
+[ext_resource type="ArrayMesh" uid="uid://bw2b2rw5rt8ar" path="res://assets/meshes/road_Road.res" id="2_road"]
 
 [resource]
 script = ExtResource("1_style")
