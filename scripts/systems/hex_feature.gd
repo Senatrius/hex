@@ -50,6 +50,8 @@ enum Layout {
 @export var region: Region = Region.NONE
 ## The ground on its hexes.
 @export var ground: Ground = Ground.GRASS
+## White shape on a site's token on the strategy map.
+@export var map_icon: Texture2D
 
 @export var reward: int = 0
 @export var garrison_per_cell: int = 5

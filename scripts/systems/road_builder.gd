@@ -24,6 +24,8 @@ const FLIP_ACTION := &"flip_piece"
 
 ## Clear ground on each side of the road, as a part of hex_size.
 const ROAD_VERGE := 0.1
+## Width of a held piece on the strategy map, as a part of hex_size.
+const MAP_WIDTH := 0.34
 
 @export var map: MapGenerator
 @export var selector: HexSelector
@@ -186,6 +188,11 @@ func _ready() -> void:
 	_outlines.visible = false
 	_exit_outlines = _make_mesh_instance("ExitOutlines", exit_color)
 	_exit_outlines.visible = false
+	for shown: MeshInstance3D in [_preview, _outlines, _exit_outlines]:
+		shown.layers |= ZoomScale.MAP_LAYER
+		var material := shown.material_override as StandardMaterial3D
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.render_priority = ZoomScale.MARK_ORDER
 	_camp_marker = _make_mesh_instance("CampMarker", camp_color)
 	_spawn_markers = Node3D.new()
 	_spawn_markers.name = "SpawnMarkers"
@@ -546,11 +553,13 @@ func _update_preview() -> void:
 			for direction in road.piece_exits(exit, way):
 				var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
 				stubs.append([planned[-1], direction, into_site])
+			# As bold as the strategy map's own road there.
+			var width := lerpf(_width(), MAP_WIDTH * map.grid.hex_size, ZoomScale.map_blend)
 			if _uses_style():
 				_preview.mesh = RoadMesh.build_tiled(map.grid, segments, stubs, _style_of,
-						road.bend, _width(), road_lift * 2.0)
+						road.bend, width, road_lift * 2.0)
 			else:
-				_preview.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift * 2.0,
+				_preview.mesh = RoadMesh.build(map.grid, segments, width, road_lift * 2.0,
 						Color.WHITE, Color.WHITE, stubs)
 			_preview.global_transform = map.global_transform
 		_preview.visible = fits
@@ -561,20 +570,48 @@ func _update_preview() -> void:
 	_outlines.visible = true
 
 
-func _refresh() -> void:
+## The road as RoadMesh draws it: [segments, stubs] (see
+## RoadMesh.cell_paths()).
+func road_lines() -> Array:
 	var road := _network()
-	if held_card >= hand.cards.size():
-		held_card = -1
 	var segments: Array = []
 	for cell in road.nodes():
 		segments.append([cell.previous, cell])
 	var stubs: Array = []
-	var exits := road.open_exits()
-	for exit in exits:
+	for exit in road.open_exits():
 		stubs.append([exit.node, exit.direction])
 	for exit in road.site_exits():
 		stubs.append([exit.node, exit.direction, true])
-	_update_road(road, segments, stubs)
+	return [segments, stubs]
+
+
+## Draws the outlines and the held piece again (their thickness goes by the
+## zoom).
+func refresh_outlines() -> void:
+	_update_exit_outlines(_network())
+	_update_preview()
+
+
+func _update_exit_outlines(road: RoadNetwork) -> void:
+	var attach := road.attach_exits()
+	_exit_outlines.visible = is_holding() and building_enabled and not attach.is_empty()
+	if not _exit_outlines.visible:
+		return
+	var targets: Array[Vector2i] = []
+	for exit in attach:
+		if map.grid.has_hex(exit.target):
+			targets.append(exit.target)
+	_exit_outlines.mesh = _outline_mesh(targets)
+	_exit_outlines.global_transform = map.global_transform
+
+
+func _refresh() -> void:
+	var road := _network()
+	if held_card >= hand.cards.size():
+		held_card = -1
+	var exits := road.open_exits()
+	var lines := road_lines()
+	_update_road(road, lines[0], lines[1])
 
 	_camp_marker.visible = road.has_camp()
 	if road.has_camp():
@@ -613,15 +650,7 @@ func _refresh() -> void:
 			_add_site_label(site, road.captured.has(site.index))
 
 	# Where pieces can go, while a card is held.
-	var attach := road.attach_exits()
-	_exit_outlines.visible = is_holding() and building_enabled and not attach.is_empty()
-	if _exit_outlines.visible:
-		var targets: Array[Vector2i] = []
-		for exit in attach:
-			if map.grid.has_hex(exit.target):
-				targets.append(exit.target)
-		_exit_outlines.mesh = _outline_mesh(targets)
-		_exit_outlines.global_transform = map.global_transform
+	_update_exit_outlines(road)
 
 	_refresh_hand_ui()
 	if not building_enabled:
@@ -889,7 +918,7 @@ func _outline_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 	var grid := map.grid
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var width := outline_width * grid.hex_size
+	var width := outline_width * grid.hex_size * ZoomScale.line_scale()
 	var lift := road_lift * 3.0
 	for hex in cells:
 		if not grid.has_hex(hex):

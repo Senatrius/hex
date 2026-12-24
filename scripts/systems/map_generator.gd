@@ -229,6 +229,7 @@ var _style: HexTerrain.Style
 ## The board's cell texture and materials (null without a board).
 var _board_cells: BoardCells
 var _board_water: MeshInstance3D
+var _map_blend := 0.0
 ## Every scattered item by hex: [MultiMeshes it is in, index in them,
 ## transform], for clearings.
 var _scenery_items: Dictionary[Vector2i, Array] = {}
@@ -308,6 +309,45 @@ func _is_smooth() -> bool:
 
 func _is_terraced() -> bool:
 	return terraced and board == null
+
+
+## Turns the board into the strategy map: 0 is the board, 1 the flat map
+## without scenery (see StrategyMap).
+func set_map_blend(blend: float) -> void:
+	_map_blend = blend
+	if board == null:
+		return
+	_material.set_shader_parameter(&"map_blend", blend)
+	if _board_water != null:
+		(_board_water.material_override as ShaderMaterial).set_shader_parameter(&"map_blend", blend)
+	for material in _scenery_materials():
+		material.set_shader_parameter(&"map_blend", blend)
+	_show_scenery()
+
+
+func _show_scenery() -> void:
+	for chunk in _feature_nodes:
+		_feature_nodes[chunk].visible = _map_blend < 1.0
+	if _site_walls != null:
+		_site_walls.visible = _map_blend < 0.5
+
+
+## The materials of the scattered scenery that can sink into the ground.
+func _scenery_materials() -> Array[ShaderMaterial]:
+	var found: Array[ShaderMaterial] = []
+	for kind in _scenery_kinds:
+		for m in kind.models.size():
+			var meshes: Array[Mesh] = [kind.meshes[m]]
+			for lod in kind.models[m].lods:
+				if lod != null and lod.mesh != null:
+					meshes.append(lod.mesh)
+			for mesh in meshes:
+				for i in mesh.get_surface_count():
+					var material := mesh.surface_get_material(i) as ShaderMaterial
+					if material != null and not found.has(material) \
+							and material.get_shader_parameter(&"mesh_height") != null:
+						found.append(material)
+	return found
 
 
 ## Shows or hides the generated terrain, for the painter's preview.
@@ -407,10 +447,12 @@ func _make_board() -> void:
 	_material = board.terrain_material()
 	_material.set_shader_parameter(&"cliff_levels", float(cliff_levels))
 	_material.set_shader_parameter(&"level_height", height_step)
+	_material.set_shader_parameter(&"map_blend", _map_blend)
 	_board_cells.apply(_material, grid)
 	if not water:
 		return
 	var sea := board.water_material()
+	sea.set_shader_parameter(&"map_blend", _map_blend)
 	_board_cells.apply(sea, grid)
 	_board_water = MeshInstance3D.new()
 	_board_water.name = "Water"
@@ -418,6 +460,7 @@ func _make_board() -> void:
 	_board_water.material_override = sea
 	_board_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_board_water.position.y = water_surface_y()
+	_board_water.layers |= ZoomScale.MAP_LAYER
 	_terrain.add_child(_board_water)
 
 
@@ -587,6 +630,7 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 			instance = MeshInstance3D.new()
 			instance.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
 			instance.material_override = _material
+			instance.layers |= ZoomScale.MAP_LAYER
 			_terrain.add_child(instance)
 			_chunk_nodes[chunk] = instance
 		instance.mesh = mesh
@@ -914,6 +958,7 @@ func _build_features(chunks: Array[Vector2i]) -> void:
 			holder.name = "Scenery_%d_%d" % [chunk.x, chunk.y]
 			_terrain.add_child(holder)
 			_feature_nodes[chunk] = holder
+			holder.visible = _map_blend < 1.0
 		for layer: StringName in _clearings:
 			for hex: Vector2i in _clearings[layer]:
 				if _chunk_of(hex) == chunk:

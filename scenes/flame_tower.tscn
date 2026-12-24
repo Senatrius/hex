@@ -1,9 +1,10 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/flame_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/cone_2.tres" id="2_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/flame_tower.tres" id="lv_levels"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/flame.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.26
@@ -66,6 +67,7 @@ colors = PackedColorArray(1, 0.85, 0.35, 0.95, 1, 0.45, 0.05, 0.9, 0.75, 0.15, 0
 
 [node name="FlameTower" type="Node3D" node_paths=PackedStringArray("flame")]
 script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
 zoom_scale = ExtResource("zoom_scale")
 flame = NodePath("Flame")
 display_name = "Flamethrower"

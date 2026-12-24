@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/shell.tscn" id="2_shell"]
 [ext_resource type="Resource" path="res://resources/targeting/donut_2.tres" id="3_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/cannon_tower.tres" id="lv_levels"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/cannon.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.32
@@ -31,6 +32,7 @@ height = 0.34
 
 [node name="CannonTower" type="Node3D" node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
 zoom_scale = ExtResource("zoom_scale")
 display_name = "Cannon"
 cost = 15

@@ -5,13 +5,17 @@ uniform vec3 deep : source_color;
 uniform vec3 mid : source_color;
 uniform vec3 shallow : source_color;
 uniform vec3 foam : source_color;
+// The strategy map's flat look: 0 the board, 1 the map.
+uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 map_sea : source_color;
+uniform vec3 map_shallow : source_color;
 // Map space.
 varying vec3 mpos;
 varying vec3 wpos;
 
 void vertex() {
 	mpos = VERTEX;
-	 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 float hex_distance(vec2 p) {
@@ -44,6 +48,12 @@ void fragment() {
 	float ring_at = 0.17 + 0.05 * sin(TIME * 0.7);
 	float ring = (1.0 - smoothstep(0.012, 0.012 + px * 1.5, abs(shore - ring_at))) * smoothstep(0.35, 0.55, fbm(p * 4.0 + TIME * 0.1));
 	colour = mix(colour, foam, max(line, ring * 0.55));
-	ALBEDO = colour * clouds(wpos.xz, TIME);
-	ROUGHNESS = 0.55; SPECULAR = 0.25;
+	ALBEDO = colour * clouds(wpos.xz, TIME) * (1.0 - map_blend);
+	if (map_blend > 0.0) {
+		// Flat, with one line following the coast.
+		vec3 flat_sea = mix(map_shallow, map_sea, smoothstep(0.0, 1.0, shore));
+		flat_sea = mix(flat_sea, map_shallow, 0.7 * (1.0 - smoothstep(0.02, 0.02 + px, abs(shore - 0.45))));
+		EMISSION = flat_sea * map_blend;
+	}
+	ROUGHNESS = 0.55; SPECULAR = 0.25 * (1.0 - map_blend);
 }

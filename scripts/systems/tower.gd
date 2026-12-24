@@ -27,6 +27,8 @@ const GROUP := &"towers"
 @export var display_name: String = "Tower"
 ## Gold it takes to build.
 @export var cost: int = 10
+## White shape on its token on the strategy map.
+@export var map_icon: Texture2D
 @export var projectile_scene: PackedScene = preload("res://scenes/projectile.tscn")
 ## The cells it shoots into. Directional patterns point the way the tower
 ## faces.

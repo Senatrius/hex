@@ -166,12 +166,14 @@ func _ready() -> void:
 	_highlight.name = "TargetCells"
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.visible = false
+	_highlight.layers |= ZoomScale.MAP_LAYER
 	_highlight_material = StandardMaterial3D.new()
 	_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_highlight_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# The mesh's vertex colours carry how opaque each part is.
 	_highlight_material.vertex_color_use_as_albedo = true
+	_highlight_material.render_priority = ZoomScale.MARK_ORDER
 	_highlight.material_override = _highlight_material
 	add_child(_highlight)
 	selector.hex_selected.connect(_on_hex_selected)
@@ -386,6 +388,12 @@ func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	return true
 
 
+## Draws the highlighted cells again (their outlines' thickness goes by the
+## zoom).
+func refresh_highlight() -> void:
+	_update_highlight(_shown_cells())
+
+
 ## Keeps trees and rocks away from the towers.
 func _clear_scenery() -> void:
 	var cleared := {}
@@ -573,7 +581,7 @@ static func _action_key_name(action: StringName) -> String:
 ## material carries the colour.
 func _build_cells_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 	var grid := map.grid
-	var width := outline_width * grid.hex_size
+	var width := outline_width * grid.hex_size * ZoomScale.line_scale()
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()

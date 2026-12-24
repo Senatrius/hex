@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/images/board/rock.png" id="4_u6v7i"]
 [ext_resource type="Script" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
 [ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="9_noise"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/forest.svg" id="10_forest"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/rock.svg" id="11_rock"]
 
 [resource]
 script = ExtResource("5_xapco")
@@ -14,3 +16,5 @@ dirt_tex = ExtResource("1_ush5t")
 rock_tex = ExtResource("4_u6v7i")
 field_tex = ExtResource("2_kmn3h")
 noise_tex = ExtResource("9_noise")
+forest_icon = ExtResource("10_forest")
+rock_icon = ExtResource("11_rock")

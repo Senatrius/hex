@@ -31,6 +31,20 @@ uniform float contact_shade : hint_range(0.0, 1.0) = 0.4;
 uniform float cliff_levels = 3.0;
 uniform float level_height = 1.0;
 
+// The strategy map's flat look: 0 the board, 1 the map.
+group_uniforms map;
+uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 map_low : source_color;
+uniform vec3 map_high : source_color;
+uniform vec3 map_forest : source_color;
+uniform vec3 map_rock : source_color;
+uniform vec3 map_town : source_color;
+uniform vec3 map_field : source_color;
+uniform vec3 map_line : source_color;
+uniform sampler2D forest_icon : repeat_disable, filter_linear_mipmap;
+uniform sampler2D rock_icon : repeat_disable, filter_linear_mipmap;
+group_uniforms;
+
 // Map space.
 varying vec3 mpos;
 varying vec3 wpos;
@@ -46,10 +60,7 @@ vec3 tint(vec3 colour, sampler2D tex, vec2 uv) {
 	return colour * detail(tex, uv, texture_strength);
 }
 
-void fragment() {
-	vec2 p = (mpos.xz + board_origin) / hex_size;
-	vec3 colour;
-	vec3 n = wnormal;
+void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
 	if (wnormal.y > 0.5) {
 		ivec2 h = hex_at(p);
 		vec3 me = cell(h);
@@ -114,7 +125,6 @@ void fragment() {
 		colour *= 1.0 - line * line_strength * smoothstep(0.09, 0.02, px);
 	} else {
 		// Sides. UV: x along the edge, y levels below the top; UV2.x its height in levels.
-		float down = UV.y; float tall = UV2.x;
 		vec2 uv = vec2(dot(mpos.xz, vec2(-wnormal.z, wnormal.x)), -mpos.y) / hex_size;
 		float rough = fbm(uv * vec2(9.0, 5.0));
 		vec3 side = mix(tint(earth_side, dirt_tex, uv * 0.6), tint(cliff_side, rock_tex, uv * 0.8),
@@ -125,7 +135,60 @@ void fragment() {
 		side *= mix(1.0, 0.68, smoothstep(0.0, 1.0, down / max(tall, 0.5)));
 		colour = side;
 	}
-	ALBEDO = colour * clouds(wpos.xz, TIME);
+}
+
+// The strategy map: each hex one flat colour by ground and height, an icon on
+// forest and rock, bold cliff edges with ticks pointing downhill.
+vec3 map_colour(vec2 p, vec2 screen_right) {
+	if (wnormal.y <= 0.5) { return map_line; }
+	ivec2 h = hex_at(p);
+	vec3 me = cell(h);
+	vec2 local = p - hex_centre(h);
+	float px = max(fwidth(p.x), fwidth(p.y));
+	vec3 colour = mix(map_low, map_high, clamp((me.r - 1.0) / 7.0, 0.0, 1.0));
+	if (me.g == GROUND_FOREST) { colour = map_forest * mix(0.92, 1.1, clamp((me.r - 1.0) / 7.0, 0.0, 1.0)); }
+	else if (me.g == GROUND_ROCK) { colour = mix(colour, map_rock, 0.6); }
+	else if (me.g == GROUND_DIRT) { colour = map_town; }
+	else if (me.g == GROUND_FIELD) {
+		colour = map_field * mix(0.94, 1.0, step(0.5, fract(local.x * 3.5 + local.y * 2.0)));
+	}
+	// Icons fade once a hex is only a few pixels across.
+	float icons = smoothstep(0.16, 0.08, px);
+	// Upright on screen, whichever way the map is turned.
+	vec2 right = normalize(screen_right);
+	vec2 at = vec2(dot(local, right), dot(local, vec2(-right.y, right.x))) / 1.15 + 0.5;
+	if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) {
+		if (me.g == GROUND_FOREST) { colour = mix(colour, colour * 0.55, texture(forest_icon, at).a * icons); }
+		else if (me.g == GROUND_ROCK) { colour = mix(colour, colour * 0.6, texture(rock_icon, at).a * icons); }
+	}
+	float line = 0.0; float cliff = 0.0;
+	for (int k = 0; k < 6; k++) {
+		ivec2 d = hex_dir(k);
+		vec2 dir = hex_centre(d) / SQ3;
+		float edge = SQ3 * 0.5 - dot(local, dir);
+		float drop = me.r - cell(h + d).r;
+		bool shore = cell(h + d).r < 0.5;
+		line = max(line, 1.0 - smoothstep(0.012, 0.012 + px, edge));
+		if (shore) { cliff = max(cliff, 1.0 - smoothstep(0.05, 0.05 + px, edge)); }
+		else if (drop >= cliff_levels) {
+			cliff = max(cliff, 1.0 - smoothstep(0.07, 0.07 + px, edge));
+			float along = dot(local, vec2(-dir.y, dir.x)) * 5.0;
+			float tick = 1.0 - smoothstep(0.14, 0.14 + px * 5.0, abs(fract(along) - 0.5));
+			cliff = max(cliff, tick * (1.0 - smoothstep(0.22, 0.22 + px, edge)));
+		} else if (drop > 0.0) { line = max(line, 1.8 * (1.0 - smoothstep(0.03, 0.03 + px, edge))); }
+	}
+	colour = mix(colour, map_line, clamp(line * 0.22 * smoothstep(0.35, 0.1, px), 0.0, 1.0));
+	return mix(colour, map_line, cliff);
+}
+
+void fragment() {
+	vec2 p = (mpos.xz + board_origin) / hex_size;
+	vec3 colour = vec3(0.0);
+	vec3 n = wnormal;
+	if (map_blend < 1.0) { board(p, UV.y, UV2.x, colour, n); }
+	ALBEDO = colour * clouds(wpos.xz, TIME) * (1.0 - map_blend);
+	// Unlit, so colours mean the same everywhere.
+	if (map_blend > 0.0) { EMISSION = map_colour(p, (INV_VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz) * map_blend; }
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 }

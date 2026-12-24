@@ -90,6 +90,15 @@ func clear_selection() -> void:
 	selection_cleared.emit()
 
 
+## Draws the outlines again (their thickness goes by the zoom).
+func refresh_outlines() -> void:
+	if selected_hex != HexGrid.NO_HEX:
+		_show_outline(_selection_outline, selected_hex)
+	if hovered_hex != HexGrid.NO_HEX:
+		_show_outline(_hover_outline, hovered_hex)
+	_update_hover_visibility()
+
+
 func _set_hovered(hex: Vector2i) -> void:
 	if hex == hovered_hex:
 		return
@@ -113,10 +122,11 @@ func _make_outline(outline_name: String, color: Color) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = color
-	if color.a < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.render_priority = ZoomScale.MARK_ORDER
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	outline.material_override = material
+	outline.layers |= ZoomScale.MAP_LAYER
 	add_child(outline)
 	return outline
 
@@ -125,7 +135,7 @@ func _show_outline(outline: MeshInstance3D, hex: Vector2i) -> void:
 	var grid := map.grid
 	var center := grid.axial_to_world(hex)
 	outline.mesh = _build_outline_mesh(grid, hex, Vector2(center.x, center.z),
-			grid.hex_size * outline_width, outline_lift)
+			grid.hex_size * outline_width * ZoomScale.line_scale(), outline_lift)
 	# The mesh is built in map space.
 	outline.global_transform = map.global_transform
 	outline.visible = true

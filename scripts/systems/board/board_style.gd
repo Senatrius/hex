@@ -47,6 +47,22 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 @export var mid := Color(0.13, 0.39, 0.60)
 @export var shallow := Color(0.35, 0.68, 0.76)
 @export var foam := Color(0.95, 0.98, 1.0)
+
+@export_group("Strategy map")
+## Low and high open ground.
+@export var map_low := Color(0.68, 0.75, 0.50)
+@export var map_high := Color(0.84, 0.74, 0.55)
+@export var map_forest := Color(0.42, 0.58, 0.36)
+@export var map_rock := Color(0.70, 0.66, 0.60)
+@export var map_town := Color(0.80, 0.68, 0.52)
+@export var map_field := Color(0.93, 0.84, 0.52)
+## Grid, cliffs and coasts.
+@export var map_line := Color(0.25, 0.21, 0.17)
+@export var map_sea := Color(0.42, 0.62, 0.74)
+@export var map_shallow := Color(0.62, 0.79, 0.85)
+## Drawn on every forest and rock hex: white shapes, coloured by the map.
+@export var forest_icon: Texture2D
+@export var rock_icon: Texture2D
 @export_group("")
 
 
@@ -54,11 +70,13 @@ func terrain_material() -> ShaderMaterial:
 	return _material(TERRAIN_SHADER, [&"grass_tex", &"dirt_tex", &"rock_tex", &"field_tex",
 			&"noise_tex", &"texture_strength", &"grass_a", &"grass_b", &"grass_high", &"forest_floor", &"dirt",
 			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
-			&"line_strength", &"edge_light", &"contact_shade"])
+			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
+			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_line", &"forest_icon",
+			&"rock_icon"])
 
 
 func water_material() -> ShaderMaterial:
-	return _material(WATER_SHADER, [&"noise_tex", &"deep", &"mid", &"shallow", &"foam"])
+	return _material(WATER_SHADER, [&"noise_tex", &"deep", &"mid", &"shallow", &"foam", &"map_sea", &"map_shallow"])
 
 
 func _material(shader: Shader, settings: Array[StringName]) -> ShaderMaterial:

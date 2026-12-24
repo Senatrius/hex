@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
 [ext_resource type="ArrayMesh" uid="uid://i8nkx71isyua" path="res://assets/meshes/arrow_tower_ArrowTower.res" id="4_qrbg1"]
 [ext_resource type="Resource" uid="uid://c8nnwrrcxhov" path="res://resources/tower_levels/arrow_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/arrow.svg" id="map_icon"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
 radius = 0.2
@@ -16,6 +17,7 @@ roughness = 0.6
 [node name="Tower" type="Node3D" unique_id=1721341835 node_paths=PackedStringArray("turret", "muzzle")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 0)
 script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
 display_name = "Arrow tower"
 pattern = ExtResource("2_pattern")
 turret = NodePath("Head")

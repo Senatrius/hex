@@ -14,6 +14,7 @@
 [ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="13_jbj1t"]
 [ext_resource type="Resource" uid="uid://xqxh2pb0fx3f" path="res://resources/rewards/pools/workshop.tres" id="14_muem4"]
 [ext_resource type="Script" uid="uid://x3ynwwb87pa8" path="res://scripts/systems/regions/region_effects.gd" id="16_regions"]
+[ext_resource type="Script" path="res://scripts/systems/strategy_map.gd" id="17_strategy"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -118,3 +119,11 @@ script = ExtResource("16_regions")
 map = NodePath("../Map")
 tower_builder = NodePath("../TowerBuilder")
 formation_system = NodePath("../FormationSystem")
+
+[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "sun")]
+script = ExtResource("17_strategy")
+camera = NodePath("../Camera3D")
+map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+sun = NodePath("../DirectionalLight3D")

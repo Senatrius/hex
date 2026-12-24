@@ -9,7 +9,7 @@ extends RewardEffect
 @export var height: float = 0.55
 @export var font_size: int = 40
 ## How big the text is at each zoom.
-@export var label_scale: ZoomScale = preload("res://resources/zoom_scales/label.tres")
+@export var label_scale: ZoomScale = preload("res://resources/zoom_scales/report_label.tres")
 @export var color: Color = Color(1.0, 0.85, 0.55)
 
 var _labels: Node3D
@@ -49,6 +49,10 @@ func refresh() -> void:
 			label.text += "\n%d raider%s" % [raider_count, "" if raider_count == 1 else "s"]
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
+		# Also on the strategy map, over its tokens.
+		label.layers |= ZoomScale.MAP_LAYER
+		label.render_priority = 20
+		label.outline_render_priority = 19
 		label.font_size = font_size
 		label.outline_size = roundi(font_size / 4.0)
 		label.modulate = color

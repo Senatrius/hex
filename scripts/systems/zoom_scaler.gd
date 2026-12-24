@@ -71,4 +71,9 @@ func _apply(entry: Entry, size: float) -> void:
 			return
 		Mode.RESIZE:
 			entry.node.scale = entry.scale * size
+	var label := entry.node as Label3D
+	if label != null:
+		# The strategy map has its own.
+		label.modulate.a = 1.0 - ZoomScale.map_blend
+		label.outline_modulate.a = 1.0 - ZoomScale.map_blend
 	entry.node.position = entry.pivot + (entry.position - entry.pivot) * size

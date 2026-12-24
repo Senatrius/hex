@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/roller_tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/rolling_boulder.tscn" id="2_boulder"]
 [ext_resource type="Resource" path="res://resources/targeting/line_1.tres" id="3_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/roller_tower.tres" id="lv_levels"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/roller.svg" id="map_icon"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ramp"]
 size = Vector3(0.5, 0.12, 0.7)
@@ -25,6 +26,7 @@ roughness = 1.0
 
 [node name="RollerTower" type="Node3D"]
 script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
 zoom_scale = ExtResource("zoom_scale")
 boulder_scene = ExtResource("2_boulder")
 display_name = "Roller"

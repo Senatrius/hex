@@ -1,9 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/sniper_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/far_ring_4.tres" id="2_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/sniper_tower.tres" id="lv_levels"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/sniper.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_post"]
 top_radius = 0.1
@@ -38,6 +39,7 @@ roughness = 0.4
 
 [node name="SniperTower" type="Node3D" node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
 zoom_scale = ExtResource("zoom_scale")
 display_name = "Sniper"
 cost = 30

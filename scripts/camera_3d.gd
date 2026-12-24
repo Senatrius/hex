@@ -5,6 +5,8 @@ extends Camera3D
 ##        when edge_scroll is on.
 ##   Rotate: Q / E, or hold the middle mouse button and drag (up and down tilts).
 ##   Zoom: mouse wheel, or pinch on a trackpad.
+##   Strategy map: zoom out past max_distance, or M (see StrategyMap). The
+##        camera swings up to look straight down; zooming in swings it back.
 ## The view it starts with is whatever the camera's transform is in the scene.
 ## Movement eases towards its target, the same at any frame rate.
 
@@ -17,7 +19,13 @@ const DEFAULT_KEYS: Dictionary[StringName, Array] = {
 	&"camera_back": [KEY_S, KEY_DOWN],
 	&"camera_rotate_left": [KEY_Q],
 	&"camera_rotate_right": [KEY_E],
+	&"strategy_map": [KEY_M],
 }
+## Looking straight down, near enough (exactly 90 has no up direction).
+const MAP_PITCH := deg_to_rad(89.5)
+
+## The strategy map came up or went (map_blend moved): 0 is the board, 1 the map.
+signal map_blend_changed(blend: float)
 
 ## Keeps the focus over the map and on top of the terrain. Without one the
 ## camera still works, over a flat ground at height 0.
@@ -47,6 +55,17 @@ const DEFAULT_KEYS: Dictionary[StringName, Array] = {
 ## How much one wheel step zooms.
 @export_range(1.01, 2.0) var zoom_step: float = 1.15
 
+@export_group("Strategy map")
+@export var strategy_map: bool = true
+## Closest the strategy map zooms in; closer goes back to the board. The
+## furthest shows the whole map.
+@export var map_min_distance: float = 210.0
+## Room around the whole map when fully zoomed out, so buttons don't cover its
+## edges.
+@export_range(1.0, 2.0, 0.01) var map_margin: float = 1.22
+## Seconds the switch takes.
+@export_range(0.05, 3.0, 0.05) var map_transition: float = 0.8
+
 @export_group("Smoothing")
 ## How quickly movement catches up with input. Higher is snappier.
 @export var smoothing: float = 12.0
@@ -69,6 +88,16 @@ var yaw := 0.0
 var pitch := deg_to_rad(50.0)
 var distance := 20.0
 
+## Whether the strategy map is up, or coming up.
+var map_view := false
+## How far the switch has got: 0 the board, 1 the strategy map.
+var map_blend := 0.0
+
+## Where the board's view goes back to when M closes the map.
+var _board_distance := 0.0
+var _board_focus := Vector3.ZERO
+## The focus the map was opened on, to tell if the player has moved it since.
+var _map_focus := Vector3.ZERO
 var _target_focus := Vector3.ZERO
 var _target_yaw := 0.0
 var _target_pitch := 0.0
@@ -80,6 +109,10 @@ var _grabbing := false
 ## The map's hexes as a rectangle in map space (x and z), found once per grid.
 var _bounds := Rect2()
 var _bounds_grid: HexGrid
+
+
+func _exit_tree() -> void:
+	ZoomScale.map_blend = 0.0
 
 
 func _ready() -> void:
@@ -137,6 +170,61 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"strategy_map") and strategy_map:
+		toggle_map()
+		get_viewport().set_input_as_handled()
+
+
+## Opens the strategy map on the whole island, or goes back to the board where
+## it was opened from (or where the player has moved to on the map).
+func toggle_map() -> void:
+	if map_view:
+		var moved := _flat_distance(_target_focus, _map_focus) > 1.0
+		_close_map(_board_distance)
+		if not moved:
+			_target_focus = _board_focus
+		return
+	_open_map()
+	_target_distance = _whole_map_distance()
+	if _grid() != null:
+		_target_focus = _clamp_to_map(map.global_transform
+				* Vector3(_bounds.get_center().x, 0.0, _bounds.get_center().y))
+	_map_focus = _target_focus
+
+
+func _open_map() -> void:
+	map_view = true
+	_board_distance = _target_distance
+	_board_focus = _target_focus
+	_map_focus = Vector3.INF
+
+
+func _close_map(to_distance: float) -> void:
+	map_view = false
+	_target_distance = clampf(to_distance, min_distance, max_distance)
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## The zoom that fits the whole map on screen, seen from above.
+func _whole_map_distance() -> float:
+	if _grid() == null:
+		return map_min_distance * 2.0
+	_clamp_to_map(focus)  # Finds _bounds.
+	var size := _bounds.size + Vector2.ONE * _grid().hex_size * 3.0
+	# As wide and high as it is on screen, turned by yaw.
+	var wide := absf(size.x * cos(_target_yaw)) + absf(size.y * sin(_target_yaw))
+	var high := absf(size.x * sin(_target_yaw)) + absf(size.y * cos(_target_yaw))
+	var view := get_viewport().get_visible_rect().size
+	var half_height := tan(deg_to_rad(fov) * 0.5)
+	var fit := maxf(high * 0.5 / half_height,
+			wide * 0.5 / (half_height * view.x / maxf(view.y, 1.0)))
+	return maxf(fit * map_margin, map_min_distance * 1.1)
+
+
 func _on_mouse_button(button: InputEventMouseButton) -> void:
 	match button.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
@@ -171,8 +259,15 @@ func _process(delta: float) -> void:
 			* Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
 	_target_focus = _clamp_to_map(_target_focus)
 
-	# Exponential easing: the same feel at any frame rate.
-	var weight := 1.0 - exp(-smoothing * delta)
+	var blend := move_toward(map_blend, 1.0 if map_view else 0.0, delta / map_transition)
+	var switching := blend != map_blend
+	if switching:
+		map_blend = blend
+		ZoomScale.map_blend = blend
+
+	# Exponential easing: the same feel at any frame rate. Calmer while the
+	# strategy map comes or goes, so it glides along with the camera's swing.
+	var weight := 1.0 - exp(-(2.8 / map_transition if switching else smoothing) * delta)
 	focus.x = lerpf(focus.x, _target_focus.x, weight)
 	focus.z = lerpf(focus.z, _target_focus.z, weight)
 	focus.y = lerpf(focus.y, _ground_height(focus), 1.0 - exp(-height_smoothing * delta))
@@ -180,6 +275,8 @@ func _process(delta: float) -> void:
 	pitch = lerpf(pitch, _target_pitch, weight)
 	distance = lerpf(distance, _target_distance, weight)
 	_apply()
+	if switching:
+		map_blend_changed.emit(map_blend)
 
 
 ## Moves the focus so the grabbed ground point sits under `screen_position`.
@@ -198,11 +295,23 @@ func _drag_to(screen_position: Vector2) -> void:
 
 
 func _zoom(factor: float) -> void:
+	if map_view:
+		if factor < 1.0 and _target_distance <= map_min_distance * 1.001:
+			_close_map(max_distance)
+		else:
+			_target_distance = clampf(_target_distance * factor, map_min_distance,
+					_whole_map_distance())
+		return
+	if strategy_map and factor > 1.0 and _target_distance >= max_distance * 0.999:
+		_open_map()
+		_target_distance = minf(map_min_distance * 1.25, _whole_map_distance())
+		return
 	_target_distance = clampf(_target_distance * factor, min_distance, max_distance)
 
 
 func _apply() -> void:
-	var offset := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var down := lerpf(pitch, MAP_PITCH, smoothstep(0.0, 1.0, map_blend))
+	var offset := Vector3(sin(yaw) * cos(down), sin(down), cos(yaw) * cos(down))
 	global_position = focus + offset * distance
 	near = maxf(distance * near_share, 0.05)
 	# Enemies, towers and markers grow as it zooms out.
