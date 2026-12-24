@@ -61,6 +61,7 @@ roughness = 0.9
 script = ExtResource("1_enemy")
 max_health = 30.0
 speed = 0.5
+coat_factor = 0.6
 camp_damage = 3
 bounty = 3
 aim_height = 0.35

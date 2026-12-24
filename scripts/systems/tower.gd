@@ -5,7 +5,7 @@ extends Node3D
 ## scene with this script, its own numbers and its own look, such as
 ## tower.tscn and cannon_tower.tscn. Towers that attack some other way than
 ## firing projectiles extend this script and override _attack() (see
-## FlameTower, ChainTower, MudTower).
+## FlameTower, ChainTower, SprayerTower).
 
 ## Emitted once per shot, however many targets the shot has.
 signal fired
@@ -87,7 +87,7 @@ var dormant := false
 ## can_stand_at().
 @export var ground: Ground = Ground.LAND
 ## Whether it can hit flying enemies (see Enemy.flying). Ground-bound towers
-## (mud, rollers) can't, and their splash passes under them too.
+## (sprayers, rollers) can't, and their splash passes under them too.
 @export var hits_fliers: bool = true
 
 @export_group("Levels")
@@ -442,6 +442,9 @@ func apply_upgrades() -> void:
 			if change.property == property:
 				value = change.apply(value)
 		set(property, value)
+	for perk in perks:
+		for property in perk.swaps:
+			set(property, perk.swaps[property])
 	var upgraded_pattern: TargetPattern = null
 	for perk in perks:
 		if perk.pattern != null:

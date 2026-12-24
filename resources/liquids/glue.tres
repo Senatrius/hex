@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Liquid" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/liquids/liquid.gd" id="1_liquid"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_stop"]
+transparency = 1
+albedo_color = Color(0.95, 0.82, 0.35, 0.8)
+roughness = 0.2
+
+[sub_resource type="SphereMesh" id="Mesh_stop"]
+material = SubResource("Mat_stop")
+radius = 0.42
+height = 0.26
+radial_segments = 12
+rings = 5
+
+[resource]
+script = ExtResource("1_liquid")
+display_name = "Glue"
+state_name = "sticky"
+fill_seconds = 2.2
+speed_factor = 0.45
+stop_seconds = 1.2
+left_after_stop = 0.4
+color = Color(0.95, 0.8, 0.3, 1)
+tint = 0.6
+stop_mesh = SubResource("Mesh_stop")

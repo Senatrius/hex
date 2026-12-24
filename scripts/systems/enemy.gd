@@ -105,7 +105,7 @@ static var _bubble_carriers: Array[Enemy] = []
 
 @export_group("Kind")
 ## Flies along the road: ladders don't slow it, barricades don't stop it, and
-## ground-only things (mud, rollers, spikes, burning ground) can't touch it (see
+## ground-only things (sprays, rollers, spikes, burning ground) can't touch it (see
 ## Tower.hits_fliers). Off while a net keeps it on the ground (see
 ## bring_down()).
 @export var flying: bool = false
@@ -130,6 +130,9 @@ static var _bubble_carriers: Array[Enemy] = []
 @export var siege_damage: float = 1.0
 ## Cuts any net thrown over it: neither it nor anyone else in it is caught.
 @export var cuts_nets: bool = false
+## How fast liquids build up on it, as a share of normal: big things take more
+## glue or frost to stop (see Coating).
+@export_range(0.05, 2.0, 0.05) var coat_factor: float = 1.0
 ## Too big for what kills ordinary enemies outright.
 @export var boss: bool = false
 @export_group("")
@@ -195,6 +198,8 @@ var _decks := PackedVector2Array()
 ## A slow from traps and the like (see slow()): its speed factor and seconds left.
 var _slow_factor := 1.0
 var _slow_left := 0.0
+## The liquid sprayed over it (made when first sprayed; see coat()).
+var coating: Coating
 ## Seconds until a flier brought down takes off again, how far its model has
 ## sunk, and the model's parts with their heights.
 var _grounded_left := 0.0
@@ -359,6 +364,8 @@ func _process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	if coating != null:
+		coating.tick(delta)
 	if not _parts.is_empty():
 		_hover(delta)
 	var before := distance
@@ -429,7 +436,28 @@ func _hover(delta: float) -> void:
 
 
 func is_slowed() -> bool:
-	return _slow_left > 0.0
+	return _slow_left > 0.0 or (coating != null and coating.speed_factor() < 1.0)
+
+
+## Sprays it with `liquid` for `seconds` (see Coating), at `flow` times the
+## usual rate. It wears off over `wear_seconds` afterwards, and burns with
+## `burn_dps` if it is the kind that burns.
+func coat(liquid: Liquid, seconds: float, flow: float, wear_seconds: float, burn_dps: float) -> void:
+	if _done:
+		return
+	if coating == null:
+		var meshes: Array[GeometryInstance3D] = []
+		for node in find_children("*", "MeshInstance3D", true, false):
+			if not _is_marking(node):
+				meshes.append(node)
+		coating = Coating.new(self, meshes)
+	coating.add(liquid, seconds * flow * coat_factor / liquid.fill_seconds, wear_seconds, burn_dps)
+
+
+## Whether `node` is one of the signs drawn on it (bubble, flame…), not its
+## model.
+func _is_marking(node: Node) -> bool:
+	return node in [_flame, _mark, _shield_bubble, _bubble_mesh, _trail, _heal_ring]
 
 
 ## Sets it on fire: `dps` damage per second for `seconds`. A stronger fire
@@ -564,7 +592,7 @@ func cell_ahead(cells: float) -> Vector2i:
 
 
 ## Whether it is on a ladder right now.
-## Whether it is on a bridge deck (not on the ground). Ground effects (mud,
+## Whether it is on a bridge deck (not on the ground). Ground effects (sprays,
 ## spikes, burning ground) leave enemies on a deck above them alone.
 func on_deck() -> bool:
 	return _deck_at(distance)
@@ -619,6 +647,9 @@ func _lose_momentum() -> void:
 ## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
 	var factor := _slow_factor if _slow_left > 0.0 else 1.0
+	if coating != null:
+		# The stronger of the two, like two slows.
+		factor = minf(factor, coating.speed_factor())
 	factor *= _region_effect(0)
 	return climb_speed * factor if is_climbing() else factor
 
@@ -641,6 +672,10 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	if _done:
 		return
 	amount *= Damage.factor(type, weakness, resistance)
+	if coating != null:
+		amount *= coating.damage_factor(type)
+		if type == Damage.Type.FIRE and coating.burns() and not is_burning():
+			ignite(coating.burn_dps, coating.liquid.burn_seconds, true)
 	if is_climbing():
 		amount *= climbing_damage_factor
 	amount *= _exposed_factor

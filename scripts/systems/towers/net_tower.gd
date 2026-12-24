@@ -1,7 +1,7 @@
 class_name NetTower
 extends Tower
 ## Net thrower: lobs a net that hurts and tangles everyone it lands on for a
-## moment. Fliers in it crash and stay on the ground for a while, where mud,
+## moment. Fliers in it crash and stay on the ground for a while, where sprays,
 ## rollers, spikes and fire can reach them. Goes for fliers first unless told
 ## otherwise.
 

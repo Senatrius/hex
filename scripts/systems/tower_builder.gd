@@ -66,6 +66,8 @@ class Kind:
 
 ## Clear ground around a tower, as a part of hex_size.
 const TOWER_CLEARING := 0.5
+## The most upgrades a milestone can offer.
+const MOST_CHOICES := 4
 
 @export var map: MapGenerator
 @export var selector: HexSelector
@@ -81,7 +83,7 @@ const TOWER_CLEARING := 0.5
 	preload("res://scenes/ballista_tower.tscn"),
 	preload("res://scenes/flame_tower.tscn"),
 	preload("res://scenes/chain_tower.tscn"),
-	preload("res://scenes/mud_tower.tscn"),
+	preload("res://scenes/sprayer_tower.tscn"),
 	preload("res://scenes/net_tower.tscn"),
 	preload("res://scenes/roller_tower.tscn"),
 	preload("res://scenes/pontoon_tower.tscn"),
@@ -782,7 +784,7 @@ func _build_ui() -> void:
 		if selected_tower() != null:
 			level_up(selected_tower().cell))
 	level_row.add_child(_level_button)
-	for index in 2:
+	for index in MOST_CHOICES:
 		var choice := Button.new()
 		choice.focus_mode = Control.FOCUS_NONE
 		choice.visible = false

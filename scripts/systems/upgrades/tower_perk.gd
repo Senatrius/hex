@@ -10,5 +10,7 @@ extends Resource
 @export var changes: Array[StatChange] = []
 ## A behaviour the tower gets for good (see TowerMod).
 @export var mod: TowerMod
+## Resources it swaps on the tower, by property (a sprayer's liquid, say).
+@export var swaps: Dictionary[StringName, Resource] = {}
 ## Replaces the tower's target pattern (for more reach, say).
 @export var pattern: TargetPattern

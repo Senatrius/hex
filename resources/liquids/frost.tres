@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Liquid" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/liquids/liquid.gd" id="1_liquid"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_stop"]
+transparency = 1
+albedo_color = Color(0.72, 0.9, 1, 0.55)
+roughness = 0.05
+
+[sub_resource type="CylinderMesh" id="Mesh_stop"]
+material = SubResource("Mat_stop")
+top_radius = 0.26
+bottom_radius = 0.38
+height = 1.7
+radial_segments = 6
+rings = 1
+
+[resource]
+script = ExtResource("1_liquid")
+display_name = "Frost"
+state_name = "chilled"
+fill_seconds = 2.8
+speed_factor = 0.7
+stop_seconds = 2.0
+left_after_stop = 0.0
+crush_factor = 2.0
+color = Color(0.8, 0.93, 1, 1)
+tint = 0.65
+stop_mesh = SubResource("Mesh_stop")

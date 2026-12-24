@@ -20,7 +20,7 @@ var effect: ComboEffect
 var ribbons: Array[Ribbon] = []
 
 
-## The first member of type `type` (a tower class such as MudTower), or null.
+## The first member of type `type` (a tower class such as FlameTower), or null.
 func member(type: Variant) -> Tower:
 	for tower in members():
 		if is_instance_of(tower, type):

@@ -67,6 +67,8 @@ func defences() -> String:
 		parts.append("drops %d when killed" % stat(&"cargo_count"))
 	if stat(&"siege_damage") > 1.0:
 		parts.append("breaks barricades")
+	if stat(&"coat_factor") < 1.0:
+		parts.append("hard to glue or freeze")
 	if stat(&"cuts_nets"):
 		parts.append("cuts nets")
 	if stat(&"climb_speed") >= 0.99 and not stat(&"flying"):

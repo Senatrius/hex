@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Liquid" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/liquids/liquid.gd" id="1_liquid"]
+
+[resource]
+script = ExtResource("1_liquid")
+washes_off = true
+lightning_leap = 1.0
+conducts = true

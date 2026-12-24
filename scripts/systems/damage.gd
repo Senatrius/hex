@@ -5,7 +5,7 @@ extends RefCounted
 ## tower has a reason to exist without a type chart to memorise.
 
 enum Type {
-	## Neither weak nor strong against anything (mud's bog, dragging under).
+	## Neither weak nor strong against anything (dragging under, falls).
 	NONE,
 	## Arrows, bolts, sniper shots, harpoons, spikes.
 	PIERCE,

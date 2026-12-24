@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="TowerLevels" format=3]
+
+[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
+[ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
+[ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
+[ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
+[ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="5_tower_levels"]
+[ext_resource type="Resource" path="res://resources/liquids/glue.tres" id="l_glue"]
+[ext_resource type="Resource" path="res://resources/liquids/oil.tres" id="l_oil"]
+[ext_resource type="Resource" path="res://resources/liquids/frost.tres" id="l_frost"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("1_level_growth")
+property = &"flow"
+percent_per_level = 4.0
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("1_level_growth")
+property = &"wear_seconds"
+percent_per_level = 3.0
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("1_level_growth")
+property = &"burn_dps"
+percent_per_level = 7.0
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("3_tower_perk")
+display_name = "Glue"
+description = "Sprays glue instead of water. It slows a lot, and enemies covered in it are stuck for a moment."
+swaps = Dictionary[StringName, Resource]({
+&"liquid": ExtResource("l_glue")
+})
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("3_tower_perk")
+display_name = "Oil"
+description = "Sprays oil instead of water. It doesn't slow at all, but any fire sets oily enemies alight, and it spreads."
+swaps = Dictionary[StringName, Resource]({
+&"liquid": ExtResource("l_oil")
+})
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("3_tower_perk")
+display_name = "Frost"
+description = "Sprays ice mist instead of water. The colder they get, the more cannons and rollers hurt them, up to double. Once covered they freeze solid for 2 s."
+swaps = Dictionary[StringName, Resource]({
+&"liquid": ExtResource("l_frost")
+})
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("4_tower_milestone")
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")])
+
+[resource]
+script = ExtResource("5_tower_levels")
+growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_7")])

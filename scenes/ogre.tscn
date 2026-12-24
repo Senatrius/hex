@@ -35,6 +35,7 @@ boss = true
 zoom_scale = ExtResource("zoom_scale")
 max_health = 300.0
 speed = 0.45
+coat_factor = 0.25
 climb_speed = 0.2
 camp_damage = 10
 bounty = 30

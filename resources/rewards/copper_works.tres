@@ -12,4 +12,4 @@ script = ExtResource("1_reward")
 mod = SubResource("Resource_mod")
 towers = Array[PackedScene]([ExtResource("t_chain_tower")])
 display_name = "Copper works"
-description = "Lightning that jumps to a slowed enemy uses up none of its jumps. Goes well with mud."
+description = "Lightning that jumps to a slowed enemy uses up none of its jumps. Goes well with a sprayer."

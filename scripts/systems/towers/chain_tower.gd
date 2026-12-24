@@ -10,11 +10,6 @@ extends Tower
 ## arc: it strikes every fire_interval (short), stays on its target until that
 ## dies or leaves, and hits harder the longer it does.
 
-## Emitted when a strike's chain is worked out, before any damage. Listeners
-## (combos such as Conductive mud) may add enemies to `extra`: each takes one
-## jump's damage, and a bolt reaches it from the nearest enemy in the chain.
-signal chaining(chain: Array[Enemy], extra: Array[Enemy])
-
 ## Jumps after the first strike.
 @export_range(0, 10) var jumps: int = 4
 ## Each jump's damage as a share of the one before.
@@ -105,14 +100,12 @@ func _attack() -> bool:
 	var from := muzzle_position()
 	var paths: Array = []
 	_links.clear()
-	var strikes: Array = []  # [chain, extra] per chain
+	var strikes: Array[Array] = []
 	var struck: Dictionary[Enemy, bool] = {}
 	for start in starts:
 		if struck.has(start):
 			continue
 		var chain := chain_from(start, struck)
-		var extra: Array[Enemy] = []
-		chaining.emit(chain, extra)
 		for enemy in chain:
 			struck[enemy] = true
 		var points: Array[Vector3] = [from]
@@ -122,20 +115,17 @@ func _attack() -> bool:
 			_links.append([before, enemy])
 			before = enemy
 		paths.append(points)
-		for enemy in extra:
-			var source := _nearest(chain, enemy)
-			paths.append([source.aim_point(), enemy.aim_point()] as Array[Vector3])
-			_links.append([source, enemy])
-		strikes.append([chain, extra])
+		strikes.append(chain)
 	# Damage after working out the chains: a kill frees the enemy.
 	var power := damage * _arc_factor()
-	for strike: Array in strikes:
+	for chain in strikes:
 		var hit := power
-		for enemy: Enemy in strike[0]:
+		for i in chain.size():
+			# Worked out before the strike: that may free the enemy.
+			var enemy: Enemy = chain[i]
+			if i > 0 and not (enemy.coating != null and enemy.coating.conducts()):
+				hit *= damage_falloff
 			_strike(enemy, hit)
-			hit *= damage_falloff
-		for enemy: Enemy in strike[1]:
-			_strike(enemy, power * damage_falloff)
 	if continuous:
 		# Until the next strike and a little over, so it never blinks.
 		_links_left = fire_interval * 1.5
@@ -207,18 +197,8 @@ func _strike(enemy: Enemy, amount: float) -> void:
 	enemy.take_damage(amount, damage_type)
 
 
-## The enemy of `chain` closest to `enemy`.
-static func _nearest(chain: Array[Enemy], enemy: Enemy) -> Enemy:
-	var best := chain[0]
-	for other in chain:
-		if other.global_position.distance_squared_to(enemy.global_position) \
-				< best.global_position.distance_squared_to(enemy.global_position):
-			best = other
-	return best
-
-
 ## The enemies a strike on `start` hits, in order: from each, the nearest
-## enemy not hit yet within jump_reach. Enemies in `skip` (struck by another chain) are never jumped to.
+## enemy not hit yet within jump_reach (further for a wet one). Enemies in `skip` (struck by another chain) are never jumped to.
 func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy]:
 	var chain: Array[Enemy] = [start]
 	var hit: Dictionary[Enemy, bool] = skip.duplicate()
@@ -232,13 +212,16 @@ func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy
 	var jumps_left := jumps
 	while true:
 		var best: Enemy = null
-		var best_distance := jump_reach * cell_length
+		var best_distance := INF
 		for enemy in enemies:
 			if hit.has(enemy):
 				continue
 			var gap := enemy.global_position - current.global_position
 			var apart := Vector2(gap.x, gap.z).length()
-			if apart <= best_distance:
+			var reach := jump_reach
+			if enemy.coating != null:
+				reach += enemy.coating.lightning_leap()
+			if apart <= reach * cell_length and apart < best_distance:
 				best = enemy
 				best_distance = apart
 		if best == null:

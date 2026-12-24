@@ -1,0 +1,110 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/sprayer_tower.gd" id="1_tower"]
+[ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://resources/liquids/water.tres" id="3_liquid"]
+[ext_resource type="Resource" path="res://resources/tower_levels/sprayer_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/sprayer.svg" id="map_icon"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_basin"]
+top_radius = 0.34
+bottom_radius = 0.28
+height = 0.22
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.62, 0.62, 0.6, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pipe"]
+top_radius = 0.06
+bottom_radius = 0.09
+height = 0.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_copper"]
+albedo_color = Color(0.72, 0.45, 0.28, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.13
+height = 0.22
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_drop"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_drop"]
+material = SubResource("StandardMaterial3D_drop")
+radius = 0.5
+height = 1.0
+radial_segments = 6
+rings = 3
+
+[node name="SprayerTower" type="Node3D" node_paths=PackedStringArray("jets")]
+script = ExtResource("1_tower")
+liquid = ExtResource("3_liquid")
+jets = [NodePath("Jet1"), NodePath("Jet2"), NodePath("Jet3")]
+map_icon = ExtResource("map_icon")
+zoom_scale = ExtResource("zoom_scale")
+display_name = "Sprayer"
+cost = 15
+pattern = ExtResource("2_pattern")
+damage = 0.0
+fire_interval = 0.1
+muzzle_height = 1.0
+levels = ExtResource("lv_levels")
+
+[node name="Basin" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+mesh = SubResource("CylinderMesh_basin")
+surface_material_override/0 = SubResource("StandardMaterial3D_stone")
+
+[node name="Pipe" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("CylinderMesh_pipe")
+surface_material_override/0 = SubResource("StandardMaterial3D_copper")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+mesh = SubResource("SphereMesh_head")
+surface_material_override/0 = SubResource("StandardMaterial3D_copper")
+
+[node name="Jet1" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+emitting = false
+cast_shadow = 0
+amount = 130
+lifetime = 0.75
+mesh = SubResource("SphereMesh_drop")
+local_coords = false
+direction = Vector3(0, 1, -1)
+spread = 3.0
+gravity = Vector3(0, -34, 0)
+
+[node name="Jet2" type="CPUParticles3D" parent="."]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, 0, 1.0, 0)
+emitting = false
+cast_shadow = 0
+amount = 130
+lifetime = 0.75
+mesh = SubResource("SphereMesh_drop")
+local_coords = false
+direction = Vector3(0, 1, -1)
+spread = 3.0
+gravity = Vector3(0, -34, 0)
+
+[node name="Jet3" type="CPUParticles3D" parent="."]
+transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, 0, 1.0, 0)
+emitting = false
+cast_shadow = 0
+amount = 130
+lifetime = 0.75
+mesh = SubResource("SphereMesh_drop")
+local_coords = false
+direction = Vector3(0, 1, -1)
+spread = 3.0
+gravity = Vector3(0, -34, 0)
+

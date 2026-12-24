@@ -1,6 +1,6 @@
 class_name SlowedJumpMod
 extends TowerMod
-## Lightning jumping to a slowed enemy (mud, nets, a hold) uses up none of the
+## Lightning jumping to a slowed enemy (sprayed, held) uses up none of the
 ## tower's jumps.
 
 

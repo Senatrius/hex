@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Liquid" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/liquids/liquid.gd" id="1_liquid"]
+
+[resource]
+script = ExtResource("1_liquid")
+display_name = "Oil"
+state_name = "oily"
+fill_seconds = 0.8
+speed_factor = 1.0
+burn_seconds = 4.0
+color = Color(0.13, 0.1, 0.09, 1)
+tint = 0.7
