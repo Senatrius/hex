@@ -8,8 +8,14 @@
 [ext_resource type="Resource" path="res://resources/buildings/toll_gate.tres" id="b_toll_gate"]
 [ext_resource type="Resource" path="res://resources/buildings/bridge_rigging.tres" id="b_bridge_rigging"]
 [ext_resource type="Resource" path="res://resources/buildings/surveyor.tres" id="b_surveyor"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/capital_supply.gd" id="3_supply"]
+
+[sub_resource type="Resource" id="Resource_supply"]
+script = ExtResource("3_supply")
+shield = 8.0
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Workshop"
 buildings = Array[ExtResource("2_building")]([ExtResource("b_spike_maker"), ExtResource("b_quarry"), ExtResource("b_salvage_yard"), ExtResource("b_toll_gate"), ExtResource("b_bridge_rigging"), ExtResource("b_surveyor")])
+supply = SubResource("Resource_supply")

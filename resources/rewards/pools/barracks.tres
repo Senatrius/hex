@@ -8,8 +8,14 @@
 [ext_resource type="Resource" path="res://resources/buildings/barricade_crew.tres" id="b_barricade_crew"]
 [ext_resource type="Resource" path="res://resources/buildings/signal_fire.tres" id="b_signal_fire"]
 [ext_resource type="Resource" path="res://resources/buildings/bounty_board.tres" id="b_bounty_board"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/capital_supply.gd" id="3_supply"]
+
+[sub_resource type="Resource" id="Resource_supply"]
+script = ExtResource("3_supply")
+troops_share = 0.5
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Barracks"
 buildings = Array[ExtResource("2_building")]([ExtResource("b_archery_range"), ExtResource("b_scout_post"), ExtResource("b_militia_hall"), ExtResource("b_barricade_crew"), ExtResource("b_signal_fire"), ExtResource("b_bounty_board")])
+supply = SubResource("Resource_supply")

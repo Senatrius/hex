@@ -6,3 +6,5 @@ extends Resource
 
 @export var display_name: String = "Settlement"
 @export var buildings: Array[Building] = []
+## What it gives the capital's garrison until it is captured.
+@export var supply: CapitalSupply

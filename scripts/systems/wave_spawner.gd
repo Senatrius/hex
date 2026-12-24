@@ -97,6 +97,9 @@ var max_closed_ends := 0:
 ## Enemies on top of every wave: each is (wave number) -> Array[WaveGroup].
 ## Call refresh_preview() after changing it.
 var extra_groups: Array[Callable] = []
+## Prepares each defender coming out of a besieged settlement: (site, enemy),
+## before it is toughened and enters the tree.
+var garrison_setup: Callable
 ## The ends closed for the next (or this) wave, as end_key()s.
 var _closed_ends: Array[Array] = []
 
@@ -480,6 +483,8 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 		enemy.raid_site = way.raid_site
 		enemy.raid_distance = way.raid_distance
 		enemy.raided.connect(_on_enemy_raided)
+	if garrison and garrison_setup.is_valid():
+		garrison_setup.call(_siege, enemy)
 	_add(enemy)
 	if garrison:
 		# Garrison troops are a little bigger, so they stand out.
@@ -580,6 +585,12 @@ func _break_siege() -> void:
 	_garrison_alive = 0
 	_message = "The siege was broken."
 	siege_broken.emit(site)
+	_refresh_ui()
+
+
+## Adds a sentence to the status line.
+func add_message(text: String) -> void:
+	_message = (_message + " " + text).strip_edges()
 	_refresh_ui()
 
 

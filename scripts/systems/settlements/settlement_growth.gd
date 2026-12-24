@@ -24,6 +24,8 @@ const LIST_SHARE := 0.5
 
 @export var reward_system: RewardSystem
 @export var treasury: Treasury
+## For what settlements give the capital. Optional.
+@export var capital_defence: CapitalDefence
 ## Gold for a settlement's first building, its second, and so on. Its length is
 ## how many each can have.
 @export var costs: Array[int] = [30, 60]
@@ -432,6 +434,15 @@ func _build_ui() -> void:
 
 
 func _update_panel() -> void:
+	for child in _choices.get_children():
+		_choices.remove_child(child)
+		child.queue_free()
+	_scroll.custom_minimum_size.y = 0.0
+	if not is_placing() and _is_capital_selected():
+		_panel.visible = true
+		_title.text = "Capital"
+		_status.text = capital_defence.report()
+		return
 	var site := _placing_site if is_placing() else selected_site()
 	_panel.visible = site != null
 	if site == null:
@@ -449,9 +460,10 @@ func _update_panel() -> void:
 		_status.text = "Choose a building (%d gold). It works for the whole island." % next_cost(site)
 		if spots_for(site).is_empty():
 			_status.text = "There is no free hex next to it to build on."
-	for child in _choices.get_children():
-		_choices.remove_child(child)
-		child.queue_free()
+	if capital_defence != null and capital_defence.supply_of(site) != null:
+		var gives := capital_defence.describe(capital_defence.supply_of(site))
+		if capital_defence.is_supplying(site):
+			_status.text = "Gives the capital %s until you capture it.\n%s" % [gives, _status.text]
 	for building in pool.buildings:
 		var button := Button.new()
 		button.text = building.display_name
@@ -468,6 +480,13 @@ func _update_panel() -> void:
 		button.pressed.connect(_on_choice_pressed.bind(site, building))
 		_choices.add_child(button)
 	_fit_list.call_deferred()
+
+
+func _is_capital_selected() -> bool:
+	var map := _map()
+	var hex := reward_system.road_builder().selector.selected_hex
+	return capital_defence != null and map.site_cells.has(hex) \
+			and map.sites[map.site_cells[hex]].is_capital()
 
 
 func _on_choice_pressed(site: MapSite, building: Building) -> void:

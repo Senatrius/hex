@@ -8,6 +8,8 @@ extends Node
 ## The UI is a placeholder until there is a proper HUD.
 
 signal renown_changed(renown: int)
+## Every settlement has its kind (see pool_of()).
+signal pools_assigned
 signal reward_started(reward: Reward)
 signal reward_stopped(reward: Reward)
 
@@ -17,8 +19,9 @@ signal reward_stopped(reward: Reward)
 @export var formation_system: FormationSystem
 ## The kinds of settlement (resources/rewards/pools/). They are handed out in
 ## turn over the settlements in order of position, so every kind shows up once
-## there are enough settlements, and each stays the same kind every time the
-## map loads. The capital has none (capturing it ends the island). No preloaded
+## there are enough settlements. Which kind comes first depends on where the
+## settlements are, so islands with few of them don't all miss the same one;
+## on the same map it is always the same. The capital has none (capturing it ends the island). No preloaded
 ## default: rewards refer back to this script, and preloading them here would
 ## be a load cycle.
 @export var settlement_pools: Array[RewardPool] = []
@@ -133,10 +136,13 @@ func _assign_pools() -> void:
 		var q := b.anchor()
 		return p.x < q.x or (p.x == q.x and p.y < q.y))
 	if not settlement_pools.is_empty():
+		var places := towns.map(func(town: MapSite) -> Vector2i: return town.anchor())
+		var first := posmod(hash(places), settlement_pools.size())
 		for i in towns.size():
-			var pool := settlement_pools[i % settlement_pools.size()]
+			var pool := settlement_pools[(first + i) % settlement_pools.size()]
 			pools[towns[i].index] = pool
 			towns[i].kind_name = pool.display_name if pool != null else ""
+	pools_assigned.emit()
 	if builder.is_node_ready():
 		builder.refresh()
 

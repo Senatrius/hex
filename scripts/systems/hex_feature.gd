@@ -54,6 +54,8 @@ enum Layout {
 @export var map_icon: Texture2D
 
 @export var reward: int = 0
+## Defenders: this many, plus some for every cell.
+@export var garrison_base: int = 0
 @export var garrison_per_cell: int = 5
 @export var capital: bool = false
 @export var renown: int = 2

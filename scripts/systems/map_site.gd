@@ -16,6 +16,10 @@ var kind_name := ""
 ## Waves a raided settlement still pays no gold for, nor do its buildings work
 ## (see WaveSpawner raids).
 var raided_waves := 0
+## Defenders on top of its own, and what else its label says about them: set
+## by CapitalDefence.
+var extra_garrison := 0
+var note := ""
 
 
 func kind() -> HexFeature.Site:
@@ -40,7 +44,12 @@ func is_capital() -> bool:
 
 ## Defenders that come out when it is besieged.
 func garrison() -> int:
-	return feature.garrison_per_cell * cells.size()
+	return own_garrison() + extra_garrison
+
+
+## Its garrison without extra_garrison.
+func own_garrison() -> int:
+	return feature.garrison_base + feature.garrison_per_cell * cells.size()
 
 
 ## Its lowest cell (smallest q, then r): a fixed spot to tell sites apart by,

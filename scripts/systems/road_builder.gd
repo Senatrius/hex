@@ -678,6 +678,8 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	var label := Label3D.new()
 	label.name = "SiteLabel"
 	var text := "Garrison %d" % site.garrison()
+	if not site.note.is_empty():
+		text += "\n" + site.note
 	if is_captured:
 		text = "+%d gold per wave" % site.reward()
 		if site.raided_waves > 0:
