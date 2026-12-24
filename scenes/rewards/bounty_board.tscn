@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effects/bounty_board.gd" id="1_effect"]
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="2_kind"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="3_brute"]
+
+[node name="BountyBoard" type="Node3D"]
+script = ExtResource("1_effect")
+kinds = Array[ExtResource("2_kind")]([ExtResource("3_brute")])

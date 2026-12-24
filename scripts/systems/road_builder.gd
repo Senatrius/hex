@@ -210,7 +210,8 @@ func _ready() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_R
 		InputMap.action_add_event(FLIP_ACTION, key)
-	hand = RoadHand.new(hand_size, draws_per_play, pieces, hand_seed, draw_mode, bag_copies_per_weight)
+	# A copy: pieces added during the game don't belong in the setting.
+	hand = RoadHand.new(hand_size, draws_per_play, pieces.duplicate(), hand_seed, draw_mode, bag_copies_per_weight)
 	if nudge_enabled:
 		hand.helpful = helpful_pieces
 		hand.nudge_chance = nudge_chance
@@ -469,6 +470,16 @@ func add_free_tear_backs(count: int) -> void:
 	free_tear_backs = maxi(free_tear_backs + count, 0)
 	_free_tear_backs_left = maxi(_free_tear_backs_left + count, 0)
 	_refresh()
+
+
+## Shuffles another kind of piece into the cards.
+func add_piece(piece: RoadPiece) -> void:
+	hand.add_piece(piece)
+
+
+## Takes a kind of piece out of the cards still to be dealt.
+func remove_piece(piece: RoadPiece) -> void:
+	hand.remove_piece(piece)
 
 
 ## Tears back the most recent piece for tear_back_price() gold. Its card comes

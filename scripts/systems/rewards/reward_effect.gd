@@ -12,3 +12,24 @@ var system: RewardSystem
 ## Called just before it is freed: undo whatever it changed outside itself.
 func stop() -> void:
 	pass
+
+
+## The settlements the player holds, without the capital.
+func captured_towns() -> Array[MapSite]:
+	var towns: Array[MapSite] = []
+	var road := system.road_builder().network
+	if road == null:
+		return towns
+	for index in system.wave_spawner.raid_targets():
+		towns.append(road.sites[index])
+	return towns
+
+
+## Every living enemy.
+func enemies() -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_alive():
+			found.append(enemy)
+	return found

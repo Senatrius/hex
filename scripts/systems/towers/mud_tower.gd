@@ -36,6 +36,11 @@ func _init() -> void:
 	hits_fliers = false
 
 
+## It doesn't pick targets.
+func chooses_targets() -> bool:
+	return false
+
+
 func _ready() -> void:
 	super()
 	if grid != null:

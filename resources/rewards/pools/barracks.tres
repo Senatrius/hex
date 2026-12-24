@@ -5,8 +5,11 @@
 [ext_resource type="Resource" path="res://resources/buildings/archery_range.tres" id="b_archery_range"]
 [ext_resource type="Resource" path="res://resources/buildings/scout_post.tres" id="b_scout_post"]
 [ext_resource type="Resource" path="res://resources/buildings/militia_hall.tres" id="b_militia_hall"]
+[ext_resource type="Resource" path="res://resources/buildings/barricade_crew.tres" id="b_barricade_crew"]
+[ext_resource type="Resource" path="res://resources/buildings/signal_fire.tres" id="b_signal_fire"]
+[ext_resource type="Resource" path="res://resources/buildings/bounty_board.tres" id="b_bounty_board"]
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Barracks"
-buildings = Array[ExtResource("2_building")]([ExtResource("b_archery_range"), ExtResource("b_scout_post"), ExtResource("b_militia_hall")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_archery_range"), ExtResource("b_scout_post"), ExtResource("b_militia_hall"), ExtResource("b_barricade_crew"), ExtResource("b_signal_fire"), ExtResource("b_bounty_board")])

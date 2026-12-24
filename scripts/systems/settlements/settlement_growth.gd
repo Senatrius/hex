@@ -19,6 +19,8 @@ signal placing_changed(is_placing: bool)
 const BUILDING_CLEARING := 0.4
 ## Width of the panel's texts and buttons, in pixels.
 const PANEL_WIDTH := 300.0
+## Most of the screen's height the list of buildings takes; it scrolls past that.
+const LIST_SHARE := 0.5
 
 @export var reward_system: RewardSystem
 @export var treasury: Treasury
@@ -65,6 +67,7 @@ var _ghost: Node3D
 var _panel: PanelContainer
 var _title: Label
 var _status: Label
+var _scroll: ScrollContainer
 var _choices: VBoxContainer
 
 
@@ -421,8 +424,11 @@ func _build_ui() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.x = PANEL_WIDTH
 	box.add_child(_status)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
 	_choices = VBoxContainer.new()
-	box.add_child(_choices)
+	_scroll.add_child(_choices)
 
 
 func _update_panel() -> void:
@@ -461,6 +467,7 @@ func _update_panel() -> void:
 		button.disabled = not can_build(site, building) or spots_for(site).is_empty()
 		button.pressed.connect(_on_choice_pressed.bind(site, building))
 		_choices.add_child(button)
+	_fit_list.call_deferred()
 
 
 func _on_choice_pressed(site: MapSite, building: Building) -> void:
@@ -468,3 +475,9 @@ func _on_choice_pressed(site: MapSite, building: Building) -> void:
 		stop_placing()
 	else:
 		start_placing(site, building)
+
+
+## Makes the list as high as its buttons, up to LIST_SHARE of the screen.
+func _fit_list() -> void:
+	_scroll.custom_minimum_size.y = minf(_choices.get_combined_minimum_size().y,
+			get_viewport().get_visible_rect().size.y * LIST_SHARE)

@@ -1,7 +1,7 @@
 class_name Tower
 extends Node3D
-## Shoots enemies standing in its target cells (see TargetPattern), the one
-## furthest along the road (closest to the camp) first. Each kind of tower is a
+## Shoots enemies standing in its target cells (see TargetPattern), in its
+## target_order (furthest along the road first, unless the player says so). Each kind of tower is a
 ## scene with this script, its own numbers and its own look, such as
 ## tower.tscn and cannon_tower.tscn. Towers that attack some other way than
 ## firing projectiles extend this script and override _attack() (see
@@ -33,6 +33,8 @@ const GROUP := &"towers"
 ## The cells it shoots into. Directional patterns point the way the tower
 ## faces.
 @export var pattern: TargetPattern
+## Which enemy in its cells it goes for first. The player can change it.
+@export var target_order: TargetOrder.Rule = TargetOrder.Rule.FIRST
 @export var damage: float = 4.0
 ## The kind of damage it does (see Damage): enemies may be weak to it or
 ## resist it.
@@ -113,6 +115,12 @@ var perks: Array[TowerPerk] = []
 ## made after level growth and perks, and what they are for the player.
 var region_changes: Array[StatChange] = []
 var region_note := ""
+## Stat changes from anything else outside the tower, by where they come from
+## (see set_outside_changes()).
+var _outside_changes: Dictionary[StringName, Array] = {}
+## How many shots in a row it has fired at each enemy it is shooting now
+## (instance id → shots), for mods that reward staying on a target.
+var _focus: Dictionary[int, int] = {}
 ## Gold spent levelling it up (refunded like its build cost when sold).
 var invested := 0
 ## Whether the last shot_damage() rolled a critical hit.
@@ -332,7 +340,28 @@ func _attack() -> bool:
 		return false
 	for i in shots:
 		_fire(targets[i % targets.size()])
+	_note_shots(targets)
 	return true
+
+
+## Whether target_order means anything to it: not for towers that hit all of
+## their cells or act on the road.
+func chooses_targets() -> bool:
+	return true
+
+
+## Shots in a row it has fired at `enemy` so far.
+func shots_in_a_row(enemy: Enemy) -> int:
+	return _focus.get(enemy.get_instance_id(), 0)
+
+
+## Call after a shot at `targets`: counts it for them and forgets the rest.
+func _note_shots(targets: Array[Enemy]) -> void:
+	var focus: Dictionary[int, int] = {}
+	for enemy in targets:
+		if is_instance_valid(enemy):
+			focus[enemy.get_instance_id()] = shots_in_a_row(enemy) + 1
+	_focus = focus
 
 
 ## Whether it can go up another level.
@@ -391,7 +420,10 @@ func apply_upgrades() -> void:
 	for property in _base:
 		if not properties.has(property):
 			properties.append(property)
-	for change in region_changes:
+	var outside: Array[StatChange] = region_changes.duplicate()
+	for source in _outside_changes:
+		outside.append_array(_outside_changes[source])
+	for change in outside:
 		if not properties.has(change.property):
 			properties.append(change.property)
 	for property in properties:
@@ -406,7 +438,7 @@ func apply_upgrades() -> void:
 			for change in perk.changes:
 				if change.property == property:
 					value = change.apply(value)
-		for change in region_changes:
+		for change in outside:
 			if change.property == property:
 				value = change.apply(value)
 		set(property, value)
@@ -428,6 +460,18 @@ func apply_upgrades() -> void:
 func set_region(changes: Array[StatChange], note: String) -> void:
 	region_changes = changes
 	region_note = note
+	apply_upgrades()
+
+
+## Sets the stat changes `source` makes to it (an empty array for none any
+## more), replacing its earlier ones, and works its stats out again.
+func set_outside_changes(source: StringName, changes: Array[StatChange]) -> void:
+	if changes == _outside_changes.get(source, [] as Array[StatChange]):
+		return
+	if changes.is_empty():
+		_outside_changes.erase(source)
+	else:
+		_outside_changes[source] = changes
 	apply_upgrades()
 
 
@@ -485,21 +529,18 @@ static func _short(value: float) -> String:
 
 
 ## Up to `count` living enemies in its target cells: the ones its mods prefer
-## (see TowerMod.prefers()) first, then the ones with the least road left to
-## walk.
+## (see TowerMod.prefers()) first, then by its target_order.
 func find_targets(count: int) -> Array[Enemy]:
 	var in_range := enemies_in_range()
-	if mods.is_empty():
-		in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-			return a.remaining_distance() < b.remaining_distance())
-	else:
-		var preferred: Dictionary[Enemy, bool] = {}
-		for enemy in in_range:
-			preferred[enemy] = _is_preferred(enemy)
-		in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-			if preferred[a] != preferred[b]:
-				return preferred[a]
-			return a.remaining_distance() < b.remaining_distance())
+	if in_range.size() < 2:
+		return in_range.slice(0, count)
+	var preferred: Dictionary[Enemy, bool] = {}
+	for enemy in in_range:
+		preferred[enemy] = _is_preferred(enemy)
+	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		if preferred[a] != preferred[b]:
+			return preferred[a]
+		return TargetOrder.comes_first(target_order, a, b, global_position))
 	return in_range.slice(0, count)
 
 

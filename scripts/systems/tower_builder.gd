@@ -35,6 +35,9 @@ const LEVEL_UP_ACTION := &"level_up_tower"
 ## clockwise. Added with R if the project does not define it. The mouse wheel
 ## turns it too (instead of zooming) while placing one.
 const ROTATE_ACTION := &"rotate_tower"
+## Input action that gives the selected tower the next target order. Added with
+## T if the project does not define it.
+const TARGET_ACTION := &"next_target_order"
 
 
 ## What the builder needs to know about one kind of tower, read once from its
@@ -46,6 +49,8 @@ class Kind:
 	var cost: int
 	var pattern: TargetPattern
 	var template: Tower
+	## What new towers of this kind go for first.
+	var target_order: TargetOrder.Rule
 
 	func _init(p_scene: PackedScene) -> void:
 		scene = p_scene
@@ -53,6 +58,7 @@ class Kind:
 		display_name = template.display_name
 		cost = template.cost
 		pattern = template.pattern
+		target_order = template.target_order
 
 	func is_directional() -> bool:
 		return pattern != null and pattern.is_directional()
@@ -108,6 +114,9 @@ var towers: Dictionary[Vector2i, Tower] = {}
 ## what the region does there for the player (hex) -> String.
 var region_changes_at: Callable
 var region_note_at: Callable
+## Other stat changes that go by where a tower stands, by source (see
+## add_changes_source()).
+var _changes_sources: Dictionary[StringName, Callable] = {}
 var kinds: Array[Kind] = []
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
@@ -129,6 +138,10 @@ var _right_click := RightClick.new()
 var _buttons: Array[Button] = []
 var _hint: Label
 var _sell_button: Button
+## What the selected tower goes for first.
+var _order_row: HBoxContainer
+var _order_choice: OptionButton
+var _order_all_button: Button
 ## The selected tower's level and stats, and its level-up buttons.
 var _level_label: Label
 var _level_button: Button
@@ -160,6 +173,11 @@ func _ready() -> void:
 		var rotate_key := InputEventKey.new()
 		rotate_key.physical_keycode = KEY_R
 		InputMap.action_add_event(ROTATE_ACTION, rotate_key)
+	if not InputMap.has_action(TARGET_ACTION):
+		InputMap.add_action(TARGET_ACTION)
+		var target_key := InputEventKey.new()
+		target_key.physical_keycode = KEY_T
+		InputMap.action_add_event(TARGET_ACTION, target_key)
 
 	_towers = Node3D.new()
 	_towers.name = "Towers"
@@ -222,6 +240,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(SELL_ACTION) and selected_tower() != null:
 		sell(selected_tower().cell)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(TARGET_ACTION) and selected_tower() != null:
+		var tower := level_target(selected_tower().cell)
+		if tower.chooses_targets():
+			set_target_order(selected_tower().cell,
+					posmod(tower.target_order + 1, TargetOrder.Rule.size()) as TargetOrder.Rule)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(LEVEL_UP_ACTION) and selected_tower() != null \
 			and level_target(selected_tower().cell).next_choices().is_empty():
@@ -314,6 +338,7 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	tower.map_transform = map.global_transform
 	tower.road = road_builder.network
 	tower.place(hex, turned)
+	tower.target_order = kinds[kind].target_order
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
 	var flat := Vector2(spot.x, spot.z)
@@ -332,6 +357,8 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	_clear_scenery()
 	# The hand's playable cards may have changed now that the cell is blocked.
 	road_builder.refresh()
+	for source in _changes_sources:
+		tower.set_outside_changes(source, _changes_sources[source].call(hex))
 	tower_built.emit(tower)
 	return tower
 
@@ -378,6 +405,64 @@ func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	tower_levelled.emit(tower)
 	_refresh()
 	return true
+
+
+## Has the tower on `hex` (see level_target()) go for enemies in `rule`'s order.
+func set_target_order(hex: Vector2i, rule: TargetOrder.Rule) -> void:
+	var tower := level_target(hex)
+	if tower != null:
+		tower.target_order = rule
+		_refresh()
+
+
+## Has every tower like the one on `hex`, and those built later, use its
+## target order.
+func share_target_order(hex: Vector2i) -> void:
+	var tower := level_target(hex)
+	if tower == null:
+		return
+	for other in _all_towers():
+		if other.scene_file_path == tower.scene_file_path:
+			other.target_order = tower.target_order
+	for kind in kinds:
+		if kind.scene.resource_path == tower.scene_file_path:
+			kind.target_order = tower.target_order
+	_refresh()
+
+
+## Adds stat changes that go by where a tower stands: `changes_at` is (hex) ->
+## Array[StatChange]. They reach every tower, standing or built later, and the
+## placing preview. Call refresh_changes() when what it gives changes.
+func add_changes_source(source: StringName, changes_at: Callable) -> void:
+	_changes_sources[source] = changes_at
+	refresh_changes(source)
+
+
+func remove_changes_source(source: StringName) -> void:
+	_changes_sources.erase(source)
+	var none: Array[StatChange] = []
+	for tower in _all_towers():
+		tower.set_outside_changes(source, none)
+	for kind in kinds:
+		kind.template.set_outside_changes(source, none)
+	_refresh()
+
+
+## Asks `source` again what it gives every tower.
+func refresh_changes(source: StringName) -> void:
+	for tower in _all_towers():
+		tower.set_outside_changes(source, _changes_sources[source].call(tower.cell))
+	_refresh()
+
+
+## Every tower on the map, formation towers included.
+func _all_towers() -> Array[Tower]:
+	var all: Array[Tower] = []
+	for node in get_tree().get_nodes_in_group(Tower.GROUP):
+		var tower := node as Tower
+		if tower != null and not tower.is_queued_for_deletion():
+			all.append(tower)
+	return all
 
 
 ## Draws the highlighted cells again (their outlines' thickness goes by the
@@ -450,6 +535,8 @@ func _shown_cells() -> Array[Vector2i]:
 		if region_changes_at.is_valid():
 			# The region changes its reach before it's even built.
 			template.set_region(region_changes_at.call(template, selector.hovered_hex), "")
+		for source in _changes_sources:
+			template.set_outside_changes(source, _changes_sources[source].call(selector.hovered_hex))
 		return template.covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
@@ -518,6 +605,7 @@ func _update_level_ui() -> void:
 	var tower := selected_tower()
 	var shown := tower != null and not is_placing()
 	_level_label.visible = shown
+	_order_row.visible = shown and level_target(tower.cell).chooses_targets()
 	_level_button.visible = false
 	for button in _choice_buttons:
 		button.visible = false
@@ -537,6 +625,8 @@ func _update_level_ui() -> void:
 	if tower.region_note != "":
 		text += "\n" + tower.region_note
 	_level_label.text = text
+	_order_choice.select(tower.target_order)
+	_order_all_button.text = "Same for every %s" % tower.display_name.to_lower()
 	if tower.dormant or not tower.can_level_up():
 		return
 	var price := tower.level_up_cost()
@@ -705,6 +795,27 @@ func _build_ui() -> void:
 				level_up(hex, choices[index]))
 		level_row.add_child(choice)
 		_choice_buttons.append(choice)
+	_order_row = HBoxContainer.new()
+	_order_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_order_row.visible = false
+	column.add_child(_order_row)
+	var order_label := Label.new()
+	order_label.text = "Target first [%s]:" % _action_key_name(TARGET_ACTION)
+	_order_row.add_child(order_label)
+	_order_choice = OptionButton.new()
+	_order_choice.focus_mode = Control.FOCUS_NONE
+	for rule: TargetOrder.Rule in TargetOrder.Rule.values():
+		_order_choice.add_item(TargetOrder.name_of(rule), rule)
+	_order_choice.item_selected.connect(func(index: int) -> void:
+		if selected_tower() != null:
+			set_target_order(selected_tower().cell, index as TargetOrder.Rule))
+	_order_row.add_child(_order_choice)
+	_order_all_button = Button.new()
+	_order_all_button.focus_mode = Control.FOCUS_NONE
+	_order_all_button.pressed.connect(func() -> void:
+		if selected_tower() != null:
+			share_target_order(selected_tower().cell))
+	_order_row.add_child(_order_all_button)
 	_sell_button = Button.new()
 	_sell_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sell_button.focus_mode = Control.FOCUS_NONE

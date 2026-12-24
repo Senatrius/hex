@@ -143,6 +143,7 @@ func _form(formation: Formation) -> void:
 	tower.cell_length = core.cell_length
 	tower.grid = core.grid
 	tower.map_transform = core.map_transform
+	tower.target_order = core.target_order
 	add_child(tower)
 	tower.global_transform = core.global_transform
 	formation.tower = tower

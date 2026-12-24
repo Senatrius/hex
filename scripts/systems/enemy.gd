@@ -15,8 +15,13 @@ signal cargo_dropped(enemy: Enemy)
 
 ## Every living enemy is in this group, so towers can find them.
 const GROUP := &"enemies"
+## The flash of an overloaded bubble.
+const BURST_SCENE: PackedScene = preload("res://scenes/impact.tscn")
 ## Seconds between a burning enemy setting the others on its cell alight.
 const SPREAD_INTERVAL := 0.5
+## Turning further than this from the way it started running (cosine) takes an
+## enemy's momentum: well under the gentlest turn of the road, 60 degrees.
+const MOMENTUM_TURN := 0.94
 
 ## Cells no enemy may step into (barricades), cell → what blocks it. An enemy
 ## whose next step would enter one stays where it is (see waiting_at). Whatever
@@ -25,6 +30,8 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 ## Region rules on enemies, by hex: [speed, damage taken, flier speed, flier
 ## damage taken]. Filled by RegionEffects.
 static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
+## Enemies on the map that have a bubble, up or not.
+static var _bubble_carriers: Array[Enemy] = []
 
 @export var max_health: float = 10.0
 ## Movement speed, in cells per second.
@@ -70,9 +77,10 @@ static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 @export var weakness: Damage.Type = Damage.Type.NONE
 ## The damage type it takes Damage.RESIST_FACTOR × from.
 @export var resistance: Damage.Type = Damage.Type.NONE
-## Taken off every hit (not off burning or other damage over time), but a hit
-## never drops below Damage.ARMOUR_FLOOR of itself: punishes many small hits,
-## barely touches big ones.
+## Taken off every hit, flamethrower puffs included, but a hit never drops
+## below Damage.ARMOUR_FLOOR of itself: weak hits do next to nothing however
+## fast they come, big ones barely notice. Burning and other damage over time
+## gets past it.
 @export var armour: float = 0.0
 ## Damage a shield soaks up before its health (0 = no shield). It comes back
 ## at shield_regen per second once it hasn't been hurt for shield_delay
@@ -81,11 +89,30 @@ static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 @export var shield_regen: float = 6.0
 @export var shield_delay: float = 2.0
 
+@export_subgroup("Bubble")
+## Damage a bubble soaks up for this enemy and every other one inside it,
+## before their own shields and health (0 = no bubble). Enough damage breaks
+## it; lightning overloads it: it bursts at once and hurts everyone it covered
+## (see overload_bubble()).
+@export var bubble: float = 0.0
+@export var bubble_radius_cells: float = 1.2
+## Seconds until a broken bubble is back at full strength. An overloaded one
+## never comes back.
+@export var bubble_rebuild: float = 6.0
+## An overloaded bubble's burst, as a share of the strength it had left.
+@export_range(0.0, 2.0, 0.05) var bubble_burst_share: float = 0.5
+@export_subgroup("")
+
 @export_group("Kind")
 ## Flies along the road: ladders don't slow it, barricades don't stop it, and
 ## ground-only things (mud, rollers, rockfalls, spikes, burning ground) can't
 ## touch it (see Tower.hits_fliers).
 @export var flying: bool = false
+## Speed it gains for every cell it runs straight on, as a share of its own (0
+## = none). Turns, ladders and being stopped take it all away again.
+@export_range(0.0, 1.0, 0.01) var momentum_per_cell: float = 0.0
+## The most momentum adds, as a share of its speed.
+@export_range(0.0, 5.0, 0.05) var momentum_max: float = 1.0
 ## Heals every other enemy within heal_radius_cells by this much per second,
 ## in a pulse every heal_interval seconds (0 = no healing).
 @export var heal_per_second: float = 0.0
@@ -98,6 +125,8 @@ static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 ## How hard it hacks at a barricade, as a multiple of an ordinary enemy (see
 ## Barricade.siege_dps).
 @export var siege_damage: float = 1.0
+## Too big for what kills ordinary enemies outright.
+@export var boss: bool = false
 @export_group("")
 
 var health: float
@@ -105,6 +134,9 @@ var route: Curve3D
 ## Part of a besieged settlement's garrison (see WaveSpawner.besiege()): it
 ## doesn't hurt the camp, it breaks the siege.
 var garrison := false
+## The kind of damage that killed it (NONE while it lives or when dragged
+## under), for whoever listens to `died`.
+var killed_by := Damage.Type.NONE
 ## Drawn this much bigger than its kind (garrison troops).
 var size_factor := 1.0
 ## The hex it stands in (the one its feet are inside), for towers to target.
@@ -131,6 +163,14 @@ var _exposed_factor := 1.0
 var _shield := 0.0
 var _since_hurt := 0.0
 var _shield_bubble: MeshInstance3D
+var _bubble := 0.0
+## Seconds until the broken bubble is back (INF once overloaded).
+var _bubble_back := 0.0
+var _bubble_mesh: MeshInstance3D
+## Cells it has run straight on, and the way it is running.
+var _straight_cells := 0.0
+var _run_heading := Vector3.ZERO
+var _trail: MeshInstance3D
 var _heal_wait := 0.0
 var _heal_ring: MeshInstance3D
 var _heal_flash := 0.0
@@ -159,19 +199,63 @@ func _ready() -> void:
 	_heal_wait = heal_interval
 	add_to_group(GROUP)
 	_show_shield()
+	if bubble > 0.0:
+		_bubble = bubble
+		_bubble_carriers.append(self)
+		_show_bubble()
 
 
-## Makes it `factor` times as tough (a later wave): health, shield and
-## healing. Call before it enters the tree.
+func _exit_tree() -> void:
+	_bubble_carriers.erase(self)
+
+
+## Makes it `factor` times as tough (a later wave): health, shield, bubble
+## and healing. Call before it enters the tree.
 func toughen(factor: float) -> void:
 	max_health *= factor
 	shield *= factor
+	bubble *= factor
 	heal_per_second *= factor
 
 
 ## The shield it has left.
 func shield_left() -> float:
 	return _shield
+
+
+## The strength its bubble has left (0 while it is down).
+func bubble_left() -> float:
+	return _bubble
+
+
+## Whether its bubble is up and `enemy` (itself included) stands inside.
+func bubble_covers(enemy: Enemy) -> bool:
+	return _bubble > 0.0 and is_alive() \
+			and global_position.distance_to(enemy.global_position) <= _bubble_reach()
+
+
+## Lightning got to its bubble: it bursts for good, and everyone it covered,
+## itself included, takes bubble_burst_share of the strength it had left. The
+## burst is lightning too, so it sets off other bubbles it reaches.
+func overload_bubble() -> void:
+	if _bubble <= 0.0:
+		return
+	var covered: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_alive() and bubble_covers(enemy):
+			covered.append(enemy)
+	var burst := _bubble * bubble_burst_share
+	_bubble = 0.0
+	_bubble_back = INF
+	_show_bubble()
+	_show_burst()
+	for enemy in covered:
+		enemy.take_damage(burst, Damage.Type.SHOCK, false)
+
+
+func _bubble_reach() -> float:
+	return bubble_radius_cells * _cell_length
 
 
 ## Heals it by `amount`, up to its full health.
@@ -202,7 +286,8 @@ func aim_point() -> Vector3:
 func position_after(seconds: float) -> Vector3:
 	if route == null:
 		return global_position
-	var ahead := minf(distance + speed * _cell_length * seconds, route.get_baked_length())
+	var ahead := minf(distance + speed * (1.0 + momentum()) * _cell_length * seconds,
+			route.get_baked_length())
 	return get_parent().global_transform * route.sample_baked(ahead)
 
 
@@ -251,11 +336,16 @@ func _process(delta: float) -> void:
 			_show_shield()
 	if heal_per_second > 0.0:
 		_heal_nearby(delta)
+	if bubble > 0.0 and _bubble <= 0.0:
+		_bubble_back -= delta
+		if _bubble_back <= 0.0:
+			_bubble = bubble
+			_show_bubble()
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
 	var before := distance
-	distance += speed * _speed_factor() * _cell_length * delta
+	distance += speed * _speed_factor() * (1.0 + momentum()) * _cell_length * delta
 	waiting_at = HexGrid.NO_HEX
 	if not blocked_cells.is_empty() and _grid != null:
 		# Not into a blocked cell (unless already in it): wait where it was.
@@ -274,6 +364,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_move()
+	if momentum_per_cell > 0.0:
+		_gather_momentum(distance - before)
 	_animate()
 
 
@@ -409,6 +501,7 @@ func pull_back(cells: float) -> void:
 	if route == null or _done:
 		return
 	distance = maxf(distance - cells * _cell_length, 0.0)
+	_lose_momentum()
 	_move()
 
 
@@ -451,6 +544,29 @@ func is_climbing() -> bool:
 	return false
 
 
+## The speed it has gained running straight on, as a share of its own speed.
+func momentum() -> float:
+	return minf(_straight_cells * momentum_per_cell, momentum_max)
+
+
+## Counts `walked` (world units) towards its momentum, unless it turned, is on
+## a ladder or was stopped.
+func _gather_momentum(walked: float) -> void:
+	var ahead := route.sample_baked(minf(distance + 0.1, route.get_baked_length())) - position
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	if walked <= 0.0 or is_climbing() or ahead.dot(_run_heading) < MOMENTUM_TURN:
+		_lose_momentum()
+		_run_heading = ahead
+	else:
+		_straight_cells += walked / _cell_length
+	_show_trail()
+
+
+func _lose_momentum() -> void:
+	_straight_cells = 0.0
+
+
 ## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
 	var factor := _slow_factor if _slow_left > 0.0 else 1.0
@@ -482,6 +598,11 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	amount *= _region_effect(1)
 	if hit and armour > 0.0:
 		amount = maxf(amount - armour, amount * Damage.ARMOUR_FLOOR)
+	if not _bubble_carriers.is_empty():
+		amount = _through_bubbles(amount, type)
+		# A burst may have killed it.
+		if _done or amount <= 0.0:
+			return
 	if shield > 0.0:
 		_since_hurt = 0.0
 		var soaked := minf(_shield, amount)
@@ -490,7 +611,35 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 		_show_shield()
 	health -= amount
 	if health <= 0.0:
+		killed_by = type
 		_die()
+
+
+## What is left of `amount` once the bubbles covering it have soaked up what
+## they can. Lightning overloads them instead.
+func _through_bubbles(amount: float, type: Damage.Type) -> float:
+	for carrier in _bubble_carriers.duplicate():
+		if not is_instance_valid(carrier) or not carrier.bubble_covers(self):
+			continue
+		if type == Damage.Type.SHOCK:
+			carrier.overload_bubble()
+			if _done:
+				return 0.0
+			continue
+		amount = carrier._soak(amount)
+		if amount <= 0.0:
+			return 0.0
+	return amount
+
+
+## Its bubble takes `amount`; returns what gets through as it breaks.
+func _soak(amount: float) -> float:
+	var soaked := minf(_bubble, amount)
+	_bubble -= soaked
+	if _bubble <= 0.0:
+		_bubble_back = bubble_rebuild
+	_show_bubble()
+	return amount - soaked
 
 
 ## Kills it outright, whatever its health and defences (dragged under).
@@ -589,6 +738,69 @@ func _show_shield() -> void:
 	(_shield_bubble.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = 0.1 + 0.3 * share
 
 
+## The bubble at its real reach, fainter as it wears down (placeholder look).
+func _show_bubble() -> void:
+	if _bubble_mesh == null:
+		_bubble_mesh = MeshInstance3D.new()
+		_bubble_mesh.name = "Bubble"
+		var sphere := SphereMesh.new()
+		sphere.radial_segments = 24
+		sphere.rings = 12
+		sphere.radius = 1.0
+		sphere.height = 2.0
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(0.75, 0.45, 1.0, 0.3)
+		sphere.material = material
+		_bubble_mesh.mesh = sphere
+		_bubble_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_bubble_mesh)
+		_size_bubble()
+	_bubble_mesh.visible = _bubble > 0.0
+	(_bubble_mesh.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = \
+			0.1 + 0.2 * _bubble / bubble
+
+
+## Its real reach, whatever size the enemy is drawn at.
+func _size_bubble() -> void:
+	_bubble_mesh.scale = Vector3.ONE * _bubble_reach() / maxf(scale.x, 0.001)
+
+
+## A flash as big as the bubble was.
+func _show_burst() -> void:
+	var burst := BURST_SCENE.instantiate() as Impact
+	burst.radius = _bubble_reach()
+	get_parent().add_child(burst)
+	burst.global_position = global_position
+
+
+## A streak behind it, longer the more momentum it has (placeholder look).
+func _show_trail() -> void:
+	if _trail == null:
+		_trail = MeshInstance3D.new()
+		_trail.name = "Trail"
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.16
+		cone.height = 1.0
+		cone.radial_segments = 6
+		cone.rings = 1
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(1.0, 0.45, 0.1, 0.7)
+		cone.material = material
+		_trail.mesh = cone
+		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_trail)
+	var length := momentum() * 1.5
+	_trail.visible = length > 0.1
+	# Its point trails behind (+Z).
+	_trail.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(
+			Vector3(1.0, maxf(length, 0.01), 1.0)), Vector3(0.0, aim_height, 0.1 + length * 0.5))
+
+
 func _move() -> void:
 	var here := route.sample_baked(distance)
 	var ahead := route.sample_baked(minf(distance + 0.1, route.get_baked_length()))
@@ -602,6 +814,8 @@ func _move() -> void:
 		turned = Basis.looking_at(facing)
 	var size := size_factor * (zoom_scale.factor() if zoom_scale != null else 1.0)
 	basis = turned.scaled(Vector3.ONE * size)
+	if _bubble_mesh != null and _bubble_mesh.visible:
+		_size_bubble()
 	if _heal_ring != null and _heal_ring.visible:
 		_size_heal_ring()
 
@@ -622,6 +836,6 @@ func _animate() -> void:
 		animation_player.stop()
 		return
 	var moving := wanted == walk_animation or wanted == climb_animation
-	animation_player.speed_scale = factor if moving and scale_animation_speed else 1.0
+	animation_player.speed_scale = factor * (1.0 + momentum()) if moving and scale_animation_speed else 1.0
 	if animation_player.current_animation != wanted:
 		animation_player.play(wanted)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TowerReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
+[ext_resource type="Script" path="res://scripts/systems/rewards/focus_mod.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="t_tower"]
+[ext_resource type="PackedScene" path="res://scenes/volley_tower.tscn" id="t_volley_tower"]
+
+[sub_resource type="Resource" id="Resource_mod"]
+script = ExtResource("2_mod")
+
+[resource]
+script = ExtResource("1_reward")
+mod = SubResource("Resource_mod")
+towers = Array[PackedScene]([ExtResource("t_tower"), ExtResource("t_volley_tower")])
+display_name = "Drill yard"
+description = "Arrow and volley towers hit 15% harder with every shot in a row at the same enemy, up to 2.5 times."

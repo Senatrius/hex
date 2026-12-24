@@ -6,8 +6,11 @@
 [ext_resource type="Resource" path="res://resources/buildings/powder_mill.tres" id="b_powder_mill"]
 [ext_resource type="Resource" path="res://resources/buildings/grindstone.tres" id="b_grindstone"]
 [ext_resource type="Resource" path="res://resources/buildings/chain_maker.tres" id="b_chain_maker"]
+[ext_resource type="Resource" path="res://resources/buildings/oil_press.tres" id="b_oil_press"]
+[ext_resource type="Resource" path="res://resources/buildings/copper_works.tres" id="b_copper_works"]
+[ext_resource type="Resource" path="res://resources/buildings/drill_yard.tres" id="b_drill_yard"]
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Forge"
-buildings = Array[ExtResource("2_building")]([ExtResource("b_fletcher"), ExtResource("b_powder_mill"), ExtResource("b_grindstone"), ExtResource("b_chain_maker")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_fletcher"), ExtResource("b_powder_mill"), ExtResource("b_grindstone"), ExtResource("b_chain_maker"), ExtResource("b_oil_press"), ExtResource("b_copper_works"), ExtResource("b_drill_yard")])

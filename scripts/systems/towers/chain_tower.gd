@@ -133,7 +133,8 @@ func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy
 		if enemy != null and enemy.is_alive():
 			enemies.append(enemy)
 	var current := start
-	for i in jumps:
+	var jumps_left := jumps
+	while true:
 		var best: Enemy = null
 		var best_steps := jump_cells + 1
 		for enemy in enemies:
@@ -146,10 +147,21 @@ func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy
 				best_steps = steps
 		if best == null:
 			break
+		if not _is_free_jump(best):
+			if jumps_left == 0:
+				break
+			jumps_left -= 1
 		chain.append(best)
 		hit[best] = true
 		current = best
 	return chain
+
+
+func _is_free_jump(enemy: Enemy) -> bool:
+	for mod in mods:
+		if mod.is_free_jump(self, enemy):
+			return true
+	return false
 
 
 ## Jagged ribbons, facing the camera, through each of `paths` (arrays of

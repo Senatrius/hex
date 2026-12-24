@@ -52,6 +52,10 @@ func defences() -> String:
 	var shield: float = stat(&"shield")
 	if shield > 0.0:
 		parts.append("shield %d" % roundi(shield))
+	if stat(&"bubble") > 0.0:
+		parts.append("bubble %d covers others, lightning overloads it" % roundi(stat(&"bubble")))
+	if stat(&"momentum_per_cell") > 0.0:
+		parts.append("speeds up on straight road")
 	if stat(&"heal_per_second") > 0.0:
 		parts.append("heals others")
 	if stat(&"cargo_count") > 0:

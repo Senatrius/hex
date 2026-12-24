@@ -38,6 +38,11 @@ func _init() -> void:
 	damage_type = Damage.Type.FIRE
 
 
+## It doesn't pick targets.
+func chooses_targets() -> bool:
+	return false
+
+
 func _ready() -> void:
 	super()
 	if flame != null:
@@ -81,8 +86,8 @@ func _attack() -> bool:
 			enemy.ignite(afterburn_dps, afterburn_seconds, afterburn_spreads)
 		if smoke_slow < 1.0:
 			enemy.slow(smoke_slow, fire_interval + 0.1)
-		# A stream, not blows: armour doesn't stop it.
-		enemy.take_damage(damage, damage_type, false)
+		# Many weak hits: armour all but stops it. The fire it leaves burns on.
+		enemy.take_damage(damage, damage_type)
 	if scorch_seconds > 0.0:
 		_scorch_road()
 	_flame_left = flame_linger

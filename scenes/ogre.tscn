@@ -31,6 +31,7 @@ roughness = 0.9
 
 [node name="Ogre" type="Node3D"]
 script = ExtResource("1_enemy")
+boss = true
 zoom_scale = ExtResource("zoom_scale")
 max_health = 300.0
 speed = 0.45

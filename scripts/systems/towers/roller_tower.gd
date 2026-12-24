@@ -36,6 +36,11 @@ func _init() -> void:
 	hits_fliers = false
 
 
+## It doesn't pick targets.
+func chooses_targets() -> bool:
+	return false
+
+
 func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 	if road == null:
 		return []

@@ -21,8 +21,9 @@ enum Type {
 const WEAK_FACTOR := 1.5
 ## Damage an enemy takes of the type it resists.
 const RESIST_FACTOR := 0.5
-## Armour never takes a hit below this share of it (see Enemy.armour).
-const ARMOUR_FLOOR := 0.25
+## Armour never takes a hit below this share of it (see Enemy.armour): next to
+## nothing, but nobody is ever quite immune.
+const ARMOUR_FLOOR := 0.05
 
 
 ## How `type` of damage is multiplied for an enemy weak to `weakness` and

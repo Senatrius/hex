@@ -3,16 +3,8 @@ extends Tower
 ## Sniper: very long reach, a slow, heavy, instant shot at one enemy. On high
 ## ground (the top edge of a cliff, see is_on_high_ground()) its pattern
 ## reaches `high_ground_reach` cells further, so cliffs overlooking the road
-## are the places to put it. It picks the toughest enemy in reach by default.
+## are the places to put it. It goes for the strongest enemy first by default.
 
-enum TargetRule {
-	## The one with the most health left: picks off the big ones.
-	STRONGEST,
-	## The one furthest along the road, like other towers.
-	FURTHEST_ALONG,
-}
-
-@export var target_rule: TargetRule = TargetRule.STRONGEST
 ## Extra pattern reach, in cells, on high ground.
 @export_range(0, 4) var high_ground_reach: int = 2
 
@@ -30,6 +22,11 @@ var _tracers: Array[Beam] = []
 ## `pattern` with the high ground bonus (made when first needed).
 var _high_pattern: TargetPattern
 var _high_source: TargetPattern
+
+
+func _init() -> void:
+	# Picks off the big ones, unless its scene or the player says otherwise.
+	target_order = TargetOrder.Rule.STRONGEST
 
 
 func _ready() -> void:
@@ -65,28 +62,8 @@ func placement_hint() -> String:
 	return super()
 
 
-## The enemy it would shoot now, or null.
-func pick_target() -> Enemy:
-	var targets := pick_targets(1)
-	return targets[0] if not targets.is_empty() else null
-
-
-## Up to `count` enemies it would shoot now, best first (see target_rule; its
-## mods' preferred enemies come first).
-func pick_targets(count: int) -> Array[Enemy]:
-	var in_range := enemies_in_range()
-	var preferred: Dictionary[Enemy, bool] = {}
-	for enemy in in_range:
-		preferred[enemy] = _is_preferred(enemy) if not mods.is_empty() else false
-	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-		if preferred[a] != preferred[b]:
-			return preferred[a]
-		return _better(a, b))
-	return in_range.slice(0, count)
-
-
 func _attack() -> bool:
-	var targets := pick_targets(shots_per_volley())
+	var targets := find_targets(shots_per_volley())
 	if targets.is_empty():
 		return false
 	_aim_at(targets[0])
@@ -100,13 +77,8 @@ func _attack() -> bool:
 		enemy.take_damage(amount, damage_type)
 		for mod in mods:
 			mod.on_shot_landed(self, at)
+	_note_shots(targets)
 	return true
-
-
-func _better(a: Enemy, b: Enemy) -> bool:
-	if target_rule == TargetRule.STRONGEST and not is_equal_approx(a.health, b.health):
-		return a.health > b.health
-	return a.remaining_distance() < b.remaining_distance()
 
 
 func _get_high_pattern() -> TargetPattern:

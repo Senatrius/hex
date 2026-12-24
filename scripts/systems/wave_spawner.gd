@@ -40,6 +40,8 @@ enum RaiderSources {
 }
 ## An enemy (garrison and raiders included) just set off.
 signal enemy_spawned(enemy: Enemy)
+## Open ends were closed or opened again (see close_end()).
+signal closed_ends_changed
 
 @export var road_builder: RoadBuilder
 ## Pays out bounties and wave bonuses. Optional.
@@ -82,6 +84,21 @@ signal enemy_spawned(enemy: Enemy)
 ## The current (or last finished) wave; 0 before the first.
 var wave := 0
 var running := false
+## Open ends the player may close for the next wave (a building's doing; see
+## close_end()).
+var max_closed_ends := 0:
+	set(value):
+		max_closed_ends = value
+		if _closed_ends.size() > value:
+			_closed_ends.resize(value)
+			closed_ends_changed.emit()
+		if is_node_ready():
+			_refresh_ui()
+## Enemies on top of every wave: each is (wave number) -> Array[WaveGroup].
+## Call refresh_preview() after changing it.
+var extra_groups: Array[Callable] = []
+## The ends closed for the next (or this) wave, as end_key()s.
+var _closed_ends: Array[Array] = []
 
 var _to_spawn := 0
 ## The scenes of this wave's enemies still to come, in order.
@@ -116,6 +133,7 @@ var _garrison_alive := 0
 var _breaches := 0
 var _spawn_count := 0
 var _besiege_button: Button
+var _close_button: Button
 var _message := ""
 
 
@@ -124,6 +142,7 @@ func _ready() -> void:
 	_enemies.name = "Enemies"
 	add_child(_enemies)
 	_build_ui()
+	road_builder.road_changed.connect(_drop_lost_ends)
 	road_builder.road_changed.connect(_refresh_ui)
 	road_builder.road_changed.connect(_loot_treasures)
 	road_builder.selector.hex_selected.connect(func(_hex: Vector2i) -> void: _refresh_ui())
@@ -145,7 +164,7 @@ func _process(delta: float) -> void:
 
 func can_start_wave() -> bool:
 	var road := road_builder.network
-	return not running and camp_health > 0 and road != null and road.spawn_point_count() > 0 \
+	return not running and camp_health > 0 and road != null and not _spawn_points().is_empty() \
 			and road_builder.has_played_this_break()
 
 
@@ -196,7 +215,92 @@ func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
 		grown.kind = group.kind
 		grown.count = maxi(roundi(group.count * factor), 1)
 		groups.append(grown)
+	for more in extra_groups:
+		for extra: WaveGroup in more.call(number):
+			var same := groups.filter(func(group: WaveGroup) -> bool: return group.kind == extra.kind)
+			if same.is_empty():
+				groups.append(extra)
+			else:
+				(same[0] as WaveGroup).count += extra.count
 	return groups
+
+
+## Call after extra_groups changes.
+func refresh_preview() -> void:
+	_refresh_ui()
+
+
+## What tells an open end apart from the others while the road stays as it is.
+static func end_key(exit: RoadNetwork.Exit) -> Array:
+	return [exit.cell, exit.node.deck, exit.direction]
+
+
+## The road's open ends enemies come from: all but the closed ones.
+func spawning_ends() -> Array[RoadNetwork.Exit]:
+	return road_builder.network.open_exits().filter(
+			func(exit: RoadNetwork.Exit) -> bool: return not is_closed(exit))
+
+
+func is_closed(exit: RoadNetwork.Exit) -> bool:
+	return _closed_ends.has(end_key(exit))
+
+
+## Whether `exit` can be closed for the next wave: between waves, with a
+## closure left, and only while enemies still have somewhere to come from.
+func can_close_end(exit: RoadNetwork.Exit) -> bool:
+	return not running and not is_closed(exit) and _closed_ends.size() < max_closed_ends \
+			and _spawn_points().size() > 1
+
+
+## Closes `exit` for the next wave: nothing comes from it, and its share goes
+## to the other spawn points.
+func close_end(exit: RoadNetwork.Exit) -> void:
+	if can_close_end(exit):
+		_closed_ends.append(end_key(exit))
+		_ends_changed()
+
+
+## Opens `exit` again.
+func reopen_end(exit: RoadNetwork.Exit) -> void:
+	if not running and is_closed(exit):
+		_closed_ends.erase(end_key(exit))
+		_ends_changed()
+
+
+## The open end selected on the map (its road cell, or the cell it points at),
+## or null.
+func selected_end() -> RoadNetwork.Exit:
+	var road := road_builder.network
+	var hex := road_builder.selector.selected_hex
+	if road == null or hex == HexGrid.NO_HEX:
+		return null
+	var found: RoadNetwork.Exit = null
+	for exit in road.open_exits():
+		if exit.target == hex:
+			return exit
+		if exit.cell == hex and found == null:
+			found = exit
+	return found
+
+
+func _ends_changed() -> void:
+	closed_ends_changed.emit()
+	# Scouts and the like count per spawn point.
+	road_builder.refresh()
+
+
+## Forgets closed ends the road no longer has, and all of them if that would
+## leave enemies nowhere to come from.
+func _drop_lost_ends() -> void:
+	if _closed_ends.is_empty() or running:
+		return
+	var keys := road_builder.network.open_exits().map(end_key)
+	var before := _closed_ends.size()
+	_closed_ends = _closed_ends.filter(func(key: Array) -> bool: return keys.has(key))
+	if _spawn_points().is_empty():
+		_closed_ends.clear()
+	if _closed_ends.size() < before:
+		closed_ends_changed.emit()
 
 
 ## What enemies' health is multiplied by in wave `number`.
@@ -264,7 +368,7 @@ func forecast_raiders() -> Dictionary[Vector2i, int]:
 	var points := _spawn_points()
 	if points.is_empty():
 		return raiders
-	var open_ends := road.open_exits().size()
+	var open_ends := spawning_ends().size()
 	var total := wave_size(wave + 1, points.size())
 	for i in points.size():
 		if not _sends_raiders(i >= open_ends):
@@ -287,7 +391,7 @@ func _spawn_points() -> Array[Vector2i]:
 	var road := road_builder.network
 	if road == null:
 		return points
-	for exit in road.open_exits():
+	for exit in spawning_ends():
 		points.append(exit.cell)
 	for index in road.hostile_sites():
 		points.append(road.sites[index].anchor())
@@ -304,7 +408,7 @@ func start_wave(site: MapSite = null) -> void:
 	# One route per open end (a fork's cell has one per open exit) and hostile
 	# settlement, taken in turn, so each gets an equal share of the wave. A
 	# besieged settlement sends its garrison instead.
-	for exit in road.open_exits():
+	for exit in spawning_ends():
 		_routes.append(road.route_from_cell(exit.node))
 	var open_ends := _routes.size()
 	for index in road.hostile_sites():
@@ -549,6 +653,9 @@ func _finish_wave() -> void:
 	# A raid's waves count down after each wave's pay.
 	for site in road_builder.map.sites:
 		site.raided_waves = maxi(site.raided_waves - 1, 0)
+	if not _closed_ends.is_empty():
+		_closed_ends.clear()
+		closed_ends_changed.emit()
 	road_builder.building_enabled = true
 	_refresh_ui()
 	wave_finished.emit(wave)
@@ -582,6 +689,15 @@ func _build_ui() -> void:
 	_besiege_button.focus_mode = Control.FOCUS_NONE
 	_besiege_button.pressed.connect(besiege)
 	box.add_child(_besiege_button)
+	_close_button = Button.new()
+	_close_button.focus_mode = Control.FOCUS_NONE
+	_close_button.pressed.connect(func() -> void:
+		var exit := selected_end()
+		if exit != null and is_closed(exit):
+			reopen_end(exit)
+		elif exit != null:
+			close_end(exit))
+	box.add_child(_close_button)
 	_status = Label.new()
 	box.add_child(_status)
 	_preview = Label.new()
@@ -597,6 +713,11 @@ func _refresh_ui() -> void:
 	if target != null:
 		_besiege_button.text = "Besiege (garrison %d)" % target.garrison()
 		_besiege_button.disabled = not can_start_wave()
+	var end := selected_end() if max_closed_ends > 0 and not running else null
+	_close_button.visible = end != null
+	if end != null:
+		_close_button.text = "Open this end" if is_closed(end) else "Barricade this end"
+		_close_button.disabled = not is_closed(end) and not can_close_end(end)
 	var state := ""
 	if camp_health == 0:
 		state = "  The camp has fallen."

@@ -22,7 +22,13 @@ func damage_multiplier(_tower: Tower, _target: Enemy) -> float:
 	return 1.0
 
 
+## Whether lightning jumping to `enemy` costs `tower` (a ChainTower) none of
+## its jumps.
+func is_free_jump(_tower: Tower, _enemy: Enemy) -> bool:
+	return false
+
+
 ## Whether `tower` should shoot `enemy` before others in its cells. Preferred
-## enemies come first; ties go to the one furthest along, as usual.
+## enemies come first; the rest goes by the tower's target_order.
 func prefers(_tower: Tower, _enemy: Enemy) -> bool:
 	return false

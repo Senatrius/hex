@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EffectReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effect_reward.gd" id="1_reward"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/barricade_crew.tscn" id="2_effect"]
+
+[resource]
+script = ExtResource("1_reward")
+display_name = "Barricade crew"
+description = "Before each wave you can close one open end of the road: click it, then Barricade this end."
+effect = ExtResource("2_effect")

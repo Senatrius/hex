@@ -78,6 +78,22 @@ func give_back(piece: RoadPiece) -> void:
 	cards.append(piece)
 
 
+## Shuffles `piece` into the draws, starting with the bag being dealt.
+func add_piece(piece: RoadPiece) -> void:
+	if pieces.has(piece):
+		return
+	pieces.append(piece)
+	if mode == DrawMode.SHUFFLE_BAG and not _bag.is_empty():
+		for i in _copies(piece):
+			_bag.insert(_rng.randi_range(0, _bag.size()), piece)
+
+
+## Takes `piece` out of the draws. Copies already in the hand stay.
+func remove_piece(piece: RoadPiece) -> void:
+	pieces.erase(piece)
+	_bag = _bag.filter(func(other: RoadPiece) -> bool: return other != piece)
+
+
 ## Throws the whole hand away and draws a new one (one nudge check, not one
 ## per card).
 func redraw() -> void:
@@ -132,15 +148,19 @@ func _draw() -> RoadPiece:
 
 func _fill_bag() -> void:
 	for piece in pieces:
-		if piece.weight > 0.0:
-			for i in maxi(roundi(piece.weight * copies_per_weight), 1):
-				_bag.append(piece)
+		for i in _copies(piece):
+			_bag.append(piece)
 	# Fisher–Yates with our own generator, so a seed gives the same order.
 	for i in range(_bag.size() - 1, 0, -1):
 		var j := _rng.randi_range(0, i)
 		var swap := _bag[i]
 		_bag[i] = _bag[j]
 		_bag[j] = swap
+
+
+## How many of `piece` a full bag holds.
+func _copies(piece: RoadPiece) -> int:
+	return maxi(roundi(piece.weight * copies_per_weight), 1) if piece.weight > 0.0 else 0
 
 
 ## One of `options` at random by weight.

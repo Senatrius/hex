@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.2
+height = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.42, 0.25, 0.58, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_staff"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_staff"]
+albedo_color = Color(0.35, 0.25, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_orb"]
+radius = 0.1
+height = 0.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_orb"]
+albedo_color = Color(0.85, 0.6, 1, 1)
+emission_enabled = true
+emission = Color(0.7, 0.35, 1, 1)
+
+[node name="Warden" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 16.0
+speed = 0.9
+camp_damage = 2
+bounty = 5
+aim_height = 0.4
+head_height = 0.85
+bubble = 40.0
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("CapsuleMesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="Staff" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.5, -0.08)
+mesh = SubResource("CylinderMesh_staff")
+surface_material_override/0 = SubResource("Mat_staff")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 1.05, -0.08)
+mesh = SubResource("SphereMesh_orb")
+surface_material_override/0 = SubResource("Mat_orb")

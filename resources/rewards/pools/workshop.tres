@@ -5,8 +5,11 @@
 [ext_resource type="Resource" path="res://resources/buildings/spike_maker.tres" id="b_spike_maker"]
 [ext_resource type="Resource" path="res://resources/buildings/quarry.tres" id="b_quarry"]
 [ext_resource type="Resource" path="res://resources/buildings/salvage_yard.tres" id="b_salvage_yard"]
+[ext_resource type="Resource" path="res://resources/buildings/toll_gate.tres" id="b_toll_gate"]
+[ext_resource type="Resource" path="res://resources/buildings/bridge_rigging.tres" id="b_bridge_rigging"]
+[ext_resource type="Resource" path="res://resources/buildings/surveyor.tres" id="b_surveyor"]
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Workshop"
-buildings = Array[ExtResource("2_building")]([ExtResource("b_spike_maker"), ExtResource("b_quarry"), ExtResource("b_salvage_yard")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_spike_maker"), ExtResource("b_quarry"), ExtResource("b_salvage_yard"), ExtResource("b_toll_gate"), ExtResource("b_bridge_rigging"), ExtResource("b_surveyor")])
