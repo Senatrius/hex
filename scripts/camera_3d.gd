@@ -54,6 +54,13 @@ const DEFAULT_KEYS: Dictionary[StringName, Array] = {
 ## cliff gentler.
 @export var height_smoothing: float = 4.0
 
+@export_group("Depth")
+## Nothing closer to the camera than this part of the zoom distance is drawn
+## (sets `near`). The further out it starts, the better far heights are told
+## apart: with a tiny fixed `near`, roads and water flicker against the ground
+## when zoomed out.
+@export_range(0.001, 0.2, 0.001) var near_share: float = 0.02
+
 ## The point the camera orbits and looks at, in global space.
 var focus := Vector3.ZERO
 ## Rotation around the focus, in radians.
@@ -197,6 +204,7 @@ func _zoom(factor: float) -> void:
 func _apply() -> void:
 	var offset := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	global_position = focus + offset * distance
+	near = maxf(distance * near_share, 0.05)
 	look_at(focus, Vector3.UP)
 
 

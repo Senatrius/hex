@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/board/scenery.gdshader" id="1_18xu6"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="2_l8u65"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_18xu6")
+shader_parameter/noise_tex = ExtResource("2_l8u65")
+shader_parameter/cloud_strength = null
+shader_parameter/cloud_size = null
+shader_parameter/second_color = Color(0.8, 0.75, 0.66, 1)
+shader_parameter/mesh_height = 3.8
+shader_parameter/foot_shade = 0.2

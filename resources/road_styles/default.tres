@@ -9,6 +9,15 @@
 [ext_resource type="ArrayMesh" uid="uid://daq5g7vj7jqbq" path="res://assets/meshes/rock_1_Rock.res" id="7_rock1"]
 [ext_resource type="ArrayMesh" uid="uid://ccuf41kr5lkbp" path="res://assets/meshes/rock_2_Rock_2.res" id="8_rock2"]
 [ext_resource type="ArrayMesh" uid="uid://3tc0nxntqxce" path="res://assets/meshes/rock_3_Rock_3.res" id="9_rock3"]
+[ext_resource type="Material" path="res://resources/road_styles/materials/dirt_verge.tres" id="10_verge"]
+[ext_resource type="Material" path="res://resources/road_styles/materials/dirt_surface.tres" id="11_surface"]
+[ext_resource type="Material" path="res://resources/road_styles/materials/dirt_bank.tres" id="12_bank"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/bridge.res" id="13_bridge"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/ladder.res" id="14_ladder"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.72, 0.69, 0.63, 1)
+roughness = 1.0
 
 [sub_resource type="Resource" id="Resource_fence"]
 script = ExtResource("3_prop")
@@ -17,6 +26,7 @@ meshes = Array[Mesh]([ExtResource("4_fence1"), ExtResource("5_fence2")])
 post_mesh = ExtResource("6_post")
 chance = 0.35
 clump_size = 2.5
+side_offset = 0.19
 min_scale = 1.0
 max_scale = 1.0
 
@@ -24,12 +34,18 @@ max_scale = 1.0
 script = ExtResource("3_prop")
 meshes = Array[Mesh]([ExtResource("7_rock1"), ExtResource("8_rock2"), ExtResource("9_rock3")])
 clump_size = 1.0
-side_offset = 0.32
+side_offset = 0.18
 side_jitter = 0.08
-min_scale = 0.3
-max_scale = 0.6
+min_scale = 0.4
+max_scale = 0.9
+material = SubResource("StandardMaterial3D_stone")
 
 [resource]
 script = ExtResource("1_style")
+painted = Array[Material]([ExtResource("10_verge"), ExtResource("11_surface")])
+bank_material = ExtResource("12_bank")
 road = ExtResource("2_road")
+bridge = ExtResource("13_bridge")
+ladder = ExtResource("14_ladder")
+bridge_width = 1.15
 props = Array[ExtResource("3_prop")]([SubResource("Resource_fence"), SubResource("Resource_rocks")])

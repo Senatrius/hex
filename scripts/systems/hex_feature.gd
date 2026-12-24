@@ -34,6 +34,16 @@ enum Ground {
 	SAND
 }
 
+## How the board places `models`.
+enum Layout {
+	## Spread over the whole region.
+	SCATTER,
+	## Like buildings: evenly apart in each hex, square to the hex's sides.
+	BUILDINGS,
+	## In rows along the edges where its ground ends (hedges).
+	EDGES
+}
+
 @export var display_name: String = "Feature"
 
 @export var site: Site = Site.NONE
@@ -66,6 +76,16 @@ enum Ground {
 ## What grows in the region: several kinds mixed, each with cheaper meshes for
 ## further away (see SceneryModel). Used instead of `mesh` when not empty.
 @export var models: Array[SceneryModel] = []
+@export var layout: Layout = Layout.SCATTER
+## BUILDINGS: gap between the middles of two items. EDGES: between two in a
+## row. Parts of hex_size.
+@export_range(0.05, 1.0, 0.01) var spacing: float = 0.3
+## One of these stands near the middle of each site (a keep, a chapel).
+@export var landmark: SceneryModel
+@export_range(0.01, 2.0, 0.01) var landmark_scale: float = 0.2
+## Fields laid out by themselves on open land round each site, in hexes (see
+## MapGenerator.farmland).
+@export_range(0, 40) var fields: int = 0
 ## Regions spread their items over the whole region by position, not hex by
 ## hex: min_count to max_count is the density per hex, varying in patches of
 ## about this many hexes (thicker woods, clearings).
@@ -90,7 +110,7 @@ enum Ground {
 @export_group("")
 
 
-## What to scatter: `models`, or `mesh` as a model of its own.
+## What to place: `models`, or `mesh` as a model of its own.
 func scenery_models() -> Array[SceneryModel]:
 	if not models.is_empty():
 		return models

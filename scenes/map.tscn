@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://resources/scenery/rock_2.tres" id="15_rock2"]
 [ext_resource type="Resource" path="res://resources/scenery/rock_3.tres" id="16_rock3"]
 [ext_resource type="Resource" path="res://resources/features/open_ground.tres" id="17_open"]
+[ext_resource type="Resource" path="res://resources/features/farmland.tres" id="18_farm"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/wall_far.res" id="19_wall"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -69,6 +71,7 @@ heightmap = ExtResource("3_mlgqr")
 grid_width = 96
 grid_height = 96
 open_ground = ExtResource("17_open")
+farmland = ExtResource("18_farm")
 wobble_noise = SubResource("FastNoiseLite_2klcf")
 ledge_width = 0.34
 bump_noise = SubResource("FastNoiseLite_2lpho")
@@ -100,5 +103,7 @@ sea_floor_color = Color(0.49974966, 0.290812, 0.26247096, 1)
 water_subdivisions = 1
 wall_mesh = ExtResource("4_2klcf")
 post_mesh = ExtResource("5_2lpho")
-site_wall_height = 0.4
-regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu")])
+site_wall_height = 0.16
+site_wall_thickness = 0.025
+wall_far_mesh = ExtResource("19_wall")
+regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu"), ExtResource("18_farm")])

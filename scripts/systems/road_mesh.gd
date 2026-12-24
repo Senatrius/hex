@@ -282,6 +282,7 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 						blend *= 2.0
 					elif rise < -0.001:
 						blend = 0.0
+					blend = smoothstep(0.0, 1.0, blend)
 		var height := spot.height(grid, p)
 		var kind := KIND_ROAD
 		if other != null and blend > 0.0:
@@ -329,6 +330,8 @@ class CellPaths:
 	## The cell the road comes from (null for the first).
 	var from: RoadSpot
 	var paths: Array = []
+	## Per path, whether it just ends (a stub or a dead end).
+	var open_ends: Array[bool] = []
 
 
 ## Every cell of the road segments and stubs (as for build_tiled()) with its
@@ -366,6 +369,7 @@ static func cell_paths(grid: HexGrid, segments: Array, stubs: Array, bend: float
 		entry.from = before.get(spot)
 		for segment: Array in after.get(spot, []):
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, segment[1], bend))
+			entry.open_ends.append(false)
 		for stub: Array in ends.get(spot, []):
 			var direction: int = stub[1]
 			var to_border: bool = stub.size() > 2 and stub[2]
@@ -374,8 +378,10 @@ static func cell_paths(grid: HexGrid, segments: Array, stubs: Array, bend: float
 			var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend,
 					centre.lerp(next, reach)))
+			entry.open_ends.append(true)
 		if entry.paths.is_empty() and entry.from != null:
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend))
+			entry.open_ends.append(true)
 		result.append(entry)
 	return result
 
@@ -397,15 +403,25 @@ static func build_tiled(grid: HexGrid, segments: Array, stubs: Array, style_of: 
 static func tile_cells(grid: HexGrid, cells: Array[CellPaths], style_of: Callable, width: float,
 		lift: float) -> ArrayMesh:
 	var surfaces := {}
+	var ribbons: Dictionary[RoadStyle, PaintedStrip] = {}
 	for entry: CellPaths in cells:
 		var style := style_of.call(entry.spot.hex) as RoadStyle
-		if style == null or style.road == null:
+		if style == null or not style.is_complete():
 			continue
+		var ribbon: PaintedStrip = null
+		if not style.painted.is_empty():
+			if not ribbons.has(style):
+				ribbons[style] = PaintedStrip.new()
+			ribbon = ribbons[style]
 		for n in entry.paths.size():
 			# Forks' pieces overlap near where they share an edge: each a hair
 			# higher, so they don't flicker.
-			_tile_path(entry.paths[n], style, width, lift + n * 0.002 * grid.hex_size, surfaces)
+			_tile_path(entry.paths[n], style, width, lift + n * 0.002 * grid.hex_size, surfaces,
+					ribbon, grid.surface_y(_flat(grid, entry.spot.hex), entry.spot.level),
+					entry.open_ends[n])
 	var mesh := ArrayMesh.new()
+	for style: RoadStyle in ribbons:
+		ribbons[style].add_to(mesh, style)
 	for key: Array in surfaces:
 		var surface: Dictionary = surfaces[key]
 		if (surface.indices as PackedInt32Array).is_empty():
@@ -425,8 +441,10 @@ static func tile_cells(grid: HexGrid, cells: Array[CellPaths], style_of: Callabl
 
 ## Repeats the style's meshes along a piece's path, one stretch of each kind
 ## at a time, into `surfaces` ([mesh, surface index] -> arrays).
+## Plain road goes to `ribbon` instead when the style is painted; `ground` is
+## the height of the cell under it, `open_end` whether the road ends there.
 static func _tile_path(path: Array[PathPoint], style: RoadStyle, width: float, lift: float,
-		surfaces: Dictionary) -> void:
+		surfaces: Dictionary, ribbon: PaintedStrip = null, ground := 0.0, open_end := false) -> void:
 	var start := 0
 	while start < path.size() - 1:
 		# A stretch: the following steps of the same kind (a step takes the
@@ -441,8 +459,116 @@ static func _tile_path(path: Array[PathPoint], style: RoadStyle, width: float, l
 			# A curve with no straight parts (bend 1) repeats its ends.
 			if line.is_empty() or line[-1].distance_squared_to(point) > 1e-10:
 				line.append(point)
-		_tile_line(line, style.mesh_for(kind), style, width, surfaces)
+		if kind == KIND_ROAD and ribbon != null:
+			ribbon.add_line(line, width, ground + lift, open_end and stop == path.size() - 1)
+		else:
+			_tile_line(line, style.mesh_for(kind), style, style.width_for(kind, width), surfaces)
 		start = stop
+
+
+## A painted road's geometry: a flat strip along the road, and earth banks
+## under it where it ramps up off the ground.
+class PaintedStrip:
+	## The strip's open ends fade out over this much of its width.
+	const END_FADE := 0.8
+	## How far a bank spreads at its foot, for each unit of height.
+	const BANK_SLOPE := 0.45
+
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var bank := SurfaceTool.new()
+	var has_bank := false
+
+	func _init() -> void:
+		bank.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	func add_line(line: PackedVector3Array, width: float, ground: float, fades: bool) -> void:
+		var points := _simplified(line)
+		if points.size() < 2:
+			return
+		if fades:
+			# A point where the fade starts.
+			var last := points[-1]
+			var before := points[-2]
+			var length := before.distance_to(last)
+			if length > END_FADE * width:
+				points.insert(points.size() - 1, last.lerp(before, END_FADE * width / length))
+		var first := vertices.size()
+		var sides := PackedVector3Array()
+		for i in points.size():
+			var along := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+			var side := Vector3(-along.z, 0.0, along.x).normalized() * width * 0.5
+			sides.append(side)
+			var alpha := 0.0 if fades and i == points.size() - 1 else 1.0
+			var up := side.cross(along).normalized()
+			for x: float in [-1.0, 1.0]:
+				vertices.append(points[i] + side * x)
+				normals.append(up if up.y > 0.0 else -up)
+				uvs.append(Vector2(x, 0.0))
+				colors.append(Color(1.0, 1.0, 1.0, alpha))
+		for i in points.size() - 1:
+			var a := first + i * 2
+			for corner: int in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
+				indices.append(corner)
+			_add_bank(points[i], points[i + 1], sides[i], sides[i + 1], ground)
+
+	## The earth between the strip and the ground, for one step of it.
+	func _add_bank(a: Vector3, b: Vector3, side_a: Vector3, side_b: Vector3, ground: float) -> void:
+		var rise_a := a.y - ground
+		var rise_b := b.y - ground
+		if maxf(rise_a, rise_b) < 0.01:
+			return
+		has_bank = true
+		var under := Vector3.DOWN * 0.01
+		_quad(a - side_a + under, b - side_b + under, a + side_a + under, b + side_b + under)
+		for sign: float in [-1.0, 1.0]:
+			var foot_a := a + side_a * sign + side_a.normalized() * sign * rise_a * BANK_SLOPE
+			var foot_b := b + side_b * sign + side_b.normalized() * sign * rise_b * BANK_SLOPE
+			foot_a.y = ground - 0.1
+			foot_b.y = ground - 0.1
+			if sign < 0.0:
+				_quad(foot_a, foot_b, a + side_a * sign + under, b + side_b * sign + under)
+			else:
+				_quad(a + side_a * sign + under, b + side_b * sign + under, foot_a, foot_b)
+
+	func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		var normal := (c - a).cross(b - a)
+		if normal.length_squared() < 1e-12:
+			normal = (d - b).cross(b - a)
+		normal = normal.normalized()
+		for point: Vector3 in [a, b, c, c, b, d]:
+			bank.set_normal(normal)
+			bank.add_vertex(point)
+
+	## The line without the points in the middle of straight stretches.
+	static func _simplified(line: PackedVector3Array) -> PackedVector3Array:
+		var kept := PackedVector3Array()
+		for i in line.size():
+			if i > 0 and i < line.size() - 1 \
+					and kept[-1].direction_to(line[i]).dot(line[i].direction_to(line[i + 1])) > 0.9995:
+				continue
+			kept.append(line[i])
+		return kept
+
+	func add_to(mesh: ArrayMesh, style: RoadStyle) -> void:
+		if indices.is_empty():
+			return
+		if has_bank:
+			bank.commit(mesh)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, style.bank_material)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		for material in style.painted:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 
 
 static func _step_kind(path: Array[PathPoint], i: int) -> int:

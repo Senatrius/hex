@@ -93,7 +93,7 @@ void fragment() {
 		grass = mix(grass, grass_high, clamp((me.r - 3.0) / 5.0, 0.0, 0.85));
 		colour = tint(grass, grass_tex, uv * 0.55);
 		colour = mix(colour, tint(forest_floor, grass_tex, uv * 0.55), smoothstep(0.30, 0.52, w_forest + (rough - 0.5) * 0.25));
-		colour = mix(colour, rock * detail(rock_tex, uv * 0.4, texture_strength * 0.6), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
+		colour = mix(colour, rock * detail(rock_tex, uv * 0.4, texture_strength * 0.4), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
 		colour = mix(colour, tint(dirt, dirt_tex, uv * 0.6), 0.9 * smoothstep(0.36, 0.54, w_dirt + (rough - 0.5) * 0.35));
 		if (me.g == GROUND_FIELD) {
 			// Fields fill their hex, rows turned per patch of map.

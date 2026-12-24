@@ -53,4 +53,6 @@ enum Axis { X, Z }
 ## SCATTER: turn each item at random.
 @export var random_turn: bool = true
 @export var cast_shadows: bool = true
+## Replaces the meshes' own materials.
+@export var material: Material
 @export_group("")

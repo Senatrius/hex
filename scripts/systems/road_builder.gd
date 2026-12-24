@@ -49,7 +49,7 @@ const ROAD_VERGE := 0.1
 @export var camp_color: Color = Color(0.35, 0.55, 0.9)
 @export var spawn_color: Color = Color(0.85, 0.25, 0.2)
 ## Width of the road, as a fraction of hex_size.
-@export_range(0.05, 1.0) var road_width: float = 0.35
+@export_range(0.05, 1.0) var road_width: float = 0.24
 ## How far the road floats above the terrain top, to avoid flickering.
 @export var road_lift: float = 0.02
 ## Width of cell outlines, as a fraction of hex_size.
@@ -685,6 +685,8 @@ func _update_road(road: RoadNetwork, segments: Array, stubs: Array) -> void:
 	_road.material_override = null
 	var paths := RoadMesh.cell_paths(map.grid, segments, stubs, road.bend, road.path_cache)
 	_road.mesh = RoadMesh.tile_cells(map.grid, paths, _style_of, _width(), road_lift)
+	if road_style.road == null:
+		return
 	var road_scale := _width() / maxf(road_style.road.get_aabb().size.x, 0.001)
 	_props = RoadProps.build(map.grid, paths, _style_of, _may_have_props.bind(road), road_scale)
 	add_child(_props)
@@ -711,6 +713,13 @@ func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void
 			for point: RoadMesh.PathPoint in path:
 				line.append(Vector2(point.position.x, point.position.z))
 			cleared[entry.spot.hex].append([line, radius])
+			# Where it crosses into the next cell, that one too: the way into a
+			# settlement opens its wall.
+			var centre := map.grid.axial_to_world(entry.spot.hex)
+			var over := line[-1] + (line[-1] - Vector2(centre.x, centre.z)) * 0.1
+			var next := map.grid.hex_at(Vector3(over.x, 0.0, over.y))
+			if next != entry.spot.hex:
+				cleared.get_or_add(next, []).append([PackedVector2Array([line[-1]]), radius])
 	if road.has_camp():
 		var camp := map.grid.axial_to_world(road.camp)
 		cleared.get_or_add(road.camp, []).append(
@@ -724,13 +733,13 @@ func _may_have_props(spot: RoadSpot, road: RoadNetwork) -> bool:
 
 
 func _uses_style() -> bool:
-	return road_style != null and road_style.road != null
+	return road_style != null and road_style.is_complete()
 
 
 ## The road style on `hex`: its region's, or road_style.
 func _style_of(hex: Vector2i) -> RoadStyle:
 	var region := map.region_definition_at(hex)
-	if region != null and region.road_style != null and region.road_style.road != null:
+	if region != null and region.road_style != null and region.road_style.is_complete():
 		return region.road_style
 	return road_style
 

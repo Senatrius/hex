@@ -1,19 +1,42 @@
 [gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cpryrbtu2vagj"]
 
-[ext_resource type="ArrayMesh" uid="uid://djqq3h8mxa4ov" path="res://assets/meshes/house_House.res" id="1_5fmhv"]
-[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/house_House.res" id="1_5fmhv"]
+[ext_resource type="Resource" path="res://resources/scenery/keep.tres" id="1_dhdw7"]
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_6v2u3"]
+[ext_resource type="Resource" path="res://resources/scenery/house.tres" id="4_elgfj"]
+[ext_resource type="Resource" path="res://resources/scenery/barn.tres" id="5_ndbhs"]
+[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="6_2qkkk"]
 
 [resource]
 script = ExtResource("1_feature")
 display_name = "Capital"
 site = 1
+region = 0
 ground = 3
 reward = 8
 garrison_per_cell = 8
 capital = true
 renown = 5
+renown_if_declined = 3
 mesh = ExtResource("1_5fmhv")
-min_count = 4
-min_scale = 0.1
-max_scale = 0.2
-spread = 0.7
+min_count = 8
+max_count = 11
+min_scale = 0.12
+max_scale = 0.15
+random_turn = true
+spread = 0.8
+color_variation = 0.15
+rules = Array[ExtResource("6_2qkkk")]([])
+models = Array[ExtResource("3_6v2u3")]([ExtResource("4_elgfj"), ExtResource("5_ndbhs")])
+layout = 1
+spacing = 0.31
+landmark = ExtResource("1_dhdw7")
+landmark_scale = 0.24
+fields = 12
+clump_size = 2.0
+patchiness = 1.0
+edge_fade = 0.4
+max_slope = 20.0
+cast_shadows = true
+draw_distance = 0.0

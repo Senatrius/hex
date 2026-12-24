@@ -16,6 +16,8 @@ const TERRAIN_SHADER := preload("res://assets/shaders/hex_terrain.gdshader")
 const BOARD_CORE := 0.7
 ## How far the sea reaches beyond the map, in hexes.
 const SEA_MARGIN := 200.0
+## How far from a settlement its fields can be, in hexes.
+const FIELD_REACH := 3
 
 @export_category("Grid")
 ## The painted map (see the Hex Map Painter plugin). When set, it decides the
@@ -43,6 +45,9 @@ var import_heightmap = _import_heightmap
 @export var board: BoardStyle = preload("res://resources/board/default.tres")
 ## Scenery on land with no region or feature painted on it (lone trees).
 @export var open_ground: HexFeature
+## The fields round settlements (HexFeature.fields): their ground and hedges.
+## Only for looks: roads and towers can go on them.
+@export var farmland: HexFeature
 @export_category("Shape")
 ## How far hex corners wobble, as a part of hex_size, so hexes are a little
 ## irregular. 0 gives perfect hexagons.
@@ -184,6 +189,10 @@ var import_heightmap = _import_heightmap
 @export_range(0.02, 1.0, 0.01) var site_wall_height: float = 0.18
 ## Wall thickness, as a part of hex_size.
 @export_range(0.01, 0.3, 0.005) var site_wall_thickness: float = 0.05
+## Simple wall used from wall_detail_distance (in hexes) on. Same axes as
+## wall_mesh, any size: it's fitted.
+@export var wall_far_mesh: Mesh
+@export_range(0.0, 100.0, 0.5) var wall_detail_distance: float = 8.0
 
 @export_category("Regions")
 @export var regions: Array[HexFeature] = [
@@ -223,6 +232,11 @@ var _board_water: MeshInstance3D
 ## Every scattered item by hex: [MultiMeshes it is in, index in them,
 ## transform], for clearings.
 var _scenery_items: Dictionary[Vector2i, Array] = {}
+## The same for settlement walls.
+var _wall_items: Dictionary[Vector2i, Array] = {}
+## Hexes with fields laid out round settlements, and where landmarks stand.
+var _farm_cells: Dictionary[Vector2i, bool] = {}
+var _landmark_cells: Dictionary[Vector2i, bool] = {}
 ## Per layer (roads, towers), hex -> clearings (see set_clearings()).
 var _clearings: Dictionary[StringName, Dictionary] = {}
 var _material: ShaderMaterial
@@ -365,6 +379,7 @@ func _build_terrain() -> void:
 	_terrain.add_child(_site_walls)
 	_update_sites()
 	_update_regions()
+	_update_farmland()
 	_make_board()
 
 	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
@@ -414,6 +429,8 @@ func ground_at(hex: Vector2i) -> int:
 	var feature := _feature_id(hex)
 	if feature > 0 and feature <= features.size() and features[feature - 1] != null:
 		return features[feature - 1].ground
+	if _farm_cells.has(hex):
+		return farmland.ground
 	var region := region_definition_at(hex)
 	return region.ground if region != null else HexFeature.Ground.GRASS
 
@@ -647,14 +664,17 @@ func _apply_pending() -> void:
 	# Items stand on the terrain, so rebuilt chunks get theirs again too.
 	for chunk in chunks:
 		feature_chunks[chunk] = true
+	if feature_chunks.is_empty():
+		return
+	_update_sites()
+	_update_regions()
+	for hex in _update_farmland():
+		feature_chunks[_chunk_of(hex)] = true
 	var feature_list: Array[Vector2i] = []
 	feature_list.assign(feature_chunks.keys())
 	_build_features(feature_list)
-	if not chunks.is_empty() or not feature_list.is_empty():
-		_update_sites()
-		_update_regions()
-		if _board_cells != null:
-			_board_cells.update(grid, ground_at)
+	if _board_cells != null:
+		_board_cells.update(grid, ground_at)
 
 
 ## Finds the settlements and treasures (hexes painted with a site feature that
@@ -692,6 +712,7 @@ func _update_sites() -> void:
 			_site_walls.remove_child(child)
 			child.free()
 
+		_wall_items.clear()
 		var generated_walls := SiteWalls.build(
 			grid,
 			sites,
@@ -699,11 +720,83 @@ func _update_sites() -> void:
 			post_mesh,
 			site_wall_height * hex_size,
 			site_wall_thickness * hex_size,
-			height_step
+			# The board's ground is flat, so walls needn't reach below it.
+			height_step if board == null else 0.0,
+			wall_far_mesh,
+			wall_detail_distance * hex_size,
+			_wall_items
 		)
 		_site_walls.add_child(generated_walls)
+		for layer: StringName in _clearings:
+			for hex: Vector2i in _clearings[layer]:
+				_apply_clearings(hex)
 
 	sites_changed.emit()
+
+
+## Lays out the fields and landmarks of the settlements. Returns the hexes
+## whose fields came or went. Fields keep to level, unpainted land, in strips
+## of a few hexes; where they go only depends on the land round the site.
+func _update_farmland() -> Array[Vector2i]:
+	var before := _farm_cells
+	_farm_cells = {}
+	_landmark_cells = {}
+	for site in sites:
+		if not site.is_settlement():
+			continue
+		var middle := Vector3.ZERO
+		for cell in site.cells:
+			middle += grid.axial_to_world(cell) / site.cells.size()
+		var best: Vector2i = site.cells[0]
+		for cell in site.cells:
+			if grid.axial_to_world(cell).distance_squared_to(middle) \
+					< grid.axial_to_world(best).distance_squared_to(middle) - 0.001:
+				best = cell
+		_landmark_cells[best] = true
+		if farmland == null or board == null or site.feature.fields <= 0:
+			continue
+		var level := grid.get_height(best)
+		# Free land within reach, nearest first.
+		var near: Array[Vector2i] = []
+		var seen: Dictionary[Vector2i, bool] = {}
+		var ring: Array[Vector2i] = site.cells.duplicate()
+		for cell in ring:
+			seen[cell] = true
+		for distance in FIELD_REACH:
+			var next: Array[Vector2i] = []
+			for cell in ring:
+				for direction in HexGrid.DIRECTIONS:
+					var other := cell + direction
+					if seen.has(other):
+						continue
+					seen[other] = true
+					if absi(grid.get_height(other) - level) <= 1 and grid.get_height(other) > 0:
+						next.append(other)
+						# The nearest ring stays open, so the walls stand free.
+						if distance > 0 and _feature_id(other) == 0 and _region_id(other) == 0 \
+								and not _farm_cells.has(other):
+							near.append(other)
+			ring = next
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(site.anchor())
+		var left := site.feature.fields
+		while left > 0 and not near.is_empty():
+			var cell := near[rng.randi() % near.size()]
+			for step in rng.randi_range(2, 4):
+				if left <= 0 or not near.has(cell):
+					break
+				near.erase(cell)
+				_farm_cells[cell] = true
+				left -= 1
+				cell += HexGrid.DIRECTIONS[rng.randi() % 6]
+	var changed: Array[Vector2i] = []
+	for hex in before:
+		if not _farm_cells.has(hex):
+			changed.append(hex)
+	for hex in _farm_cells:
+		if not before.has(hex):
+			changed.append(hex)
+	return changed
 
 
 ## The feature painted on `hex` (0 for none), or 0 under water.
@@ -873,7 +966,8 @@ func _append_asset_multimeshes(
 	return holder
 
 
-## What can be scattered: the regions, then open_ground, each with its models.
+## What can be placed: the regions, then open_ground, farmland and the
+## features, each with its models.
 class SceneryKind:
 	var definition: HexFeature
 	var models: Array[SceneryModel] = []
@@ -882,6 +976,13 @@ class SceneryKind:
 	## How far the lowest point of each model is below its origin.
 	var feet := PackedFloat32Array()
 	var total_weight := 0.0
+	## Index of the landmark among the models (-1 for none).
+	var landmark := -1
+
+	func add(model: SceneryModel) -> void:
+		models.append(model)
+		meshes.append(model.near_mesh())
+		feet.append(-model.mesh.get_aabb().position.y)
 
 
 var _scenery_kinds: Array[SceneryKind] = []
@@ -891,6 +992,10 @@ func _find_scenery_kinds() -> Array[SceneryKind]:
 	var kinds: Array[SceneryKind] = []
 	var definitions: Array[HexFeature] = regions.duplicate()
 	definitions.append(open_ground)
+	definitions.append(farmland)
+	# Features with a plain mesh are placed by _place_features().
+	for feature in features:
+		definitions.append(feature if feature != null and not feature.models.is_empty() else null)
 	for definition in definitions:
 		var kind := SceneryKind.new()
 		kind.definition = definition
@@ -898,10 +1003,11 @@ func _find_scenery_kinds() -> Array[SceneryKind]:
 			for model in definition.scenery_models():
 				if model == null or model.mesh == null or model.weight <= 0.0:
 					continue
-				kind.models.append(model)
-				kind.meshes.append(model.near_mesh())
-				kind.feet.append(-model.mesh.get_aabb().position.y)
+				kind.add(model)
 				kind.total_weight += model.weight
+			if definition.landmark != null and definition.landmark.mesh != null:
+				kind.landmark = kind.models.size()
+				kind.add(definition.landmark)
 		kinds.append(kind)
 	return kinds
 
@@ -972,7 +1078,7 @@ func _apply_clearings(hex: Vector2i) -> void:
 	var clearings: Array = []
 	for layer: StringName in _clearings:
 		clearings.append_array(_clearings[layer].get(hex, []))
-	for item: Array in _scenery_items.get(hex, []):
+	for item: Array in _scenery_items.get(hex, []) + _wall_items.get(hex, []):
 		var transform: Transform3D = item[2]
 		var point := Vector2(transform.origin.x, transform.origin.z)
 		for clearing: Array in clearings:
@@ -1008,7 +1114,7 @@ func _place_features(hexes: Array) -> Array:
 		if kind < 0 or kind >= features.size() or level <= 0:
 			continue
 		var feature := features[kind]
-		if feature == null or feature.mesh == null:
+		if feature == null or feature.mesh == null or not feature.models.is_empty():
 			continue
 		# Only on the hex's flat top, inside any ledges and bevels.
 		var top := _top_polygon(hex)
@@ -1076,16 +1182,21 @@ func _place_regions(hexes: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	for hex: Vector2i in hexes:
 		var id := _scenery_region_id(hex)
-		# Unpainted land has open_ground's scenery, the last kind.
-		var kind := id - 1
-		if id == 0 and _feature_id(hex) == 0:
-			kind = _scenery_kinds.size() - 1
+		var kind := _scenery_kind_at(hex, id)
 		var level := grid.get_height(hex)
 		if kind < 0 or kind >= _scenery_kinds.size() or level <= 0:
 			continue
 		var scenery := _scenery_kinds[kind]
 		var region := scenery.definition
-		if scenery.models.is_empty() or region.max_count <= 0:
+		if scenery.models.is_empty():
+			continue
+		if region.layout == HexFeature.Layout.BUILDINGS:
+			_place_buildings(hex, kind, level, items[kind])
+			continue
+		if region.layout == HexFeature.Layout.EDGES:
+			_place_edges(hex, kind, level, items[kind])
+			continue
+		if region.max_count <= 0:
 			continue
 		var outline := grid.corners_2d(hex)
 		# Edges where the region ends (another region, a feature, water, the
@@ -1157,14 +1268,106 @@ func _place_regions(hexes: Array) -> Array:
 	return items
 
 
+## Which of _scenery_kinds a hex has: its feature's, the fields', its painted
+## region's (`region_id`), or open_ground's.
+func _scenery_kind_at(hex: Vector2i, region_id: int) -> int:
+	var feature := _feature_id(hex)
+	if feature > 0:
+		return regions.size() + 1 + feature
+	if _farm_cells.has(hex):
+		return regions.size() + 1
+	return region_id - 1 if region_id > 0 else regions.size()
+
+
+## Adds one item to a scenery kind's `placed` lists (see _place_regions()).
+func _place_item(placed: Array, scenery: SceneryKind, m: int, hex: Vector2i, point: Vector2,
+		level: int, scale: float, turn: float, rng: RandomNumberGenerator) -> void:
+	var model := scenery.models[m]
+	var tint := Color.WHITE
+	if not model.tints.is_empty():
+		tint = model.tints[rng.randi() % model.tints.size()].srgb_to_linear()
+	var variation := scenery.definition.color_variation
+	var shade := 1.0 + rng.randf_range(-variation, variation)
+	placed[m][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
+			Vector3(point.x, grid.surface_y(point, level) + scenery.feet[m] * scale, point.y)))
+	placed[m][1].append(Color(tint.r * shade, tint.g * shade, tint.b * shade))
+	placed[m][2].append(hex)
+
+
+## Buildings on one hex: each a random spot at least `spacing` from the
+## others, square to one of the hex's sides, inside `spread` of the hex. The
+## landmark stands towards a corner, clear of any road through the middles of
+## the sides.
+func _place_buildings(hex: Vector2i, kind: int, level: int, placed: Array) -> void:
+	var scenery := _scenery_kinds[kind]
+	var definition := scenery.definition
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(hex.x, hex.y, kind))
+	var world := grid.axial_to_world(hex)
+	var centre := Vector2(world.x, world.z)
+	var gap := definition.spacing * hex_size
+	var spots: Array[Vector2] = []
+	var landmark_at := Vector2.INF
+	if scenery.landmark >= 0 and _landmark_cells.has(hex):
+		var corner := rng.randi() % 6
+		landmark_at = centre + Vector2.from_angle(corner * TAU / 6.0) * 0.48 * hex_size
+		_place_item(placed, scenery, scenery.landmark, hex, landmark_at, level,
+				definition.landmark_scale * hex_size, (corner + 0.5) * TAU / 6.0, rng)
+	var outline := grid.corners_2d(hex)
+	for i in outline.size():
+		outline[i] = centre.lerp(outline[i], definition.spread)
+	var count := rng.randi_range(definition.min_count, maxi(definition.min_count, definition.max_count))
+	for attempt in count * 12:
+		if spots.size() == count:
+			break
+		var point := centre + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * hex_size
+		if not Geometry2D.is_point_in_polygon(point, outline) \
+				or point.distance_to(landmark_at) < gap * 1.7 \
+				or spots.any(func(other: Vector2) -> bool: return other.distance_to(point) < gap):
+			continue
+		spots.append(point)
+		var turn := (rng.randi() % 6) * TAU / 6.0
+		if definition.random_turn:
+			turn += rng.randf_range(-0.2, 0.2)
+		_place_item(placed, scenery, _model_at(scenery, rng.randf()), hex, point, level,
+				rng.randf_range(definition.min_scale, definition.max_scale) * hex_size, turn, rng)
+
+
+## Rows along the edges of a hex where its ground ends (hedges round fields).
+func _place_edges(hex: Vector2i, kind: int, level: int, placed: Array) -> void:
+	var scenery := _scenery_kinds[kind]
+	var definition := scenery.definition
+	var world := grid.axial_to_world(hex)
+	var centre := Vector2(world.x, world.z)
+	var corners := grid.corners_2d(hex)
+	var count := maxi(roundi(1.0 / definition.spacing), 1)
+	var rng := RandomNumberGenerator.new()
+	for k in 6:
+		if ground_at(hex + HexGrid.DIRECTIONS[k]) == definition.ground:
+			continue
+		rng.seed = hash([hex, k, kind])
+		var a := centre.lerp(corners[k], 0.95)
+		var b := centre.lerp(corners[(k + 1) % 6], 0.95)
+		for n in count:
+			var point := a.lerp(b, (n + rng.randf_range(0.2, 0.8)) / count)
+			# A gap here and there.
+			if rng.randf() < 0.15:
+				continue
+			_place_item(placed, scenery, _model_at(scenery, rng.randf()), hex, point, level,
+					rng.randf_range(definition.min_scale, definition.max_scale) * hex_size,
+					rng.randf() * TAU, rng)
+
+
 ## The model at `share` (0 to 1) of the models laid end to end by weight.
 static func _model_at(scenery: SceneryKind, share: float) -> int:
 	var left := share * scenery.total_weight
 	for m in scenery.models.size():
+		if m == scenery.landmark:
+			break
 		left -= scenery.models[m].weight
 		if left < 0.0:
 			return m
-	return scenery.models.size() - 1
+	return maxi((scenery.landmark if scenery.landmark >= 0 else scenery.models.size()) - 1, 0)
 
 
 ## Height of the ground for an item at `point` in `hex`, or NAN where it

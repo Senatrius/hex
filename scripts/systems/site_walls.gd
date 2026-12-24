@@ -6,11 +6,15 @@ extends RefCounted
 ## Post mesh convention: local +Y is up. Its X/Z proportions are preserved.
 
 const EPSILON := 0.0001
+const FAR_SEGMENTS := 5
 
 
 ## Returns a Node3D containing one wall MultiMesh and one post MultiMesh per
 ## settlement. The source Mesh resources (including their surface materials)
 ## are instanced directly; geometry and materials are not copied.
+## With a `far_mesh`, FAR_SEGMENTS of it stand in for each edge's wall from
+## `detail_distance` on. `items` gets every wall piece by hex, as
+## MapGenerator.set_clearings() needs them (so roads open gates).
 static func build(
 		grid: HexGrid,
 		sites: Array[MapSite],
@@ -18,7 +22,10 @@ static func build(
 		post_mesh: Mesh,
 		height: float,
 		thickness: float,
-		drop: float
+		drop: float,
+		far_mesh: Mesh = null,
+		detail_distance := 0.0,
+		items := {}
 ) -> Node3D:
 	var root := Node3D.new()
 	root.name = "GeneratedSiteWalls"
@@ -59,6 +66,9 @@ static func build(
 			inside[hex] = true
 
 		var wall_transforms: Array[Transform3D] = []
+		var wall_hexes: Array[Vector2i] = []
+		var far_transforms: Array[Transform3D] = []
+		var far_hexes: Array[Vector2i] = []
 		# Include elevation in the key: a shared X/Z corner on two levels must
 		# not silently overwrite one of the posts.
 		var posts: Dictionary[Vector3i, Vector2] = {}
@@ -80,8 +90,17 @@ static func build(
 				if wall_mesh != null:
 					_append_wall_edge(
 							wall_transforms, grid, level, a, b, inward,
-							wall_aabb, wall_length, height, thickness, drop
+							wall_aabb, wall_length * height / wall_aabb.size.y, height, thickness, drop
 					)
+					while wall_hexes.size() < wall_transforms.size():
+						wall_hexes.append(hex)
+				if far_mesh != null and wall_mesh != null:
+					_append_wall_edge(
+							far_transforms, grid, level, a, b, inward, far_mesh.get_aabb(),
+							a.distance_to(b) / FAR_SEGMENTS, height, thickness, drop
+					)
+					while far_hexes.size() < far_transforms.size():
+						far_hexes.append(hex)
 
 				if post_mesh != null:
 					var edge_points: Array[Vector2] = [a, b]
@@ -109,15 +128,29 @@ static func build(
 		root.add_child(site_node)
 
 		if wall_mesh != null and not wall_transforms.is_empty():
-			site_node.add_child(_make_multimesh_instance(
-					wall_mesh, wall_transforms, "WallSegments"
-			))
+			var walls := _make_multimesh_instance(wall_mesh, wall_transforms, "WallSegments")
+			site_node.add_child(walls)
+			_list_items(items, walls.multimesh, wall_transforms, wall_hexes)
+			if not far_transforms.is_empty():
+				var far := _make_multimesh_instance(far_mesh, far_transforms, "WallFar")
+				site_node.add_child(far)
+				_list_items(items, far.multimesh, far_transforms, far_hexes)
+				walls.visibility_range_end = detail_distance
+				far.visibility_range_begin = detail_distance
 		if post_mesh != null and not post_transforms.is_empty():
 			site_node.add_child(_make_multimesh_instance(
 					post_mesh, post_transforms, "WallPosts"
 			))
 
 	return root
+
+
+static func _list_items(items: Dictionary, multimesh: MultiMesh,
+		transforms: Array[Transform3D], hexes: Array[Vector2i]) -> void:
+	for i in transforms.size():
+		if not items.has(hexes[i]):
+			items[hexes[i]] = []
+		items[hexes[i]].append([[multimesh] as Array[MultiMesh], i, transforms[i]])
 
 
 ## Adds repeated wall transforms along one exposed hex edge.

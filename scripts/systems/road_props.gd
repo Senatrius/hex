@@ -19,8 +19,8 @@ const NOISE_SAMPLES := 2048
 ## props share. Map space.
 static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style_of: Callable,
 		allowed: Callable, scale: float) -> Node3D:
-	var placed := {}  # [mesh, cast_shadows] -> Array[Transform3D]
-	var posts := {}  # [mesh, cast_shadows] -> {snapped position: Transform3D}
+	var placed := {}  # [mesh, cast_shadows, material] -> Array[Transform3D]
+	var posts := {}  # [mesh, cast_shadows, material] -> {snapped position: Transform3D}
 	var thresholds := {}  # RoadProp -> noise value below which it's there
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -74,6 +74,7 @@ static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style_of: Cal
 			multimesh.set_instance_transform(i, transforms[i])
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = multimesh
+		instance.material_override = key[2]
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key[1] \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(instance)
@@ -173,7 +174,7 @@ static func _scatter(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp,
 		var basis := Basis.IDENTITY
 		if prop.random_turn:
 			basis = Basis(Vector3.UP, turn)
-		_add(placed, [mesh, prop.cast_shadows],
+		_add(placed, [mesh, prop.cast_shadows, prop.material],
 				Transform3D(basis.scaled(Vector3.ONE * size), Vector3(point.x, y, point.y)))
 
 
@@ -228,10 +229,10 @@ static func _line(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp, si
 		var size := scale * rng.randf_range(prop.min_scale, prop.max_scale)
 		if is_nan(a.y) or is_nan(b.y) or mesh == null:
 			continue
-		_add(placed, [mesh, prop.cast_shadows], _segment(mesh, prop.segment_axis, a, b, size))
+		_add(placed, [mesh, prop.cast_shadows, prop.material], _segment(mesh, prop.segment_axis, a, b, size))
 		if prop.post_mesh != null:
 			for p: Vector3 in [a, b]:
-				var key := [prop.post_mesh, prop.cast_shadows]
+				var key := [prop.post_mesh, prop.cast_shadows, prop.material]
 				if not posts.has(key):
 					posts[key] = {}
 				var snapped := Vector3i((p / (grid.hex_size * 0.01)).round())

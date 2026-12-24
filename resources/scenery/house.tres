@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_6wh5w"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/house_far.res" id="2_u821u"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/house_House.res" id="3_j4hqo"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_r1xct"]
+[ext_resource type="Material" path="res://resources/scenery/roof_material.tres" id="5_gloga"]
+
+[sub_resource type="Resource" id="Resource_y5v8m"]
+script = ExtResource("1_6wh5w")
+mesh = ExtResource("2_u821u")
+from_distance = 10.0
+
+[resource]
+script = ExtResource("4_r1xct")
+mesh = ExtResource("3_j4hqo")
+lods = Array[ExtResource("1_6wh5w")]([SubResource("Resource_y5v8m")])
+surface_materials = Array[Material]([null, ExtResource("5_gloga")])
+tints = Array[Color]([Color(0.76, 0.54, 0.44, 1), Color(0.72, 0.52, 0.42, 1), Color(0.68, 0.57, 0.46, 1), Color(0.78, 0.6, 0.46, 1), Color(0.6, 0.62, 0.66, 1)])
+weight = 5.0

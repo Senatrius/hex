@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_hakur"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/barn.res" id="2_dvfj8"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_1rkwr"]
+
+[resource]
+script = ExtResource("3_1rkwr")
+mesh = ExtResource("2_dvfj8")
+tints = Array[Color]([Color(0.64, 0.54, 0.45, 1), Color(0.69, 0.58, 0.47, 1)])

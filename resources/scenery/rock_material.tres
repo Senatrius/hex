@@ -9,3 +9,4 @@ shader = ExtResource("1_nro2w")
 shader_parameter/second_color = Color(0.4, 0.3, 0.21, 1)
 shader_parameter/mesh_height = 0.9
 shader_parameter/noise_tex = ExtResource("9_noise")
+shader_parameter/foot_shade = 0.2
