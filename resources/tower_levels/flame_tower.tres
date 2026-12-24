@@ -10,6 +10,7 @@
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
 property = &"damage"
+percent_per_level = 4.0
 
 [sub_resource type="Resource" id="Resource_2"]
 script = ExtResource("1_level_growth")
@@ -59,12 +60,12 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_8")])
 [sub_resource type="Resource" id="Resource_10"]
 script = ExtResource("2_stat_change")
 property = &"damage"
-amount = 1.5
+amount = 1.8
 
 [sub_resource type="Resource" id="Resource_11"]
 script = ExtResource("3_tower_perk")
 display_name = "Hot blast"
-description = "50% more damage."
+description = "80% more damage."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_10")])
 
 [sub_resource type="Resource" id="Resource_12"]

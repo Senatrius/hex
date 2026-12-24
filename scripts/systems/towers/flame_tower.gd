@@ -15,8 +15,9 @@ extends Tower
 
 @export_group("Upgrades")
 ## Seconds enemies keep burning after the flame touches them (0 = they
-## don't), at half the flame's damage per second.
+## don't), at afterburn_share of the flame's damage per second.
 @export var afterburn_seconds: float = 0.0
+@export_range(0.0, 1.0, 0.05) var afterburn_share: float = 0.25
 ## Whether that fire spreads to other enemies on the same cell.
 @export var afterburn_spreads: bool = false
 ## Seconds road cells it fires on keep burning (0 = they don't).
@@ -80,7 +81,7 @@ func _attack() -> bool:
 	var targets := find_targets(1 << 16)
 	if targets.is_empty():
 		return false
-	var afterburn_dps := damage / maxf(fire_interval, 0.01) * 0.5
+	var afterburn_dps := damage / maxf(fire_interval, 0.01) * afterburn_share
 	for enemy in targets:
 		if afterburn_seconds > 0.0:
 			enemy.ignite(afterburn_dps, afterburn_seconds, afterburn_spreads)

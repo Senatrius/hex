@@ -28,20 +28,20 @@ amount = 0.55
 
 [sub_resource type="Resource" id="Resource_4"]
 script = ExtResource("2_stat_change")
-property = &"fire_interval"
-op = 2
-amount = 2.0
+property = &"spin_up"
+op = 3
+amount = 1.6
 
 [sub_resource type="Resource" id="Resource_5"]
 script = ExtResource("3_tower_perk")
 display_name = "Rapid fire"
-description = "About half the damage, twice as fast. For swarms of weak enemies."
+description = "About half the damage, but it speeds up the longer it keeps shooting, to 2.6 times as fast. For swarms of weak enemies."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_3"), SubResource("Resource_4")])
 
 [sub_resource type="Resource" id="Resource_6"]
 script = ExtResource("2_stat_change")
 property = &"damage"
-amount = 1.85
+amount = 2.2
 
 [sub_resource type="Resource" id="Resource_7"]
 script = ExtResource("2_stat_change")
@@ -52,7 +52,7 @@ amount = 0.6
 [sub_resource type="Resource" id="Resource_8"]
 script = ExtResource("3_tower_perk")
 display_name = "Heavy draw"
-description = "Nearly double the damage, a lot slower. For tough enemies."
+description = "More than double the damage, a lot slower. For tough enemies."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_6"), SubResource("Resource_7")])
 
 [sub_resource type="Resource" id="Resource_9"]

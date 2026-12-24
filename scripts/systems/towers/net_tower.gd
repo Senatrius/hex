@@ -57,22 +57,13 @@ func _catch(enemy: Enemy) -> void:
 	enemy.slow(0.0, hold_seconds)
 	enemy.expose(exposure, hold_seconds + 1.0)
 	if limp_factor < 1.0:
-		# Just after the hold: a weaker slow is ignored while a stronger one
-		# lasts.
-		get_tree().create_timer(hold_seconds + 0.1, false).timeout.connect(_limp.bind(enemy.get_instance_id()))
+		enemy.slow(limp_factor, hold_seconds + limp_seconds)
 	if enemy.bring_down(grounded_seconds):
 		var hurt: Array[Enemy] = [enemy]
 		if crash_cells > 0.0:
 			hurt = _enemies_near(enemy.global_position, crash_cells)
 		for other in hurt:
 			other.take_damage(fall_damage, Damage.Type.NONE, false)
-
-
-func _limp(id: int) -> void:
-	# It may have died in the net.
-	var enemy := instance_from_id(id) as Enemy
-	if enemy != null and enemy.is_alive():
-		enemy.slow(limp_factor, limp_seconds)
 
 
 func _enemies_near(point: Vector3, cells: float) -> Array[Enemy]:

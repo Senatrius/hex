@@ -12,6 +12,9 @@ extends Tower
 ## The rolling boulder (a scene with a RollingBoulder root).
 @export var boulder_scene: PackedScene
 
+## Seconds everyone it hits staggers, held in place.
+@export var stagger_seconds: float = 0.4
+
 @export_group("Upgrades")
 ## Cells every enemy hit is knocked back down the road (0 = none).
 @export var knockback_cells: float = 0.0
@@ -135,6 +138,7 @@ func _roll(curve: Curve3D) -> void:
 	boulder.map_transform = map_transform
 	boulder.cell_length = cell_length
 	boulder.damage = damage
+	boulder.stagger_seconds = stagger_seconds
 	boulder.knockback_cells = knockback_cells
 	boulder.slow_factor = hit_slow_factor
 	boulder.slow_seconds = hit_slow_seconds

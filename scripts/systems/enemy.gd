@@ -26,6 +26,11 @@ const SPREAD_INTERVAL := 0.5
 ## Turning further than this from the way it started running (cosine) takes an
 ## enemy's momentum: well under the gentlest turn of the road, 60 degrees.
 const MOMENTUM_TURN := 0.94
+## Cells per second it slides when dragged or knocked back.
+const SLIDE_SPEED := 6.0
+## Seconds after a knock back before another can move it, so many cannons
+## can't keep one in place.
+const KNOCK_REST := 1.5
 
 ## Cells no enemy may step into (barricades), cell → what blocks it. An enemy
 ## whose next step would enter one stays where it is (see waiting_at). Whatever
@@ -202,6 +207,12 @@ var _decks := PackedVector2Array()
 ## A slow from traps and the like (see slow()): its speed factor and seconds left.
 var _slow_factor := 1.0
 var _slow_left := 0.0
+## Seconds it is still held in place for (see slow()), on top of any slow.
+var _held_left := 0.0
+## World units it still has to slide back, and seconds until it can be
+## knocked back again.
+var _slide_left := 0.0
+var _knock_rest := 0.0
 ## The liquid sprayed over it (made when first sprayed; see coat()).
 var coating: Coating
 ## Seconds until a flier brought down takes off again, how far its model has
@@ -368,12 +379,19 @@ func _process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	_held_left = maxf(_held_left - delta, 0.0)
+	_knock_rest = maxf(_knock_rest - delta, 0.0)
 	if coating != null:
 		coating.tick(delta)
 	if not _parts.is_empty():
 		_hover(delta)
 	var before := distance
-	distance += speed * _speed_factor() * (1.0 + momentum()) * _cell_length * delta
+	if _slide_left > 0.0:
+		var slid := minf(SLIDE_SPEED * _cell_length * delta, _slide_left)
+		_slide_left -= slid
+		distance = maxf(distance - slid, 0.0)
+	else:
+		distance += speed * _speed_factor() * (1.0 + momentum()) * _cell_length * delta
 	waiting_at = HexGrid.NO_HEX
 	if not blocked_cells.is_empty() and _grid != null:
 		# Not into a blocked cell (unless already in it): wait where it was.
@@ -398,9 +416,12 @@ func _process(delta: float) -> void:
 
 
 ## Slows it to `factor` of its speed for `seconds`. A stronger slow replaces a
-## weaker one; the same slow again only tops up the time.
+## weaker one; the same slow again only tops up the time. A factor of 0 holds
+## it in place, and a slow it has besides goes on when that is over.
 func slow(factor: float, seconds: float) -> void:
-	if _slow_left <= 0.0 or factor < _slow_factor:
+	if factor <= 0.0:
+		_held_left = maxf(_held_left, seconds)
+	elif _slow_left <= 0.0 or factor < _slow_factor:
 		_slow_factor = factor
 		_slow_left = seconds
 	elif is_equal_approx(factor, _slow_factor):
@@ -440,7 +461,12 @@ func _hover(delta: float) -> void:
 
 
 func is_slowed() -> bool:
-	return _slow_left > 0.0 or (coating != null and coating.speed_factor() < 1.0)
+	return is_held() or _slow_left > 0.0 or (coating != null and coating.speed_factor() < 1.0)
+
+
+## Whether something holds it in place (not the liquid on it).
+func is_held() -> bool:
+	return _held_left > 0.0
 
 
 ## Puts `share` of a full cover of `spray` on it (see Coating), less for big
@@ -588,6 +614,23 @@ func pull_back(cells: float) -> void:
 	_move()
 
 
+## Like pull_back(), but it slides there where you can see it.
+func slide_back(cells: float) -> void:
+	if route == null or _done:
+		return
+	_slide_left = maxf(_slide_left, cells * _cell_length)
+	_lose_momentum()
+
+
+## A blow knocks it `cells` back, if it has found its feet since the last one.
+## Bosses stand firm.
+func knock_back(cells: float) -> void:
+	if boss or _knock_rest > 0.0:
+		return
+	_knock_rest = KNOCK_REST
+	slide_back(cells)
+
+
 ## The cell it will be in `cells` cells further along its route (its own cell
 ## without a route; the last cell past the route's end).
 func cell_ahead(cells: float) -> Vector2i:
@@ -652,6 +695,8 @@ func _lose_momentum() -> void:
 
 ## climb_speed on a ladder, else 1; times any slow.
 func _speed_factor() -> float:
+	if _held_left > 0.0:
+		return 0.0
 	var factor := _slow_factor if _slow_left > 0.0 else 1.0
 	if coating != null:
 		# The stronger of the two, like two slows.

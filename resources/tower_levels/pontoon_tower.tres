@@ -94,7 +94,7 @@ op = 1
 [sub_resource type="Resource" id="Resource_17"]
 script = ExtResource("3_tower_perk")
 display_name = "Undertow"
-description = "Pulls enemies back 2 cells."
+description = "Pulls enemies back one cell further."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_16")])
 
 [sub_resource type="Resource" id="Resource_18"]

@@ -97,6 +97,11 @@ var dormant := false
 @export_range(0.0, 1.0, 0.05) var crit_chance: float = 0.0
 ## What a critical hit multiplies the shot's damage by.
 @export var crit_multiplier: float = 3.0
+## How much faster it fires once it has been shooting for spin_up_seconds, as
+## a share of its rate (1 = twice as fast; 0 = never). It slows down again
+## when it has nothing to shoot.
+@export_range(0.0, 5.0, 0.05) var spin_up: float = 0.0
+@export var spin_up_seconds: float = 4.0
 ## Cells its pattern reaches beyond the pattern's own reach (upgrades raise
 ## it). Towers that work out their cells themselves may use it their own way.
 @export_range(-3, 6) var extra_reach: int = 0
@@ -127,6 +132,8 @@ var invested := 0
 var last_shot_crit := false
 
 var _cooldown := 0.0
+## How far it has sped up, 0 to 1 (see spin_up).
+var _spin := 0.0
 ## Stat values before levels and upgrades (property → value), kept from the
 ## first time they were changed.
 var _base: Dictionary[StringName, Variant] = {}
@@ -317,13 +324,17 @@ func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
 
 func _process(delta: float) -> void:
 	_cooldown -= delta
+	if spin_up > 0.0:
+		# Still counting down from a shot: it is shooting.
+		var pace := delta / maxf(spin_up_seconds, 0.05)
+		_spin = clampf(_spin + (pace if _cooldown > -delta else -pace), 0.0, 1.0)
 	# Sold or replaced: it goes at the end of the frame and must not fire first.
 	if _cooldown > 0.0 or is_queued_for_deletion():
 		return
 	if not dormant and _attack():
 		# Carry over the time the frame overshot by, so it fires at its real
 		# rate at any frame rate (at most once a frame).
-		_cooldown = maxf(_cooldown + fire_interval, 0.0)
+		_cooldown = maxf(_cooldown + fire_interval / (1.0 + spin_up * _spin), 0.0)
 		fired.emit()
 	else:
 		# Nothing to shoot: ready at once when something comes, no burst.
@@ -522,6 +533,8 @@ func stat_summary() -> String:
 	if damage > 0.0:
 		parts.append("%s damage" % _short(damage))
 	parts.append("every %s s" % _short(fire_interval))
+	if spin_up > 0.0:
+		parts.append("speeding up to every %s s" % _short(fire_interval / (1.0 + spin_up)))
 	var shots := shots_per_volley()
 	if shots > 1:
 		parts.append("%d targets" % shots)

@@ -16,7 +16,7 @@ enum ExecuteRule {
 @export_range(0.05, 1.0, 0.05) var execute_share: float = 0.35
 @export var execute_health: float = 10.0
 ## Cells a harpooned enemy that isn't killed is pulled back.
-@export var pull_cells: float = 1.0
+@export var pull_cells: float = 1.5
 @export var rope_color: Color = Color(0.3, 0.22, 0.14)
 ## Rope colour when it drags an enemy under.
 @export var kill_color: Color = Color(0.75, 0.15, 0.1)
@@ -67,8 +67,8 @@ func _attack() -> bool:
 			if drags_cell:
 				for other in _enemies_on(enemy.cell):
 					if other != enemy:
-						other.pull_back(pull_cells)
-			enemy.pull_back(pull_cells)
+						other.slide_back(pull_cells)
+			enemy.slide_back(pull_cells)
 		enemy.take_damage(damage, damage_type)
 	return true
 
