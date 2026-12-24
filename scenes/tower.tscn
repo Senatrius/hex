@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bh6yy8lqjqpul" path="res://scripts/systems/tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
-[ext_resource type="ArrayMesh" uid="uid://lq1eisanf0b" path="res://assets/meshes/arrow_tower_Arrow_tower.res" id="4_qrbg1"]
+[ext_resource type="ArrayMesh" uid="uid://i8nkx71isyua" path="res://assets/meshes/arrow_tower_ArrowTower.res" id="4_qrbg1"]
 [ext_resource type="Resource" uid="uid://c8nnwrrcxhov" path="res://resources/tower_levels/arrow_tower.tres" id="lv_levels"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_head"]
@@ -23,10 +23,10 @@ muzzle = NodePath("Head")
 levels = ExtResource("lv_levels")
 
 [node name="Base" type="MeshInstance3D" parent="." unique_id=1596098447]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -0.1, 0)
 mesh = ExtResource("4_qrbg1")
 
 [node name="Head" type="MeshInstance3D" parent="." unique_id=929624433]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5014224, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.452577, 0)
 mesh = SubResource("SphereMesh_head")
 surface_material_override/0 = SubResource("StandardMaterial3D_head")

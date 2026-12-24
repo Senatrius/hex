@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://dxtiuelwvhdsu"]
 
 [ext_resource type="Script" uid="uid://ckoteov1iide4" path="res://scripts/systems/map_generator.gd" id="1_4xfga"]
-[ext_resource type="Resource" uid="uid://b772djow7fq3q" path="res://resources/maps/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre_3.tres" id="2_2klcf"]
-[ext_resource type="Texture2D" uid="uid://btvka8a72e1f5" path="res://assets/images/bleakrock_isle_heightmap_by_okamikurainya_db4iqnc-pre.jpg" id="3_2lpho"]
+[ext_resource type="Resource" uid="uid://d2rbxv3wn5v82" path="res://resources/maps/heightmap2.tres" id="2_blm8a"]
+[ext_resource type="Texture2D" uid="uid://du6b54bhdhwkw" path="res://assets/images/heightmap2.png" id="3_mlgqr"]
 [ext_resource type="ArrayMesh" uid="uid://rn4nw247gax4" path="res://assets/meshes/pallisade_segment_wall_segment.res" id="4_2klcf"]
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="4_mlgqr"]
 [ext_resource type="ArrayMesh" uid="uid://c24a1ojxi4ekh" path="res://assets/meshes/pallisade_post.res" id="5_2lpho"]
 [ext_resource type="ArrayMesh" uid="uid://vfrfgttyuyhd" path="res://assets/meshes/pine_tree_1_Pine.res" id="7_nakos"]
 [ext_resource type="ArrayMesh" uid="uid://lqht8p2x6flb" path="res://assets/meshes/grass_Grass.res" id="8_jh32y"]
-[ext_resource type="Resource" path="res://resources/region_rules/forest_cover.tres" id="9_forest_rule"]
-[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="10_region_rule"]
+[ext_resource type="Resource" uid="uid://b2aanqnu233jb" path="res://resources/region_rules/forest_cover.tres" id="9_forest_rule"]
+[ext_resource type="Script" uid="uid://b774b0x4bvyg5" path="res://scripts/systems/regions/region_rule.gd" id="10_region_rule"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
 frequency = 0.25
@@ -21,17 +21,17 @@ fractal_octaves = 3
 
 [sub_resource type="Gradient" id="Gradient_n0150"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.24444444, 0.50510204, 0.68877554, 0.8520408)
-colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.71550417, 0.35771242, 1, 0.5178667, 0.60992146, 0.34953964, 1, 0.4870808, 0.57282895, 0.2978141, 1, 0.31631887, 0.5471057, 0.3092097, 1)
+offsets = PackedFloat32Array(0, 0.035532996, 0.14720812, 0.25888324)
+colors = PackedColorArray(0.77254903, 0.7176471, 0.5921569, 1, 0.6156863, 0.5294118, 0.37254903, 1, 0.5686275, 0.59607846, 0.41568628, 1, 0.44313726, 0.48235294, 0.32941177, 1)
 
 [sub_resource type="Resource" id="Resource_qw8se"]
 script = ExtResource("4_mlgqr")
 display_name = "Forest"
 region = 1
-rules = Array[ExtResource("10_region_rule")]([ExtResource("9_forest_rule")])
 mesh = ExtResource("7_nakos")
 min_scale = 0.3
 max_scale = 0.6
+rules = Array[ExtResource("10_region_rule")]([ExtResource("9_forest_rule")])
 metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [sub_resource type="Resource" id="Resource_hybnu"]
@@ -47,13 +47,12 @@ metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [node name="Map" type="Node3D" unique_id=2017003438]
 script = ExtResource("1_4xfga")
-map_data = ExtResource("2_2klcf")
+map_data = ExtResource("2_blm8a")
 hex_size = 5.0
 level_count = 12
-heightmap = ExtResource("3_2lpho")
-grid_width = 55
-grid_height = 55
-corner_wobble = 0.2
+heightmap = ExtResource("3_mlgqr")
+grid_width = 96
+grid_height = 96
 wobble_noise = SubResource("FastNoiseLite_2klcf")
 ledge_width = 0.34
 bump_noise = SubResource("FastNoiseLite_2lpho")
@@ -61,14 +60,16 @@ terraced = true
 terraces_per_level = 0
 edge_segments = 4
 edge_wobble = 0.03
-smooth_shapes = true
+surface_rings = 1
 rounding = 0.2
+smooth_detail = 3
 layer_colors = SubResource("Gradient_n0150")
-layer_wall_darkening = 0.185
+layer_wall_darkening = 0.592
 top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
 wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
-cliff_color = Color(0.63189363, 0.77412975, 0.78494245, 1)
-wall_shade = 0.0
+cliff_color = Color(0.46666667, 0.44705883, 0.40392157, 1)
+bevel_segments = 1
+wall_shade = 0.178
 texture_strength = 0.179
 cliff_rim_color = Color(0.74138474, 0.7413847, 0.74138457, 1)
 cliff_rim_width = 0.21
@@ -77,8 +78,8 @@ cliff_strata_per_level = 0.0
 cliff_strata_strength = 0.22
 cliff_foot_shade = 0.0
 cliff_lip_strength = 0.0
-sea_depth = 1.4
 sea_floor_color = Color(0.49974966, 0.290812, 0.26247096, 1)
+water_subdivisions = 1
 wall_mesh = ExtResource("4_2klcf")
 post_mesh = ExtResource("5_2lpho")
 site_wall_height = 0.4

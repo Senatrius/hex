@@ -13,7 +13,7 @@
 [ext_resource type="Resource" uid="uid://du56kn2ipg17l" path="res://resources/rewards/pools/barracks.tres" id="12_jkv2x"]
 [ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="13_jbj1t"]
 [ext_resource type="Resource" uid="uid://xqxh2pb0fx3f" path="res://resources/rewards/pools/workshop.tres" id="14_muem4"]
-[ext_resource type="Script" path="res://scripts/systems/regions/region_effects.gd" id="16_regions"]
+[ext_resource type="Script" uid="uid://x3ynwwb87pa8" path="res://scripts/systems/regions/region_effects.gd" id="16_regions"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -35,15 +35,15 @@ fog_height_density = -4.4444
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
 frequency = 0.25
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ya4ey"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_kfvxr"]
 seed = 7
 frequency = 0.3
 fractal_octaves = 3
 
-[sub_resource type="Gradient" id="Gradient_0cso3"]
+[sub_resource type="Gradient" id="Gradient_n0150"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.24444444, 0.50510204, 0.68877554, 0.8520408)
-colors = PackedColorArray(0.91, 0.86177003, 0.42770004, 1, 0.64869356, 0.71550417, 0.35771242, 1, 0.5178667, 0.60992146, 0.34953964, 1, 0.4870808, 0.57282895, 0.2978141, 1, 0.31631887, 0.5471057, 0.3092097, 1)
+offsets = PackedFloat32Array(0, 0.035532996, 0.14720812, 0.25888324)
+colors = PackedColorArray(0.77254903, 0.7176471, 0.5921569, 1, 0.6156863, 0.5294118, 0.37254903, 1, 0.5686275, 0.59607846, 0.41568628, 1, 0.44313726, 0.48235294, 0.32941177, 1)
 
 [node name="Main" type="Node3D" unique_id=2004134059]
 
@@ -52,7 +52,7 @@ environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
 transform = Transform3D(0.45343482, 0.8766266, 0.16100542, -0.55204356, 0.1344045, 0.8229115, 0.69974625, -0.4620188, 0.54487973, 0, 0, 0)
-light_color = Color(0.8891604, 0.73404926, 0.4508801, 1)
+light_color = Color(0.76738113, 0.75896704, 0.72533876, 1)
 light_energy = 1.571
 light_indirect_energy = 1.429
 light_angular_distance = 0.81
@@ -70,9 +70,8 @@ directional_shadow_pancake_size = 4.5
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
 wobble_noise = SubResource("FastNoiseLite_trceg")
-bump_noise = SubResource("FastNoiseLite_ya4ey")
-layer_colors = SubResource("Gradient_0cso3")
-layer_wall_darkening = 0.1
+bump_noise = SubResource("FastNoiseLite_kfvxr")
+layer_colors = SubResource("Gradient_n0150")
 cliff_rim_color = Color(0, 0, 0, 1)
 cliff_rim_width = 0.0
 cliff_rim_strength = 0.0
@@ -128,7 +127,7 @@ tower_builder = NodePath("../TowerBuilder")
 formation_system = NodePath("../FormationSystem")
 settlement_pools = Array[ExtResource("11_a8y0u")]([ExtResource("12_jkv2x"), ExtResource("13_jbj1t"), ExtResource("14_muem4")])
 
-[node name="RegionEffects" type="Node" parent="." node_paths=PackedStringArray("map", "tower_builder", "formation_system")]
+[node name="RegionEffects" type="Node" parent="." unique_id=74680156 node_paths=PackedStringArray("map", "tower_builder", "formation_system")]
 script = ExtResource("16_regions")
 map = NodePath("../Map")
 tower_builder = NodePath("../TowerBuilder")
