@@ -1,6 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/boss.tres" id="zoom_scale"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
 radius = 0.45
@@ -30,6 +31,7 @@ roughness = 0.9
 
 [node name="Ogre" type="Node3D"]
 script = ExtResource("1_enemy")
+zoom_scale = ExtResource("zoom_scale")
 max_health = 300.0
 speed = 0.45
 climb_speed = 0.2

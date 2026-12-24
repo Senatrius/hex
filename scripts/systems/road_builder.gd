@@ -87,6 +87,13 @@ const ROAD_VERGE := 0.1
 ## Shuffle bag copies of a piece per 1.0 of its weight.
 @export_range(0.5, 8.0, 0.5) var bag_copies_per_weight: float = 3.0
 
+@export_group("Zoom")
+## How big the camp, the markers on open ends and connected sites, and the
+## settlements' labels are drawn at each zoom.
+@export var camp_scale: ZoomScale = preload("res://resources/zoom_scales/camp.tres")
+@export var marker_scale: ZoomScale = preload("res://resources/zoom_scales/spawn_marker.tres")
+@export var label_scale: ZoomScale = preload("res://resources/zoom_scales/label.tres")
+
 @export_group("Nudge")
 ## Help the hand out when most open ends need a special card (a bridge onto
 ## gap, a ladder up a cliff) and no card held
@@ -137,6 +144,9 @@ var _outlines: MeshInstance3D
 var _exit_outlines: MeshInstance3D
 var _camp_marker: MeshInstance3D
 var _spawn_markers: Node3D
+var _camp_scaler: ZoomScaler
+var _marker_scaler: ZoomScaler
+var _label_scaler: ZoomScaler
 ## A flag on every site the road connects to.
 var _site_flags: Node3D
 ## The hint for the current state, before any note about the hovered cell.
@@ -183,6 +193,11 @@ func _ready() -> void:
 	_site_flags = Node3D.new()
 	_site_flags.name = "SiteFlags"
 	add_child(_site_flags)
+	_camp_scaler = ZoomScaler.new(camp_scale)
+	_marker_scaler = ZoomScaler.new(marker_scale)
+	_label_scaler = ZoomScaler.new(label_scale)
+	for scaler: ZoomScaler in [_camp_scaler, _marker_scaler, _label_scaler]:
+		add_child(scaler)
 	map.sites_changed.connect(_refresh)
 	if treasury != null:
 		treasury.gold_changed.connect(func(_gold: int) -> void: _update_tear_back_button())
@@ -565,6 +580,7 @@ func _refresh() -> void:
 	if road.has_camp():
 		_camp_marker.mesh = _marker_mesh(0.45, 0.45, 0.6)
 		_camp_marker.global_transform = map.global_transform * _marker_transform(road.camp)
+		_camp_scaler.track(_camp_marker, _foot_of(_camp_marker, 0.3))
 
 	for marker in _spawn_markers.get_children():
 		marker.queue_free()
@@ -576,6 +592,7 @@ func _refresh() -> void:
 		var marker := _make_mesh_instance("Spawn", spawn_color, _spawn_markers)
 		marker.mesh = _marker_mesh(0.0, 0.3, 0.6)
 		marker.global_transform = map.global_transform * _spot_transform(cell)
+		_marker_scaler.track(marker, _foot_of(marker, 0.3))
 
 	# A flag on every connected site: the camp's colour once it's ours, the
 	# spawn colour on hostile settlements. Settlements also show their
@@ -591,6 +608,7 @@ func _refresh() -> void:
 			var spot := _marker_transform(site.cells[0])
 			spot.origin.y += 0.2 * map.grid.hex_size
 			flag.global_transform = map.global_transform * spot
+			_marker_scaler.track(flag, _foot_of(flag, 0.5))
 		if site.is_settlement():
 			_add_site_label(site, road.captured.has(site.index))
 
@@ -652,6 +670,13 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	centre.y = map.grid.surface_y(Vector2(centre.x, centre.z), level) + 0.9 * map.grid.hex_size
 	_site_flags.add_child(label)
 	label.global_transform = map.global_transform * Transform3D(Basis(), centre)
+	_label_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)
+
+
+## The ground under a marker whose middle is `height` hex sizes above it, in
+## its parent's space.
+func _foot_of(marker: Node3D, height: float) -> Vector3:
+	return marker.position + Vector3.DOWN * height * map.grid.hex_size
 
 
 func _width() -> float:

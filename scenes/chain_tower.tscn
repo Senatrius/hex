@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/chain_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/chain_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.18
@@ -32,6 +33,7 @@ albedo_color = Color(0.6, 0.88, 1, 1)
 
 [node name="ChainTower" type="Node3D"]
 script = ExtResource("1_tower")
+zoom_scale = ExtResource("zoom_scale")
 display_name = "Chain lightning"
 cost = 25
 pattern = ExtResource("2_pattern")

@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/mud_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="2_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/mud_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_vat"]
 top_radius = 0.3
@@ -24,6 +25,7 @@ roughness = 0.3
 
 [node name="MudTower" type="Node3D"]
 script = ExtResource("1_tower")
+zoom_scale = ExtResource("zoom_scale")
 display_name = "Mud pit"
 cost = 15
 pattern = ExtResource("2_pattern")

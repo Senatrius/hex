@@ -22,6 +22,8 @@ var hits_fliers := true
 ## Turns the model to point the way it flies (models face -Z, like Godot's
 ## forward). Off for round things where it doesn't matter.
 @export var face_travel: bool = true
+## How big it's drawn at each zoom. Its splash stays the same.
+@export var zoom_scale: ZoomScale = preload("res://resources/zoom_scales/projectile.tres")
 ## Distance between neighbouring cell centres, in world units, to turn `speed`
 ## into world units per second. The tower sets it before launching.
 var cell_length := 1.0
@@ -30,6 +32,12 @@ var splash_radius := 0.0
 
 var _target: Enemy
 var _aim := Vector3.ZERO
+
+
+func _ready() -> void:
+	# It flies too briefly to follow the zoom.
+	if zoom_scale != null:
+		scale *= zoom_scale.factor()
 
 
 func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> void:

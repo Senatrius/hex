@@ -49,6 +49,10 @@ const GROUP := &"towers"
 @export var turret: Node3D
 
 @export_group("Model")
+## How big it's drawn at each zoom. It resizes the nodes directly under the
+## tower in its scene (particles are only moved), never the tower itself, so
+## effects that show its reach keep their size.
+@export var zoom_scale: ZoomScale = preload("res://resources/zoom_scales/tower.tres")
 ## Where shots, ropes, tracers and combo ribbons start: a Marker3D on the
 ## model, usually under the turret so it swings with it. None: muzzle_height
 ## above the tower's base.
@@ -120,11 +124,45 @@ var _base_pattern: TargetPattern
 ## `pattern` with extra_reach added (made when needed; see reach_pattern()).
 var _reached: TargetPattern
 var _level_badge: Label3D
+## The scene's own nodes, and how high they reach at scale 1.
+var _model_parts: Array[Node3D] = []
+var _model_top := 0.0
+var _scaler: ZoomScaler
 ## The cells it shoots into, for quick lookups.
 var _targets: Dictionary[Vector2i, bool] = {}
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		# Before anything adds effects of its own.
+		for child in get_children():
+			if child is Node3D:
+				_model_parts.append(child)
+				_model_top = maxf(_model_top, _top_of(child, Transform3D.IDENTITY))
+
+
+## How high the meshes in and under `node` reach.
+static func _top_of(node: Node3D, above: Transform3D) -> float:
+	var at := above * node.transform
+	var top := 0.0
+	var mesh := node as MeshInstance3D
+	if mesh != null and mesh.mesh != null:
+		top = (at * mesh.mesh.get_aabb()).end.y
+	for child in node.get_children():
+		if child is Node3D:
+			top = maxf(top, _top_of(child, at))
+	return top
+
+
 func _ready() -> void:
+	_scaler = ZoomScaler.new(zoom_scale)
+	add_child(_scaler)
+	for part in _model_parts:
+		if part.top_level:
+			continue
+		var is_particles := part is CPUParticles3D or part is GPUParticles3D
+		_scaler.track(part, Vector3.ZERO,
+				ZoomScaler.Mode.MOVE if is_particles else ZoomScaler.Mode.RESIZE)
 	add_to_group(GROUP)
 	if animation_player != null:
 		fired.connect(_play_fire_animation)
@@ -134,7 +172,8 @@ func _ready() -> void:
 func muzzle_position() -> Vector3:
 	if muzzle != null and muzzle.is_inside_tree():
 		return muzzle.global_position
-	return global_transform * (Vector3.UP * muzzle_height)
+	var size := _scaler.factor() if _scaler != null else 1.0
+	return global_transform * (Vector3.UP * muzzle_height * size)
 
 
 func _play_fire_animation() -> void:
@@ -406,8 +445,9 @@ func _update_level_badge() -> void:
 		_level_badge.font_size = 28
 		_level_badge.outline_size = 8
 		_level_badge.pixel_size = 0.0012
-		_level_badge.position = Vector3(0.0, muzzle_height + 0.45, 0.0)
+		_level_badge.position = Vector3(0.0, _model_top * 1.1, 0.0)
 		add_child(_level_badge)
+		_scaler.track(_level_badge, Vector3.ZERO, ZoomScaler.Mode.MOVE)
 	_level_badge.visible = true
 	_level_badge.text = "Lv %d" % level
 	# Gold once it has picked an upgrade.

@@ -9,14 +9,19 @@ extends RewardEffect
 @export var hold_seconds: float = 3.0
 ## How high the "Militia!" call floats above the settlement, in hex sizes.
 @export var label_height: float = 0.9
+## How big the text is at each zoom.
+@export var label_scale: ZoomScale = preload("res://resources/zoom_scales/label.tres")
 @export var label_color: Color = Color(0.7, 0.85, 1.0)
 
 ## Captured settlements (site index) whose militia already turned out this
 ## wave → seconds left on their hold.
 var _holding: Dictionary[int, float] = {}
+var _scaler: ZoomScaler
 
 
 func _ready() -> void:
+	_scaler = ZoomScaler.new(label_scale)
+	add_child(_scaler)
 	system.wave_spawner.wave_started.connect(func(_wave: int) -> void: _holding.clear())
 
 
@@ -70,4 +75,5 @@ func _call_out(site: MapSite, map: MapGenerator) -> void:
 			+ label_height * grid.hex_size
 	add_child(label)
 	label.global_position = map.global_transform * spot
+	_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)
 	get_tree().create_timer(hold_seconds).timeout.connect(label.queue_free)

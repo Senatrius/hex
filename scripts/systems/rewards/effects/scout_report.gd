@@ -8,15 +8,20 @@ extends RewardEffect
 ## How high the labels float above the road, in hex sizes.
 @export var height: float = 0.55
 @export var font_size: int = 40
+## How big the text is at each zoom.
+@export var label_scale: ZoomScale = preload("res://resources/zoom_scales/label.tres")
 @export var color: Color = Color(1.0, 0.85, 0.55)
 
 var _labels: Node3D
+var _scaler: ZoomScaler
 
 
 func _ready() -> void:
 	_labels = Node3D.new()
 	_labels.name = "Labels"
 	add_child(_labels)
+	_scaler = ZoomScaler.new(label_scale)
+	add_child(_scaler)
 	var builder := system.road_builder()
 	builder.road_changed.connect(refresh)
 	system.wave_spawner.wave_started.connect(func(_wave: int) -> void: refresh())
@@ -56,3 +61,4 @@ func refresh() -> void:
 		spot.y = road_cell.height(grid, Vector2(spot.x, spot.z)) + height * grid.hex_size
 		_labels.add_child(label)
 		label.global_position = map.global_transform * spot
+		_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)

@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/towers/rockfall_tower.gd" id="1_tower"]
 [ext_resource type="PackedScene" path="res://scenes/falling_boulder.tscn" id="2_boulder"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_1.tres" id="3_pattern"]
 [ext_resource type="Resource" path="res://resources/tower_levels/rockfall_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_frame"]
 top_radius = 0.22
@@ -29,6 +30,7 @@ size = Vector3(0.06, 0.06, 0.6)
 
 [node name="RockfallTower" type="Node3D"]
 script = ExtResource("1_tower")
+zoom_scale = ExtResource("zoom_scale")
 display_name = "Rockfall"
 cost = 25
 projectile_scene = ExtResource("2_boulder")

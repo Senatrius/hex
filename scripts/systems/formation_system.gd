@@ -33,6 +33,8 @@ const ORIENTATIONS := 12
 ## Width of the ribbons, in cells.
 @export var ribbon_width: float = 0.08
 
+## The zoom the ribbons were last laid at.
+var _ribbon_zoom := 0.0
 var formations: Array[Formation] = []
 
 
@@ -148,15 +150,12 @@ func _form(formation: Formation) -> void:
 	for member in formation.members():
 		member.dormant = true
 		member.formation = formation
-	var length := core.cell_length
-	var target := tower.muzzle_position()
 	for feeder in formation.feeders:
 		var ribbon := Ribbon.new()
 		add_child(ribbon)
-		ribbon.build(feeder.muzzle_position(), target,
-				ribbon_arc * length, ribbon_width * length)
 		tower.fired.connect(ribbon.pulse)
 		formation.ribbons.append(ribbon)
+	_lay_ribbons(formation)
 	formations.append(formation)
 	formed.emit(formation)
 
@@ -169,18 +168,32 @@ func _link(formation: Formation) -> void:
 	effect.formation = formation
 	formation.effect = effect
 	add_child(effect)
-	var length := formation.core.cell_length
-	var core := formation.core
-	var target := core.muzzle_position()
 	for feeder in formation.feeders:
 		var ribbon := Ribbon.new()
 		add_child(ribbon)
-		ribbon.build(feeder.muzzle_position(), target,
-				ribbon_arc * length, ribbon_width * length)
 		effect.triggered.connect(ribbon.pulse)
 		formation.ribbons.append(ribbon)
+	_lay_ribbons(formation)
 	formations.append(formation)
 	formed.emit(formation)
+
+
+## Runs a formation's ribbons from each feeder's muzzle to the core's.
+func _lay_ribbons(formation: Formation) -> void:
+	var core := formation.tower if formation.tower != null else formation.core
+	var length := formation.core.cell_length
+	for i in formation.ribbons.size():
+		formation.ribbons[i].build(formation.feeders[i].muzzle_position(), core.muzzle_position(),
+				ribbon_arc * length, ribbon_width * length)
+
+
+## Towers change size with the zoom, and the ribbons' ends with them.
+func _process(_delta: float) -> void:
+	if is_equal_approx(_ribbon_zoom, ZoomScale.view_distance):
+		return
+	_ribbon_zoom = ZoomScale.view_distance
+	for formation in formations:
+		_lay_ribbons(formation)
 
 
 func _break(formation: Formation) -> void:

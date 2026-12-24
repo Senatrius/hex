@@ -39,6 +39,8 @@ static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 @export var bounty: int = 1
 
 @export_group("Model")
+## How big it's drawn at each zoom.
+@export var zoom_scale: ZoomScale = preload("res://resources/zoom_scales/enemy.tres")
 ## Where projectiles aim, above the enemy's feet (when there's no aim_marker).
 @export var aim_height: float = 0.35
 ## Optional Marker3D on the model where shots aim (the chest, say). It follows
@@ -103,6 +105,8 @@ var route: Curve3D
 ## Part of a besieged settlement's garrison (see WaveSpawner.besiege()): it
 ## doesn't hurt the camp, it breaks the siege.
 var garrison := false
+## Drawn this much bigger than its kind (garrison troops).
+var size_factor := 1.0
 ## The hex it stands in (the one its feet are inside), for towers to target.
 ## HexGrid.NO_HEX until it starts walking.
 var cell := HexGrid.NO_HEX
@@ -528,10 +532,10 @@ func _heal_nearby(delta: float) -> void:
 		if other != null and other != self and other.is_alive() \
 				and here.distance_to(Vector2(other.global_position.x, other.global_position.z)) <= reach:
 			other.heal(heal_per_second * heal_interval)
-	_show_heal_ring(reach)
+	_show_heal_ring()
 
 
-func _show_heal_ring(reach: float) -> void:
+func _show_heal_ring() -> void:
 	if _heal_ring == null:
 		_heal_ring = MeshInstance3D.new()
 		_heal_ring.name = "HealRing"
@@ -549,11 +553,14 @@ func _show_heal_ring(reach: float) -> void:
 		_heal_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_heal_ring.position = Vector3(0.0, 0.05, 0.0)
 		add_child(_heal_ring)
-	# The ring is in its own space: undo its scale to keep the reach.
-	var s := maxf(scale.x, 0.001)
-	_heal_ring.scale = Vector3.ONE * reach / s
+	_size_heal_ring()
 	_heal_ring.visible = true
 	_heal_flash = 0.3
+
+
+## The ring shows the real reach, whatever size the enemy is drawn at.
+func _size_heal_ring() -> void:
+	_heal_ring.scale = Vector3.ONE * heal_radius_cells * _cell_length / maxf(scale.x, 0.001)
 
 
 ## A see-through bubble while the shield holds, fainter as it wears down.
@@ -590,8 +597,13 @@ func _move() -> void:
 		cell = _grid.hex_at(here)
 	# Face the way it walks, staying upright on steps.
 	var facing := Vector3(ahead.x - here.x, 0.0, ahead.z - here.z)
+	var turned := basis.orthonormalized()
 	if facing.length_squared() > 0.000001:
-		basis = Basis.looking_at(facing)
+		turned = Basis.looking_at(facing)
+	var size := size_factor * (zoom_scale.factor() if zoom_scale != null else 1.0)
+	basis = turned.scaled(Vector3.ONE * size)
+	if _heal_ring != null and _heal_ring.visible:
+		_size_heal_ring()
 
 
 ## Plays the animation for what it's doing now (see animation_player).

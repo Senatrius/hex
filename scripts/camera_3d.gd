@@ -205,6 +205,9 @@ func _apply() -> void:
 	var offset := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	global_position = focus + offset * distance
 	near = maxf(distance * near_share, 0.05)
+	# Enemies, towers and markers grow as it zooms out.
+	var grid := _grid()
+	ZoomScale.view_distance = distance / (grid.hex_size if grid != null else 1.0)
 	look_at(focus, Vector3.UP)
 
 

@@ -379,7 +379,7 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 	_add(enemy)
 	if garrison:
 		# Garrison troops are a little bigger, so they stand out.
-		enemy.scale = Vector3.ONE * 1.25
+		enemy.size_factor = 1.25
 	var grid := road_builder.map.grid
 	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs, way.decks)
 	_counted(enemy)
