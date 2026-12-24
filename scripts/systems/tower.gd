@@ -380,7 +380,10 @@ func next_choices() -> Array[TowerPerk]:
 	if not can_level_up():
 		return []
 	var milestone := levels.milestone_at(level + 1)
-	return milestone.choices if milestone != null else ([] as Array[TowerPerk])
+	if milestone == null:
+		return []
+	return milestone.choices.filter(func(perk: TowerPerk) -> bool:
+		return perk.needs == null or perks.has(perk.needs))
 
 
 ## Goes up a level, taking `perk` when the next level is a milestone (it must

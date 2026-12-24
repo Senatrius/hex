@@ -52,7 +52,256 @@ swaps = Dictionary[StringName, Resource]({
 script = ExtResource("4_tower_milestone")
 choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")])
 
+[sub_resource type="Resource" id="Resource_21"]
+script = ExtResource("2_stat_change")
+property = &"trail_cells"
+op = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_22"]
+script = ExtResource("3_tower_perk")
+display_name = "Dripping"
+description = "Sticky enemies leave puddles up to two cells past the spray. Whoever walks through them gets sticky too."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_21")])
+
+[sub_resource type="Resource" id="Resource_23"]
+script = ExtResource("2_stat_change")
+property = &"stop_extra"
+op = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_24"]
+script = ExtResource("3_tower_perk")
+display_name = "Thick glue"
+description = "Enemies stay stuck for a second longer."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_23")])
+
+[sub_resource type="Resource" id="Resource_25"]
+script = ExtResource("2_stat_change")
+property = &"puddle_fire_seconds"
+op = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="Resource_26"]
+script = ExtResource("3_tower_perk")
+display_name = "Burning puddles"
+description = "Where a burning enemy walks through the oil, the road burns for 3 s."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_25")])
+
+[sub_resource type="Resource" id="Resource_27"]
+script = ExtResource("2_stat_change")
+property = &"slip_cells"
+op = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="Resource_28"]
+script = ExtResource("3_tower_perk")
+display_name = "Slippery"
+description = "Enemies slip once they are covered: they slide back half a cell, are down for a moment, and runners lose their speed."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_27")])
+
+[sub_resource type="Resource" id="Resource_29"]
+script = ExtResource("2_stat_change")
+property = &"shatter_share"
+op = 3
+amount = 0.4
+
+[sub_resource type="Resource" id="Resource_30"]
+script = ExtResource("3_tower_perk")
+display_name = "Shatter"
+description = "A frozen enemy that dies bursts, and does 40% of its full health to everyone within a cell."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_29")])
+
+[sub_resource type="Resource" id="Resource_31"]
+script = ExtResource("2_stat_change")
+property = &"stop_extra"
+op = 1
+amount = 1.5
+
+[sub_resource type="Resource" id="Resource_32"]
+script = ExtResource("3_tower_perk")
+display_name = "Deep freeze"
+description = "Enemies stay frozen for 1.5 s longer."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_31")])
+
+[sub_resource type="Resource" id="Resource_33"]
+script = ExtResource("2_stat_change")
+property = &"shared_damage"
+op = 3
+amount = 0.4
+
+[sub_resource type="Resource" id="Resource_34"]
+script = ExtResource("3_tower_perk")
+display_name = "Stuck together"
+description = "Stuck enemies next to each other share the pain: each takes 40% of what the others take."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_33")])
+
+[sub_resource type="Resource" id="Resource_35"]
+script = ExtResource("2_stat_change")
+property = &"wear_seconds"
+op = 0
+amount = 20.0
+
+[sub_resource type="Resource" id="Resource_36"]
+script = ExtResource("3_tower_perk")
+display_name = "Superglue"
+description = "The glue hardly ever wears off."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_35")])
+
+[sub_resource type="Resource" id="Resource_37"]
+script = ExtResource("2_stat_change")
+property = &"burn_dps"
+op = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="Resource_38"]
+script = ExtResource("3_tower_perk")
+display_name = "Hot oil"
+description = "The oil burns twice as hot."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_37")])
+
+[sub_resource type="Resource" id="Resource_39"]
+script = ExtResource("2_stat_change")
+property = &"smoke_exposure"
+op = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="Resource_40"]
+script = ExtResource("3_tower_perk")
+display_name = "Black smoke"
+description = "Burning enemies in the oil take 30% more damage from everything."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_39")])
+
+[sub_resource type="Resource" id="Resource_41"]
+script = ExtResource("2_stat_change")
+property = &"snap_share"
+op = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="Resource_42"]
+script = ExtResource("3_tower_perk")
+display_name = "Cold snap"
+description = "When an enemy freezes, everyone within a cell gets half way there too."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_41")])
+
+[sub_resource type="Resource" id="Resource_43"]
+script = ExtResource("2_stat_change")
+property = &"stop_exposure"
+op = 3
+amount = 1.5
+
+[sub_resource type="Resource" id="Resource_44"]
+script = ExtResource("3_tower_perk")
+display_name = "Brittle"
+description = "Frozen enemies take 50% more damage from everything."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_43")])
+
+[sub_resource type="Resource" id="Resource_45"]
+script = ExtResource("2_stat_change")
+property = &"tear_share"
+op = 3
+amount = 0.2
+
+[sub_resource type="Resource" id="Resource_46"]
+script = ExtResource("3_tower_perk")
+display_name = "Tear loose"
+description = "Getting loose costs an enemy 20% of its full health (bosses 4%)."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_45")])
+
+[sub_resource type="Resource" id="Resource_47"]
+script = ExtResource("2_stat_change")
+property = &"hits_fliers"
+op = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_48"]
+script = ExtResource("3_tower_perk")
+display_name = "Flypaper"
+description = "The glue reaches fliers too, and pulls the stuck ones to the ground."
+needs = SubResource("Resource_4")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_47")])
+
+[sub_resource type="Resource" id="Resource_49"]
+script = ExtResource("2_stat_change")
+property = &"flash_seconds"
+op = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="Resource_50"]
+script = ExtResource("3_tower_perk")
+display_name = "Flash fire"
+description = "When an oily enemy catches fire, it and everyone within a cell take 3 s of burning at once."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_49")])
+
+[sub_resource type="Resource" id="Resource_51"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_52"]
+script = ExtResource("3_tower_perk")
+display_name = "Gusher"
+description = "Sprays one cell further."
+needs = SubResource("Resource_5")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_51")])
+
+[sub_resource type="Resource" id="Resource_53"]
+script = ExtResource("2_stat_change")
+property = &"finish_share"
+op = 3
+amount = 0.25
+
+[sub_resource type="Resource" id="Resource_54"]
+script = ExtResource("3_tower_perk")
+display_name = "Absolute zero"
+description = "Enemies with a quarter of their health or less die the moment they freeze (not bosses)."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_53")])
+
+[sub_resource type="Resource" id="Resource_55"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_56"]
+script = ExtResource("3_tower_perk")
+display_name = "Blizzard"
+description = "Sprays one cell further."
+needs = SubResource("Resource_6")
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_55")])
+
+[sub_resource type="Resource" id="Resource_57"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_24"), SubResource("Resource_26"), SubResource("Resource_28"), SubResource("Resource_30"), SubResource("Resource_32")])
+
+[sub_resource type="Resource" id="Resource_58"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_34"), SubResource("Resource_36"), SubResource("Resource_38"), SubResource("Resource_40"), SubResource("Resource_42"), SubResource("Resource_44")])
+
+[sub_resource type="Resource" id="Resource_59"]
+script = ExtResource("4_tower_milestone")
+level = 20
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_46"), SubResource("Resource_48"), SubResource("Resource_50"), SubResource("Resource_52"), SubResource("Resource_54"), SubResource("Resource_56")])
+
 [resource]
 script = ExtResource("5_tower_levels")
 growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
-milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_7")])
+milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_7"), SubResource("Resource_57"), SubResource("Resource_58"), SubResource("Resource_59")])

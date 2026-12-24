@@ -12,6 +12,10 @@ signal raided(enemy: Enemy)
 ## It died with cargo (see cargo_scene): whoever spawned it releases the cargo
 ## where it died (WaveSpawner does).
 signal cargo_dropped(enemy: Enemy)
+## It lost `amount` of shield and health, all modifiers counted.
+signal hurt(enemy: Enemy, amount: float)
+## It caught fire (it wasn't burning before).
+signal caught_fire(enemy: Enemy)
 
 ## Every living enemy is in this group, so towers can find them.
 const GROUP := &"enemies"
@@ -439,19 +443,18 @@ func is_slowed() -> bool:
 	return _slow_left > 0.0 or (coating != null and coating.speed_factor() < 1.0)
 
 
-## Sprays it with `liquid` for `seconds` (see Coating), at `flow` times the
-## usual rate. It wears off over `wear_seconds` afterwards, and burns with
-## `burn_dps` if it is the kind that burns.
-func coat(liquid: Liquid, seconds: float, flow: float, wear_seconds: float, burn_dps: float) -> void:
+## Puts `share` of a full cover of `spray` on it (see Coating), less for big
+## enemies. Returns whether that is what covered it.
+func coat(spray: Spray, share: float) -> bool:
 	if _done:
-		return
+		return false
 	if coating == null:
 		var meshes: Array[GeometryInstance3D] = []
 		for node in find_children("*", "MeshInstance3D", true, false):
 			if not _is_marking(node):
 				meshes.append(node)
 		coating = Coating.new(self, meshes)
-	coating.add(liquid, seconds * flow * coat_factor / liquid.fill_seconds, wear_seconds, burn_dps)
+	return coating.add(spray, share * coat_factor)
 
 
 ## Whether `node` is one of the signs drawn on it (bubble, flame…), not its
@@ -469,9 +472,12 @@ func ignite(dps: float, seconds: float, spreads: bool = false) -> void:
 		return
 	if _burn_left <= 0.0 or dps > _burn_dps:
 		_burn_dps = dps
+	var caught := _burn_left <= 0.0
 	_burn_left = maxf(_burn_left, seconds)
 	_burn_spreads = _burn_spreads or spreads
 	_show_flame(true)
+	if caught:
+		caught_fire.emit(self)
 
 
 func is_burning() -> bool:
@@ -675,7 +681,10 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	if coating != null:
 		amount *= coating.damage_factor(type)
 		if type == Damage.Type.FIRE and coating.burns() and not is_burning():
-			ignite(coating.burn_dps, coating.liquid.burn_seconds, true)
+			ignite(coating.spray.burn_dps, coating.liquid.burn_seconds, true)
+			# Others going up in flames may have killed it.
+			if _done:
+				return
 	if is_climbing():
 		amount *= climbing_damage_factor
 	amount *= _exposed_factor
@@ -687,6 +696,9 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 		# A burst may have killed it.
 		if _done or amount <= 0.0:
 			return
+	hurt.emit(self, minf(amount, health + _shield))
+	if _done:
+		return
 	if shield > 0.0:
 		_since_hurt = 0.0
 		var soaked := minf(_shield, amount)

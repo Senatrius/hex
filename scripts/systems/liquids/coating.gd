@@ -7,17 +7,15 @@ extends RefCounted
 ## Seconds after the last spray before it starts to wear off.
 const HOLD_SECONDS := 0.3
 
-## What is on it, or null.
+## What is on it, or null, and the spray it came from.
 var liquid: Liquid
+var spray: Spray
 ## How covered it is, 0 to 1.
 var amount := 0.0
-## Damage per second it burns with, if it burns.
-var burn_dps := 0.0
 
 ## The model the look goes on, and its meshes.
 var _body: Node3D
 var _meshes: Array[GeometryInstance3D] = []
-var _wear_seconds := 1.0
 var _hold_left := 0.0
 var _stopped_left := 0.0
 var _shown_overlay: Material
@@ -31,24 +29,25 @@ func _init(body: Node3D, meshes: Array[GeometryInstance3D]) -> void:
 	_meshes = meshes
 
 
-## Sprays `share` of a full cover of `p_liquid` on it, which wears off over
-## `wear_seconds` once the spraying stops.
-func add(p_liquid: Liquid, share: float, wear_seconds: float, p_burn_dps: float) -> void:
-	if liquid != null and liquid != p_liquid:
+## Adds `share` of a full cover of `p_spray`. Returns whether that is what
+## covered it (and stopped it, if its liquid does).
+func add(p_spray: Spray, share: float) -> bool:
+	if liquid != null and liquid != p_spray.liquid:
 		if not liquid.washes_off:
-			return
+			return false
 		clear()
-	liquid = p_liquid
-	burn_dps = p_burn_dps
-	_wear_seconds = maxf(wear_seconds, 0.05)
+	liquid = p_spray.liquid
+	spray = p_spray
 	_hold_left = HOLD_SECONDS
 	if is_stopping():
-		return
+		return false
+	var covered := amount < 1.0 and amount + share >= 1.0
 	amount = minf(amount + share, 1.0)
-	if amount >= 1.0 and liquid.stop_seconds > 0.0:
-		_stopped_left = liquid.stop_seconds
+	if covered and liquid.stop_seconds > 0.0:
+		_stopped_left = liquid.stop_seconds + spray.stop_extra
 		_show_stop(true)
 	_show()
+	return covered
 
 
 func tick(delta: float) -> void:
@@ -62,7 +61,7 @@ func tick(delta: float) -> void:
 		_show_stop(false)
 	_hold_left -= delta
 	if _hold_left <= 0.0:
-		amount -= delta / _wear_seconds
+		amount -= delta / maxf(spray.wear_seconds, 0.05)
 		if amount <= 0.0:
 			clear()
 			return
@@ -71,6 +70,7 @@ func tick(delta: float) -> void:
 
 func clear() -> void:
 	liquid = null
+	spray = null
 	amount = 0.0
 	_stopped_left = 0.0
 	_show_stop(false)
