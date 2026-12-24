@@ -25,7 +25,7 @@ const ORIENTATIONS := 12
 	preload("res://resources/formations/conductive_mud.tres"),
 	preload("res://resources/formations/fire_arrows.tres"),
 	preload("res://resources/formations/greek_fire.tres"),
-	preload("res://resources/formations/rockslide.tres"),
+	preload("res://resources/formations/ninepins.tres"),
 	preload("res://resources/formations/mark.tres"),
 ]
 ## Height of the ribbons' arc, in cells.

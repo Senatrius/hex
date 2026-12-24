@@ -1,0 +1,66 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/towers/net_tower.gd" id="1_tower"]
+[ext_resource type="PackedScene" path="res://scenes/net_shot.tscn" id="2_net"]
+[ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="3_pattern"]
+[ext_resource type="Resource" path="res://resources/tower_levels/net_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/net.svg" id="map_icon"]
+[ext_resource type="Shader" path="res://assets/shaders/net.gdshader" id="4_shader"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 0.24
+bottom_radius = 0.32
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.45, 0.32, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+size = Vector3(0.08, 0.08, 0.75)
+
+[sub_resource type="SphereMesh" id="SphereMesh_bundle"]
+radius = 0.17
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_net"]
+shader = ExtResource("4_shader")
+shader_parameter/meshes = Vector2(8, 4)
+shader_parameter/rope_width = 0.45
+
+[node name="NetTower" type="Node3D" node_paths=PackedStringArray("turret")]
+script = ExtResource("1_tower")
+map_icon = ExtResource("map_icon")
+zoom_scale = ExtResource("zoom_scale")
+display_name = "Net thrower"
+cost = 25
+projectile_scene = ExtResource("2_net")
+pattern = ExtResource("3_pattern")
+target_order = 7
+damage = 4.0
+fire_interval = 3.5
+splash_cells = 0.7
+muzzle_height = 0.85
+turret = NodePath("Turret")
+levels = ExtResource("lv_levels")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("CylinderMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Turret" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Arm" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 0.819, -0.574, 0, 0.574, 0.819, 0, 0.12, 0)
+mesh = SubResource("BoxMesh_arm")
+surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+
+[node name="Bundle" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.3)
+mesh = SubResource("SphereMesh_bundle")
+surface_material_override/0 = SubResource("ShaderMaterial_net")

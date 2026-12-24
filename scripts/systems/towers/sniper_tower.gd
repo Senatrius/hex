@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 ## Whether `hex` is high ground: it has a neighbour lower than it across a
-## cliff, so the tower stands at a cliff's top edge (as a Rockfall does).
+## cliff, so the tower stands at a cliff's top edge.
 func is_on_high_ground(hex: Vector2i) -> bool:
 	if grid == null or not grid.has_hex(hex):
 		return false

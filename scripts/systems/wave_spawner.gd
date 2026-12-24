@@ -18,6 +18,9 @@ extends Node3D
 ## raid_waves waves), then turns round and carries on to the camp like the
 ## rest. Garrisons never bring raiders.
 ##
+## Enemies come in squads (see WaveSquads), a squad at a time from each spawn
+## point in turn, with a pause after each that keeps the wave's overall pace.
+##
 ## Also pays out what sites give: a treasure's gold once, when the road first
 ## reaches it, and every captured settlement's gold after each wave. The UI is
 ## a placeholder until there is a proper HUD.
@@ -57,8 +60,14 @@ signal closed_ends_changed
 @export var first_wave_size: int = 5
 ## Extra enemies in every wave after the first (without a profile).
 @export var wave_size_growth: int = 2
-## Seconds between two enemies of a wave.
+## Seconds per enemy of a wave, on average: a squad of 4 comes close together,
+## and the next one 4 times this after it.
 @export var spawn_interval: float = 1.0
+## Gap between the enemies of a squad, in cells.
+@export var squad_spacing_cells: float = 0.35
+## Squad size for garrisons, raiders and enemies without an EnemyKind (kinds
+## have their own).
+@export_range(1, 12) var squad_size: int = 4
 ## Extra enemies for every open end past the first, as a part of the wave:
 ## with p = 0.2 a wave of 30 over 2 ends is 36, 18 from each. Branching
 ## spreads enemies out but brings more of them.
@@ -104,8 +113,14 @@ var garrison_setup: Callable
 var _closed_ends: Array[Array] = []
 
 var _to_spawn := 0
-## The scenes of this wave's enemies still to come, in order.
-var _queue: Array[PackedScene] = []
+## The squads still to come from each route (same order as _routes).
+var _route_squads: Array[Array] = []
+## What is left of the squad coming out now, the route it comes from, whether
+## it is the garrison's, and the seconds left of its share of the wave.
+var _squad: Array = []
+var _squad_route := 0
+var _squad_garrison := false
+var _squad_time := 0.0
 var _plan: WavePlan
 var _spawn_timer := 0.0
 var _alive := 0
@@ -114,8 +129,6 @@ var _routes: Array[RoadNetwork.Route] = []
 ## The raiders' version of each route (same order; null where that route
 ## sends no raiders), or empty with nothing to raid.
 var _raid_routes: Array[RoadNetwork.Route] = []
-## Wave enemies spawned so far from each route (same order as _routes).
-var _route_spawned: Array[int] = []
 var _next_route := 0
 var _enemies: Node3D
 var _status: Label
@@ -134,7 +147,6 @@ var _garrison_to_spawn := 0
 var _garrison_alive := 0
 ## Garrison enemies that got through to the camp this siege.
 var _breaches := 0
-var _spawn_count := 0
 var _besiege_button: Button
 var _close_button: Button
 var _message := ""
@@ -159,8 +171,7 @@ func _process(delta: float) -> void:
 	if _to_spawn > 0 or _garrison_to_spawn > 0:
 		_spawn_timer -= delta
 		if _spawn_timer <= 0.0:
-			_spawn_next()
-			_spawn_timer += spawn_interval
+			_spawn_timer += _spawn_next()
 	elif _alive == 0:
 		_finish_wave()
 
@@ -311,22 +322,34 @@ func health_factor(number: int) -> float:
 	return profile.health_factor(number) if profile != null else 1.0
 
 
-## The scenes of wave `number`'s enemies with `ends` spawn points, in the
-## order they come: every kind spread through the wave, not in blocks.
-func wave_queue(number: int, ends: int) -> Array[PackedScene]:
-	var slots: Array = []  # [position, order, scene]
+## The kinds of wave `number`'s enemies with `ends` spawn points, in order,
+## before they form squads: every kind spread through the wave. Null is
+## enemy_scene (no profile).
+func wave_queue(number: int, ends: int) -> Array[EnemyKind]:
+	var slots: Array = []  # [position, order, kind]
 	var order := 0
 	for group in wave_groups(number, ends):
-		var scene := group.kind.scene if group.kind != null else enemy_scene
 		for i in group.count:
-			slots.append([(i + 0.5) / group.count, order, scene])
+			slots.append([(i + 0.5) / group.count, order, group.kind])
 			order += 1
 	slots.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
-	var queue: Array[PackedScene] = []
+	var queue: Array[EnemyKind] = []
 	for slot: Array in slots:
 		queue.append(slot[2])
 	return queue
+
+
+## Deals `queue` out to the routes in turn, so each gets an equal share (the
+## one forecast() shows), picks the raiders, and forms each route's squads.
+func _form_squads(queue: Array[EnemyKind]) -> void:
+	_route_squads.clear()
+	for route in _routes.size():
+		var orders: Array[SpawnOrder] = []
+		var raids := not _raid_routes.is_empty() and _raid_routes[route] != null
+		for i in range(route, queue.size(), _routes.size()):
+			orders.append(SpawnOrder.new(queue[i], raids and is_raider(orders.size())))
+		_route_squads.append(WaveSquads.form(orders, squad_size))
 
 
 ## "8 Grunts, 3 Runners" for wave `number` with the current spawn points, and
@@ -423,13 +446,10 @@ func start_wave(site: MapSite = null) -> void:
 		for i in _routes.size():
 			_raid_routes.append(road.raid_route(_routes[i], targets)
 					if _sends_raiders(i >= open_ends) else null)
-	_route_spawned.clear()
-	_route_spawned.resize(_routes.size())
 	_siege = site
 	_garrison_to_spawn = 0
 	_garrison_alive = 0
 	_breaches = 0
-	_spawn_count = 0
 	_message = ""
 	if site != null:
 		_siege_route = road.route_from_site(site.index)
@@ -437,8 +457,11 @@ func start_wave(site: MapSite = null) -> void:
 	_next_route = 0
 	wave += 1
 	running = true
-	_queue = wave_queue(wave, _routes.size()) if not _routes.is_empty() else ([] as Array[PackedScene])
-	_to_spawn = _queue.size()
+	var queue := wave_queue(wave, _routes.size()) if not _routes.is_empty() else ([] as Array[EnemyKind])
+	_form_squads(queue)
+	_to_spawn = queue.size()
+	_squad.clear()
+	_squad_garrison = false
 	_spawn_timer = 0.0
 	road_builder.building_enabled = false
 	_refresh_ui()
@@ -452,30 +475,49 @@ func besiege() -> void:
 		start_wave(site)
 
 
-## Spawns the next enemy: garrison and wave take turns while both have some.
-func _spawn_next() -> void:
-	_spawn_count += 1
-	var garrison_turn := _garrison_to_spawn > 0 and (_to_spawn == 0 or _spawn_count % 2 == 0)
-	if garrison_turn:
+## Spawns the next enemy, and returns the seconds until the one after it: a
+## short gap within a squad, a pause after its last.
+func _spawn_next() -> float:
+	if _squad.is_empty():
+		_next_squad()
+	var order: SpawnOrder = _squad.pop_front()
+	var enemy: Enemy
+	if _squad_garrison:
 		_garrison_to_spawn -= 1
 		_garrison_alive += 1
-		_spawn(_siege_route, true)
+		enemy = _spawn(_siege_route, true)
 	else:
 		_to_spawn -= 1
-		var scene: PackedScene = _queue.pop_front() if not _queue.is_empty() else enemy_scene
-		var from_route := _route_spawned[_next_route]
-		_route_spawned[_next_route] += 1
-		var raider := is_raider(from_route) and not _raid_routes.is_empty() \
-				and _raid_routes[_next_route] != null
-		if raider:
-			_spawn(_raid_routes[_next_route], false, true)
+		if order.raider:
+			enemy = _spawn(_raid_routes[_squad_route], false, true)
 		else:
-			_spawn(_routes[_next_route], false, false, scene)
+			enemy = _spawn(_routes[_squad_route], false, false,
+					order.kind.scene if order.kind != null else enemy_scene)
+	var wait := _squad_time
+	if not _squad.is_empty():
+		wait = minf(squad_spacing_cells / maxf(enemy.speed, 0.01), spawn_interval)
+	_squad_time -= wait
+	return wait
+
+
+## Takes the next squad: garrison and wave take turns while both have some,
+## and so do the wave's routes.
+func _next_squad() -> void:
+	_squad_garrison = _garrison_to_spawn > 0 and (_to_spawn == 0 or not _squad_garrison)
+	if _squad_garrison:
+		for i in mini(squad_size, _garrison_to_spawn):
+			_squad.append(SpawnOrder.new())
+	else:
+		while _route_squads[_next_route].is_empty():
+			_next_route = (_next_route + 1) % _routes.size()
+		_squad = _route_squads[_next_route].pop_front()
+		_squad_route = _next_route
 		_next_route = (_next_route + 1) % _routes.size()
+	_squad_time = _squad.size() * spawn_interval
 
 
 func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
-		scene: PackedScene = null) -> void:
+		scene: PackedScene = null) -> Enemy:
 	var packed := raider_scene if raider else (scene if scene != null else enemy_scene)
 	var enemy := packed.instantiate() as Enemy
 	enemy.garrison = garrison
@@ -492,6 +534,7 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 	var grid := road_builder.map.grid
 	enemy.start(way.curve, HexGrid.SQRT3 * grid.hex_size, grid, way.climbs, way.decks)
 	_counted(enemy)
+	return enemy
 
 
 ## Toughens `enemy` for this wave, wires it up and puts it in the world.
@@ -576,6 +619,8 @@ func _break_siege() -> void:
 	var site := _siege
 	_siege = null
 	_garrison_to_spawn = 0
+	if _squad_garrison:
+		_squad.clear()
 	for node in _enemies.get_children():
 		var enemy := node as Enemy
 		if enemy != null and enemy.garrison and enemy.is_alive():
@@ -675,7 +720,8 @@ func _finish_wave() -> void:
 func _lose() -> void:
 	running = false
 	_to_spawn = 0
-	_queue.clear()
+	_route_squads.clear()
+	_squad.clear()
 	for enemy in _enemies.get_children():
 		enemy.queue_free()
 	_alive = 0

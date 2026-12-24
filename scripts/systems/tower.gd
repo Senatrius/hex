@@ -87,7 +87,7 @@ var dormant := false
 ## can_stand_at().
 @export var ground: Ground = Ground.LAND
 ## Whether it can hit flying enemies (see Enemy.flying). Ground-bound towers
-## (mud, rollers, rockfalls) can't, and their splash passes under them too.
+## (mud, rollers) can't, and their splash passes under them too.
 @export var hits_fliers: bool = true
 
 @export_group("Levels")
@@ -586,7 +586,8 @@ func _aim_at(target: Enemy) -> void:
 			turret.global_basis = Basis.looking_at(ahead) * Basis.from_scale(turret.scale)
 
 
-func _fire(target: Enemy) -> void:
+## Fires one projectile at `target`, and returns it.
+func _fire(target: Enemy) -> Projectile:
 	_aim_at(target)
 	var projectile := projectile_scene.instantiate() as Projectile
 	# A sibling, not a child, so it does not move with the tower.
@@ -598,6 +599,7 @@ func _fire(target: Enemy) -> void:
 	projectile.damage_type = damage_type
 	projectile.hits_fliers = hits_fliers
 	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
+	return projectile
 
 
 func _on_shot_landed(point: Vector3) -> void:

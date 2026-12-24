@@ -22,6 +22,11 @@ func damage_multiplier(_tower: Tower, _target: Enemy) -> float:
 	return 1.0
 
 
+## Cells `tower`'s bolts fly on past the end of its line (a BallistaTower's).
+func extra_flight_cells() -> float:
+	return 0.0
+
+
 ## Whether lightning jumping to `enemy` costs `tower` (a ChainTower) none of
 ## its jumps.
 func is_free_jump(_tower: Tower, _enemy: Enemy) -> bool:

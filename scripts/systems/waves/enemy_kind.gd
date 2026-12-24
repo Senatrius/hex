@@ -18,6 +18,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var stickiness: float = 0.7
 ## While it isn't coming, the chance it starts coming in the next wave.
 @export_range(0.0, 1.0, 0.05) var start_chance: float = 0.3
+## How many walk together (see WaveSquads).
+@export_range(1, 12) var squad_size: int = 4
+## Walks inside another kind's squad instead of one of its own, for kinds that
+## look after others.
+@export var escort: bool = false
 
 
 ## A stat of the enemy its scene makes (an Enemy property, such as weakness),
@@ -62,6 +67,8 @@ func defences() -> String:
 		parts.append("drops %d when killed" % stat(&"cargo_count"))
 	if stat(&"siege_damage") > 1.0:
 		parts.append("breaks barricades")
+	if stat(&"cuts_nets"):
+		parts.append("cuts nets")
 	if stat(&"climb_speed") >= 0.99 and not stat(&"flying"):
 		parts.append("climbs fast")
 	return ", ".join(parts)

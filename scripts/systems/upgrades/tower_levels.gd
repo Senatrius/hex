@@ -15,9 +15,9 @@ extends Resource
 ## cost (set it for towers that aren't built, like a formation's tower).
 @export var cost_base: int = 0
 ## The first level-up costs this share of that.
-@export var cost_share: float = 0.5
+@export var cost_share: float = 0.3
 ## Each level-up after that costs this many times the one before.
-@export var cost_growth: float = 1.12
+@export var cost_growth: float = 1.1
 
 
 ## The gold it costs to go from `level` to the next, for a tower that costs

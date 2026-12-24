@@ -31,20 +31,30 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_3")])
 
 [sub_resource type="Resource" id="Resource_5"]
 script = ExtResource("2_stat_change")
-property = &"damage"
-amount = 1.6
+property = &"continuous"
+op = 3
 
 [sub_resource type="Resource" id="Resource_6"]
 script = ExtResource("2_stat_change")
-property = &"jumps"
-op = 1
-amount = -1
+property = &"fire_interval"
+op = 2
+amount = 8.0
+
+[sub_resource type="Resource" id="Resource_24"]
+script = ExtResource("2_stat_change")
+property = &"damage"
+amount = 0.125
+
+[sub_resource type="Resource" id="Resource_25"]
+script = ExtResource("2_stat_change")
+property = &"jump_reach"
+amount = 0.5
 
 [sub_resource type="Resource" id="Resource_7"]
 script = ExtResource("3_tower_perk")
-display_name = "Overcharge"
-description = "60% more damage, one jump fewer."
-changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_5"), SubResource("Resource_6")])
+display_name = "Inductance"
+description = "The pulses become one steady arc. It jumps only half as far, but never lets go, and doubles in strength while it stays on one target. Best on packed squads, poor against armour."
+changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_5"), SubResource("Resource_6"), SubResource("Resource_24"), SubResource("Resource_25")])
 
 [sub_resource type="Resource" id="Resource_8"]
 script = ExtResource("4_tower_milestone")
@@ -52,13 +62,13 @@ choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubReso
 
 [sub_resource type="Resource" id="Resource_9"]
 script = ExtResource("2_stat_change")
-property = &"jump_cells"
+property = &"jump_reach"
 op = 1
 
 [sub_resource type="Resource" id="Resource_10"]
 script = ExtResource("3_tower_perk")
 display_name = "Arc"
-description = "Jumps reach 2 cells."
+description = "Jumps reach a cell further."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_9")])
 
 [sub_resource type="Resource" id="Resource_11"]
@@ -86,7 +96,7 @@ amount = 0.3
 [sub_resource type="Resource" id="Resource_15"]
 script = ExtResource("3_tower_perk")
 display_name = "Stun"
-description = "Every enemy struck is held for 0.3 s."
+description = "Every enemy struck is held for 0.3 s. A steady arc holds each one again every 1.5 s."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_14")])
 
 [sub_resource type="Resource" id="Resource_16"]

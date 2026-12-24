@@ -1,7 +1,8 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
-[ext_resource type="Script" path="res://scripts/systems/tower.gd" id="1_tower"]
+[ext_resource type="Script" path="res://scripts/systems/towers/ballista_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/line_4.tres" id="2_pattern"]
+[ext_resource type="PackedScene" path="res://scenes/piercing_bolt.tscn" id="3_bolt"]
 [ext_resource type="Resource" path="res://resources/tower_levels/ballista_tower.tres" id="lv_levels"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
 [ext_resource type="Texture2D" path="res://assets/icons/map/ballista.svg" id="map_icon"]
@@ -35,10 +36,11 @@ display_name = "Ballista"
 cost = 20
 pattern = ExtResource("2_pattern")
 damage = 14.0
-fire_interval = 1.6
+fire_interval = 2.2
 muzzle_height = 0.55
 turret = NodePath("Turret")
 levels = ExtResource("lv_levels")
+bolt_scene = ExtResource("3_bolt")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)

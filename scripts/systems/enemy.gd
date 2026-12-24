@@ -105,9 +105,12 @@ static var _bubble_carriers: Array[Enemy] = []
 
 @export_group("Kind")
 ## Flies along the road: ladders don't slow it, barricades don't stop it, and
-## ground-only things (mud, rollers, rockfalls, spikes, burning ground) can't
-## touch it (see Tower.hits_fliers).
+## ground-only things (mud, rollers, spikes, burning ground) can't touch it (see
+## Tower.hits_fliers). Off while a net keeps it on the ground (see
+## bring_down()).
 @export var flying: bool = false
+## How far its model sinks when it is brought down.
+@export var flying_height: float = 0.0
 ## Speed it gains for every cell it runs straight on, as a share of its own (0
 ## = none). Turns, ladders and being stopped take it all away again.
 @export_range(0.0, 1.0, 0.01) var momentum_per_cell: float = 0.0
@@ -125,6 +128,8 @@ static var _bubble_carriers: Array[Enemy] = []
 ## How hard it hacks at a barricade, as a multiple of an ordinary enemy (see
 ## Barricade.siege_dps).
 @export var siege_damage: float = 1.0
+## Cuts any net thrown over it: neither it nor anyone else in it is caught.
+@export var cuts_nets: bool = false
 ## Too big for what kills ordinary enemies outright.
 @export var boss: bool = false
 @export_group("")
@@ -190,6 +195,11 @@ var _decks := PackedVector2Array()
 ## A slow from traps and the like (see slow()): its speed factor and seconds left.
 var _slow_factor := 1.0
 var _slow_left := 0.0
+## Seconds until a flier brought down takes off again, how far its model has
+## sunk, and the model's parts with their heights.
+var _grounded_left := 0.0
+var _sunk := 0.0
+var _parts: Dictionary[Node3D, float] = {}
 var _done := false
 
 
@@ -198,6 +208,11 @@ func _ready() -> void:
 	_shield = shield
 	_heal_wait = heal_interval
 	add_to_group(GROUP)
+	if flying:
+		for child in get_children():
+			var part := child as Node3D
+			if part != null:
+				_parts[part] = part.position.y
 	_show_shield()
 	if bubble > 0.0:
 		_bubble = bubble
@@ -278,7 +293,7 @@ func remaining_distance() -> float:
 func aim_point() -> Vector3:
 	if aim_marker != null and aim_marker.is_inside_tree():
 		return aim_marker.global_position
-	return global_transform * (Vector3.UP * aim_height)
+	return global_transform * (Vector3.UP * (aim_height - _sunk))
 
 
 ## Where its feet will be after `seconds` more walking, in global space, if
@@ -344,6 +359,8 @@ func _process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	if not _parts.is_empty():
+		_hover(delta)
 	var before := distance
 	distance += speed * _speed_factor() * (1.0 + momentum()) * _cell_length * delta
 	waiting_at = HexGrid.NO_HEX
@@ -377,6 +394,38 @@ func slow(factor: float, seconds: float) -> void:
 		_slow_left = seconds
 	elif is_equal_approx(factor, _slow_factor):
 		_slow_left = maxf(_slow_left, seconds)
+
+
+## Brings a flier down to the ground for `seconds`: until it takes off again it
+## walks like the rest, and everything on the ground can touch it. Returns
+## whether it was in the air.
+func bring_down(seconds: float) -> bool:
+	if _done or (not flying and _grounded_left <= 0.0):
+		return false
+	var fell := flying
+	flying = false
+	_grounded_left = maxf(_grounded_left, seconds)
+	return fell
+
+
+## Whether it is a flier kept on the ground.
+func is_brought_down() -> bool:
+	return _grounded_left > 0.0
+
+
+## Counts down to taking off again, and moves the model down or up.
+func _hover(delta: float) -> void:
+	if _grounded_left > 0.0:
+		_grounded_left -= delta
+		if _grounded_left <= 0.0:
+			flying = true
+	var wanted := 0.0 if flying else flying_height
+	if _sunk == wanted:
+		return
+	# Falls fast, climbs slowly.
+	_sunk = move_toward(_sunk, wanted, flying_height * delta * (1.5 if flying else 5.0))
+	for part in _parts:
+		part.position.y = _parts[part] - _sunk
 
 
 func is_slowed() -> bool:

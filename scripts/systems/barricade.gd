@@ -1,6 +1,6 @@
 class_name Barricade
 extends Node3D
-## A boulder wedged on a road cell (see the Rockslide combo). No enemy can step
+## A boulder wedged on a road cell. No enemy can step
 ## into its cell (see Enemy.blocked_cells): each one that reaches it waits and
 ## hacks at it, `siege_dps` each (times its siege_damage), until it breaks. Enemies already in the cell
 ## when it lands walk on out. Its look lives in barricade.tscn: a unit-radius

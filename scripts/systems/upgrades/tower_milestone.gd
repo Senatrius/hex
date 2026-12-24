@@ -5,4 +5,4 @@ extends Resource
 
 @export_range(2, 100) var level: int = 5
 @export var choices: Array[TowerPerk] = []
-@export var cost_factor: float = 3.0
+@export var cost_factor: float = 2.0

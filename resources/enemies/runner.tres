@@ -11,3 +11,4 @@ threat = 0.8
 first_wave = 3
 stickiness = 0.6
 start_chance = 0.3
+squad_size = 5

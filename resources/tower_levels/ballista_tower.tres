@@ -77,7 +77,7 @@ op = 1
 [sub_resource type="Resource" id="Resource_13"]
 script = ExtResource("3_tower_perk")
 display_name = "Twin rails"
-description = "Fires two bolts each time, at different enemies."
+description = "Fires two bolts side by side."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_12")])
 
 [sub_resource type="Resource" id="Resource_14"]
@@ -133,7 +133,7 @@ amount = 2
 [sub_resource type="Resource" id="Resource_23"]
 script = ExtResource("3_tower_perk")
 display_name = "Battery"
-description = "Fires two more bolts each time, at other enemies."
+description = "Fires two more bolts each time."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_22")])
 
 [sub_resource type="Resource" id="Resource_24"]

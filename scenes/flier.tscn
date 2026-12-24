@@ -34,6 +34,7 @@ head_height = 1.1
 aim_height = 0.95
 weakness = 1
 flying = true
+flying_height = 0.7
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.95, 0)

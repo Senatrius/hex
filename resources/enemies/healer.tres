@@ -11,3 +11,4 @@ threat = 2.5
 first_wave = 16
 stickiness = 0.4
 start_chance = 0.2
+escort = true

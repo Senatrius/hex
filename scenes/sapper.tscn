@@ -38,6 +38,7 @@ aim_height = 0.34
 weakness = 3
 armour = 1.0
 siege_damage = 6.0
+cuts_nets = true
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)

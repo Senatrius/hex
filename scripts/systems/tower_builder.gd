@@ -82,7 +82,7 @@ const TOWER_CLEARING := 0.5
 	preload("res://scenes/flame_tower.tscn"),
 	preload("res://scenes/chain_tower.tscn"),
 	preload("res://scenes/mud_tower.tscn"),
-	preload("res://scenes/rockfall_tower.tscn"),
+	preload("res://scenes/net_tower.tscn"),
 	preload("res://scenes/roller_tower.tscn"),
 	preload("res://scenes/pontoon_tower.tscn"),
 	preload("res://scenes/sniper_tower.tscn"),
