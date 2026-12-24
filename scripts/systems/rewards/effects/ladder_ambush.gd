@@ -12,6 +12,11 @@ func _ready() -> void:
 	system.wave_spawner.enemy_spawned.connect(_arm)
 
 
+func stop() -> void:
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		(node as Enemy).climbing_damage_factor = 1.0
+
+
 func _arm(enemy: Enemy) -> void:
 	if enemy != null:
 		enemy.climbing_damage_factor = maxf(enemy.climbing_damage_factor, damage_factor)

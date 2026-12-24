@@ -13,6 +13,8 @@ extends Node3D
 @export var map: MapGenerator
 @export var road_builder: RoadBuilder
 @export var tower_builder: TowerBuilder
+## Shows its buildings. Optional.
+@export var settlement_growth: SettlementGrowth
 ## Its shadows are switched off on the map.
 @export var sun: DirectionalLight3D
 
@@ -170,6 +172,8 @@ func _refresh_outlines() -> void:
 	road_builder.refresh_outlines()
 	tower_builder.refresh_highlight()
 	tower_builder.selector.refresh_outlines()
+	if settlement_growth != null:
+		settlement_growth.refresh_outlines()
 
 
 ## Redraws what has changed since the last check.
@@ -268,6 +272,7 @@ func _draw_tokens() -> void:
 			if captured:
 				color = ours
 				text = "Raided" if site.raided_waves > 0 else "+%d gold" % site.reward()
+				text = ("%s %s" % [site.kind_name, text]).strip_edges()
 			else:
 				if connected.has(site.index):
 					color = hostile
@@ -281,6 +286,11 @@ func _draw_tokens() -> void:
 			token.faded = 0.45
 		if not text.is_empty():
 			_add_text(token, text, Vector2(0.0, -0.78), 0.5, text_color, Color(1.0, 0.98, 0.9))
+	if settlement_growth != null:
+		for placed in settlement_growth.all_placed():
+			var token := _add_token(_tokens, placed.hex, ours, placed.building.map_icon)
+			if map.sites[map.site_cells[placed.hex]].raided_waves > 0:
+				token.faded = 0.45
 	for exit in road.open_exits():
 		var token := _add_token(_tokens, exit.cell, hostile, spawn_icon)
 		token.size = 0.95
@@ -290,11 +300,14 @@ func _draw_tokens() -> void:
 	_size_tokens()
 
 
-## The site's cell nearest its middle.
+## The site's cell nearest its middle (not one it grew into: a building stands
+## there).
 func _middle_cell(site: MapSite) -> Vector2i:
 	var middle := site.centre(map.grid)
 	var best: Vector2i = site.cells[0]
 	for cell in site.cells:
+		if site.grown.has(cell):
+			continue
 		if map.grid.axial_to_world(cell).distance_squared_to(middle) \
 				< map.grid.axial_to_world(best).distance_squared_to(middle) - 0.001:
 			best = cell

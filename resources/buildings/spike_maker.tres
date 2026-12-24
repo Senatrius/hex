@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Building" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="1_building"]
+[ext_resource type="Resource" path="res://resources/rewards/road_spikes.tres" id="2_reward"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/spike_maker.tscn" id="3_model"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/spike_maker.svg" id="4_icon"]
+
+[resource]
+script = ExtResource("1_building")
+display_name = "Spike maker"
+reward = ExtResource("2_reward")
+model = ExtResource("3_model")
+map_icon = ExtResource("4_icon")

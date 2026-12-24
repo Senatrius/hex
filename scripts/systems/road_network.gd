@@ -529,6 +529,27 @@ func capture(index: int) -> void:
 		previous.next.append(cell)
 
 
+## Makes `hex`, which captured settlement `index` just grew into (see
+## MapGenerator.grow_site()), part of the road tree: reached through the
+## settlement cell next to it that is nearest the camp.
+func grow_captured(index: int, hex: Vector2i) -> void:
+	if not captured.has(index) or _ground.has(hex):
+		return
+	var cell := _new_cell(hex)
+	for direction in 6:
+		var neighbour: Cell = _ground.get(hex + HexGrid.DIRECTIONS[direction])
+		if neighbour == null or site_cells.get(neighbour.hex, -1) != index:
+			cell.exits.append(direction)
+			continue
+		# No way out of the settlement there any more.
+		neighbour.exits.erase(posmod(direction + 3, 6))
+		if cell.previous == null or depth_of(neighbour) < depth_of(cell.previous):
+			cell.previous = neighbour
+	cell.heading = direction_between(cell.previous.hex, hex)
+	_ground[hex] = cell
+	cell.previous.next.append(cell)
+
+
 ## The way a settlement's enemies walk to the camp: out of the cell the road
 ## reaches, then down that road.
 func route_from_site(index: int) -> Route:

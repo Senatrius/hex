@@ -450,7 +450,9 @@ func _win_siege() -> void:
 	road.capture(site.index)
 	# Its connection can't be taken back any more.
 	road.lock()
-	_message = "Captured %s!" % ("the capital" if site.is_capital() else "a settlement")
+	_message = "Settlement captured! Click it to add a building."
+	if not site.kind_name.is_empty():
+		_message = "%s captured! Click it to add a building." % site.kind_name
 	road_builder.refresh()
 	siege_won.emit(site)
 	if site.is_capital():
@@ -519,7 +521,7 @@ func _on_enemy_raided(enemy: Enemy) -> void:
 	var road := road_builder.network
 	var site := road.sites[enemy.raid_site]
 	site.raided_waves = raid_waves
-	_message = "Raiders hit a settlement: no gold from it for %d waves." % raid_waves
+	_message = "Raiders hit a settlement: no gold from it, and its buildings do nothing, for %d waves." % raid_waves
 	road_builder.refresh()
 	_refresh_ui()
 	settlement_raided.emit(site)

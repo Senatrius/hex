@@ -7,11 +7,14 @@ extends RefCounted
 var index: int
 var feature: HexFeature
 var cells: Array[Vector2i] = []
+## Those of `cells` it grew into during the game (see MapGenerator.grow_site()).
+var grown: Array[Vector2i] = []
 ## What kind of settlement it is ("Forge"), for its label; empty for none.
 ## Set by RewardSystem, which keeps what each kind offers. (Only a name: map
 ## data must not refer to gameplay scripts, or loading them goes in a circle.)
 var kind_name := ""
-## Waves a raided settlement still pays no gold for (see WaveSpawner raids).
+## Waves a raided settlement still pays no gold for, nor do its buildings work
+## (see WaveSpawner raids).
 var raided_waves := 0
 
 
@@ -41,10 +44,12 @@ func garrison() -> int:
 
 
 ## Its lowest cell (smallest q, then r): a fixed spot to tell sites apart by,
-## whichever order its cells were found in.
+## whichever order its cells were found in and however it grows.
 func anchor() -> Vector2i:
 	var lowest := cells[0]
 	for hex in cells:
+		if grown.has(hex):
+			continue
 		if hex.x < lowest.x or (hex.x == lowest.x and hex.y < lowest.y):
 			lowest = hex
 	return lowest

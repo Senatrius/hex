@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="RewardPool" format=3 uid="uid://dljbe6egk8cdu"]
 
 [ext_resource type="Script" uid="uid://bv42tv0udu124" path="res://scripts/systems/rewards/reward_pool.gd" id="1_pool"]
-[ext_resource type="Script" uid="uid://bag67g8jxmrim" path="res://scripts/systems/rewards/reward.gd" id="2_reward"]
-[ext_resource type="Resource" uid="uid://fjhx5tyins67" path="res://resources/rewards/extra_arrow.tres" id="3_arrow"]
-[ext_resource type="Resource" uid="uid://dcpkx3i5e2den" path="res://resources/rewards/burning_shells.tres" id="4_fire"]
-[ext_resource type="Resource" path="res://resources/rewards/piercing_bolts.tres" id="5_pierce"]
-[ext_resource type="Resource" path="res://resources/rewards/pinning_bolts.tres" id="6_pin"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="2_building"]
+[ext_resource type="Resource" path="res://resources/buildings/fletcher.tres" id="b_fletcher"]
+[ext_resource type="Resource" path="res://resources/buildings/powder_mill.tres" id="b_powder_mill"]
+[ext_resource type="Resource" path="res://resources/buildings/grindstone.tres" id="b_grindstone"]
+[ext_resource type="Resource" path="res://resources/buildings/chain_maker.tres" id="b_chain_maker"]
 
 [resource]
 script = ExtResource("1_pool")
 display_name = "Forge"
-rewards = Array[ExtResource("2_reward")]([ExtResource("3_arrow"), ExtResource("4_fire"), ExtResource("5_pierce"), ExtResource("6_pin")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_fletcher"), ExtResource("b_powder_mill"), ExtResource("b_grindstone"), ExtResource("b_chain_maker")])

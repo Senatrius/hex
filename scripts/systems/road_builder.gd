@@ -14,9 +14,6 @@ signal road_changed
 ## A card was picked up (true) or put back or played (false).
 signal card_held_changed(holding: bool)
 
-## How far, in pixels, the mouse may move between pressing and releasing the
-## right button for it to count as a click, not a camera drag.
-const CLICK_SLOP := 6.0
 ## Input action that turns the held card to its next way of fitting. Added
 ## with R if the project does not define it. The mouse wheel turns it too
 ## (instead of zooming) while a card is held.
@@ -169,7 +166,7 @@ var _played: Array[RoadPiece] = []
 var _free_tear_backs_left := 0
 ## The ribbon's material (vertex colours), for when there's no road style.
 var _ribbon_material: StandardMaterial3D
-var _right_press_position := Vector2.INF
+var _right_click := RightClick.new()
 
 
 func _ready() -> void:
@@ -232,13 +229,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			tear_back()
 		get_viewport().set_input_as_handled()
 		return
+	# Fed every event, so it knows where the button went down.
+	var right_clicked := _right_click.ended_by(event)
 	if not is_holding():
 		return
 	var turn := _turn_from(event)
 	if turn != 0:
 		_flip(turn)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel") or _is_right_click(event):
+	elif event.is_action_pressed("ui_cancel") or right_clicked:
 		drop_card()
 		get_viewport().set_input_as_handled()
 
@@ -389,18 +388,6 @@ func _turn_from(event: InputEvent) -> int:
 	return 0
 
 
-## Whether `event` ends a right click: released close to where it was pressed.
-## Dragging with the right button moves the camera instead.
-func _is_right_click(event: InputEvent) -> bool:
-	var click := event as InputEventMouseButton
-	if click == null or click.button_index != MOUSE_BUTTON_RIGHT:
-		return false
-	if click.pressed:
-		_right_press_position = click.position
-		return false
-	return click.position.distance_to(_right_press_position) <= CLICK_SLOP
-
-
 func _redraw() -> void:
 	if not building_enabled:
 		return
@@ -476,10 +463,11 @@ func tear_back_price() -> int:
 	return 0 if _free_tear_backs_left > 0 else tear_back_cost
 
 
-## Gives `count` more free tear-backs each break, starting with this one.
+## Gives `count` more free tear-backs each break, starting with this one
+## (fewer if negative).
 func add_free_tear_backs(count: int) -> void:
-	free_tear_backs += count
-	_free_tear_backs_left += count
+	free_tear_backs = maxi(free_tear_backs + count, 0)
+	_free_tear_backs_left = maxi(_free_tear_backs_left + count, 0)
 	_refresh()
 
 
@@ -682,10 +670,10 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	if is_captured:
 		text = "+%d gold per wave" % site.reward()
 		if site.raided_waves > 0:
-			text = "Raided: no gold for %d wave%s" % [site.raided_waves, "" if site.raided_waves == 1 else "s"]
+			text = "Raided for %d wave%s" % [site.raided_waves, "" if site.raided_waves == 1 else "s"]
 	if site.is_capital():
 		text = "Capital\n" + text
-	elif not site.kind_name.is_empty() and not is_captured:
+	elif not site.kind_name.is_empty():
 		text = "%s\n%s" % [site.kind_name, text]
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -1,8 +1,8 @@
 class_name RewardPool
 extends Resource
-## A kind of settlement and what capturing it can offer, such as a Forge with
-## tower upgrades. Shown on the settlement before it is besieged, so the player
-## knows what kind of reward to expect, but not which one.
+## A kind of settlement, such as a Forge, and the buildings it can add once
+## captured. Shown on the settlement from the start, so the player can plan
+## which one to go for.
 
 @export var display_name: String = "Settlement"
-@export var rewards: Array[Reward] = []
+@export var buildings: Array[Building] = []

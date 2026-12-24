@@ -8,3 +8,7 @@ extends RewardEffect
 
 func _ready() -> void:
 	system.road_builder().add_free_tear_backs(free_tear_backs)
+
+
+func stop() -> void:
+	system.road_builder().add_free_tear_backs(-free_tear_backs)

@@ -15,10 +15,9 @@ signal tower_built(tower: Tower)
 signal tower_sold(tower: Tower)
 ## Emitted after a tower goes up a level (see level_up()).
 signal tower_levelled(tower: Tower)
+## Started (true) or stopped placing a tower.
+signal placing_changed(is_placing: bool)
 
-## How far, in pixels, the mouse may move between pressing and releasing the
-## right button for it to count as a click, not a camera drag.
-const CLICK_SLOP := 6.0
 ## Input actions that toggle placing each kind of tower: place_tower_1 for the
 ## first in tower_scenes, and so on. Any missing from the project are added
 ## with the number keys, so they can be rebound in Project Settings > Input Map.
@@ -113,9 +112,12 @@ var kinds: Array[Kind] = []
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
 	set(value):
+		var was_placing := is_placing()
 		placing = value
 		if is_node_ready():
 			_refresh()
+		if is_placing() != was_placing:
+			placing_changed.emit(is_placing())
 ## Which of HexGrid.DIRECTIONS a directional tower being placed faces. Kept
 ## between placements, so a row of towers can face the same way.
 var facing := 0
@@ -123,7 +125,7 @@ var facing := 0
 var _towers: Node3D
 var _highlight: MeshInstance3D
 var _highlight_material: StandardMaterial3D
-var _right_press_position := Vector2.INF
+var _right_click := RightClick.new()
 var _buttons: Array[Button] = []
 var _hint: Label
 var _sell_button: Button
@@ -200,6 +202,8 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Fed every event, so it knows where the button went down.
+	var right_clicked := _right_click.ended_by(event)
 	for index in kinds.size():
 		if InputMap.has_action(_place_action(index)) \
 				and event.is_action_pressed(_place_action(index)):
@@ -213,7 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh()
 			get_viewport().set_input_as_handled()
 			return
-	if is_placing() and (event.is_action_pressed("ui_cancel") or _is_right_click(event)):
+	if is_placing() and (event.is_action_pressed("ui_cancel") or right_clicked):
 		placing = -1
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(SELL_ACTION) and selected_tower() != null:
@@ -243,18 +247,6 @@ func _turn_from(event: InputEvent) -> int:
 			MOUSE_BUTTON_WHEEL_UP:
 				return -1
 	return 0
-
-
-## Whether `event` ends a right click: released close to where it was pressed.
-## Dragging with the right button moves the camera instead.
-func _is_right_click(event: InputEvent) -> bool:
-	var click := event as InputEventMouseButton
-	if click == null or click.button_index != MOUSE_BUTTON_RIGHT:
-		return false
-	if click.pressed:
-		_right_press_position = click.position
-		return false
-	return click.position.distance_to(_right_press_position) <= CLICK_SLOP
 
 
 func can_start_placing(kind: int) -> bool:

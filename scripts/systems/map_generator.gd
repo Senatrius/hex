@@ -117,6 +117,9 @@ var _wall_items: Dictionary[Vector2i, Array] = {}
 ## Hexes with fields laid out round settlements, and where landmarks stand.
 var _farm_cells: Dictionary[Vector2i, bool] = {}
 var _landmark_cells: Dictionary[Vector2i, bool] = {}
+## Hexes settlements grew into during the game, with the feature they have as
+## part of them (index into features, plus one). map_data stays as painted.
+var _grown_cells: Dictionary[Vector2i, int] = {}
 ## Per layer (roads, towers), hex -> clearings (see set_clearings()).
 var _clearings: Dictionary[StringName, Dictionary] = {}
 var _material: ShaderMaterial
@@ -148,6 +151,7 @@ func regenerate() -> void:
 	else:
 		printerr("MapGenerator: set map_data or a heightmap.")
 		return
+	_grown_cells.clear()
 	grid.cliff_levels = cliff_levels
 	grid.water_y = water_surface_y() if water else -INF
 	_build_terrain()
@@ -409,7 +413,8 @@ func _update_sites() -> void:
 	site_cells.clear()
 	if map_data != null:
 		for hex: Vector2i in grid.heights:
-			if site_cells.has(hex):
+			# Start from painted cells, so sites keep their order as they grow.
+			if site_cells.has(hex) or _grown_cells.has(hex):
 				continue
 
 			var feature_id := _feature_id(hex)
@@ -425,6 +430,8 @@ func _update_sites() -> void:
 			while not open.is_empty():
 				var cell: Vector2i = open.pop_back()
 				site.cells.append(cell)
+				if _grown_cells.has(cell):
+					site.grown.append(cell)
 				for direction in HexGrid.DIRECTIONS:
 					var next := cell + direction
 					if not site_cells.has(next) and grid.has_hex(next) \
@@ -432,6 +439,32 @@ func _update_sites() -> void:
 						site_cells[next] = site.index
 						open.append(next)
 			sites.append(site)
+	_build_walls()
+	sites_changed.emit()
+
+
+## Makes `hex` part of `site` for the rest of the game, without touching
+## map_data: its wall runs round it, and it gets the settlement's ground and
+## houses. The site stays the same object with the same index.
+func grow_site(site: MapSite, hex: Vector2i) -> void:
+	if site_cells.has(hex) or not grid.has_hex(hex):
+		return
+	_grown_cells[hex] = features.find(site.feature) + 1
+	site.cells.append(hex)
+	site.grown.append(hex)
+	site_cells[hex] = site.index
+	_farm_cells.erase(hex)
+	_build_walls()
+	# Region scenery and hedges next to it change too.
+	var chunks: Array[Vector2i] = [_chunk_of(hex)]
+	for direction in HexGrid.DIRECTIONS:
+		if grid.has_hex(hex + direction) and not chunks.has(_chunk_of(hex + direction)):
+			chunks.append(_chunk_of(hex + direction))
+	_build_features(chunks)
+	_board_cells.update(grid, ground_at)
+
+
+func _build_walls() -> void:
 	if _site_walls != null:
 		for child in _site_walls.get_children():
 			_site_walls.remove_child(child)
@@ -453,8 +486,6 @@ func _update_sites() -> void:
 		for layer: StringName in _clearings:
 			for hex: Vector2i in _clearings[layer]:
 				_apply_clearings(hex)
-
-	sites_changed.emit()
 
 
 ## Lays out the fields and landmarks of the settlements. Returns the hexes
@@ -526,6 +557,8 @@ func _update_farmland() -> Array[Vector2i]:
 func _feature_id(hex: Vector2i) -> int:
 	if grid.get_height(hex) <= 0:
 		return 0
+	if _grown_cells.has(hex):
+		return _grown_cells[hex]
 	var offset := HexGrid.axial_to_offset(hex)
 	return map_data.get_feature(offset.x, offset.y)
 

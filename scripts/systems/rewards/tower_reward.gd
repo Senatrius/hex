@@ -1,7 +1,7 @@
 class_name TowerReward
 extends Reward
 ## Gives a TowerMod to every tower of the listed kinds, those standing when it
-## is taken and those built after.
+## is switched on and those built while it is.
 
 @export var mod: TowerMod
 ## The tower scenes it applies to (a formation's tower counts as its own kind,
@@ -22,9 +22,15 @@ func is_available(system: RewardSystem) -> bool:
 	return false
 
 
-func on_taken(system: RewardSystem) -> void:
+func on_started(system: RewardSystem) -> void:
 	for tower in system.all_towers():
 		on_tower_added(tower)
+
+
+func on_stopped(system: RewardSystem) -> void:
+	for tower in system.all_towers():
+		if applies_to(tower):
+			tower.remove_mod(mod)
 
 
 func on_tower_added(tower: Tower) -> void:
