@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cgu0nq7a7enut"]
 
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="1_n4583"]
 [ext_resource type="Script" uid="uid://b774b0x4bvyg5" path="res://scripts/systems/regions/region_rule.gd" id="1_v3cif"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]

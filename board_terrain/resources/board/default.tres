@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoardStyle" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/images/board/dirt.png" id="1_ush5t"]
+[ext_resource type="Texture2D" path="res://assets/images/board/field.png" id="2_kmn3h"]
+[ext_resource type="Texture2D" path="res://assets/images/board/grass.png" id="3_2vm7f"]
+[ext_resource type="Texture2D" path="res://assets/images/board/rock.png" id="4_u6v7i"]
+[ext_resource type="Script" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="9_noise"]
+
+[resource]
+script = ExtResource("5_xapco")
+grass_tex = ExtResource("3_2vm7f")
+dirt_tex = ExtResource("1_ush5t")
+rock_tex = ExtResource("4_u6v7i")
+field_tex = ExtResource("2_kmn3h")
+noise_tex = ExtResource("9_noise")

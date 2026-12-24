@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3 uid="uid://i5ftihyd7tx3"]
+
+[ext_resource type="Script" uid="uid://ch4q27nfn23kv" path="res://scripts/systems/board/scenery_lod.gd" id="1_rscp6"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/pine_mid.res" id="2_4unhh"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/pine_far.res" id="3_jhu1n"]
+[ext_resource type="ArrayMesh" uid="uid://vfrfgttyuyhd" path="res://assets/meshes/pine_tree_1_Pine.res" id="4_6cn5k"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="5_gn8ur"]
+[ext_resource type="Material" path="res://resources/scenery/pine_material.tres" id="6_3hqr2"]
+
+[sub_resource type="Resource" id="Resource_pm2u0"]
+script = ExtResource("1_rscp6")
+mesh = ExtResource("2_4unhh")
+from_distance = 9.0
+
+[sub_resource type="Resource" id="Resource_6dl2l"]
+script = ExtResource("1_rscp6")
+mesh = ExtResource("3_jhu1n")
+from_distance = 24.0
+
+[resource]
+script = ExtResource("5_gn8ur")
+mesh = ExtResource("4_6cn5k")
+lods = Array[ExtResource("1_rscp6")]([SubResource("Resource_pm2u0"), SubResource("Resource_6dl2l")])
+surface_materials = Array[Material]([null, ExtResource("6_3hqr2")])
+tints = Array[Color]([Color(0.36, 0.56, 0.35, 1), Color(0.33, 0.54, 0.36, 1), Color(0.38, 0.58, 0.36, 1), Color(0.31, 0.5, 0.33, 1)])

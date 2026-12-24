@@ -102,6 +102,9 @@ var camp := HexGrid.NO_HEX
 ## How round the road's turns are (see RoadMesh.piece()): 0 turns sharply at
 ## a cell's centre, 1 curves across the whole cell. Set by RoadBuilder.
 var bend := 0.7
+## The road's path through each cell, kept (see RoadMesh.cached_piece()).
+## Cleared by forget_paths().
+var path_cache: Dictionary = {}
 ## Cells the road may not run through, such as towers.
 var blocked: Dictionary[Vector2i, bool] = {}
 ## Site cells (settlements, treasures), each with its site's index (see
@@ -672,7 +675,7 @@ func route_along_cells(cells: Array[Cell]) -> Route:
 	for i in cells.size():
 		var from: Cell = cells[i - 1] if i > 0 else null
 		var to: Cell = cells[i + 1] if i + 1 < cells.size() else null
-		var path := RoadMesh.piece(grid, cells[i], from, to, bend)
+		var path := RoadMesh.cached_piece(path_cache, grid, cells[i], from, to, bend)
 		for j in path.size():
 			# Each piece starts where the last one ended.
 			if i > 0 and j == 0:
@@ -716,7 +719,13 @@ func road_point(cell: Cell) -> Vector3:
 		var centre := grid.axial_to_world(cell.hex)
 		var next := grid.axial_to_world(cell.hex + HexGrid.DIRECTIONS[cell.exits[0]])
 		end = Vector2(centre.x, centre.z).lerp(Vector2(next.x, next.z), 0.4)
-	return RoadMesh.piece_middle(RoadMesh.piece(grid, cell, cell.previous, to, bend, end))
+	return RoadMesh.piece_middle(
+			RoadMesh.cached_piece(path_cache, grid, cell, cell.previous, to, bend, end))
+
+
+## Forgets the road's paths (after the terrain under the road changes).
+func forget_paths() -> void:
+	path_cache.clear()
 
 
 ## The direction index from one hex to a neighbouring hex, or -1 if they are

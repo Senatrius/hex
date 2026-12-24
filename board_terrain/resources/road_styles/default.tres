@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="RoadStyle" format=3 uid="uid://dfnwehj4kp4sx"]
+
+[ext_resource type="Script" uid="uid://drj4s6ueg6dw8" path="res://scripts/systems/road_style.gd" id="1_style"]
+[ext_resource type="ArrayMesh" uid="uid://bw2b2rw5rt8ar" path="res://assets/meshes/road_Road.res" id="2_road"]
+[ext_resource type="Script" path="res://scripts/systems/road_prop.gd" id="3_prop"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/fence_segment_1_Fence_segment_1.res" id="4_fence1"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/fence_segment_2_Fence_segment_2.res" id="5_fence2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/fencepost_Fencepost.res" id="6_post"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rock_1_Rock.res" id="7_rock1"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rock_2_Rock_2.res" id="8_rock2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rock_3_Rock_3.res" id="9_rock3"]
+
+[sub_resource type="Resource" id="Resource_fence"]
+script = ExtResource("3_prop")
+layout = 1
+meshes = Array[Mesh]([ExtResource("4_fence1"), ExtResource("5_fence2")])
+post_mesh = ExtResource("6_post")
+chance = 0.35
+clump_size = 2.5
+side_offset = 0.3
+min_scale = 1.0
+max_scale = 1.0
+
+[sub_resource type="Resource" id="Resource_rocks"]
+script = ExtResource("3_prop")
+meshes = Array[Mesh]([ExtResource("7_rock1"), ExtResource("8_rock2"), ExtResource("9_rock3")])
+chance = 0.3
+clump_size = 1.0
+side_offset = 0.32
+side_jitter = 0.08
+min_scale = 0.3
+max_scale = 0.6
+
+[resource]
+script = ExtResource("1_style")
+road = ExtResource("2_road")
+props = Array[ExtResource("3_prop")]([SubResource("Resource_fence"), SubResource("Resource_rocks")])

@@ -21,16 +21,12 @@
 sky_material = SubResource("ProceduralSkyMaterial_akrd6")
 
 [sub_resource type="Environment" id="Environment_jyhfs"]
-background_mode = 2
-background_color = Color(0.74275887, 0.6932773, 0.90229696, 1)
+background_mode = 1
+background_color = Color(0.07, 0.24, 0.42, 1)
 sky = SubResource("Sky_m531d")
-reflected_light_source = 2
-tonemap_mode = 2
-tonemap_exposure = 0.89
-tonemap_white = 2.94
-fog_light_energy = 0.26
-fog_height = 493.04
-fog_height_density = -4.4444
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.82, 0.95, 1)
+ambient_light_energy = 0.55
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
 frequency = 0.25
@@ -51,21 +47,11 @@ colors = PackedColorArray(0.77254903, 0.7176471, 0.5921569, 1, 0.6156863, 0.5294
 environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
-transform = Transform3D(0.45343482, 0.8766266, 0.16100542, -0.55204356, 0.1344045, 0.8229115, 0.69974625, -0.4620188, 0.54487973, 0, 0, 0)
-light_color = Color(0.76738113, 0.75896704, 0.72533876, 1)
-light_energy = 1.571
-light_indirect_energy = 1.429
-light_angular_distance = 0.81
-light_specular = 2.571
+transform = Transform3D(0.615661, 0.585606, -0.527282, 0.000000, 0.669131, 0.743145, 0.788011, -0.457526, 0.411958, 0, 0, 0)
+light_color = Color(1, 0.95, 0.84, 1)
 shadow_enabled = true
-shadow_opacity = 0.67
-shadow_contact_shadows_allow = false
-shadow_contact_shadows_blur = 2.143
-directional_shadow_mode = 0
-directional_shadow_split_1 = 0.379
-directional_shadow_fade_start = 0.962
-directional_shadow_max_distance = 229.8
-directional_shadow_pancake_size = 4.5
+shadow_opacity = 0.75
+directional_shadow_max_distance = 420.0
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)

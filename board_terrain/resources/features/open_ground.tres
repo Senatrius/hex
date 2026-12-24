@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="1_mdjuk"]
+[ext_resource type="Resource" path="res://resources/scenery/round_tree.tres" id="2_h0m34"]
+[ext_resource type="Resource" path="res://resources/scenery/pine.tres" id="3_o137r"]
+[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="4_4774q"]
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="5_v46j3"]
+
+[resource]
+script = ExtResource("5_v46j3")
+display_name = "Open ground"
+min_count = 0
+max_count = 14
+min_scale = 0.15
+max_scale = 0.22
+models = Array[ExtResource("1_mdjuk")]([ExtResource("2_h0m34"), ExtResource("3_o137r")])
+clump_size = 0.8
+patchiness = 7.0
+edge_fade = 0.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cnc4h6cq7op2g"]
+
+[ext_resource type="ArrayMesh" uid="uid://djqq3h8mxa4ov" path="res://assets/meshes/house_House.res" id="1_2qwrb"]
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Settlement"
+site = 1
+ground = 3
+reward = 3
+mesh = ExtResource("1_2qwrb")
+min_count = 2
+max_count = 5
+min_scale = 0.1
+max_scale = 0.1
+spread = 1.0

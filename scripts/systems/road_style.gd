@@ -16,6 +16,8 @@ extends Resource
 ## Length of one copy of a mesh along the road, as a part of its width. 0: the
 ## mesh's own proportions.
 @export_range(0.0, 8.0, 0.05) var tile_length: float = 0.0
+## Things along the roadside (fences, rocks): see RoadProp.
+@export var props: Array[RoadProp] = []
 
 
 ## The mesh for a stretch of road of this kind.

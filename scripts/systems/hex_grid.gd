@@ -56,6 +56,9 @@ var water_y := -INF
 ## Share of a hex its flat core covers (the terraced style; 1 for flat hexes
 ## that meet edge to edge). The road ramps over the rest, like the terrain.
 var core_size := 1.0
+## Whether the road's ramp between two levels lies wholly on the lower hex (the
+## board, whose hexes are flat with walls between them), instead of half on each.
+var ramps_on_low_side := false
 ## The smooth terrain style's settings (see HexShape), or null for the other
 ## styles. With it, surface_y() follows the smooth terrain.
 var shape: HexShapeSettings

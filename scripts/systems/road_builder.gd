@@ -22,6 +22,9 @@ const CLICK_SLOP := 6.0
 ## (instead of zooming) while a card is held.
 const FLIP_ACTION := &"flip_piece"
 
+## Clear ground on each side of the road, as a part of hex_size.
+const ROAD_VERGE := 0.1
+
 @export var map: MapGenerator
 @export var selector: HexSelector
 ## Pays for tearing back pieces. Without one, tearing back is free.
@@ -126,6 +129,9 @@ var building_enabled := true:
 var held_card := -1
 
 var _road: MeshInstance3D
+var _props: Node3D
+## Which road _road and _props were built for (see _update_road()).
+var _road_key := 0
 var _preview: MeshInstance3D
 var _outlines: MeshInstance3D
 var _exit_outlines: MeshInstance3D
@@ -158,6 +164,8 @@ func _ready() -> void:
 	selector.hex_selected.connect(_on_hex_selected)
 	selector.hex_hovered.connect(func(_hex: Vector2i) -> void: _update_preview())
 	_road = _make_mesh_instance("Road", Color.WHITE)
+	if map.map_data != null:
+		map.map_data.cells_changed.connect(_on_terrain_changed)
 	# The road mesh's vertex colours carry road_color and ladder_color.
 	_ribbon_material = _road.material_override as StandardMaterial3D
 	_ribbon_material.vertex_color_use_as_albedo = true
@@ -551,16 +559,7 @@ func _refresh() -> void:
 		stubs.append([exit.node, exit.direction])
 	for exit in road.site_exits():
 		stubs.append([exit.node, exit.direction, true])
-	if _uses_style():
-		# The meshes' own materials.
-		_road.material_override = null
-		_road.mesh = RoadMesh.build_tiled(map.grid, segments, stubs, _style_of, road.bend,
-				_width(), road_lift)
-	else:
-		_road.material_override = _ribbon_material
-		_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color,
-				ladder_color, stubs)
-	_road.global_transform = map.global_transform
+	_update_road(road, segments, stubs)
 
 	_camp_marker.visible = road.has_camp()
 	if road.has_camp():
@@ -657,6 +656,71 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 
 func _width() -> float:
 	return road_width * map.grid.hex_size
+
+
+## Rebuilds the road's mesh and its roadside props (RoadStyle.props) if the
+## road has changed since they were last built. Picking up a card, hovering
+## and the like don't change the road, so they don't rebuild it.
+func _update_road(road: RoadNetwork, segments: Array, stubs: Array) -> void:
+	var cells: Array = [_uses_style(), road.bend, _width()]
+	for segment: Array in segments:
+		cells.append([segment[0].hex, segment[0].deck, segment[1].hex, segment[1].deck])
+	for stub: Array in stubs:
+		cells.append([stub[0].hex, stub[1], stub.size() > 2])
+	var key := hash(cells)
+	if key == _road_key and _road.mesh != null:
+		return
+	_road_key = key
+	_clear_scenery(road, RoadMesh.cell_paths(map.grid, segments, stubs, road.bend, road.path_cache))
+	if _props != null:
+		_props.queue_free()
+		_props = null
+	_road.global_transform = map.global_transform
+	if not _uses_style():
+		_road.material_override = _ribbon_material
+		_road.mesh = RoadMesh.build(map.grid, segments, _width(), road_lift, road_color,
+				ladder_color, stubs)
+		return
+	# The meshes' own materials.
+	_road.material_override = null
+	var paths := RoadMesh.cell_paths(map.grid, segments, stubs, road.bend, road.path_cache)
+	_road.mesh = RoadMesh.tile_cells(map.grid, paths, _style_of, _width(), road_lift)
+	var road_scale := _width() / maxf(road_style.road.get_aabb().size.x, 0.001)
+	_props = RoadProps.build(map.grid, paths, _style_of, _may_have_props.bind(road), road_scale)
+	add_child(_props)
+	_props.global_transform = map.global_transform
+
+
+## The terrain under the road changed (painting): its paths are out of date.
+func _on_terrain_changed(_indices: PackedInt32Array) -> void:
+	if network != null:
+		network.forget_paths()
+	_road_key = 0
+	_refresh()
+
+
+## Keeps trees and rocks off the road and the camp.
+func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void:
+	var cleared := {}
+	var radius := _width() * 0.5 + ROAD_VERGE * map.grid.hex_size
+	for entry in cells:
+		if not cleared.has(entry.spot.hex):
+			cleared[entry.spot.hex] = []
+		for path: Array in entry.paths:
+			var line := PackedVector2Array()
+			for point: RoadMesh.PathPoint in path:
+				line.append(Vector2(point.position.x, point.position.z))
+			cleared[entry.spot.hex].append([line, radius])
+	if road.has_camp():
+		var camp := map.grid.axial_to_world(road.camp)
+		cleared.get_or_add(road.camp, []).append(
+				[PackedVector2Array([Vector2(camp.x, camp.z)]), 0.6 * map.grid.hex_size])
+	map.set_clearings(&"road", cleared)
+
+
+## Props stay out of settlements and from under bridges.
+func _may_have_props(spot: RoadSpot, road: RoadNetwork) -> bool:
+	return not map.site_cells.has(spot.hex) and not road.has_deck(spot.hex)
 
 
 func _uses_style() -> bool:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_ifooj"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/lod/rock_far.res" id="2_2pck0"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rock_2_Rock_2.res" id="3_3s24n"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_h28ep"]
+[ext_resource type="Material" path="res://resources/scenery/rock_material.tres" id="5_mpty5"]
+
+[sub_resource type="Resource" id="Resource_7fyw4"]
+script = ExtResource("1_ifooj")
+mesh = ExtResource("2_2pck0")
+from_distance = 18.0
+
+[resource]
+script = ExtResource("4_h28ep")
+mesh = ExtResource("3_3s24n")
+lods = Array[ExtResource("1_ifooj")]([SubResource("Resource_7fyw4")])
+surface_materials = Array[Material]([ExtResource("5_mpty5")])
+tints = Array[Color]([Color(0.72, 0.69, 0.63, 1), Color(0.66, 0.63, 0.57, 1), Color(0.76, 0.72, 0.65, 1)])

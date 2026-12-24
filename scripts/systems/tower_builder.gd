@@ -59,6 +59,9 @@ class Kind:
 		return pattern != null and pattern.is_directional()
 
 
+## Clear ground around a tower, as a part of hex_size.
+const TOWER_CLEARING := 0.5
+
 @export var map: MapGenerator
 @export var selector: HexSelector
 @export var road_builder: RoadBuilder
@@ -332,6 +335,7 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	tower.global_transform = map.global_transform * Transform3D(turn_basis, spot)
 	towers[hex] = tower
 	road_builder.network.blocked[hex] = true
+	_clear_scenery()
 	# The hand's playable cards may have changed now that the cell is blocked.
 	road_builder.refresh()
 	tower_built.emit(tower)
@@ -382,6 +386,15 @@ func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	return true
 
 
+## Keeps trees and rocks away from the towers.
+func _clear_scenery() -> void:
+	var cleared := {}
+	for hex: Vector2i in towers:
+		var spot := map.grid.axial_to_world(hex)
+		cleared[hex] = [[PackedVector2Array([Vector2(spot.x, spot.z)]), TOWER_CLEARING * map.grid.hex_size]]
+	map.set_clearings(&"towers", cleared)
+
+
 ## Removes the tower on `hex` and refunds it. Returns the refund, or -1 if
 ## there was no tower.
 func sell(hex: Vector2i) -> int:
@@ -391,6 +404,7 @@ func sell(hex: Vector2i) -> int:
 	var refund := refund_for(tower)
 	towers.erase(hex)
 	road_builder.network.blocked.erase(hex)
+	_clear_scenery()
 	# Freed at the end of the frame; dormant so it cannot fire before that.
 	tower.dormant = true
 	tower.queue_free()

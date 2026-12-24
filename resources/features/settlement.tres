@@ -7,6 +7,7 @@
 script = ExtResource("1_feature")
 display_name = "Settlement"
 site = 1
+ground = 3
 reward = 3
 mesh = ExtResource("1_2qwrb")
 min_count = 2

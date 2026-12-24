@@ -274,6 +274,14 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 				blend = 0.5 if s >= 0.499 else 0.0
 			else:
 				blend = clampf((s - core_end) / (1.0 - 2.0 * core_end), 0.0, 0.5)
+				if grid.ramps_on_low_side:
+					# All of the ramp on the lower cell, so the edge is at the
+					# higher one's height and the road never cuts into its wall.
+					var rise := other.height(grid, p) - spot.height(grid, p)
+					if rise > 0.001:
+						blend *= 2.0
+					elif rise < -0.001:
+						blend = 0.0
 		var height := spot.height(grid, p)
 		var kind := KIND_ROAD
 		if other != null and blend > 0.0:
@@ -288,10 +296,88 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 	return points
 
 
+## piece(), kept in `cache` (by what the path depends on) so each cell's path
+## is only worked out once: the height of every point asks the terrain, which
+## is slow in the smooth style. Whoever keeps the cache clears it when the
+## terrain changes.
+static func cached_piece(cache: Dictionary, grid: HexGrid, spot: RoadSpot, from: RoadSpot,
+		to: RoadSpot, bend: float, end: Vector2 = Vector2.INF) -> Array[PathPoint]:
+	var key := [_spot_key(spot), _spot_key(from), _spot_key(to), end, bend]
+	var path: Array[PathPoint] = cache.get(key, [] as Array[PathPoint])
+	if path.is_empty():
+		path = piece(grid, spot, from, to, bend, end)
+		cache[key] = path
+	return path
+
+
+static func _spot_key(spot: RoadSpot) -> Array:
+	if spot == null:
+		return []
+	return [spot.hex, spot.level, spot.deck, spot.deck_y]
+
+
 ## The middle of a piece's path (see piece()): where things standing on the
 ## cell's road go.
 static func piece_middle(points: Array[PathPoint]) -> Vector3:
 	return points[MIDDLE].position
+
+
+## A road cell and the paths through it (see piece()): one per cell after it
+## and per stub; just the way in for a dead end.
+class CellPaths:
+	var spot: RoadSpot
+	## The cell the road comes from (null for the first).
+	var from: RoadSpot
+	var paths: Array = []
+
+
+## Every cell of the road segments and stubs (as for build_tiled()) with its
+## paths, in the order the cells first appear. `cache` as for cached_piece().
+static func cell_paths(grid: HexGrid, segments: Array, stubs: Array, bend: float,
+		cache: Dictionary = {}) -> Array[CellPaths]:
+	var before: Dictionary[RoadSpot, RoadSpot] = {}
+	var after: Dictionary[RoadSpot, Array] = {}
+	var spots: Array[RoadSpot] = []
+	var seen: Dictionary[RoadSpot, bool] = {}
+	for segment: Array in segments:
+		var from: RoadSpot = segment[0]
+		var to: RoadSpot = segment[1]
+		before[to] = from
+		if not after.has(from):
+			after[from] = []
+		after[from].append(segment)
+		for spot: RoadSpot in [from, to]:
+			if not seen.has(spot):
+				seen[spot] = true
+				spots.append(spot)
+	var ends: Dictionary[RoadSpot, Array] = {}
+	for stub: Array in stubs:
+		var spot: RoadSpot = stub[0]
+		if not ends.has(spot):
+			ends[spot] = []
+		ends[spot].append(stub)
+		if not seen.has(spot):
+			seen[spot] = true
+			spots.append(spot)
+	var result: Array[CellPaths] = []
+	for spot in spots:
+		var entry := CellPaths.new()
+		entry.spot = spot
+		entry.from = before.get(spot)
+		for segment: Array in after.get(spot, []):
+			entry.paths.append(cached_piece(cache, grid, spot, entry.from, segment[1], bend))
+		for stub: Array in ends.get(spot, []):
+			var direction: int = stub[1]
+			var to_border: bool = stub.size() > 2 and stub[2]
+			var centre := _flat(grid, spot.hex)
+			var next := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
+			var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
+			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend,
+					centre.lerp(next, reach)))
+		if entry.paths.is_empty() and entry.from != null:
+			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend))
+		result.append(entry)
+	return result
 
 
 ## Builds the road from RoadStyle meshes: each road segment [from, to] (as for
@@ -304,49 +390,21 @@ static func piece_middle(points: Array[PathPoint]) -> Vector3:
 ## the road above the ground. One surface per mesh surface, with its material.
 static func build_tiled(grid: HexGrid, segments: Array, stubs: Array, style_of: Callable,
 		bend: float, width: float, lift: float) -> ArrayMesh:
-	var before: Dictionary[RoadSpot, RoadSpot] = {}
-	var after: Dictionary[RoadSpot, Array] = {}
-	var spots: Array[RoadSpot] = []
-	for segment: Array in segments:
-		var from: RoadSpot = segment[0]
-		var to: RoadSpot = segment[1]
-		before[to] = from
-		if not after.has(from):
-			after[from] = []
-		after[from].append(segment)
-		for spot: RoadSpot in [from, to]:
-			if not spots.has(spot):
-				spots.append(spot)
-	var ends: Dictionary[RoadSpot, Array] = {}
-	for stub: Array in stubs:
-		var spot: RoadSpot = stub[0]
-		if not ends.has(spot):
-			ends[spot] = []
-		ends[spot].append(stub)
-		if not spots.has(spot):
-			spots.append(spot)
+	return tile_cells(grid, cell_paths(grid, segments, stubs, bend), style_of, width, lift)
+
+
+## build_tiled() for paths already worked out by cell_paths().
+static func tile_cells(grid: HexGrid, cells: Array[CellPaths], style_of: Callable, width: float,
+		lift: float) -> ArrayMesh:
 	var surfaces := {}
-	for spot in spots:
-		var style := style_of.call(spot.hex) as RoadStyle
+	for entry: CellPaths in cells:
+		var style := style_of.call(entry.spot.hex) as RoadStyle
 		if style == null or style.road == null:
 			continue
-		var from: RoadSpot = before.get(spot)
-		var paths: Array = []
-		for segment: Array in after.get(spot, []):
-			paths.append(piece(grid, spot, from, segment[1], bend))
-		for stub: Array in ends.get(spot, []):
-			var direction: int = stub[1]
-			var to_border: bool = stub.size() > 2 and stub[2]
-			var centre := _flat(grid, spot.hex)
-			var next := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
-			var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
-			paths.append(piece(grid, spot, from, null, bend, centre.lerp(next, reach)))
-		if paths.is_empty() and from != null:
-			paths.append(piece(grid, spot, from, null, bend))
-		for n in paths.size():
+		for n in entry.paths.size():
 			# Forks' pieces overlap near where they share an edge: each a hair
 			# higher, so they don't flicker.
-			_tile_path(paths[n], style, width, lift + n * 0.002 * grid.hex_size, surfaces)
+			_tile_path(entry.paths[n], style, width, lift + n * 0.002 * grid.hex_size, surfaces)
 	var mesh := ArrayMesh.new()
 	for key: Array in surfaces:
 		var surface: Dictionary = surfaces[key]

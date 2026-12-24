@@ -1,0 +1,49 @@
+shader_type spatial;
+render_mode specular_schlick_ggx;
+#include "board.gdshaderinc"
+uniform vec3 deep : source_color;
+uniform vec3 mid : source_color;
+uniform vec3 shallow : source_color;
+uniform vec3 foam : source_color;
+// Map space.
+varying vec3 mpos;
+varying vec3 wpos;
+
+void vertex() {
+	mpos = VERTEX;
+	 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float hex_distance(vec2 p) {
+	// Distance from p to a hex round the origin (0 inside).
+	vec2 a = abs(p);
+	float e = max(a.y, dot(a, vec2(SQ3 * 0.5, 0.5))) - SQ3 * 0.5;
+	return max(e, 0.0);
+}
+void fragment() {
+	vec2 p = (mpos.xz + board_origin) / hex_size;
+	vec2 wob = (vec2(fbm(p * 1.6 + TIME * 0.05), fbm(p * 1.6 + 9.0 - TIME * 0.04)) - 0.5) * 0.12;
+	ivec2 h = hex_at(p);
+	vec2 local = p - hex_centre(h);
+	float shore = 2.0; float w_sum = 0.0; float depth = 0.0;
+	for (int k = -1; k < 6; k++) {
+		ivec2 d = k < 0 ? ivec2(0) : hex_dir(k);
+		vec3 c = cell(h + d);
+		float w = smoothstep(1.7, 0.0, distance(local, hex_centre(d)));
+		w_sum += w; depth += w * (c.r > 0.5 ? 0.0 : c.b);
+		if (c.r > 0.5) { shore = min(shore, hex_distance(local + wob - hex_centre(d))); }
+	}
+	depth /= w_sum;
+	vec3 colour = mix(mid, deep, smoothstep(1.0, 6.0, depth));
+	colour = mix(shallow, colour, smoothstep(0.05, 0.75, shore + depth * 0.12 - 0.1));
+	// Broad swell bands, painted rather than simulated.
+	float swell = fbm(vec2(p.x * 0.9 + TIME * 0.05, p.y * 2.6 + p.x * 0.8));
+	colour *= 0.93 + 0.16 * smoothstep(0.45, 0.65, swell);
+	float px = max(fwidth(p.x), fwidth(p.y));
+	float line = 1.0 - smoothstep(0.055, 0.055 + px * 1.5, shore);
+	float ring_at = 0.17 + 0.05 * sin(TIME * 0.7);
+	float ring = (1.0 - smoothstep(0.012, 0.012 + px * 1.5, abs(shore - ring_at))) * smoothstep(0.35, 0.55, fbm(p * 4.0 + TIME * 0.1));
+	colour = mix(colour, foam, max(line, ring * 0.55));
+	ALBEDO = colour * clouds(wpos.xz, TIME);
+	ROUGHNESS = 0.55; SPECULAR = 0.25;
+}
