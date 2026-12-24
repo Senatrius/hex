@@ -20,19 +20,6 @@
 [ext_resource type="Resource" path="res://resources/features/farmland.tres" id="18_farm"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/wall_far.res" id="19_wall"]
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_2klcf"]
-frequency = 0.25
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_2lpho"]
-seed = 7
-frequency = 0.3
-fractal_octaves = 3
-
-[sub_resource type="Gradient" id="Gradient_n0150"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.035532996, 0.14720812, 0.25888324)
-colors = PackedColorArray(0.77254903, 0.7176471, 0.5921569, 1, 0.6156863, 0.5294118, 0.37254903, 1, 0.5686275, 0.59607846, 0.41568628, 1, 0.44313726, 0.48235294, 0.32941177, 1)
-
 [sub_resource type="Resource" id="Resource_qw8se"]
 script = ExtResource("4_mlgqr")
 display_name = "Forest"
@@ -72,35 +59,6 @@ grid_width = 96
 grid_height = 96
 open_ground = ExtResource("17_open")
 farmland = ExtResource("18_farm")
-wobble_noise = SubResource("FastNoiseLite_2klcf")
-ledge_width = 0.34
-bump_noise = SubResource("FastNoiseLite_2lpho")
-terraced = true
-terraces_per_level = 0
-edge_segments = 4
-edge_wobble = 0.03
-surface_rings = 1
-smooth_shapes = true
-smooth_land = false
-rounding = 0.2
-smooth_detail = 3
-layer_colors = SubResource("Gradient_n0150")
-layer_wall_darkening = 0.592
-top_color = Color(0.3644181, 0.38753638, 0.23337471, 1)
-wall_color = Color(0.59938663, 0.4020517, 0.20226267, 1)
-cliff_color = Color(0.46666667, 0.44705883, 0.40392157, 1)
-bevel_segments = 1
-wall_shade = 0.178
-texture_strength = 0.179
-cliff_rim_color = Color(0.74138474, 0.7413847, 0.74138457, 1)
-cliff_rim_width = 0.21
-cliff_rim_strength = 0.1
-cliff_strata_per_level = 0.0
-cliff_strata_strength = 0.22
-cliff_foot_shade = 0.0
-cliff_lip_strength = 0.0
-sea_floor_color = Color(0.49974966, 0.290812, 0.26247096, 1)
-water_subdivisions = 1
 wall_mesh = ExtResource("4_2klcf")
 post_mesh = ExtResource("5_2lpho")
 site_wall_height = 0.16

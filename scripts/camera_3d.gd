@@ -350,7 +350,7 @@ func _ground_height(position: Vector3) -> float:
 	if grid == null:
 		return 0.0
 	var local := map.global_transform.affine_inverse() * position
-	var level := maxi(grid.get_height(grid.hex_at(local)), 0)
+	var level := maxi(grid.get_height(grid.world_to_axial(local)), 0)
 	local.y = grid.surface_y(Vector2(local.x, local.z), level)
 	return (map.global_transform * local).y
 

@@ -259,7 +259,7 @@ func _process(delta: float) -> void:
 	waiting_at = HexGrid.NO_HEX
 	if not blocked_cells.is_empty() and _grid != null:
 		# Not into a blocked cell (unless already in it): wait where it was.
-		var next_cell := _grid.hex_at(route.sample_baked(minf(distance, route.get_baked_length())))
+		var next_cell := _grid.world_to_axial(route.sample_baked(minf(distance, route.get_baked_length())))
 		if not flying and next_cell != cell and blocked_cells.has(next_cell) \
 				and _blocks(blocked_cells[next_cell], distance):
 			distance = before
@@ -418,7 +418,7 @@ func cell_ahead(cells: float) -> Vector2i:
 	if route == null or _grid == null:
 		return cell
 	var ahead := minf(distance + cells * _cell_length, route.get_baked_length())
-	return _grid.hex_at(route.sample_baked(ahead))
+	return _grid.world_to_axial(route.sample_baked(ahead))
 
 
 ## Whether it is on a ladder right now.
@@ -594,7 +594,7 @@ func _move() -> void:
 	var ahead := route.sample_baked(minf(distance + 0.1, route.get_baked_length()))
 	position = here
 	if _grid != null:
-		cell = _grid.hex_at(here)
+		cell = _grid.world_to_axial(here)
 	# Face the way it walks, staying upright on steps.
 	var facing := Vector3(ahead.x - here.x, 0.0, ahead.z - here.z)
 	var turned := basis.orthonormalized()

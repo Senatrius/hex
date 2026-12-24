@@ -26,10 +26,11 @@ func setup(map: MapGenerator, grid: HexGrid, columns: bool = true) -> void:
 	_map = map
 	_grid = grid
 	_data = map.map_data
-	_level_colors = map.level_colors()
-	if _level_colors.is_empty():
-		_level_colors.resize(map.level_count + 1)
-		_level_colors.fill(map.top_color)
+	# Low to high, as the strategy map colours open ground.
+	_level_colors.resize(map.level_count + 1)
+	for level in _level_colors.size():
+		_level_colors[level] = map.board.map_low.lerp(map.board.map_high,
+				float(level) / map.level_count)
 
 	_brush_material = StandardMaterial3D.new()
 	_brush_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -138,7 +138,7 @@ static func _beside(path: Array, i: int, side: int, offset: float) -> Vector2:
 
 ## Whether a prop may stand at `point` beside `spot`'s road (height `road_y`):
 ## nearest to this cell's centre or another road cell's (never where a tower
-## could go; the drawn hex outlines wobble, so their edges aren't used), on
+## could go), on
 ## ground about level with the road. Returns the ground height there, or NAN.
 static func _ground(grid: HexGrid, spot: RoadSpot, point: Vector2, road_y: float,
 		road_hexes: Dictionary) -> float:

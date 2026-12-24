@@ -767,9 +767,8 @@ func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
 func _deck_height(hex: Vector2i, level: int) -> float:
 	var centre3 := grid.axial_to_world(hex)
 	var centre := Vector2(centre3.x, centre3.z)
-	# The level it keeps, not the ground under it (the smooth style's
-	# surface_y() follows the terrain at the point).
-	var height := grid.level_surface_y(centre, level)
+	# The level it keeps, not the ground under it.
+	var height := grid.level_to_y(level)
 	if grid.get_height(hex) <= 0:
 		height = maxf(height, grid.road_y(centre, 0))
 	if _ground.has(hex):

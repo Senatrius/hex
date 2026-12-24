@@ -590,7 +590,7 @@ func _build_cells_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 			continue
 		var level := grid.get_height(hex)
 		# On water, the shapes lie flat on its surface; on land they follow
-		# the ground's bumps.
+		# the ground.
 		var on_water := level <= 0 and map.water
 		var height_at := func(point: Vector2) -> float:
 			if on_water:

@@ -3,7 +3,7 @@ extends Node3D
 ## Outlines the hex under the mouse, and selects a hex on left click.
 ## Picking is pure math against the map's HexGrid (see HexGrid.pick()), so the
 ## terrain needs no collision shapes. Outlines follow the cell shapes the
-## terrain shows (see HexGrid.cell_outline()).
+## terrain shows (see HexGrid.corners_2d()).
 
 signal hex_selected(hex: Vector2i)
 signal selection_cleared
@@ -141,10 +141,10 @@ func _show_outline(outline: MeshInstance3D, hex: Vector2i) -> void:
 	outline.visible = true
 
 
-## A cell's outline (HexGrid.cell_outline()) with each edge cut into
-## `pieces`, so shapes drawn along it can follow the ground's bumps.
+## A cell's outline (HexGrid.corners_2d()) with each edge cut into
+## `pieces`, so shapes drawn along it can follow the ground.
 static func ground_outline(grid: HexGrid, hex: Vector2i, pieces: int = 4) -> PackedVector2Array:
-	var corners := grid.cell_outline(hex)
+	var corners := grid.corners_2d(hex)
 	var points := PackedVector2Array()
 	for k in corners.size():
 		var next := corners[(k + 1) % corners.size()]
@@ -153,8 +153,7 @@ static func ground_outline(grid: HexGrid, hex: Vector2i, pieces: int = 4) -> Pac
 	return points
 
 
-## A band just inside a cell's border, `lift` above the ground (following its
-## bumps).
+## A band just inside a cell's border, `lift` above the ground.
 static func _build_outline_mesh(grid: HexGrid, hex: Vector2i, center: Vector2, width: float,
 		lift: float) -> ArrayMesh:
 	var border := HexSelector.ground_outline(grid, hex)

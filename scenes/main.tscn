@@ -29,19 +29,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_trceg"]
-frequency = 0.25
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_kfvxr"]
-seed = 7
-frequency = 0.3
-fractal_octaves = 3
-
-[sub_resource type="Gradient" id="Gradient_n0150"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.035532996, 0.14720812, 0.25888324)
-colors = PackedColorArray(0.77254903, 0.7176471, 0.5921569, 1, 0.6156863, 0.5294118, 0.37254903, 1, 0.5686275, 0.59607846, 0.41568628, 1, 0.44313726, 0.48235294, 0.32941177, 1)
-
 [node name="Main" type="Node3D" unique_id=2004134059]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
@@ -56,13 +43,6 @@ directional_shadow_max_distance = 420.0
 
 [node name="Map" parent="." unique_id=42757778 instance=ExtResource("1_o5qli")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6152883, 0, 0)
-wobble_noise = SubResource("FastNoiseLite_trceg")
-bump_noise = SubResource("FastNoiseLite_kfvxr")
-layer_colors = SubResource("Gradient_n0150")
-cliff_rim_color = Color(0, 0, 0, 1)
-cliff_rim_width = 0.0
-cliff_rim_strength = 0.0
-cliff_strata_strength = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=631955105 node_paths=PackedStringArray("map")]
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)

@@ -38,7 +38,6 @@ fields = 8
 clump_size = 2.0
 patchiness = 1.0
 edge_fade = 0.4
-max_slope = 20.0
 cast_shadows = true
 draw_distance = 0.0
 map_icon = ExtResource("map_icon")

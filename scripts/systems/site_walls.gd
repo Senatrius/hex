@@ -22,7 +22,6 @@ static func build(
 		post_mesh: Mesh,
 		height: float,
 		thickness: float,
-		drop: float,
 		far_mesh: Mesh = null,
 		detail_distance := 0.0,
 		items := {}
@@ -77,7 +76,7 @@ static func build(
 			var level := maxi(grid.get_height(hex), 0)
 			var centre_3d := grid.axial_to_world(hex)
 			var centre := Vector2(centre_3d.x, centre_3d.z)
-			var corners := grid.cell_outline(hex)
+			var corners := grid.corners_2d(hex)
 
 			for side in 6:
 				if inside.has(hex + HexGrid.DIRECTIONS[side]):
@@ -90,14 +89,14 @@ static func build(
 				if wall_mesh != null:
 					_append_wall_edge(
 							wall_transforms, grid, level, a, b, inward,
-							wall_aabb, wall_length * height / wall_aabb.size.y, height, thickness, drop
+							wall_aabb, wall_length * height / wall_aabb.size.y, height, thickness
 					)
 					while wall_hexes.size() < wall_transforms.size():
 						wall_hexes.append(hex)
 				if far_mesh != null and wall_mesh != null:
 					_append_wall_edge(
 							far_transforms, grid, level, a, b, inward, far_mesh.get_aabb(),
-							a.distance_to(b) / FAR_SEGMENTS, height, thickness, drop
+							a.distance_to(b) / FAR_SEGMENTS, height, thickness
 					)
 					while far_hexes.size() < far_transforms.size():
 						far_hexes.append(hex)
@@ -117,7 +116,7 @@ static func build(
 			for key: Vector3i in posts:
 				_append_post(
 						post_transforms, grid, key.z, posts[key], post_aabb,
-							thickness * 1.6, height * 1.35 + drop, drop
+							thickness * 1.6, height * 1.35
 				)
 
 		if wall_transforms.is_empty() and post_transforms.is_empty():
@@ -155,8 +154,7 @@ static func _list_items(items: Dictionary, multimesh: MultiMesh,
 
 ## Adds repeated wall transforms along one exposed hex edge.
 ## The edge is offset inward by half the wall thickness, centring the wall on
-## the boundary. Each segment is independently aligned to the local terrain
-## slope so the bottom follows the wobbled terrain surface.
+## the boundary.
 static func _append_wall_edge(
 		transforms: Array[Transform3D],
 		grid: HexGrid,
@@ -167,8 +165,7 @@ static func _append_wall_edge(
 		wall_aabb: AABB,
 		wall_length: float,
 		height: float,
-		thickness: float,
-		drop: float
+		thickness: float
 ) -> void:
 	var offset := inward * (thickness * 0.5)
 	var edge_a := a + offset
@@ -176,12 +173,12 @@ static func _append_wall_edge(
 
 	var base_a := Vector3(
 			edge_a.x,
-			grid.surface_y(edge_a, level) - drop,
+			grid.surface_y(edge_a, level),
 			edge_a.y
 	)
 	var base_b := Vector3(
 			edge_b.x,
-			grid.surface_y(edge_b, level) - drop,
+			grid.surface_y(edge_b, level),
 			edge_b.y
 	)
 
@@ -192,8 +189,7 @@ static func _append_wall_edge(
 	# Round to the nearest count so a short remainder does not create a tiny
 	# final segment. All pieces on this edge are scaled evenly to fit.
 	var count := maxi(1, roundi(total_length / wall_length))
-	var local_height := height + drop
-	if local_height <= EPSILON or thickness <= EPSILON:
+	if height <= EPSILON or thickness <= EPSILON:
 		return
 
 	for i in count:
@@ -201,8 +197,8 @@ static func _append_wall_edge(
 		var t1 := float(i + 1) / float(count)
 		var p0 := edge_a.lerp(edge_b, t0)
 		var p1 := edge_a.lerp(edge_b, t1)
-		var start := Vector3(p0.x, grid.surface_y(p0, level) - drop, p0.y)
-		var finish := Vector3(p1.x, grid.surface_y(p1, level) - drop, p1.y)
+		var start := Vector3(p0.x, grid.surface_y(p0, level), p0.y)
+		var finish := Vector3(p1.x, grid.surface_y(p1, level), p1.y)
 		var segment_vector := finish - start
 		var segment_length := segment_vector.length()
 		if segment_length <= EPSILON:
@@ -229,7 +225,7 @@ static func _append_wall_edge(
 			y_axis = -y_axis
 
 		var scale_x := thickness / wall_aabb.size.x
-		var scale_y := local_height / wall_aabb.size.y
+		var scale_y := height / wall_aabb.size.y
 		var scale_z := segment_length / wall_aabb.size.z
 		var basis := Basis(
 				x_axis * scale_x,
@@ -258,8 +254,7 @@ static func _append_post(
 		point: Vector2,
 		post_aabb: AABB,
 		target_size: float,
-		target_height: float,
-		drop: float
+		target_height: float
 ) -> void:
 	if target_size <= EPSILON or target_height <= EPSILON:
 		return
@@ -276,7 +271,7 @@ static func _append_post(
 			Vector3(0.0, 0.0, 1.0) * xz_scale
 	)
 
-	var base_y := grid.surface_y(point, level) - drop
+	var base_y := grid.surface_y(point, level)
 	var base_position := Vector3(point.x, base_y, point.y)
 	var local_anchor := Vector3(
 			post_aabb.position.x + post_aabb.size.x * 0.5,

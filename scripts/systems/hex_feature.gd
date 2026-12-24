@@ -98,9 +98,6 @@ enum Layout {
 ## Items thin out towards the region's edge over this distance (a part of
 ## hex_size), so it doesn't end on a hex edge. 0 = up to the edge.
 @export_range(0.0, 1.5, 0.01) var edge_fade: float = 0.4
-## Steepest ground an item stands on, in degrees (smooth style; the other
-## styles keep to flat ground).
-@export_range(0.0, 60.0, 1.0) var max_slope: float = 20.0
 
 @export_group("Rendering")
 ## Whether the items cast shadows. Small, numerous items (grass) cost far more

@@ -2,7 +2,7 @@
 class_name MapGenerator
 extends Node3D
 ## Builds the map from its map data: the hex grid gameplay uses, and the
-## terrain mesh (see HexTerrain) in chunks, plus the features painted on hexes.
+## terrain (see BoardTerrain) in chunks, plus the features painted on hexes.
 ## When hexes change, update_cells() rebuilds only the chunks around them.
 
 ## The settlements and treasures changed (see `sites`).
@@ -10,10 +10,6 @@ signal sites_changed
 ## The painted regions were found again (see map_regions).
 signal regions_changed
 
-const TERRAIN_SHADER := preload("res://assets/shaders/hex_terrain.gdshader")
-## The board: how far from its hex's centre a road runs level before it ramps
-## up to a higher neighbour, as a share of the way to the edge.
-const BOARD_CORE := 0.7
 ## How far the sea reaches beyond the map, in hexes.
 const SEA_MARGIN := 200.0
 ## How far from a settlement its fields can be, in hexes.
@@ -39,140 +35,24 @@ var import_heightmap = _import_heightmap
 @export_group("")
 
 @export_category("Board")
-## The board look: flat hexes with painted textures (see BoardStyle). While
-## set, it replaces the terrain styles, colours and water settings below;
-## cliff_levels, water_height and sea_depth still count.
+## How the ground, grid and water look (see BoardStyle).
 @export var board: BoardStyle = preload("res://resources/board/default.tres")
 ## Scenery on land with no region or feature painted on it (lone trees).
 @export var open_ground: HexFeature
 ## The fields round settlements (HexFeature.fields): their ground and hedges.
 ## Only for looks: roads and towers can go on them.
 @export var farmland: HexFeature
-@export_category("Shape")
-## How far hex corners wobble, as a part of hex_size, so hexes are a little
-## irregular. 0 gives perfect hexagons.
-@export_range(0.0, 0.25, 0.005) var corner_wobble: float = 0.08
-## The noise corners wobble by. Its frequency is per world unit.
-@export var wobble_noise: FastNoiseLite = _default_wobble_noise()
-## Width of the ledge between two hexes two levels apart, as a part of
-## hex_size. Half of it lies on each hex.
-@export_range(0.0, 0.6, 0.01) var ledge_width: float = 0.3
-## Height differences of this many levels or more are one cliff wall; smaller
-## ones are steps.
+## Height differences of this many levels or more are cliffs; smaller ones are
+## steps.
 @export_range(2, 10) var cliff_levels: int = 3
-## How far the ground bumps up and down, as a part of hex_size, so flat
-## ground isn't perfectly flat. Every vertex moves by the same noise at its
-## spot, so nothing cracks; towers, the road and features follow it. 0 turns
-## bumps off. Terraced style only: the flat style ignores it.
-@export_range(0.0, 0.5, 0.005) var ground_bumps: float = 0.05
-## The noise the ground bumps by. Sampled in hex sizes, so its frequency is
-## per hex: about 0.3 gives a rise or dip every few hexes.
-@export var bump_noise: FastNoiseLite = _default_bump_noise()
-
-@export_group("Terraced style")
-## Catlike Coding style: flat cores with terraced slopes between them, instead
-## of flat hexes with steps and walls. The settings below are for this style.
-@export var terraced: bool = false
-## Share of the hex its flat core covers; the rest is slopes between hexes.
-@export_range(0.4, 0.95, 0.01) var core_size: float = 0.8
-## Flat steps per level on a slope. 0 gives smooth ramps.
-@export_range(0, 6) var terraces_per_level: int = 2
-## Pieces every hex edge is split into, so edges can wobble.
-@export_range(1, 8) var edge_segments: int = 3
-## How far edge points are pushed sideways, as a part of hex_size.
-@export_range(0.0, 0.2, 0.005) var edge_wobble: float = 0.06
-## Rings each flat core is cut into, so ground bumps have points to move.
-## More gives smoother bumps and more triangles.
-@export_range(1, 6) var surface_rings: int = 2
-@export_group("")
-
-@export_group("Smooth style")
-## Dorfromantik style: the hexes' outlines are rounded into soft shores,
-## narrow rivers and rounded slopes; cliffs (cliff_levels or more apart) keep
-## steep faces along the hex edges. Gameplay still goes by the painted hexes.
-## Replaces the terraced and flat styles while on; uses ground_bumps and
-## terraces_per_level from the terraced settings.
-@export var smooth_shapes: bool = false
-## Rounds every level's outline, not only the shore and rivers, so slopes
-## between levels look like the shore.
-@export var smooth_land: bool = true
-## How round outlines get (outer corners rounded, inner ones filled), as a
-## part of hex_size. Rounding, half the widest slope and the wobble together
-## stay under 0.75 hex sizes.
-@export_range(0.0, 0.5, 0.01) var rounding: float = 0.3
-## Width of the slope between levels a slope apart, as a part of hex_size.
-@export_range(0.05, 0.9, 0.01) var slope_width: float = 0.6
-## Width of the beach from the sea floor up to level 1, as a part of hex_size.
-@export_range(0.05, 0.9, 0.01) var shore_width: float = 0.7
-## Width of a cliff face, as a part of hex_size.
-@export_range(0.05, 1.0, 0.01) var cliff_width: float = 0.25
-## Width of a river one hex wide, as a part of hex_size (a hex is about 1.7
-## across). Wider water fills its hexes.
-@export_range(0.1, 1.7, 0.01) var river_width: float = 0.6
-## Noise on the rounded outlines (not cliffs), as a part of hex_size.
-@export_range(0.0, 0.3, 0.005) var shape_wobble: float = 0.08
-## Lattice steps along each hex edge: smoother curves, more triangles.
-@export_range(2, 12) var smooth_detail: int = 6
-@export_group("")
-
-@export_category("Look")
-## Colours levels from the bottom of the gradient (level 1) to its top (the
-## highest level), evenly spaced. Set the gradient's interpolation to Constant
-## for hard bands. Empty: every level uses top_color.
-@export var layer_colors: Gradient
-## How much darker step walls are than their level's colour.
-@export_range(0.0, 1.0) var layer_wall_darkening: float = 0.3
-@export var top_color: Color = Color(0.55, 0.68, 0.38)
-## Mixed into step walls' colour, half and half.
-@export var wall_color: Color = Color(0.66, 0.671, 0.649, 1.0)
-@export var cliff_color: Color = Color(0.45, 0.43, 0.4)
-## Rounded edge where terrain drops, in world units. 0 gives sharp edges.
-@export_range(0.0, 2.0, 0.01) var bevel_size: float = 0.08
-@export_range(1, 8) var bevel_segments: int = 2
-## Darkens walls towards their foot, like ambient occlusion.
-@export_range(0.0, 1.0) var wall_shade: float = 0.4
-@export_group("Textures")
-## Each texture is multiplied by the colours above, so they act as a tint.
-## Empty textures leave the plain colours.
-@export var ground_texture: Texture2D
-@export var wall_texture: Texture2D
-@export var cliff_texture: Texture2D
-## World units one texture repeat covers.
-@export var texture_size: float = 4.0
-## 0: plain colours, 1: full texture.
-@export_range(0.0, 1.0) var texture_strength: float = 1.0
-@export_group("")
-
-@export_group("Cliff readability")
-## A light band on the ground along the top of every cliff.
-@export var cliff_rim_color: Color = Color(0.95, 0.92, 0.8)
-## How much of the outer ring of a cliff-top hex the rim covers. 0 turns it
-## off. Wider with fewer surface rings.
-@export_range(0.0, 1.0, 0.01) var cliff_rim_width: float = 0.25
-@export_range(0.0, 1.0, 0.01) var cliff_rim_strength: float = 0.6
-## Rock bands on cliff faces, per level of height. 0 turns them off.
-@export_range(0.0, 8.0, 0.1) var cliff_strata_per_level: float = 1.0
-## How much darker the dark rock bands are.
-@export_range(0.0, 1.0, 0.01) var cliff_strata_strength: float = 0.25
-## How much darker the foot of a cliff is than its top.
-@export_range(0.0, 1.0, 0.01) var cliff_foot_shade: float = 0.45
-## A lighter lip along the top of each cliff face, in the rim colour.
-@export_range(0.0, 1.0, 0.01) var cliff_lip_strength: float = 0.3
-@export_group("")
 
 @export_category("Water")
-## A water surface over water hexes (level 0) and their shores.
+## The sea round and between the land (level 0).
 @export var water: bool = true
 ## Where the surface is between the sea floor (0) and level 1 (1).
 @export_range(0.05, 0.95, 0.01) var water_height: float = 0.6
-## How far below level 1 the sea floor is, in levels.
+## How far below level 0 the sea floor is, in levels.
 @export_range(0.25, 4.0, 0.05) var sea_depth: float = 1.0
-@export var sea_floor_color: Color = Color(0.5, 0.47, 0.36)
-## The water's look (a toon_water.gdshader material by default).
-@export var water_material: Material = preload("res://resources/water/toon_water.tres")
-## Each hex's water is cut into 6 * subdivisions^2 triangles for the waves to
-## move. More is smoother and costs more.
-@export_range(1, 6) var water_subdivisions: int = 2
 
 @export_category("Features")
 ## What can be painted on hexes: map data feature 1 is the first of these, and
@@ -225,8 +105,7 @@ var region_cells: Dictionary[Vector2i, int] = {}
 
 var _terrain: Node3D
 var _site_walls: Node3D
-var _style: HexTerrain.Style
-## The board's cell texture and materials (null without a board).
+## The cell texture the shaders read, and the sea.
 var _board_cells: BoardCells
 var _board_water: MeshInstance3D
 var _map_blend := 0.0
@@ -246,27 +125,10 @@ var _chunk_hexes_wide := 8
 var _chunk_hexes: Dictionary[Vector2i, Array] = {}
 var _chunk_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
 var _feature_nodes: Dictionary[Vector2i, Node3D] = {}
-var _water_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
 ## Hexes waiting for update_cells() or update_features().
 var _pending_cells: Dictionary[Vector2i, bool] = {}
 var _pending_features: Dictionary[Vector2i, bool] = {}
 var _update_queued := false
-
-
-static func _default_bump_noise() -> FastNoiseLite:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.3
-	noise.fractal_octaves = 3
-	noise.seed = 7
-	return noise
-
-
-static func _default_wobble_noise() -> FastNoiseLite:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.25
-	return noise
 
 
 func _ready() -> void:
@@ -275,6 +137,9 @@ func _ready() -> void:
 
 ## Builds the grid and the whole terrain from map_data (or the heightmap).
 func regenerate() -> void:
+	if board == null:
+		printerr("MapGenerator: set a board style.")
+		return
 	if map_data != null:
 		grid = HexGrid.from_data(map_data, level_count, hex_size, height_step)
 	elif heightmap != null:
@@ -283,39 +148,16 @@ func regenerate() -> void:
 	else:
 		printerr("MapGenerator: set map_data or a heightmap.")
 		return
-	grid.wobble_noise = wobble_noise
-	grid.wobble = corner_wobble * hex_size
 	grid.cliff_levels = cliff_levels
 	grid.water_y = water_surface_y() if water else -INF
-	grid.core_size = core_size if terraced else 1.0
-	grid.relief_noise = bump_noise
-	grid.relief = ground_bumps * hex_size if terraced or smooth_shapes else 0.0
-	grid.shape = _make_shape() if _is_smooth() else null
-	if board != null:
-		grid.wobble = 0.0
-		grid.relief = 0.0
-		grid.core_size = BOARD_CORE
-		grid.ramps_on_low_side = true
-	if _is_smooth():
-		# Ladders climb the cliff face, which is cliff_width wide across the
-		# edge, out of the distance between the two centres.
-		grid.core_size = clampf(1.0 - cliff_width / HexGrid.SQRT3, 0.0, 1.0)
 	_build_terrain()
-
-
-func _is_smooth() -> bool:
-	return smooth_shapes and board == null
-
-
-func _is_terraced() -> bool:
-	return terraced and board == null
 
 
 ## Turns the board into the strategy map: 0 is the board, 1 the flat map
 ## without scenery (see StrategyMap).
 func set_map_blend(blend: float) -> void:
 	_map_blend = blend
-	if board == null:
+	if _material == null:
 		return
 	_material.set_shader_parameter(&"map_blend", blend)
 	if _board_water != null:
@@ -386,29 +228,12 @@ func _queue_scenery_update(hexes: Array[Vector2i]) -> void:
 	_queue_update()
 
 
-## One colour per level from layer_colors (index = level, 0 unused), or none
-## without a gradient.
-func level_colors() -> PackedColorArray:
-	var colors := PackedColorArray()
-	if layer_colors == null:
-		return colors
-	colors.resize(level_count + 1)
-	for level in range(1, level_count + 1):
-		var offset := 0.0
-		if level_count > 1:
-			offset = float(level - 1) / (level_count - 1)
-		colors[level] = layer_colors.sample(offset)
-	return colors
-
-
 func _build_terrain() -> void:
 	if _terrain != null:
 		_terrain.queue_free()
 	_chunk_nodes.clear()
 	_feature_nodes.clear()
-	_water_nodes.clear()
 	_scenery_items.clear()
-	_style = _make_style()
 
 	_terrain = Node3D.new()
 	_terrain.name = "Terrain"
@@ -435,13 +260,9 @@ func _build_terrain() -> void:
 	_build_features(chunks)
 
 
-## The terrain's material, and with a board its cell texture and sea.
+## The cell texture, the terrain's material and the sea.
 func _make_board() -> void:
-	_board_cells = null
 	_board_water = null
-	if board == null:
-		_material = _make_material()
-		return
 	_board_cells = BoardCells.new()
 	_board_cells.update(grid, ground_at)
 	_material = board.terrain_material()
@@ -478,89 +299,6 @@ func ground_at(hex: Vector2i) -> int:
 	return region.ground if region != null else HexFeature.Ground.GRASS
 
 
-func _make_style() -> HexTerrain.Style:
-	var style := HexTerrain.Style.new()
-	style.level_height = height_step
-	# Level 0 is the sea floor.
-	style.base_depth = sea_depth * height_step
-	style.floor_color = sea_floor_color.srgb_to_linear()
-	style.ledge_width = ledge_width * hex_size
-	style.bevel = minf(bevel_size, 0.45 * height_step)
-	style.bevel_segments = bevel_segments
-	style.cliff_levels = cliff_levels
-	# The shader takes vertex colours as linear.
-	var colors := level_colors()
-	for i in colors.size():
-		colors[i] = colors[i].srgb_to_linear()
-	style.level_colors = colors
-	style.top_color = top_color.srgb_to_linear()
-	style.wall_color = wall_color.srgb_to_linear()
-	style.cliff_color = cliff_color.srgb_to_linear()
-	style.wall_darkening = layer_wall_darkening
-	style.wall_shade = wall_shade
-	style.core_size = core_size
-	style.terraces = terraces_per_level
-	style.edge_segments = edge_segments
-	style.edge_wobble = edge_wobble * hex_size
-	style.wobble_noise = wobble_noise
-	style.surface_rings = surface_rings
-	return style
-
-
-func _make_shape() -> HexShapeSettings:
-	var shape := HexShapeSettings.new()
-	shape.smooth_land = smooth_land
-	shape.rounding = rounding * hex_size
-	shape.slope_width = slope_width * hex_size
-	shape.shore_width = shore_width * hex_size
-	shape.cliff_width = cliff_width * hex_size
-	shape.river_width = river_width * hex_size
-	shape.wobble = shape_wobble * hex_size
-	var widest := maxf(maxf(slope_width, shore_width), cliff_width) * 0.5
-	shape.reach = minf(widest + rounding + shape_wobble + 0.05, 0.75) * hex_size
-	shape.wobble_noise = wobble_noise
-	shape.detail = smooth_detail
-	shape.level_height = height_step
-	shape.base_depth = sea_depth * height_step
-	shape.terraces = terraces_per_level
-	return shape
-
-
-## Whether the smooth terrain at a point is still the flat top of its level,
-## not the slope or shore beside it.
-func _is_flat_at(point: Vector2, level: int, area: HexShape.Area) -> bool:
-	return absf(HexShape.ground_y(grid, point, area) - HexShape.height_of(grid.shape, level)) \
-			< 0.04 * height_step
-
-
-## The part of a hex that is flat whatever its neighbours are, for items.
-func _top_polygon(hex: Vector2i) -> PackedVector2Array:
-	if board != null or smooth_shapes:
-		# Items check the ground under them instead (see _is_flat_at(); the board is flat).
-		return grid.corners_2d(hex)
-	if terraced:
-		return HexTerraces.top_polygon(grid, hex, _style)
-	return HexTerrain.top_polygon(grid, hex, _style)
-
-
-func _make_material() -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = TERRAIN_SHADER
-	material.set_shader_parameter(&"ground_texture", ground_texture)
-	material.set_shader_parameter(&"wall_texture", wall_texture)
-	material.set_shader_parameter(&"cliff_texture", cliff_texture)
-	material.set_shader_parameter(&"texture_scale", 1.0 / maxf(texture_size, 0.01))
-	material.set_shader_parameter(&"texture_strength", texture_strength)
-	material.set_shader_parameter(&"rim_color", cliff_rim_color)
-	material.set_shader_parameter(&"rim_width", cliff_rim_width)
-	material.set_shader_parameter(&"rim_strength", cliff_rim_strength)
-	material.set_shader_parameter(&"strata_frequency", cliff_strata_per_level / maxf(height_step, 0.001))
-	material.set_shader_parameter(&"strata_strength", cliff_strata_strength)
-	material.set_shader_parameter(&"foot_shade", cliff_foot_shade)
-	material.set_shader_parameter(&"lip_strength", cliff_lip_strength)
-	return material
-
-
 ## The chunk a hex belongs to, by its column and row.
 func _chunk_of(hex: Vector2i) -> Vector2i:
 	var offset := HexGrid.axial_to_offset(hex)
@@ -575,37 +313,12 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 	results.resize(chunks.size())
 	var mutex := Mutex.new()
 	var built_grid := grid
-	var style := _style
 	var hexes_of := _chunk_hexes
-	var use_board := board != null
-	var use_terraces := terraced and not smooth_shapes
-	var use_smooth := smooth_shapes
-	var with_water := water and not use_board
 	var floor_y := minf(-sea_depth * height_step, 0.0)
-	var subdivisions := water_subdivisions
-	var water_depth := water_surface_y() + sea_depth * height_step
-	var water_meshes: Array = []
-	water_meshes.resize(chunks.size())
 	var build_one := func(index: int) -> void:
-		var hexes: Array = hexes_of.get(chunks[index], [])
-		if use_board:
-			var arrays := BoardTerrain.build_chunk(built_grid, hexes, floor_y)
-			mutex.lock()
-			results[index] = arrays
-			mutex.unlock()
-			return
-		var data: HexTerrain.MeshData
-		if use_smooth:
-			data = HexShape.build_chunk(built_grid, hexes, style)
-		elif use_terraces:
-			data = HexTerraces.build_chunk(built_grid, hexes, style)
-		else:
-			data = HexTerrain.build_chunk(built_grid, hexes, style)
-		var sheet: ArrayMesh = HexWater.build_chunk(built_grid, hexes, subdivisions, style,
-				use_terraces, water_depth) if with_water else null
+		var arrays := BoardTerrain.build_chunk(built_grid, hexes_of.get(chunks[index], []), floor_y)
 		mutex.lock()
-		results[index] = data
-		water_meshes[index] = sheet
+		results[index] = arrays
 		mutex.unlock()
 	var task := WorkerThreadPool.add_group_task(build_one, chunks.size(), -1, false,
 			"Terrain chunks")
@@ -613,18 +326,11 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 
 	for index in chunks.size():
 		var chunk := chunks[index]
-		var mesh := ArrayMesh.new()
-		if use_board:
-			if not results[index].is_empty():
-				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, results[index])
-		else:
-			mesh = results[index].to_mesh()
 		var instance: MeshInstance3D = _chunk_nodes.get(chunk)
-		if mesh.get_surface_count() == 0:
+		if results[index].is_empty():
 			if instance != null:
 				instance.queue_free()
 				_chunk_nodes.erase(chunk)
-			_set_water(chunk, water_meshes[index])
 			continue
 		if instance == null:
 			instance = MeshInstance3D.new()
@@ -633,28 +339,9 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 			instance.layers |= ZoomScale.MAP_LAYER
 			_terrain.add_child(instance)
 			_chunk_nodes[chunk] = instance
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, results[index])
 		instance.mesh = mesh
-		_set_water(chunk, water_meshes[index])
-
-
-## Puts a chunk's water sheet in place, or removes it when it has none.
-func _set_water(chunk: Vector2i, sheet: ArrayMesh) -> void:
-	var instance: MeshInstance3D = _water_nodes.get(chunk)
-	if sheet == null or sheet.get_surface_count() == 0:
-		if instance != null:
-			instance.queue_free()
-			_water_nodes.erase(chunk)
-		return
-	if instance == null:
-		instance = MeshInstance3D.new()
-		instance.name = "Water_%d_%d" % [chunk.x, chunk.y]
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		instance.material_override = water_material
-		# The water shader measures depth from its node's height.
-		instance.position.y = water_surface_y()
-		_terrain.add_child(instance)
-		_water_nodes[chunk] = instance
-	instance.mesh = sheet
 
 
 ## Height of the water surface in map space.
@@ -690,16 +377,11 @@ func _apply_pending() -> void:
 		var offset := HexGrid.axial_to_offset(hex)
 		grid.heights[hex] = mini(map_data.get_level(offset.x, offset.y), level_count) \
 				if map_data != null else grid.get_height(hex)
-		# A hex's pieces depend on its neighbours, and the walls along a
-		# neighbour's border on theirs: everything within two steps changes.
-		# The smooth style looks one step further (whether water nearby
-		# is wide or a river).
-		var reach := 1 if board != null else 3 if smooth_shapes else 2
-		for dq in range(-reach, reach + 1):
-			for dr in range(maxi(-reach, -dq - reach), mini(reach, -dq + reach) + 1):
-				var near := hex + Vector2i(dq, dr)
-				if grid.has_hex(near):
-					terrain_chunks[_chunk_of(near)] = true
+		terrain_chunks[_chunk_of(hex)] = true
+		# Its neighbours' walls reach down to it.
+		for direction in HexGrid.DIRECTIONS:
+			if grid.has_hex(hex + direction):
+				terrain_chunks[_chunk_of(hex + direction)] = true
 	_pending_cells.clear()
 	var chunks: Array[Vector2i] = []
 	chunks.assign(terrain_chunks.keys())
@@ -717,8 +399,7 @@ func _apply_pending() -> void:
 	var feature_list: Array[Vector2i] = []
 	feature_list.assign(feature_chunks.keys())
 	_build_features(feature_list)
-	if _board_cells != null:
-		_board_cells.update(grid, ground_at)
+	_board_cells.update(grid, ground_at)
 
 
 ## Finds the settlements and treasures (hexes painted with a site feature that
@@ -764,8 +445,6 @@ func _update_sites() -> void:
 			post_mesh,
 			site_wall_height * hex_size,
 			site_wall_thickness * hex_size,
-			# The board's ground is flat, so walls needn't reach below it.
-			height_step if board == null else 0.0,
 			wall_far_mesh,
 			wall_detail_distance * hex_size,
 			_wall_items
@@ -797,7 +476,7 @@ func _update_farmland() -> Array[Vector2i]:
 					< grid.axial_to_world(best).distance_squared_to(middle) - 0.001:
 				best = cell
 		_landmark_cells[best] = true
-		if farmland == null or board == null or site.feature.fields <= 0:
+		if farmland == null or site.feature.fields <= 0:
 			continue
 		var level := grid.get_height(best)
 		# Free land within reach, nearest first.
@@ -1161,14 +840,8 @@ func _place_features(hexes: Array) -> Array:
 		var feature := features[kind]
 		if feature == null or feature.mesh == null or not feature.models.is_empty():
 			continue
-		# Only on the hex's flat top, inside any ledges and bevels.
-		var top := _top_polygon(hex)
+		var top := grid.corners_2d(hex)
 		var centre := grid.axial_to_world(hex)
-		# The smooth style: only hexes with a slope or shore in them need
-		# their items checked.
-		var area: HexShape.Area = null
-		if _is_smooth() and not HexShape.is_level_around(grid, hex):
-			area = HexShape.Area.new(grid, hex)
 		var foot := -feature.mesh.get_aabb().position.y
 		rng.seed = hash(Vector3i(hex.x, hex.y, kind))
 		var count := rng.randi_range(feature.min_count, maxi(feature.max_count, feature.min_count))
@@ -1184,11 +857,7 @@ func _place_features(hexes: Array) -> Array:
 			var point := Vector2(centre.x + cos(angle) * reach, centre.z + sin(angle) * reach)
 			if not Geometry2D.is_point_in_polygon(point, top):
 				continue
-			if area != null and not area.flat and not _is_flat_at(point, level, area):
-				continue
-			# On the smooth style's flat ground the height is known.
-			var ground := HexShape.height_of(grid.shape, level) + grid.surface_offset(point) \
-					if _is_smooth() else grid.surface_y(point, level)
+			var ground := grid.surface_y(point, level)
 			items[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * scale),
 					Vector3(point.x, ground + foot * scale, point.y)))
 			items[kind][1].append(shade)
@@ -1205,8 +874,7 @@ const OVERSAMPLE := 1.5
 ## map space (OVERSAMPLE spots per item at max_count per hex), and each spot is kept by its own
 ## hashed dice roll against a density that drifts between min_count and
 ## max_count in patches (clump_size, patchiness) and fades out near the region's edge
-## (edge_fade). Spots on steep ground (max_slope) or off flat ground are
-## skipped. Each spot belongs to the hex it falls in, so chunks are built
+## (edge_fade). Each spot belongs to the hex it falls in, so chunks are built
 ## separately, and repainting a hex only changes the items in and next to it.
 func _place_regions(hexes: Array) -> Array:
 	var items: Array = []
@@ -1251,9 +919,6 @@ func _place_regions(hexes: Array) -> Array:
 			var other: Vector2i = hex + HexGrid.DIRECTIONS[k]
 			if not grid.has_hex(other) or _scenery_region_id(other) != id:
 				ends.append(k)
-		var area: HexShape.Area = null
-		if _is_smooth() and not HexShape.is_level_around(grid, hex):
-			area = HexShape.Area.new(grid, hex)
 		var fade := region.edge_fade * hex_size
 		var thin := float(region.min_count) / float(maxi(region.max_count, 1))
 		# More spots than items, each kept less often: random enough not to
@@ -1293,9 +958,7 @@ func _place_regions(hexes: Array) -> Array:
 					density *= smoothstep(0.0, fade, edge)
 				if keep >= density:
 					continue
-				var ground := _scenery_ground(point, hex, level, area, region.max_slope)
-				if is_nan(ground):
-					continue
+				var ground := grid.surface_y(point, level)
 				# Models keep to patches of their own, a little mixed where
 				# they meet.
 				var share := noises[kind].get_noise_2d(point.y * 0.6 + 913.0, point.x * 0.6 - 517.0)
@@ -1413,39 +1076,6 @@ static func _model_at(scenery: SceneryKind, share: float) -> int:
 		if left < 0.0:
 			return m
 	return maxi((scenery.landmark if scenery.landmark >= 0 else scenery.models.size()) - 1, 0)
-
-
-## Height of the ground for an item at `point` in `hex`, or NAN where it
-## shouldn't stand: steeper than max_slope degrees (smooth style), or off
-## the flat ground (the other styles: not on a slope or cliff between hexes).
-func _scenery_ground(point: Vector2, hex: Vector2i, level: int, area: HexShape.Area,
-		max_slope: float) -> float:
-	if _is_smooth():
-		if area == null or area.flat:
-			return HexShape.height_of(grid.shape, level) + grid.surface_offset(point)
-		var step := 0.05 * hex_size
-		var here := HexShape.ground_y(grid, point, area)
-		var dx := HexShape.ground_y(grid, point + Vector2(step, 0.0), area) - here
-		var dz := HexShape.ground_y(grid, point + Vector2(0.0, step), area) - here
-		var normal := Vector3(-dx, step, -dz).normalized()
-		if normal.y < cos(deg_to_rad(max_slope)):
-			return NAN
-		if grid.water_y > -INF and here < grid.water_y + 0.02 * hex_size:
-			return NAN
-		return here + grid.surface_offset(point)
-	if not Geometry2D.is_point_in_polygon(point, _top_polygon(hex)):
-		# Between the flat tops: fine where the neighbour is on the same level
-		# (the ground runs on flat), not on a slope or cliff.
-		var outline := grid.corners_2d(hex)
-		var margin := (1.0 - core_size) * 0.866 * hex_size if _is_terraced() else 0.0 if board != null else bevel_size
-		for k in 6:
-			var other: Vector2i = hex + HexGrid.DIRECTIONS[k]
-			if grid.get_height(other) == level:
-				continue
-			var on := Geometry2D.get_closest_point_to_segment(point, outline[k], outline[(k + 1) % 6])
-			if point.distance_to(on) < margin + 0.02 * hex_size:
-				return NAN
-	return grid.surface_y(point, level)
 
 
 func _import_heightmap() -> void:

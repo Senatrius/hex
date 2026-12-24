@@ -771,7 +771,7 @@ func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void
 			# settlement opens its wall.
 			var centre := map.grid.axial_to_world(entry.spot.hex)
 			var over := line[-1] + (line[-1] - Vector2(centre.x, centre.z)) * 0.1
-			var next := map.grid.hex_at(Vector3(over.x, 0.0, over.y))
+			var next := map.grid.world_to_axial(Vector3(over.x, 0.0, over.y))
 			if next != entry.spot.hex:
 				cleared.get_or_add(next, []).append([PackedVector2Array([line[-1]]), radius])
 	if road.has_camp():

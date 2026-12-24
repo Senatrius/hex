@@ -16,8 +16,10 @@ extends RefCounted
 ## the line between two neighbours' centres never crosses a third cell.
 
 
-## Pieces each flat part of a segment is cut into, so the ribbon follows the
-## ground's bumps (see HexGrid.surface_offset()).
+## How far from its cell's centre a road runs level before it ramps to a
+## neighbour on another level, as a share of the way to the edge.
+const LEVEL_SHARE := 0.7
+## Pieces each flat part of a segment is cut into.
 const FLAT_STEPS := 3
 ## Pieces the ramp between two levels is cut into. On a ladder every other
 ## piece is a rung.
@@ -67,31 +69,22 @@ class LinePoint:
 
 ## The road's centre line from spot `from` to its neighbour `to`, in map-space
 ## X/Z, from one centre to the other: flat on `from`'s core, a ramp across the
-## slope (or cliff) between the cores, flat on `to`'s core. Where the cores
-## touch (the flat style), the ramp is a straight step up or down. A ladder
-## (a cliff between two ground spots) is marked as climbing.
+## slope (or cliff) between the cores, flat on `to`'s core. A
+## ladder (a cliff between two ground spots) is marked as climbing.
 static func centre_line(grid: HexGrid, from: RoadSpot, to: RoadSpot) -> Array[LinePoint]:
 	var a := _flat(grid, from.hex)
 	var b := _flat(grid, to.hex)
 	var climbing := not from.deck and not to.deck and absi(from.level - to.level) >= grid.cliff_levels
-	# Where along the segment each core ends: core_size of the way to the edge,
+	# Where along the segment each core ends: LEVEL_SHARE of the way to the edge,
 	# which is halfway between the centres.
-	var core_end := clampf(grid.core_size, 0.0, 1.0) * 0.5
+	var core_end := LEVEL_SHARE * 0.5
 	var points: Array[LinePoint] = []
 	for i in FLAT_STEPS + 1:
 		points.append(LinePoint.new(a.lerp(b, core_end * i / FLAT_STEPS), 0.0, false))
-	if 1.0 - 2.0 * core_end < 0.001:
-		# No slope between the cores: step straight to the other level.
-		points.append(LinePoint.new(points[-1].point, 1.0, false))
-		if climbing:
-			points[-2].climbing = true
-			points[-1].climbing = true
-	else:
-		points[-1].climbing = climbing
-		for i in range(1, RAMP_STEPS + 1):
-			var t := float(i) / RAMP_STEPS
-			points.append(LinePoint.new(a.lerp(b, lerpf(core_end, 1.0 - core_end, t)), t,
-					climbing))
+	points[-1].climbing = climbing
+	for i in range(1, RAMP_STEPS + 1):
+		var t := float(i) / RAMP_STEPS
+		points.append(LinePoint.new(a.lerp(b, lerpf(core_end, 1.0 - core_end, t)), t, climbing))
 	for i in range(1, FLAT_STEPS + 1):
 		var s := lerpf(1.0 - core_end, 1.0, float(i) / FLAT_STEPS)
 		points.append(LinePoint.new(a.lerp(b, s), 1.0, false))
@@ -155,7 +148,7 @@ static func build(grid: HexGrid, segments: Array, width: float, lift: float,
 		var b := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
 		var side := Vector2(b.y - a.y, a.x - b.x).normalized() * half
 		# Out to the edge of the cell's flat core.
-		var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
+		var reach := 0.5 if to_border else minf(LEVEL_SHARE * 0.5, 0.42)
 		for i in FLAT_STEPS:
 			var p0 := a.lerp(b, reach * i / FLAT_STEPS)
 			var p1 := a.lerp(b, reach * (i + 1) / FLAT_STEPS)
@@ -258,7 +251,7 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 		flat.append(a.lerp(b, t))
 	for i in range(1, STRAIGHT_STEPS + 1):
 		flat.append(out_corner.lerp(finish, float(i) / STRAIGHT_STEPS))
-	var core_end := clampf(grid.core_size, 0.0, 1.0) * 0.5
+	var core_end := LEVEL_SHARE * 0.5
 	var points: Array[PathPoint] = []
 	for i in flat.size():
 		var p := flat[i]
@@ -269,20 +262,15 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 		if other != null:
 			var towards := _flat(grid, other.hex) - centre
 			var s := (p - centre).dot(towards) / towards.length_squared()
-			if 1.0 - 2.0 * core_end < 0.001:
-				# No slope between the cores (the flat style): a step at the edge.
-				blend = 0.5 if s >= 0.499 else 0.0
-			else:
-				blend = clampf((s - core_end) / (1.0 - 2.0 * core_end), 0.0, 0.5)
-				if grid.ramps_on_low_side:
-					# All of the ramp on the lower cell, so the edge is at the
-					# higher one's height and the road never cuts into its wall.
-					var rise := other.height(grid, p) - spot.height(grid, p)
-					if rise > 0.001:
-						blend *= 2.0
-					elif rise < -0.001:
-						blend = 0.0
-					blend = smoothstep(0.0, 1.0, blend)
+			blend = clampf((s - core_end) / (1.0 - 2.0 * core_end), 0.0, 0.5)
+			# All of the ramp on the lower cell, so the edge is at the higher
+			# one's height and the road never cuts into its wall.
+			var rise := other.height(grid, p) - spot.height(grid, p)
+			if rise > 0.001:
+				blend *= 2.0
+			elif rise < -0.001:
+				blend = 0.0
+			blend = smoothstep(0.0, 1.0, blend)
 		var height := spot.height(grid, p)
 		var kind := KIND_ROAD
 		if other != null and blend > 0.0:
@@ -298,8 +286,8 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 
 
 ## piece(), kept in `cache` (by what the path depends on) so each cell's path
-## is only worked out once: the height of every point asks the terrain, which
-## is slow in the smooth style. Whoever keeps the cache clears it when the
+## is only worked out once: working out every path again for each piece laid is
+## slow on a long road. Whoever keeps the cache clears it when the
 ## terrain changes.
 static func cached_piece(cache: Dictionary, grid: HexGrid, spot: RoadSpot, from: RoadSpot,
 		to: RoadSpot, bend: float, end: Vector2 = Vector2.INF) -> Array[PathPoint]:
@@ -375,7 +363,7 @@ static func cell_paths(grid: HexGrid, segments: Array, stubs: Array, bend: float
 			var to_border: bool = stub.size() > 2 and stub[2]
 			var centre := _flat(grid, spot.hex)
 			var next := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
-			var reach := 0.5 if to_border else minf(clampf(grid.core_size, 0.0, 1.0) * 0.5, 0.42)
+			var reach := 0.5 if to_border else minf(LEVEL_SHARE * 0.5, 0.42)
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend,
 					centre.lerp(next, reach)))
 			entry.open_ends.append(true)
@@ -666,7 +654,7 @@ static func _frame_at(line: PackedVector3Array, lengths: PackedFloat32Array,
 	var forward := tangents[low].lerp(tangents[high], t).normalized()
 	var level := Vector3(forward.x, 0.0, forward.z)
 	if level.length_squared() < 1e-8:
-		# Straight up or down (a ladder in the flat style): across stays as it
+		# Straight up or down (a steep ladder): across stays as it
 		# was beside the step.
 		level = Vector3(line[high].x - line[low].x, 0.0, line[high].z - line[low].z)
 		if level.length_squared() < 1e-8:
