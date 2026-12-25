@@ -20,7 +20,7 @@ enum Ground {
 	WATER,
 }
 
-## Every tower is in this group, formation towers included.
+## Every tower is in this group.
 const GROUP := &"towers"
 
 ## Shown on the build button.
@@ -80,8 +80,7 @@ var grid: HexGrid
 var map_transform := Transform3D.IDENTITY
 ## The road, for towers whose cells follow it. Set like `grid`.
 var road: RoadNetwork
-## Set while the tower feeds a formation (or is its core, hidden under the
-## formation's tower). A dormant tower does not shoot.
+## A dormant tower does not shoot (it is being sold).
 var dormant := false
 ## Where it can be built. Towers may add their own conditions with
 ## can_stand_at().
@@ -109,6 +108,9 @@ var dormant := false
 
 ## The formation the tower belongs to, or null.
 var formation: Formation
+## The enemy it goes for before any other while it can hit it, whatever its
+## target_order (a combo's doing).
+var focus: Enemy
 ## Changes to how it shoots, from rewards (see TowerMod). Add with add_mod().
 var mods: Array[TowerMod] = []
 
@@ -197,14 +199,6 @@ func _play_fire_animation() -> void:
 	if animation_player.has_animation(fire_animation):
 		animation_player.stop()
 		animation_player.play(fire_animation)
-
-
-## The tower that acts for this one: its MERGE formation's tower, or itself
-## (also in a LINK formation, where every tower keeps acting).
-func acting_tower() -> Tower:
-	if formation != null and formation.tower != null:
-		return formation.tower
-	return self
 
 
 ## Gives the tower `mod`, once.
@@ -554,6 +548,9 @@ func find_targets(count: int) -> Array[Enemy]:
 		return in_range.slice(0, count)
 	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return TargetOrder.comes_first(target_order, a, b, global_position))
+	if is_instance_valid(focus) and in_range.has(focus):
+		in_range.erase(focus)
+		in_range.push_front(focus)
 	return in_range.slice(0, count)
 
 

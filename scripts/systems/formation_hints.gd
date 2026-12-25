@@ -75,8 +75,6 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 	for slot in recipe.slots:
 		if slot.need == FormationSlot.Need.TOWER:
 			count += 1
-	if recipe.mode == FormationRecipe.Mode.MERGE:
-		return null
 	var best: Hint = null
 	for tower: Tower in system.tower_builder.towers.values():
 		if not system.can_take(tower, recipe):

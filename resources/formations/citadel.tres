@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/citadel.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="t_arrow"]
+
+[sub_resource type="Resource" id="Slot_0"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, 1)
+tower_scene = ExtResource("t_arrow")
+
+[sub_resource type="Resource" id="Slot_1"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 0)
+tower_scene = ExtResource("t_arrow")
+
+[sub_resource type="Resource" id="Slot_2"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, -1)
+tower_scene = ExtResource("t_arrow")
+
+[sub_resource type="Resource" id="Slot_3"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, -1)
+tower_scene = ExtResource("t_arrow")
+
+[sub_resource type="Resource" id="Slot_4"]
+script = ExtResource("2_slot")
+offset = Vector2i(-1, 0)
+tower_scene = ExtResource("t_arrow")
+
+[sub_resource type="Resource" id="Slot_5"]
+script = ExtResource("2_slot")
+offset = Vector2i(-1, 1)
+tower_scene = ExtResource("t_arrow")
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Citadel"
+description = "A sniper with arrow towers on all six sides. Walls rise between them and they become one fortress: all seven reach two cells further, and shoot as one at the target the sniper marks."
+core_scene = ExtResource("t_sniper")
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3"), SubResource("Slot_4"), SubResource("Slot_5")])
+min_member_level = 10
+show_ribbons = false

@@ -15,8 +15,6 @@ signal reward_stopped(reward: Reward)
 
 @export var wave_spawner: WaveSpawner
 @export var tower_builder: TowerBuilder
-## Formation towers get tower rewards too. Optional.
-@export var formation_system: FormationSystem
 ## The kinds of settlement (resources/rewards/pools/). They are handed out in
 ## turn over the settlements in order of position, so every kind shows up once
 ## there are enough settlements. Which kind comes first depends on where the
@@ -47,11 +45,6 @@ func _ready() -> void:
 	wave_spawner.siege_won.connect(func(site: MapSite) -> void: earn_renown(site.feature.renown))
 	if tower_builder != null:
 		tower_builder.tower_built.connect(_on_tower_added)
-	if formation_system != null:
-		formation_system.formed.connect(func(formation: Formation) -> void:
-			# A combo (LINK) adds no tower.
-			if formation.tower != null:
-				_on_tower_added(formation.tower))
 
 
 ## What kind of settlement `site` is, or null (treasures, the capital).

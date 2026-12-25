@@ -45,7 +45,6 @@ perk = "Oil"
 script = ExtResource("1_recipe")
 display_name = "Dragon"
 description = "Three flamethrowers in line, all facing the same straight stretch of road, with a sprayer that sprays oil behind them. Every so often a dragon of fire flies out along the road."
-mode = 1
 core_scene = ExtResource("t_flame")
 core_facing = 3
 link_scene = ExtResource("3_combo")

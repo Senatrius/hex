@@ -22,7 +22,6 @@ perk = "Oil"
 script = ExtResource("1_recipe")
 display_name = "Sea of fire"
 description = "A pontoon, a flamethrower and a sprayer that sprays oil, each touching the other two. Oil spreads over the water, then all of it burns, bridges and shore roads included."
-mode = 1
 core_scene = ExtResource("t_pontoon")
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1")])

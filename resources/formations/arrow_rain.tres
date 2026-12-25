@@ -40,7 +40,6 @@ tower_scene = ExtResource("t_")
 script = ExtResource("1_recipe")
 display_name = "Arrow rain"
 description = "Five arrow towers beside a straight bit of road, three in front and two behind. Together they darken the sky, and arrows come down on a whole stretch of road."
-mode = 1
 core_scene = ExtResource("t_")
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3"), SubResource("Slot_4"), SubResource("Slot_5")])

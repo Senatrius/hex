@@ -10,8 +10,6 @@ extends Node
 
 @export var map: MapGenerator
 @export var tower_builder: TowerBuilder
-## Optional: merged formation towers get their cell's rules too.
-@export var formation_system: FormationSystem
 
 ## Hex -> the rules in force there.
 var _rules: Dictionary[Vector2i, Array] = {}
@@ -22,16 +20,12 @@ func _ready() -> void:
 		map = get_parent().get_node_or_null("Map") as MapGenerator
 	if tower_builder == null:
 		tower_builder = get_parent().get_node_or_null("TowerBuilder") as TowerBuilder
-	if formation_system == null:
-		formation_system = get_parent().get_node_or_null("FormationSystem") as FormationSystem
 	if map != null:
 		map.regions_changed.connect(_update)
 	if tower_builder != null:
 		tower_builder.region_changes_at = changes_for
 		tower_builder.region_note_at = note_at
 		tower_builder.tower_built.connect(_apply_to)
-	if formation_system != null:
-		formation_system.formed.connect(_on_formed)
 	_update()
 
 
@@ -109,17 +103,8 @@ func _update() -> void:
 	if tower_builder != null:
 		for tower: Tower in tower_builder.towers.values():
 			_apply_to(tower)
-	if formation_system != null:
-		for formation in formation_system.formations:
-			if formation.tower != null:
-				_apply_to(formation.tower)
 
 
 func _apply_to(tower: Tower) -> void:
 	if is_instance_valid(tower) and tower.cell != HexGrid.NO_HEX:
 		tower.set_region(changes_for(tower, tower.cell), note_at(tower.cell))
-
-
-func _on_formed(formation: Formation) -> void:
-	if formation.tower != null:
-		_apply_to(formation.tower)

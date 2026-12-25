@@ -24,7 +24,6 @@ tower_scene = ExtResource("t_chain")
 script = ExtResource("1_recipe")
 display_name = "Storm crown"
 description = "Three lightning towers two apart, with the road bending between them. Arcs cage it in, and a storm builds up over it: the more enemies walk through, the sooner lightning comes down on everyone inside."
-mode = 1
 core_scene = ExtResource("t_chain")
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2")])

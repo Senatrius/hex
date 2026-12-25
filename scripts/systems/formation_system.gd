@@ -1,17 +1,15 @@
 class_name FormationSystem
 extends Node3D
-## Finds tower formations and runs them. Whenever a tower is built or sold, or
-## the road changes, it checks every recipe. A completed MERGE shape turns its
-## core into the recipe's tower, and the other towers go dormant and feed it
-## through ribbons that pulse with each shot. A completed LINK shape (a combo)
-## leaves every tower working and starts the recipe's ComboEffect; ribbons join
-## the towers and pulse when the combo does something. Breaking the shape
-## (selling one of its towers, say) undoes all of that.
+## Finds tower formations and runs them. Whenever a tower is built, sold or
+## levelled, or the road changes, it checks every recipe. A completed shape
+## starts the recipe's ComboEffect; its towers keep working, and ribbons join
+## them and pulse when the combo does something. Breaking the shape (selling one
+## of its towers, say) undoes all of that.
 ##
 ## A tower belongs to one formation at a time. When a new tower completes
-## several shapes, recipes earlier in the list win, and take towers from combos
-## (not merged formations) further down it. The newest tower that
-## can be a core becomes it, so the player picks the core by placing it last.
+## several shapes, recipes earlier in the list win, and take towers from
+## formations further down it. The newest tower that can be a core becomes it,
+## so the player picks the core by placing it last.
 
 signal formed(formation: Formation)
 signal broken(formation: Formation)
@@ -21,6 +19,7 @@ const ORIENTATIONS := 12
 
 @export var tower_builder: TowerBuilder
 @export var recipes: Array[FormationRecipe] = [
+	preload("res://resources/formations/citadel.tres"),
 	preload("res://resources/formations/dragon.tres"),
 	preload("res://resources/formations/storm_crown.tres"),
 	preload("res://resources/formations/great_bombard.tres"),
@@ -38,6 +37,8 @@ const ORIENTATIONS := 12
 var _ribbon_zoom := 0.0
 var formations: Array[Formation] = []
 var _hints: FormationHints
+## Whether any formation has scenery cleared now.
+var _has_cleared := false
 
 
 func _ready() -> void:
@@ -82,11 +83,11 @@ func _takeable_towers(recipe: FormationRecipe) -> Array[Tower]:
 	return found
 
 
-## Whether `recipe` may use `tower`: it is in no formation, or in a combo from
-## further down the list.
+## Whether `recipe` may use `tower`: it is in no formation, or in one of a
+## recipe further down the list.
 func can_take(tower: Tower, recipe: FormationRecipe) -> bool:
-	return tower.formation == null or (tower.formation.effect != null
-			and recipes.find(tower.formation.recipe) > recipes.find(recipe))
+	return tower.formation == null \
+			or recipes.find(tower.formation.recipe) > recipes.find(recipe)
 
 
 ## Tries `recipe` with its core on `core`, in every orientation. Returns the
@@ -179,56 +180,39 @@ static func has_perk(tower: Tower, perk: String) -> bool:
 			func(taken: TowerPerk) -> bool: return taken.display_name == perk)
 
 
+## Starts a formation: every tower keeps working; the combo joins them.
 func _form(formation: Formation) -> void:
-	if formation.recipe.mode == FormationRecipe.Mode.LINK:
-		_link(formation)
-		return
-	var core := formation.core
-	var tower := formation.recipe.result_scene.instantiate() as Tower
-	# Facing the way the core faces, for directional formation towers.
-	tower.place(core.cell, core.facing)
-	tower.cell_length = core.cell_length
-	tower.grid = core.grid
-	tower.map_transform = core.map_transform
-	tower.target_order = core.target_order
-	add_child(tower)
-	tower.global_transform = core.global_transform
-	formation.tower = tower
-	core.visible = false
-	for member in formation.members():
-		member.dormant = true
-		member.formation = formation
-	for feeder in formation.feeders:
-		var ribbon := Ribbon.new()
-		add_child(ribbon)
-		tower.fired.connect(ribbon.pulse)
-		formation.ribbons.append(ribbon)
-	_lay_ribbons(formation)
-	formations.append(formation)
-	formed.emit(formation)
-
-
-## Starts a LINK formation: every tower keeps working; the combo joins them.
-func _link(formation: Formation) -> void:
 	for member in formation.members():
 		member.formation = formation
 	var effect := formation.recipe.link_scene.instantiate() as ComboEffect
 	effect.formation = formation
 	formation.effect = effect
 	add_child(effect)
-	for feeder in formation.feeders:
-		var ribbon := Ribbon.new()
-		add_child(ribbon)
-		effect.triggered.connect(ribbon.pulse)
-		formation.ribbons.append(ribbon)
-	_lay_ribbons(formation)
+	if formation.recipe.show_ribbons:
+		for feeder in formation.feeders:
+			var ribbon := Ribbon.new()
+			add_child(ribbon)
+			effect.triggered.connect(ribbon.pulse)
+			formation.ribbons.append(ribbon)
+		_lay_ribbons(formation)
 	formations.append(formation)
+	_clear_scenery()
 	formed.emit(formation)
+
+
+## Keeps trees out of what formations build.
+func _clear_scenery() -> void:
+	var cleared := {}
+	for formation in formations:
+		cleared.merge(formation.effect.cleared_ground())
+	if not cleared.is_empty() or _has_cleared:
+		tower_builder.map.set_clearings(&"formations", cleared)
+	_has_cleared = not cleared.is_empty()
 
 
 ## Runs a formation's ribbons from each feeder's muzzle to the core's.
 func _lay_ribbons(formation: Formation) -> void:
-	var core := formation.tower if formation.tower != null else formation.core
+	var core := formation.core
 	var length := formation.core.cell_length
 	for i in formation.ribbons.size():
 		formation.ribbons[i].build(formation.feeders[i].muzzle_position(), core.muzzle_position(),
@@ -245,22 +229,15 @@ func _process(_delta: float) -> void:
 
 
 func _break(formation: Formation) -> void:
-	if formation.tower != null:
-		formation.tower.dormant = true
-		formation.tower.queue_free()
-	if formation.effect != null:
-		formation.effect.stop()
-		formation.effect.queue_free()
+	formation.effect.stop()
+	formation.effect.queue_free()
 	for ribbon in formation.ribbons:
 		ribbon.queue_free()
 	for member in formation.members():
 		if is_instance_valid(member):
-			# A member being sold (freed at the end of the frame) stays dormant,
-			# or it could fire once more first.
-			member.dormant = member.is_queued_for_deletion()
 			member.formation = null
-			member.visible = true
 	formations.erase(formation)
+	_clear_scenery()
 	broken.emit(formation)
 
 

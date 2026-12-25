@@ -1,23 +1,19 @@
 class_name Formation
 extends RefCounted
-## A recipe completed on the map: which towers and cells it uses, and the tower
-## that stands in for its core (MERGE) or the combo that links them (LINK).
+## A recipe completed on the map: which towers and cells it uses, and the combo
+## that joins them.
 
 var recipe: FormationRecipe
-## The tower on the core cell. Hidden and dormant while a MERGE formation
-## stands.
+## The tower on the core cell.
 var core: Tower
-## The other towers: feeding the core, dormant (MERGE), or linked to it (LINK).
+## The other towers.
 var feeders: Array[Tower] = []
 ## Road and water cells the shape needs (a FormationSlot.Need each), to check
 ## the shape still holds.
 var cells: Dictionary[Vector2i, int] = {}
 ## Pairs of road cells the road must run between (see FormationSlot.joined).
 var joints: Array[Array] = []
-## MERGE: the tower that shoots for the whole formation, on the core cell.
-## Null for LINK.
-var tower: Tower
-## LINK: the combo joining the towers. Null for MERGE.
+## What joins the towers.
 var effect: ComboEffect
 var ribbons: Array[Ribbon] = []
 

@@ -244,13 +244,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		sell(selected_tower().cell)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(TARGET_ACTION) and selected_tower() != null:
-		var tower := level_target(selected_tower().cell)
+		var tower := selected_tower()
 		if tower.chooses_targets():
 			set_target_order(selected_tower().cell,
 					posmod(tower.target_order + 1, TargetOrder.Rule.size()) as TargetOrder.Rule)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(LEVEL_UP_ACTION) and selected_tower() != null \
-			and level_target(selected_tower().cell).next_choices().is_empty():
+			and selected_tower().next_choices().is_empty():
 		level_up(selected_tower().cell)
 		get_viewport().set_input_as_handled()
 
@@ -377,40 +377,28 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 
 
 ## Gold given back for selling `tower` right now: what it cost to build and
-## level up, in full between waves. Selling a tower that feeds a merged
-## formation breaks it, so the formation tower's levels are refunded too.
+## level up, in full between waves.
 func refund_for(tower: Tower) -> int:
 	var spent := tower.cost + tower.invested
-	if tower.formation != null and tower.formation.tower != null:
-		spent += tower.formation.tower.invested
 	var wave_running := wave_spawner != null and wave_spawner.running
 	return floori(spent * wave_refund_ratio) if wave_running else spent
 
 
-## The tower that levels up when the one on `hex` is chosen: a tower feeding
-## a merged formation levels the formation's tower instead. Null if no tower.
-func level_target(hex: Vector2i) -> Tower:
-	var tower: Tower = towers.get(hex)
-	if tower != null and tower.dormant and tower.formation != null and tower.formation.tower != null:
-		return tower.formation.tower
-	return tower
-
-
-## Whether the tower on `hex` (see level_target()) can go up a level now: it
+## Whether the tower on `hex` can go up a level now: it
 ## has levels left and the gold is there.
 func can_level_up(hex: Vector2i) -> bool:
-	var tower := level_target(hex)
+	var tower: Tower = towers.get(hex)
 	return tower != null and not tower.dormant and tower.can_level_up() \
 			and treasury.can_afford(tower.level_up_cost())
 
 
-## Levels up the tower on `hex` (see level_target()) and pays for it. At a
+## Levels up the tower on `hex` and pays for it. At a
 ## milestone level, `perk` must be one of its next_choices(); otherwise leave
 ## it out. Returns whether it went up.
 func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	if not can_level_up(hex):
 		return false
-	var tower := level_target(hex)
+	var tower: Tower = towers.get(hex)
 	var price := tower.level_up_cost()
 	if not tower.level_up(perk):
 		return false
@@ -420,9 +408,9 @@ func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	return true
 
 
-## Has the tower on `hex` (see level_target()) go for enemies in `rule`'s order.
+## Has the tower on `hex` go for enemies in `rule`'s order.
 func set_target_order(hex: Vector2i, rule: TargetOrder.Rule) -> void:
-	var tower := level_target(hex)
+	var tower: Tower = towers.get(hex)
 	if tower != null:
 		tower.target_order = rule
 		_refresh()
@@ -431,7 +419,7 @@ func set_target_order(hex: Vector2i, rule: TargetOrder.Rule) -> void:
 ## Has every tower like the one on `hex`, and those built later, use its
 ## target order.
 func share_target_order(hex: Vector2i) -> void:
-	var tower := level_target(hex)
+	var tower: Tower = towers.get(hex)
 	if tower == null:
 		return
 	for other in _all_towers():
@@ -468,7 +456,7 @@ func refresh_changes(source: StringName) -> void:
 	_refresh()
 
 
-## Every tower on the map, formation towers included.
+## Every tower on the map.
 func _all_towers() -> Array[Tower]:
 	var all: Array[Tower] = []
 	for node in get_tree().get_nodes_in_group(Tower.GROUP):
@@ -553,7 +541,7 @@ func _shown_cells() -> Array[Vector2i]:
 		return template.covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
-		return selected_tower().acting_tower().target_cells()
+		return selected_tower().target_cells()
 	return []
 
 
@@ -618,23 +606,18 @@ func _update_level_ui() -> void:
 	var tower := selected_tower()
 	var shown := tower != null and not is_placing()
 	_level_label.visible = shown
-	_order_row.visible = shown and level_target(tower.cell).chooses_targets()
+	_order_row.visible = shown and tower.chooses_targets()
 	_level_button.visible = false
 	for button in _choice_buttons:
 		button.visible = false
 	if not shown:
 		return
-	var member := tower
-	# A tower feeding a merged formation shows (and levels) the formation's.
-	tower = level_target(tower.cell)
 	var text := "%s, level %d" % [tower.display_name, tower.level]
 	if tower.levels != null:
 		text += "/%d" % tower.levels.max_level
 	text += ": " + tower.stat_summary()
 	if not tower.perks.is_empty():
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
-	if member != tower:
-		text += ". Fed by this %s (level %d)." % [member.display_name, member.level]
 	if tower.region_note != "":
 		text += "\n" + tower.region_note
 	_level_label.text = text
@@ -803,7 +786,7 @@ func _build_ui() -> void:
 			if selected_tower() == null:
 				return
 			var hex := selected_tower().cell
-			var choices := level_target(hex).next_choices()
+			var choices := (towers[hex] as Tower).next_choices()
 			if index < choices.size():
 				level_up(hex, choices[index]))
 		level_row.add_child(choice)

@@ -202,9 +202,7 @@ func _find_state() -> Array:
 				road.captured.has(site.index), site.raided_waves, site.kind_name])
 	for hex: Vector2i in tower_builder.towers:
 		var tower: Tower = tower_builder.towers[hex]
-		var acting := tower.acting_tower()
-		state.append([hex, tower.get_instance_id(), tower.dormant, acting.get_instance_id(),
-				acting.level, acting.target_cells()])
+		state.append([hex, tower.get_instance_id(), tower.level, tower.target_cells()])
 	return state
 
 
@@ -254,15 +252,9 @@ func _draw_tokens() -> void:
 	var road := road_builder.network
 	for hex: Vector2i in tower_builder.towers:
 		var tower: Tower = tower_builder.towers[hex]
-		var acting := tower.acting_tower()
-		# A merged formation shows as its own tower, on its core.
-		var is_core := acting != tower and acting.cell == hex
-		var shown := acting if is_core else tower
-		var token := _add_token(_tokens, hex, ours, shown.map_icon)
-		if tower.dormant and not is_core:
-			token.faded = 0.45
-		elif acting.level > 1:
-			_add_text(token, "%d" % acting.level, Vector2(0.44, 0.40), 0.55, Color.WHITE, outline_color)
+		var token := _add_token(_tokens, hex, ours, tower.map_icon)
+		if tower.level > 1:
+			_add_text(token, "%d" % tower.level, Vector2(0.44, 0.40), 0.55, Color.WHITE, outline_color)
 	var connected := road.connected_sites()
 	for site in map.sites:
 		var captured := road.captured.has(site.index)
@@ -395,10 +387,7 @@ func _draw_reach() -> void:
 	var cover: Dictionary[Vector2i, int] = {}
 	for hex: Vector2i in tower_builder.towers:
 		var tower: Tower = tower_builder.towers[hex]
-		var acting := tower.acting_tower()
-		if acting != tower and acting.cell != hex:
-			continue
-		for cell in acting.target_cells():
+		for cell in tower.target_cells():
 			if map.grid.has_hex(cell):
 				cover[cell] = cover.get(cell, 0) + 1
 	var st := SurfaceTool.new()

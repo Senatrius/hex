@@ -40,7 +40,6 @@ joined = true
 script = ExtResource("1_recipe")
 display_name = "Whirlpool"
 description = "Four pontoons in a horseshoe round open water, with the road passing the open side. The water opens up and swallows whoever is near."
-mode = 1
 core_scene = ExtResource("t_pontoon")
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3"), SubResource("Slot_4"), SubResource("Slot_5")])

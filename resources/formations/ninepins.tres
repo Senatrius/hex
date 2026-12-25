@@ -44,7 +44,6 @@ tower_scene = ExtResource("t_net")
 script = ExtResource("1_recipe")
 display_name = "Ninepins"
 description = "A straight of five road hexes with a roller facing down it from one end and a net thrower at the other. Nets pin down the whole straight, and a huge boulder rolls through."
-mode = 1
 core_scene = ExtResource("t_roller")
 core_facing = 3
 link_scene = ExtResource("3_combo")
