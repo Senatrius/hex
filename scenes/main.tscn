@@ -33,6 +33,9 @@
 [ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
 [ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
 [ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_run.gd" id="24_run"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_screen.gd" id="25_screen"]
+[ext_resource type="Resource" path="res://resources/islands/test_island.tres" id="26_island"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -143,6 +146,16 @@ tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 settlement_growth = NodePath("../SettlementGrowth")
 kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines")])
+
+[node name="IslandRun" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "landmark_system")]
+script = ExtResource("24_run")
+island = ExtResource("26_island")
+wave_spawner = NodePath("../WaveSpawner")
+landmark_system = NodePath("../LandmarkSystem")
+
+[node name="IslandScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("run")]
+script = ExtResource("25_screen")
+run = NodePath("../IslandRun")
 
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")

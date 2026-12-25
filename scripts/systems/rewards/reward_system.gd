@@ -2,12 +2,9 @@ class_name RewardSystem
 extends Node
 ## What capturing settlements gives. Every settlement but the capital is one of
 ## a few kinds (a Forge, a Workshop...), each a RewardPool, shown on the map
-## before it is besieged. A capture pays renown (meta currency, kept between
-## islands once there is a voyage) and lets the settlement add buildings (see
+## before it is besieged. A captured settlement can add buildings (see
 ## SettlementGrowth), whose rewards run here for the whole island.
-## The UI is a placeholder until there is a proper HUD.
 
-signal renown_changed(renown: int)
 ## Every settlement has its kind (see pool_of()).
 signal pools_assigned
 signal reward_started(reward: Reward)
@@ -23,11 +20,7 @@ signal reward_stopped(reward: Reward)
 ## default: rewards refer back to this script, and preloading them here would
 ## be a load cycle.
 @export var settlement_pools: Array[RewardPool] = []
-## What the meta currency is called on screen.
-@export var currency_name: String = "Renown"
 
-## Meta currency earned so far.
-var renown := 0
 ## Rewards switched on right now, in the order they were.
 var active: Array[Reward] = []
 ## Each settlement's kind, by site index (see _assign_pools()).
@@ -35,14 +28,10 @@ var pools: Dictionary[int, RewardPool] = {}
 ## Effects running, by the reward that started each (see EffectReward).
 var effects: Dictionary[Reward, RewardEffect] = {}
 
-var _renown_label: Label
-
 
 func _ready() -> void:
-	_build_ui()
 	road_builder().map.sites_changed.connect(_assign_pools)
 	_assign_pools()
-	wave_spawner.siege_won.connect(func(site: MapSite) -> void: earn_renown(site.feature.renown))
 	if tower_builder != null:
 		tower_builder.tower_built.connect(_on_tower_added)
 
@@ -105,14 +94,6 @@ func all_towers() -> Array[Tower]:
 	return towers
 
 
-func earn_renown(amount: int) -> void:
-	if amount == 0:
-		return
-	renown += amount
-	_update_renown_label()
-	renown_changed.emit(renown)
-
-
 ## Gives every settlement but the capital its kind, in turn, in order of
 ## position (lowest anchor cell first); then has the road builder redraw the
 ## labels.
@@ -143,21 +124,3 @@ func _assign_pools() -> void:
 func _on_tower_added(tower: Tower) -> void:
 	for reward in active:
 		reward.on_tower_added(tower)
-
-
-## Placeholder UI: renown under the gold.
-func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "RewardUI"
-	add_child(layer)
-	_renown_label = Label.new()
-	_renown_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-	_renown_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_renown_label.position.y += 24
-	layer.add_child(_renown_label)
-	_update_renown_label()
-
-
-func _update_renown_label() -> void:
-	if _renown_label != null:
-		_renown_label.text = "%s %d" % [currency_name, renown]

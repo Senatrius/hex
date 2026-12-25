@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Island" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="1_island"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/settlements_goal.gd" id="settlements_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/chests_goal.gd" id="chests_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
+
+[sub_resource type="Resource" id="Goal_capital_goal"]
+script = ExtResource("capital_goal")
+renown = 3
+
+[sub_resource type="Resource" id="Goal_settlements_goal"]
+script = ExtResource("settlements_goal")
+renown = 2
+
+[sub_resource type="Resource" id="Goal_chests_goal"]
+script = ExtResource("chests_goal")
+renown = 2
+
+[sub_resource type="Resource" id="Goal_camp_health_goal"]
+script = ExtResource("camp_health_goal")
+renown = 2
+
+[sub_resource type="Resource" id="Goal_fast_goal"]
+script = ExtResource("fast_goal")
+renown = 1
+by_wave = 25
+
+[resource]
+script = ExtResource("1_island")
+display_name = "The island"
+goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

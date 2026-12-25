@@ -60,10 +60,6 @@ enum Layout {
 @export var garrison_base: int = 0
 @export var garrison_per_cell: int = 5
 @export var capital: bool = false
-@export var renown: int = 2
-## For every building a captured one never made room for (see
-## SettlementGrowth), when the island is won.
-@export var renown_per_empty_plot: int = 3
 ## The item, for a feature with a single simple one. Regions can use `models`
 ## instead.
 @export var mesh: Mesh

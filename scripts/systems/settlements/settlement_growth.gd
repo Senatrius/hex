@@ -8,8 +8,8 @@ extends Node3D
 ## has gone `calm_waves` waves without a raid.
 ##
 ## A raided settlement's buildings do nothing until it recovers (when it pays
-## gold again; see WaveSpawner.raid_waves). Room never used pays renown when the
-## island is won. The UI is a placeholder until there is a proper HUD.
+## gold again; see WaveSpawner.raid_waves). The UI is a placeholder until there
+## is a proper HUD.
 
 signal building_built(site: MapSite, building: Building, hex: Vector2i)
 ## Started (true) or stopped choosing a spot for a building.
@@ -90,7 +90,6 @@ func _ready() -> void:
 	spawner.siege_won.connect(_on_siege_won)
 	spawner.settlement_raided.connect(_on_raided)
 	spawner.wave_finished.connect(_on_wave_finished)
-	spawner.island_captured.connect(_on_island_captured)
 	var builder := reward_system.road_builder()
 	builder.road_changed.connect(_refresh)
 	builder.selector.hex_selected.connect(_on_hex_selected)
@@ -314,14 +313,6 @@ func _on_wave_finished(_wave: int) -> void:
 			for placed in town.placed:
 				reward_system.start(placed.building.reward)
 	_refresh()
-
-
-func _on_island_captured() -> void:
-	var earned := 0
-	for index in towns:
-		var room := costs.size() - towns[index].placed.size()
-		earned += room * _map().sites[index].feature.renown_per_empty_plot
-	reward_system.earn_renown(earned)
 
 
 ## The building's model on `hex`, its front towards the settlement's middle.
