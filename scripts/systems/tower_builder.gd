@@ -119,6 +119,9 @@ var region_note_at: Callable
 ## Other stat changes that go by where a tower stands, by source (see
 ## add_changes_source()).
 var _changes_sources: Dictionary[StringName, Callable] = {}
+## Set by LandmarkSystem: what landmarks near a hex do for a tower there, for
+## the player (tower, hex) -> String.
+var landmark_note_at: Callable
 var kinds: Array[Kind] = []
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
@@ -371,7 +374,7 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	# The hand's playable cards may have changed now that the cell is blocked.
 	road_builder.refresh()
 	for source in _changes_sources:
-		tower.set_outside_changes(source, _changes_sources[source].call(hex))
+		tower.set_outside_changes(source, _changes_sources[source].call(tower, hex))
 	tower_built.emit(tower)
 	return tower
 
@@ -431,8 +434,8 @@ func share_target_order(hex: Vector2i) -> void:
 	_refresh()
 
 
-## Adds stat changes that go by where a tower stands: `changes_at` is (hex) ->
-## Array[StatChange]. They reach every tower, standing or built later, and the
+## Adds stat changes that go by where a tower stands: `changes_at` is
+## (tower, hex) -> Array[StatChange]. They reach every tower, standing or built later, and the
 ## placing preview. Call refresh_changes() when what it gives changes.
 func add_changes_source(source: StringName, changes_at: Callable) -> void:
 	_changes_sources[source] = changes_at
@@ -452,7 +455,7 @@ func remove_changes_source(source: StringName) -> void:
 ## Asks `source` again what it gives every tower.
 func refresh_changes(source: StringName) -> void:
 	for tower in _all_towers():
-		tower.set_outside_changes(source, _changes_sources[source].call(tower.cell))
+		tower.set_outside_changes(source, _changes_sources[source].call(tower, tower.cell))
 	_refresh()
 
 
@@ -537,7 +540,7 @@ func _shown_cells() -> Array[Vector2i]:
 			# The region changes its reach before it's even built.
 			template.set_region(region_changes_at.call(template, selector.hovered_hex), "")
 		for source in _changes_sources:
-			template.set_outside_changes(source, _changes_sources[source].call(selector.hovered_hex))
+			template.set_outside_changes(source, _changes_sources[source].call(template, selector.hovered_hex))
 		return template.covered_cells_at(selector.hovered_hex, turned)
 	if selected_tower() != null:
 		# A tower in a formation shows the cells of the formation's tower.
@@ -590,6 +593,10 @@ func _refresh() -> void:
 			var note: String = region_note_at.call(selector.hovered_hex)
 			if note != "":
 				_hint.text += "\n" + note
+		if landmark_note_at.is_valid() and selector.hovered_hex != HexGrid.NO_HEX:
+			var landmark_note: String = landmark_note_at.call(_template(placing), selector.hovered_hex)
+			if landmark_note != "":
+				_hint.text += "\n" + landmark_note
 	var tower := selected_tower()
 	_sell_button.visible = tower != null and not is_placing()
 	if tower != null:
@@ -620,6 +627,10 @@ func _update_level_ui() -> void:
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
 	if tower.region_note != "":
 		text += "\n" + tower.region_note
+	if landmark_note_at.is_valid():
+		var landmark_note: String = landmark_note_at.call(tower, tower.cell)
+		if landmark_note != "":
+			text += "\n" + landmark_note
 	_level_label.text = text
 	_order_choice.select(tower.target_order)
 	_order_all_button.text = "Same for every %s" % tower.display_name.to_lower()

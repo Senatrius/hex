@@ -17,6 +17,14 @@
 [ext_resource type="Script" path="res://scripts/systems/strategy_map.gd" id="17_strategy"]
 [ext_resource type="Script" path="res://scripts/systems/settlements/settlement_growth.gd" id="18_growth"]
 [ext_resource type="Script" path="res://scripts/systems/settlements/capital_defence.gd" id="19_capital"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_system.gd" id="20_landmarks"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_kind.gd" id="21_kind"]
+[ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
+[ext_resource type="Resource" path="res://resources/landmarks/grove.tres" id="lm_grove"]
+[ext_resource type="Resource" path="res://resources/landmarks/loose_cliff.tres" id="lm_loose_cliff"]
+[ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
+[ext_resource type="Resource" path="res://resources/landmarks/lightning_pylon.tres" id="lm_lightning_pylon"]
+[ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -112,11 +120,19 @@ reward_system = NodePath("../RewardSystem")
 treasury = NodePath("../Treasury")
 capital_defence = NodePath("../CapitalDefence")
 
-[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "sun")]
+[node name="LandmarkSystem" type="Node3D" parent="." node_paths=PackedStringArray("road_builder", "tower_builder", "wave_spawner")]
+script = ExtResource("20_landmarks")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower")])
+
+[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "sun")]
 script = ExtResource("17_strategy")
 camera = NodePath("../Camera3D")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 settlement_growth = NodePath("../SettlementGrowth")
+landmark_system = NodePath("../LandmarkSystem")
 sun = NodePath("../DirectionalLight3D")

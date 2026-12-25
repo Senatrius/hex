@@ -1,0 +1,104 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/loose_cliff.gd" id="1_loose_cliff"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_rock"]
+albedo_color = Color(0.72, 0.52, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.52, 0.37, 0.27, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.36, 0.23, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_boulder"]
+material = SubResource("Mat_rock")
+radius = 0.24
+height = 0.42
+radial_segments = 7
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_falling"]
+material = SubResource("Mat_rock")
+radius = 1.0
+height = 1.85
+radial_segments = 7
+rings = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_crag"]
+material = SubResource("Mat_dark")
+top_radius = 0.34
+bottom_radius = 0.78
+height = 1.1
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shoulder"]
+material = SubResource("Mat_rock")
+top_radius = 0.22
+bottom_radius = 0.42
+height = 0.75
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_prop"]
+material = SubResource("Mat_wood")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[node name="LooseCliff" type="Node3D" node_paths=PackedStringArray("top")]
+script = ExtResource("1_loose_cliff")
+summary = "Rocks crash down where most enemies are, for a share of their full health."
+reach = 2
+rock_mesh = SubResource("SphereMesh_falling")
+top = NodePath("Top")
+
+[node name="Crag" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.550, 0.000)
+rotation = Vector3(0.000, 0.300, 0.000)
+mesh = SubResource("CylinderMesh_crag")
+
+[node name="Shoulder" type="MeshInstance3D" parent="."]
+position = Vector3(0.360, 0.370, 0.200)
+rotation = Vector3(0.000, 0.900, 0.080)
+mesh = SubResource("CylinderMesh_shoulder")
+
+[node name="Boulder1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.140, 1.240, 0.050)
+scale = Vector3(1.1, 1.1, 1.1)
+mesh = SubResource("SphereMesh_boulder")
+
+[node name="Boulder2" type="MeshInstance3D" parent="."]
+position = Vector3(0.160, 1.200, -0.100)
+rotation = Vector3(1.000, 2.000, 0.000)
+scale = Vector3(0.9, 0.9, 0.9)
+mesh = SubResource("SphereMesh_boulder")
+
+[node name="Boulder3" type="MeshInstance3D" parent="."]
+position = Vector3(0.060, 1.220, 0.200)
+rotation = Vector3(2.000, 4.000, 0.000)
+scale = Vector3(0.75, 0.75, 0.75)
+mesh = SubResource("SphereMesh_boulder")
+
+[node name="Boulder4" type="MeshInstance3D" parent="."]
+position = Vector3(0.020, 1.550, 0.030)
+rotation = Vector3(3.000, 6.000, 0.000)
+scale = Vector3(0.85, 0.85, 0.85)
+mesh = SubResource("SphereMesh_boulder")
+
+[node name="Boulder5" type="MeshInstance3D" parent="."]
+position = Vector3(0.420, 0.860, 0.220)
+rotation = Vector3(4.000, 8.000, 0.000)
+scale = Vector3(0.7, 0.7, 0.7)
+mesh = SubResource("SphereMesh_boulder")
+
+[node name="Prop" type="MeshInstance3D" parent="."]
+position = Vector3(-0.420, 1.050, 0.250)
+rotation = Vector3(0.250, 0.000, -0.550)
+mesh = SubResource("CylinderMesh_prop")
+
+[node name="Top" type="Marker3D" parent="."]
+position = Vector3(0, 1.4, 0)

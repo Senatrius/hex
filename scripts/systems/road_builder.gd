@@ -10,6 +10,8 @@ extends Node3D
 ## most recent piece can be torn back for gold, and its card comes back into
 ## the hand. The hand UI is a placeholder until cards get real art.
 
+## The piece shown on the board changed (see planned_hexes).
+signal preview_changed
 signal road_changed
 ## A card was picked up (true) or put back or played (false).
 signal card_held_changed(holding: bool)
@@ -133,6 +135,8 @@ var building_enabled := true:
 			_refresh()
 ## The index in the hand of the card picked up, or -1.
 var held_card := -1
+## Where the held piece would go now, if it fits where it is shown.
+var planned_hexes: Array[Vector2i] = []
 
 var _road: MeshInstance3D
 var _props: Node3D
@@ -289,6 +293,9 @@ func _network() -> RoadNetwork:
 	network.bend = road_bend
 	network.site_cells = map.site_cells
 	network.sites = map.sites
+	# The road goes past landmarks, and no tower stands on one.
+	for hex in map.landmarks:
+		network.blocked[hex] = true
 	return network
 
 
@@ -519,6 +526,12 @@ func _after_taking_back() -> void:
 ## at it, with its cells outlined (green where it fits, red where it doesn't);
 ## a red outline on any other cell.
 func _update_preview() -> void:
+	_show_held()
+	preview_changed.emit()
+
+
+func _show_held() -> void:
+	planned_hexes.clear()
 	_preview.visible = false
 	_outlines.visible = false
 	_hint.text = _base_hint
@@ -543,6 +556,7 @@ func _update_preview() -> void:
 		elif road.strands(exit, way):
 			_hint.text = "A bridge over a gap must reach the other side: its last cell has to land on the ground."
 		if fits:
+			planned_hexes.assign(cells)
 			var segments: Array = []
 			var previous: RoadSpot = exit.node
 			for cell in planned:

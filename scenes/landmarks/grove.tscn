@@ -1,0 +1,165 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/grove.gd" id="1_grove"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_bark"]
+albedo_color = Color(0.36, 0.27, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_leaf"]
+albedo_color = Color(0.24, 0.5, 0.28, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_leaf2"]
+albedo_color = Color(0.36, 0.62, 0.32, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_moss"]
+albedo_color = Color(0.3, 0.42, 0.24, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.75, 1, 0.55, 1)
+shading_mode = 0
+
+[sub_resource type="SphereMesh" id="SphereMesh_mound"]
+material = SubResource("Mat_moss")
+radius = 0.75
+height = 0.36
+radial_segments = 12
+rings = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_trunk"]
+material = SubResource("Mat_bark")
+top_radius = 0.09
+bottom_radius = 0.17
+height = 0.9
+radial_segments = 7
+
+[sub_resource type="SphereMesh" id="SphereMesh_crown"]
+material = SubResource("Mat_leaf")
+radius = 0.4
+height = 0.62
+radial_segments = 9
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_crown2"]
+material = SubResource("Mat_leaf2")
+radius = 0.27
+height = 0.44
+radial_segments = 8
+rings = 5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_root"]
+material = SubResource("Mat_bark")
+top_radius = 0.02
+bottom_radius = 0.07
+height = 0.55
+radial_segments = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_mote"]
+material = SubResource("Mat_glow")
+radius = 0.5
+height = 1.0
+radial_segments = 6
+rings = 3
+
+[node name="Grove" type="Node3D" node_paths=PackedStringArray("awake_only")]
+script = ExtResource("1_grove")
+summary = "Roots hold one or two enemies in place every few seconds."
+reach = 2
+awake_only = [NodePath("Motes")]
+
+[node name="Mound" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.020, 0.000)
+mesh = SubResource("SphereMesh_mound")
+
+[node name="Trunk1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.562, -0.120)
+scale = Vector3(1.25, 1.25, 1.25)
+mesh = SubResource("CylinderMesh_trunk")
+
+[node name="Crown1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.350, -0.120)
+scale = Vector3(1.25, 1.25, 1.25)
+mesh = SubResource("SphereMesh_crown")
+
+[node name="Top1" type="MeshInstance3D" parent="."]
+position = Vector3(0.080, 1.725, -0.040)
+scale = Vector3(1.25, 1.25, 1.25)
+mesh = SubResource("SphereMesh_crown2")
+
+[node name="Trunk2" type="MeshInstance3D" parent="."]
+position = Vector3(0.380, 0.383, 0.220)
+rotation = Vector3(0.000, 1.000, -0.180)
+scale = Vector3(0.85, 0.85, 0.85)
+mesh = SubResource("CylinderMesh_trunk")
+
+[node name="Crown2" type="MeshInstance3D" parent="."]
+position = Vector3(0.457, 0.950, 0.220)
+rotation = Vector3(0.000, 2.000, 0.000)
+scale = Vector3(0.85, 0.85, 0.85)
+mesh = SubResource("SphereMesh_crown")
+
+[node name="Top2" type="MeshInstance3D" parent="."]
+position = Vector3(0.552, 1.205, 0.300)
+scale = Vector3(0.85, 0.85, 0.85)
+mesh = SubResource("SphereMesh_crown2")
+
+[node name="Trunk3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.360, 0.427, 0.240)
+rotation = Vector3(0.000, 2.000, 0.160)
+scale = Vector3(0.95, 0.95, 0.95)
+mesh = SubResource("CylinderMesh_trunk")
+
+[node name="Crown3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.436, 1.050, 0.240)
+rotation = Vector3(0.000, 4.000, 0.000)
+scale = Vector3(0.95, 0.95, 0.95)
+mesh = SubResource("SphereMesh_crown")
+
+[node name="Top3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.371, 1.335, 0.320)
+scale = Vector3(0.95, 0.95, 0.95)
+mesh = SubResource("SphereMesh_crown2")
+
+[node name="Root1" type="MeshInstance3D" parent="."]
+position = Vector3(0.461, 0.120, 0.195)
+rotation = Vector3(0.487, 0.000, -1.151)
+mesh = SubResource("CylinderMesh_root")
+
+[node name="Root2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.043, 0.120, 0.498)
+rotation = Vector3(1.245, 0.000, 0.107)
+mesh = SubResource("CylinderMesh_root")
+
+[node name="Root3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.487, 0.120, 0.113)
+rotation = Vector3(0.283, 0.000, 1.218)
+mesh = SubResource("CylinderMesh_root")
+
+[node name="Root4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.258, 0.120, -0.428)
+rotation = Vector3(-1.071, 0.000, 0.645)
+mesh = SubResource("CylinderMesh_root")
+
+[node name="Root5" type="MeshInstance3D" parent="."]
+position = Vector3(0.327, 0.120, -0.378)
+rotation = Vector3(-0.945, 0.000, -0.819)
+mesh = SubResource("CylinderMesh_root")
+
+[node name="Motes" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.7, 0)
+cast_shadow = 0
+amount = 16
+lifetime = 2.5
+mesh = SubResource("SphereMesh_mote")
+emission_shape = 1
+emission_sphere_radius = 0.8
+direction = Vector3(0, 1, 0)
+spread = 40.0
+gravity = Vector3(0, 0.4, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.8
+scale_amount_min = 0.12
+scale_amount_max = 0.25

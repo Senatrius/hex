@@ -1,0 +1,103 @@
+[gd_scene load_steps=6 format=3]
+
+
+[sub_resource type="StandardMaterial3D" id="Mat_bark"]
+albedo_color = Color(0.38, 0.28, 0.19, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_green"]
+albedo_color = Color(0.4, 0.6, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_low"]
+material = SubResource("Mat_bark")
+top_radius = 0.03
+bottom_radius = 0.055
+height = 0.3
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_high"]
+material = SubResource("Mat_bark")
+top_radius = 0.004
+bottom_radius = 0.03
+height = 0.24
+radial_segments = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_leaf"]
+material = SubResource("Mat_green")
+radius = 0.04
+height = 0.03
+radial_segments = 6
+rings = 3
+
+[node name="Roots" type="Node3D"]
+
+[node name="Low1" type="MeshInstance3D" parent="."]
+position = Vector3(0.240, 0.130, 0.000)
+rotation = Vector3(0.000, 0.000, -0.250)
+mesh = SubResource("CylinderMesh_low")
+
+[node name="High1" type="MeshInstance3D" parent="."]
+position = Vector3(0.210, 0.340, 0.000)
+rotation = Vector3(-0.000, 0.000, 0.750)
+mesh = SubResource("CylinderMesh_high")
+
+[node name="Leaf1" type="MeshInstance3D" parent="."]
+position = Vector3(0.270, 0.280, 0.000)
+mesh = SubResource("SphereMesh_leaf")
+
+[node name="Low2" type="MeshInstance3D" parent="."]
+position = Vector3(0.074, 0.130, 0.228)
+rotation = Vector3(0.238, 0.000, -0.077)
+mesh = SubResource("CylinderMesh_low")
+
+[node name="High2" type="MeshInstance3D" parent="."]
+position = Vector3(0.065, 0.340, 0.200)
+rotation = Vector3(-0.713, 0.000, 0.232)
+mesh = SubResource("CylinderMesh_high")
+
+[node name="Leaf2" type="MeshInstance3D" parent="."]
+position = Vector3(0.083, 0.280, 0.257)
+mesh = SubResource("SphereMesh_leaf")
+
+[node name="Low3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.194, 0.130, 0.141)
+rotation = Vector3(0.147, 0.000, 0.202)
+mesh = SubResource("CylinderMesh_low")
+
+[node name="High3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.170, 0.340, 0.123)
+rotation = Vector3(-0.441, 0.000, -0.607)
+mesh = SubResource("CylinderMesh_high")
+
+[node name="Leaf3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.218, 0.280, 0.159)
+mesh = SubResource("SphereMesh_leaf")
+
+[node name="Low4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.194, 0.130, -0.141)
+rotation = Vector3(-0.147, 0.000, 0.202)
+mesh = SubResource("CylinderMesh_low")
+
+[node name="High4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.170, 0.340, -0.123)
+rotation = Vector3(0.441, 0.000, -0.607)
+mesh = SubResource("CylinderMesh_high")
+
+[node name="Leaf4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.218, 0.280, -0.159)
+mesh = SubResource("SphereMesh_leaf")
+
+[node name="Low5" type="MeshInstance3D" parent="."]
+position = Vector3(0.074, 0.130, -0.228)
+rotation = Vector3(-0.238, 0.000, -0.077)
+mesh = SubResource("CylinderMesh_low")
+
+[node name="High5" type="MeshInstance3D" parent="."]
+position = Vector3(0.065, 0.340, -0.200)
+rotation = Vector3(0.713, 0.000, 0.232)
+mesh = SubResource("CylinderMesh_high")
+
+[node name="Leaf5" type="MeshInstance3D" parent="."]
+position = Vector3(0.083, 0.280, -0.257)
+mesh = SubResource("SphereMesh_leaf")

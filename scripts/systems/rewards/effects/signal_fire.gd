@@ -24,7 +24,7 @@ func stop() -> void:
 	system.tower_builder.remove_changes_source(SOURCE)
 
 
-func changes_at(hex: Vector2i) -> Array[StatChange]:
+func changes_at(_tower: Tower, hex: Vector2i) -> Array[StatChange]:
 	return changes if _hexes.has(hex) else ([] as Array[StatChange])
 
 

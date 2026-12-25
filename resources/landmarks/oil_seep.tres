@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LandmarkKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_kind.gd" id="1_kind"]
+[ext_resource type="Resource" path="res://resources/features/oil_seep.tres" id="2_feature"]
+[ext_resource type="PackedScene" path="res://scenes/landmarks/oil_seep.tscn" id="3_scene"]
+
+[resource]
+script = ExtResource("1_kind")
+feature = ExtResource("2_feature")
+scene = ExtResource("3_scene")

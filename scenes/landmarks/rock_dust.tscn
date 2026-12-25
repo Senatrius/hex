@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/impact.gd" id="1_impact"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_dust"]
+albedo_color = Color(0.72, 0.66, 0.58, 0.6)
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="SphereMesh" id="SphereMesh_burst"]
+material = SubResource("Mat_dust")
+radial_segments = 20
+rings = 10
+radius = 1.0
+height = 1.1
+
+[node name="RockDust" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_burst")
+material_override = SubResource("Mat_dust")
+script = ExtResource("1_impact")
+duration = 0.45

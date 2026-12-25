@@ -1,0 +1,133 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrades/stat_change.gd" id="1_stat_change"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/tower_landmark.gd" id="2_tower_landmark"]
+
+[sub_resource type="Resource" id="Change"]
+script = ExtResource("1_stat_change")
+property = &"extra_reach"
+op = 1
+amount = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.66, 0.64, 0.6, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.3, 0.42, 0.55, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_flag"]
+albedo_color = Color(0.85, 0.3, 0.22, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Mat_fire"]
+albedo_color = Color(1, 0.75, 0.3, 1)
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_foot"]
+material = SubResource("Mat_stone")
+top_radius = 0.36
+bottom_radius = 0.5
+height = 0.3
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shaft"]
+material = SubResource("Mat_stone")
+top_radius = 0.27
+bottom_radius = 0.36
+height = 1.15
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_deck"]
+material = SubResource("Mat_wood")
+top_radius = 0.44
+bottom_radius = 0.34
+height = 0.14
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+material = SubResource("Mat_wood")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.42
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_roof"]
+material = SubResource("Mat_roof")
+top_radius = 0.02
+bottom_radius = 0.5
+height = 0.42
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_fire"]
+material = SubResource("Mat_fire")
+radius = 0.1
+height = 0.24
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pole"]
+material = SubResource("Mat_wood")
+top_radius = 0.015
+bottom_radius = 0.02
+height = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_flag"]
+material = SubResource("Mat_flag")
+size = Vector3(0.3, 0.17, 0.01)
+
+[node name="Watchtower" type="Node3D" node_paths=PackedStringArray("awake_only")]
+script = ExtResource("2_tower_landmark")
+summary = "Arrow towers and snipers within 3 hexes reach one hex further."
+reach = 3
+changes = Array[ExtResource("1_stat_change")]([SubResource("Change")])
+only_towers = PackedStringArray("Arrow tower", "Sniper")
+awake_only = [NodePath("Flag"), NodePath("Fire")]
+
+[node name="Foot" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.150, 0.000)
+mesh = SubResource("CylinderMesh_foot")
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.850, 0.000)
+mesh = SubResource("CylinderMesh_shaft")
+
+[node name="Deck" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.480, 0.000)
+mesh = SubResource("CylinderMesh_deck")
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+position = Vector3(0.233, 1.740, 0.233)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.233, 1.740, 0.233)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Post3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.233, 1.740, -0.233)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Post4" type="MeshInstance3D" parent="."]
+position = Vector3(0.233, 1.740, -0.233)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 2.140, 0.000)
+mesh = SubResource("CylinderMesh_roof")
+
+[node name="Fire" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.680, 0.000)
+mesh = SubResource("SphereMesh_fire")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 2.500, 0.000)
+mesh = SubResource("CylinderMesh_pole")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+position = Vector3(0.160, 2.600, 0.000)
+mesh = SubResource("BoxMesh_flag")

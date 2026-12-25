@@ -1,0 +1,128 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/toll_booth.gd" id="1_toll_booth"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.55, 0.38, 0.24, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.9, 0.86, 0.76, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.72, 0.28, 0.22, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_red"]
+albedo_color = Color(0.85, 0.2, 0.18, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(1, 0.8, 0.25, 1)
+metallic = 0.5
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.9, 0.6, 0.1, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.2, 0.17, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.6, 0.59, 0.57, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+material = SubResource("Mat_stone")
+top_radius = 0.62
+bottom_radius = 0.7
+height = 0.1
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_hut"]
+material = SubResource("Mat_wall")
+size = Vector3(0.55, 0.6, 0.5)
+
+[sub_resource type="PrismMesh" id="PrismMesh_roof"]
+material = SubResource("Mat_roof")
+size = Vector3(0.75, 0.35, 0.66)
+
+[sub_resource type="BoxMesh" id="BoxMesh_window"]
+material = SubResource("Mat_dark")
+size = Vector3(0.24, 0.2, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sill"]
+material = SubResource("Mat_wood")
+size = Vector3(0.34, 0.04, 0.12)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+material = SubResource("Mat_wood")
+top_radius = 0.05
+bottom_radius = 0.06
+height = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+material = SubResource("Mat_wall")
+size = Vector3(0.6, 0.07, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stripe"]
+material = SubResource("Mat_red")
+size = Vector3(0.12, 0.075, 0.055)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_coin"]
+material = SubResource("Mat_gold")
+top_radius = 0.17
+bottom_radius = 0.17
+height = 0.05
+radial_segments = 20
+
+[node name="TollBooth" type="Node3D" node_paths=PackedStringArray("barrier", "awake_only")]
+script = ExtResource("1_toll_booth")
+summary = "Every 4th enemy to walk past pays 1 gold."
+reach = 1
+barrier = NodePath("Barrier")
+awake_only = [NodePath("Coin")]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.050, 0.000)
+mesh = SubResource("CylinderMesh_base")
+
+[node name="Hut" type="MeshInstance3D" parent="."]
+position = Vector3(-0.120, 0.400, 0.000)
+mesh = SubResource("BoxMesh_hut")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(-0.120, 0.870, 0.000)
+mesh = SubResource("PrismMesh_roof")
+
+[node name="Window" type="MeshInstance3D" parent="."]
+position = Vector3(-0.120, 0.460, 0.260)
+mesh = SubResource("BoxMesh_window")
+
+[node name="Sill" type="MeshInstance3D" parent="."]
+position = Vector3(-0.120, 0.340, 0.290)
+mesh = SubResource("BoxMesh_sill")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0.300, 0.350, 0.300)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Barrier" type="Node3D" parent="."]
+position = Vector3(0.3, 0.55, 0.3)
+
+[node name="Arm" type="MeshInstance3D" parent="Barrier"]
+position = Vector3(0.270, 0.000, 0.000)
+mesh = SubResource("BoxMesh_arm")
+
+[node name="Stripe1" type="MeshInstance3D" parent="Barrier"]
+position = Vector3(0.150, 0.000, 0.000)
+mesh = SubResource("BoxMesh_stripe")
+
+[node name="Stripe2" type="MeshInstance3D" parent="Barrier"]
+position = Vector3(0.390, 0.000, 0.000)
+mesh = SubResource("BoxMesh_stripe")
+
+[node name="Coin" type="MeshInstance3D" parent="."]
+position = Vector3(-0.120, 1.320, 0.000)
+rotation = Vector3(1.571, 0.000, 0.000)
+mesh = SubResource("CylinderMesh_coin")

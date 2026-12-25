@@ -5,7 +5,7 @@ extends Node3D
 ## terrain (see BoardTerrain) in chunks, plus the features painted on hexes.
 ## When hexes change, update_cells() rebuilds only the chunks around them.
 
-## The settlements and treasures changed (see `sites`).
+## The settlements, treasures and landmarks changed (see `sites`, `landmarks`).
 signal sites_changed
 ## The painted regions were found again (see map_regions).
 signal regions_changed
@@ -60,7 +60,13 @@ var import_heightmap = _import_heightmap
 @export var features: Array[HexFeature] = [
 	preload("res://resources/features/settlement.tres"),
 	preload("res://resources/features/treasure.tres"),
-	preload("res://resources/features/capital.tres")
+	preload("res://resources/features/capital.tres"),
+	preload("res://resources/features/toll_booth.tres"),
+	preload("res://resources/features/grove.tres"),
+	preload("res://resources/features/loose_cliff.tres"),
+	preload("res://resources/features/oil_seep.tres"),
+	preload("res://resources/features/lightning_pylon.tres"),
+	preload("res://resources/features/watchtower.tres")
 ]
 ## Settlement walls (see HexFeature.Site).
 @export var wall_mesh: Mesh
@@ -98,6 +104,8 @@ var grid: HexGrid
 var sites: Array[MapSite] = []
 ## The site each site hex belongs to, as an index into `sites`.
 var site_cells: Dictionary[Vector2i, int] = {}
+## Landmarks painted on the map, and what each one is (see LandmarkSystem).
+var landmarks: Dictionary[Vector2i, HexFeature] = {}
 ## Regions: touching hexes painted with the same region, and which one each
 ## painted hex is in (index into map_regions).
 var map_regions: Array[MapRegion] = []
@@ -407,12 +415,17 @@ func _apply_pending() -> void:
 
 
 ## Finds the settlements and treasures (hexes painted with a site feature that
-## touch form one site), redraws the walls and tells listeners.
+## touch form one site) and the landmarks, redraws the walls and tells listeners.
 func _update_sites() -> void:
 	sites.clear()
 	site_cells.clear()
+	landmarks.clear()
 	if map_data != null:
 		for hex: Vector2i in grid.heights:
+			var painted := _feature(_feature_id(hex))
+			if painted != null and painted.site == HexFeature.Site.LANDMARK:
+				landmarks[hex] = painted
+				continue
 			# Start from painted cells, so sites keep their order as they grow.
 			if site_cells.has(hex) or _grown_cells.has(hex):
 				continue
@@ -568,12 +581,19 @@ func _region_id(hex: Vector2i) -> int:
 	var offset := HexGrid.axial_to_offset(hex)
 	return map_data.get_region(offset.x, offset.y)
 
-## The site feature with this id, or null if it isn't one.
+## The feature with this id, or null for none.
+func _feature(feature_id: int) -> HexFeature:
+	return features[feature_id - 1] if feature_id > 0 and feature_id <= features.size() else null
+
+
+## The settlement or treasure feature with this id, or null if it isn't one.
 func _site_feature(feature_id: int) -> HexFeature:
-	if feature_id <= 0 or feature_id > features.size():
+	var feature := _feature(feature_id)
+	if feature == null or feature.site == HexFeature.Site.NONE \
+			or feature.site == HexFeature.Site.LANDMARK:
 		return null
-	var feature := features[feature_id - 1]
-	return feature if feature != null and feature.site != HexFeature.Site.NONE else null
+	return feature
+
 
 ## Finds the regions (touching hexes painted with the same region) and tells
 ## listeners.
@@ -872,6 +892,9 @@ func _place_features(hexes: Array) -> Array:
 			continue
 		var feature := features[kind]
 		if feature == null or feature.mesh == null or not feature.models.is_empty():
+			continue
+		# In the game LandmarkSystem puts the real thing there.
+		if feature.site == HexFeature.Site.LANDMARK and not Engine.is_editor_hint():
 			continue
 		var top := grid.corners_2d(hex)
 		var centre := grid.axial_to_world(hex)

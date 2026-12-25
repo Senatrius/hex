@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/lightning_pylon.svg" id="map_icon"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_marker"]
+albedo_color = Color(0.45, 0.8, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_marker"]
+material = SubResource("Mat_marker")
+top_radius = 0.45
+bottom_radius = 0.05
+height = 1.4
+radial_segments = 6
+rings = 1
+
+[resource]
+script = ExtResource("1_feature")
+display_name = "Lightning pylon"
+site = 3
+ground = 0
+map_icon = ExtResource("map_icon")
+mesh = SubResource("Mesh_marker")
+min_count = 1
+max_count = 1
+min_scale = 1.0
+max_scale = 1.0
+random_turn = false
+spread = 0.1

@@ -1,0 +1,143 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrades/stat_change.gd" id="1_stat_change"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/lightning_pylon.gd" id="2_lightning_pylon"]
+
+[sub_resource type="Resource" id="Change"]
+script = ExtResource("1_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 1.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_metal"]
+albedo_color = Color(0.42, 0.46, 0.52, 1)
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_copper"]
+albedo_color = Color(0.78, 0.47, 0.28, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.58, 0.57, 0.56, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_orb"]
+albedo_color = Color(0.65, 0.9, 1, 1)
+emission_enabled = true
+emission = Color(0.4, 0.8, 1, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_halo"]
+albedo_color = Color(0.5, 0.85, 1, 0.25)
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+material = SubResource("Mat_stone")
+top_radius = 0.5
+bottom_radius = 0.6
+height = 0.18
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_leg"]
+material = SubResource("Mat_metal")
+top_radius = 0.025
+bottom_radius = 0.045
+height = 1.6
+radial_segments = 6
+
+[sub_resource type="TorusMesh" id="TorusMesh_coil1"]
+material = SubResource("Mat_copper")
+inner_radius = 0.27999999999999997
+outer_radius = 0.35
+rings = 20
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_coil2"]
+material = SubResource("Mat_copper")
+inner_radius = 0.2
+outer_radius = 0.27
+rings = 20
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_coil3"]
+material = SubResource("Mat_copper")
+inner_radius = 0.13
+outer_radius = 0.2
+rings = 20
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_orb"]
+material = SubResource("Mat_orb")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="SphereMesh" id="SphereMesh_halo"]
+material = SubResource("Mat_halo")
+radius = 0.27
+height = 0.54
+
+[node name="LightningPylon" type="Node3D" node_paths=PackedStringArray("tip", "awake_only")]
+script = ExtResource("2_lightning_pylon")
+summary = "Lightning towers within 3 hexes strike 50% more often."
+reach = 3
+changes = Array[ExtResource("1_stat_change")]([SubResource("Change")])
+only_towers = PackedStringArray("Chain lightning")
+tip = NodePath("Tip")
+awake_only = [NodePath("Light"), NodePath("Halo")]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.090, 0.000)
+mesh = SubResource("CylinderMesh_base")
+
+[node name="Leg1" type="MeshInstance3D" parent="."]
+position = Vector3(0.148, 0.950, 0.148)
+rotation = Vector3(-0.141, 0.000, 0.141)
+mesh = SubResource("CylinderMesh_leg")
+
+[node name="Leg2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.148, 0.950, 0.148)
+rotation = Vector3(-0.141, 0.000, -0.141)
+mesh = SubResource("CylinderMesh_leg")
+
+[node name="Leg3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.148, 0.950, -0.148)
+rotation = Vector3(0.141, 0.000, -0.141)
+mesh = SubResource("CylinderMesh_leg")
+
+[node name="Leg4" type="MeshInstance3D" parent="."]
+position = Vector3(0.148, 0.950, -0.148)
+rotation = Vector3(0.141, 0.000, 0.141)
+mesh = SubResource("CylinderMesh_leg")
+
+[node name="Coil1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.550, 0.000)
+mesh = SubResource("TorusMesh_coil1")
+
+[node name="Coil2" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.950, 0.000)
+mesh = SubResource("TorusMesh_coil2")
+
+[node name="Coil3" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.350, 0.000)
+mesh = SubResource("TorusMesh_coil3")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.850, 0.000)
+mesh = SubResource("SphereMesh_orb")
+
+[node name="Halo" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.850, 0.000)
+mesh = SubResource("SphereMesh_halo")
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.9, 0)
+light_color = Color(0.5, 0.85, 1, 1)
+light_energy = 2.0
+omni_range = 9.0
+
+[node name="Tip" type="Marker3D" parent="."]
+position = Vector3(0, 1.85, 0)

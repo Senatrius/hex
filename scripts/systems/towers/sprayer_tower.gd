@@ -314,44 +314,14 @@ func _update_look() -> void:
 	_update_trail_reach()
 
 
-## A flat, see-through patch on each of `hexes` that is land, in place of
-## `old`.
+## A puddle on each of `hexes` that is land, in place of `old`.
 func _draw_puddles(old: MultiMeshInstance3D, hexes: Array[Vector2i]) -> MultiMeshInstance3D:
 	if old != null:
 		old.free()
 	if puddle_opacity <= 0.0 or hexes.is_empty():
 		return null
-	var size := grid.hex_size
-	var patch := CylinderMesh.new()
-	patch.top_radius = puddle_size * size
-	patch.bottom_radius = puddle_size * size
-	patch.height = 0.02 * size
-	patch.radial_segments = 6
-	patch.rings = 1
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(liquid.color, puddle_opacity)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = 0.15
-	patch.material = material
-	var cells: Array[Vector2i] = []
-	for hex in hexes:
-		if grid.has_hex(hex) and grid.get_height(hex) > 0:
-			cells.append(hex)
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = patch
-	multimesh.instance_count = cells.size()
-	for i in cells.size():
-		# Just above the road, so it shows there too.
-		var spot := cell_position(cells[i], true) + map_transform.basis.y.normalized() * 0.05 * size
-		# A little turned per cell, so the patches don't look stamped.
-		var turn := Basis(Vector3.UP, 0.15 * sin(cells[i].x * 1.7 + cells[i].y * 2.3))
-		multimesh.set_instance_transform(i, Transform3D(map_transform.basis * turn, spot))
-	var puddles := MultiMeshInstance3D.new()
-	puddles.name = "Puddles"
-	puddles.top_level = true
-	puddles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	puddles.multimesh = multimesh
+	var puddles := Puddles.build(grid, map_transform, hexes,
+			Color(liquid.color, puddle_opacity), puddle_size)
 	add_child(puddles)
 	puddles.global_transform = Transform3D.IDENTITY
 	return puddles

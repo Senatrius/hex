@@ -15,6 +15,8 @@ extends Node3D
 @export var tower_builder: TowerBuilder
 ## Shows its buildings. Optional.
 @export var settlement_growth: SettlementGrowth
+## Shows its landmarks. Optional.
+@export var landmark_system: LandmarkSystem
 ## Its shadows are switched off on the map.
 @export var sun: DirectionalLight3D
 
@@ -203,6 +205,9 @@ func _find_state() -> Array:
 	for hex: Vector2i in tower_builder.towers:
 		var tower: Tower = tower_builder.towers[hex]
 		state.append([hex, tower.get_instance_id(), tower.level, tower.target_cells()])
+	if landmark_system != null:
+		for hex in landmark_system.landmarks:
+			state.append([hex, landmark_system.landmarks[hex].awake])
 	return state
 
 
@@ -283,6 +288,14 @@ func _draw_tokens() -> void:
 			var token := _add_token(_tokens, placed.hex, ours, placed.building.map_icon)
 			if map.sites[map.site_cells[placed.hex]].raided_waves > 0:
 				token.faded = 0.45
+	if landmark_system != null:
+		for hex in landmark_system.landmarks:
+			var landmark := landmark_system.landmarks[hex]
+			var token := _add_token(_tokens, hex, ours if landmark.awake else neutral,
+					map.landmarks[hex].map_icon)
+			token.size = site_size
+			_add_text(token, landmark.title, Vector2(0.0, -0.78), 0.5, text_color,
+					Color(1.0, 0.98, 0.9))
 	for exit in road.open_exits():
 		var token := _add_token(_tokens, exit.cell, hostile, spawn_icon)
 		token.size = 0.95

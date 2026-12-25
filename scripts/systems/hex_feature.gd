@@ -10,7 +10,10 @@ extends Resource
 enum Site {
 	NONE,
 	SETTLEMENT,
-	TREASURE
+	TREASURE,
+	## Every hex of it is a landmark of its own, which the road runs past
+	## instead of into (see LandmarkSystem). `mesh` only marks it in the editor.
+	LANDMARK
 }
 
 enum Region {
