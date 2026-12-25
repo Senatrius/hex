@@ -75,7 +75,7 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 	for slot in recipe.slots:
 		if slot.need == FormationSlot.Need.TOWER:
 			count += 1
-	if count < 3 or recipe.mode == FormationRecipe.Mode.MERGE:
+	if recipe.mode == FormationRecipe.Mode.MERGE:
 		return null
 	var best: Hint = null
 	for tower: Tower in system.tower_builder.towers.values():
@@ -86,6 +86,9 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 			for at in _places(recipe, tower):
 				var hint := _look(recipe, tower.cell - FormationSystem.orient(at, orientation), orientation)
 				if hint == null or hint.towers < count * NEAR:
+					continue
+				# With one tower of two, only where the road is right already.
+				if count < 3 and not hint.missing_road.is_empty():
 					continue
 				if best == null or hint.towers > best.towers or (hint.towers == best.towers
 						and hint.missing_road.size() < best.missing_road.size()):

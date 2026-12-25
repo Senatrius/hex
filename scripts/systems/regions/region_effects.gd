@@ -10,7 +10,7 @@ extends Node
 
 @export var map: MapGenerator
 @export var tower_builder: TowerBuilder
-## Optional: merged formation towers (Volley) get their cell's rules too.
+## Optional: merged formation towers get their cell's rules too.
 @export var formation_system: FormationSystem
 
 ## Hex -> the rules in force there.

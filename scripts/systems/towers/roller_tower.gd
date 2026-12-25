@@ -103,12 +103,6 @@ func _attack() -> bool:
 	return true
 
 
-## Sends a boulder at once, on top of its own rhythm (a combo's doing), if
-## there is anyone on its stretch. Returns whether it did.
-func roll_now() -> bool:
-	return not dormant and _attack()
-
-
 func _roll_later(curve: Curve3D) -> void:
 	if is_inside_tree() and not dormant:
 		_roll(curve)

@@ -11,6 +11,8 @@ extends ChargedCombo
 ## Where the boulder lands: this many cells away at least and at most.
 @export var least_cells: int = 3
 @export var most_cells: int = 9
+## Seconds the boulder is in the air. It aims that far ahead.
+@export var flight_seconds: float = 1.7
 ## Seconds' worth of all four towers' damage where it lands, and to everyone it
 ## rolls over.
 @export var landing_seconds: float = 11.0
@@ -42,41 +44,15 @@ func _ready() -> void:
 
 
 func targets() -> Array[Enemy]:
-	return _enemies_near(_point(best_spot())) if best_spot() != null else ([] as Array[Enemy])
+	var spot := best_spot()
+	if spot == null:
+		return []
+	return enemies_near(formation.core.road_cell_position(spot), blast_cells, false, flight_seconds)
 
 
-## The road cell in reach with the most enemies round it, the furthest one on
-## a tie, or null if there's nobody.
+## The road cell to aim at: where most enemies will be when the boulder lands.
 func best_spot() -> RoadNetwork.Cell:
-	var best: RoadNetwork.Cell = null
-	var most := 0
-	var furthest := 0
-	for cell in formation.core.road.nodes():
-		var away := HexGrid.distance(cell.hex, formation.core.cell)
-		if away < least_cells or away > most_cells:
-			continue
-		var count := _enemies_near(_point(cell)).size()
-		if count > most or (count == most and count > 0 and away > furthest):
-			best = cell
-			most = count
-			furthest = away
-	return best
-
-
-func _point(cell: RoadNetwork.Cell) -> Vector3:
-	return formation.core.road_cell_position(cell)
-
-
-## Everyone on the ground a boulder landing at `point` hits.
-func _enemies_near(point: Vector3) -> Array[Enemy]:
-	var near: Array[Enemy] = []
-	var centre := Vector2(point.x, point.z)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and not enemy.flying and centre.distance_to(Vector2(
-				enemy.global_position.x, enemy.global_position.z)) <= blast_cells * formation.core.cell_length:
-			near.append(enemy)
-	return near
+	return busiest_cell(least_cells, most_cells, blast_cells, false, flight_seconds)
 
 
 func _let_go() -> void:
@@ -86,7 +62,8 @@ func _let_go() -> void:
 	var length := formation.core.cell_length
 	var shot := shot_scene.instantiate() as GreatBoulder
 	shot.from = loaded.global_position
-	shot.to = _point(spot)
+	shot.to = formation.core.road_cell_position(spot)
+	shot.flight_seconds = flight_seconds
 	shot.cell_length = length
 	shot.radius_cells = boulder_cells
 	shot.blast_cells = blast_cells
@@ -103,7 +80,7 @@ func _let_go() -> void:
 
 func _on_landed(point: Vector3, spot: RoadNetwork.Cell) -> void:
 	var power := damage_per_second(_towers)
-	for enemy in _enemies_near(point):
+	for enemy in enemies_near(point, blast_cells, false):
 		enemy.knock_back(knock_cells)
 		enemy.take_damage(power * landing_seconds, Damage.Type.CRUSH)
 	# And back down the road.

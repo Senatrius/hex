@@ -1,6 +1,43 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/combos/ninepins.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/net_drape.tscn" id="2_net"]
+[ext_resource type="PackedScene" path="res://scenes/rolling_boulder.tscn" id="3_boulder"]
+[ext_resource type="Shader" path="res://assets/shaders/net.gdshader" id="4_shader"]
 
-[node name="Ninepins" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="Mat_rock"]
+albedo_color = Color(0.5, 0.46, 0.41, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_rock"]
+material = SubResource("Mat_rock")
+radius = 1.0
+height = 1.85
+radial_segments = 9
+rings = 5
+
+[sub_resource type="ShaderMaterial" id="Mat_net"]
+shader = ExtResource("4_shader")
+shader_parameter/meshes = Vector2(10, 5)
+shader_parameter/rope_width = 0.4
+
+[sub_resource type="SphereMesh" id="Mesh_bundle"]
+material = SubResource("Mat_net")
+radius = 1.0
+height = 1.6
+radial_segments = 16
+rings = 8
+
+[node name="Ninepins" type="Node3D" node_paths=PackedStringArray("loaded", "bundle")]
 script = ExtResource("1_combo")
+net_scene = ExtResource("2_net")
+boulder_scene = ExtResource("3_boulder")
+loaded = NodePath("Loaded")
+bundle = NodePath("Bundle")
+
+[node name="Loaded" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_rock")
+
+[node name="Bundle" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_bundle")

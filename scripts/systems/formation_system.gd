@@ -25,9 +25,9 @@ const ORIENTATIONS := 12
 	preload("res://resources/formations/storm_crown.tres"),
 	preload("res://resources/formations/great_bombard.tres"),
 	preload("res://resources/formations/whirlpool.tres"),
-	preload("res://resources/formations/volley.tres"),
-	preload("res://resources/formations/greek_fire.tres"),
+	preload("res://resources/formations/sea_of_fire.tres"),
 	preload("res://resources/formations/ninepins.tres"),
+	preload("res://resources/formations/arrow_rain.tres"),
 ]
 ## Height of the ribbons' arc, in cells.
 @export var ribbon_arc: float = 0.35

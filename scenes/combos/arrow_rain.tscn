@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/arrow_rain.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/combos/arrow_storm.tscn" id="2_storm"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_arrow"]
+albedo_color = Color(0.36, 0.24, 0.13, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Mesh_arrow"]
+material = SubResource("Mat_arrow")
+size = Vector3(0.055, 0.055, 1)
+
+[node name="ArrowRain" type="Node3D" node_paths=PackedStringArray("bundle")]
+script = ExtResource("1_combo")
+charge_seconds = 18.0
+storm_scene = ExtResource("2_storm")
+bundle = NodePath("Bundle")
+
+[node name="Bundle" type="Node3D" parent="."]
+
+[node name="Arrow1" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(-0.0000, 0.9630, 0.2696, 0.0000, -0.2696, 0.9630, 1.0000, 0.0000, 0.0000, 0.1300, 0, 0.0000)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow2" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(-0.6428, 0.7377, 0.2065, 0.0000, -0.2696, 0.9630, 0.7660, 0.6190, 0.1733, 0.0996, 0, 0.0836)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow3" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(-0.9848, 0.1672, 0.0468, 0.0000, -0.2696, 0.9630, 0.1736, 0.9483, 0.2655, 0.0226, 0, 0.1280)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow4" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(-0.8660, -0.4815, -0.1348, 0.0000, -0.2696, 0.9630, -0.5000, 0.8340, 0.2335, -0.0650, 0, 0.1126)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow5" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(-0.3420, -0.9049, -0.2534, 0.0000, -0.2696, 0.9630, -0.9397, 0.3294, 0.0922, -0.1222, 0, 0.0445)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow6" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(0.3420, -0.9049, -0.2534, 0.0000, -0.2696, 0.9630, -0.9397, -0.3294, -0.0922, -0.1222, 0, -0.0445)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow7" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(0.8660, -0.4815, -0.1348, 0.0000, -0.2696, 0.9630, -0.5000, -0.8340, -0.2335, -0.0650, 0, -0.1126)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow8" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(0.9848, 0.1672, 0.0468, 0.0000, -0.2696, 0.9630, 0.1736, -0.9483, -0.2655, 0.0226, 0, -0.1280)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")
+
+[node name="Arrow9" type="MeshInstance3D" parent="Bundle"]
+transform = Transform3D(0.6428, 0.7377, 0.2065, 0.0000, -0.2696, 0.9630, 0.7660, -0.6190, -0.1733, 0.0996, 0, -0.0836)
+cast_shadow = 0
+mesh = SubResource("Mesh_arrow")

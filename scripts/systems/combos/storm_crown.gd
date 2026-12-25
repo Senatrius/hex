@@ -75,14 +75,7 @@ func _process(delta: float) -> void:
 
 
 func targets() -> Array[Enemy]:
-	var inside: Array[Enemy] = []
-	var here := Vector2(_middle.x, _middle.z)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and here.distance_to(
-				Vector2(enemy.global_position.x, enemy.global_position.z)) <= radius_cells * _length:
-			inside.append(enemy)
-	return inside
+	return enemies_near(_middle, radius_cells, true)
 
 
 func _let_go() -> void:

@@ -10,7 +10,6 @@ signal landed(point: Vector3)
 @export var ring: Node3D
 @export var burst_scene: PackedScene
 @export var crater: MeshInstance3D
-@export var flight_seconds: float = 1.7
 ## Height of the arc, in cells.
 @export var arc_cells: float = 4.0
 @export var crater_seconds: float = 6.0
@@ -21,6 +20,7 @@ var to := Vector3.ZERO
 var cell_length := 1.0
 var radius_cells := 0.4
 var blast_cells := 1.0
+var flight_seconds := 1.7
 
 var _time := 0.0
 

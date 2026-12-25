@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/sea_of_fire.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/combos/sea_fire.tscn" id="2_fire"]
+
+[node name="SeaOfFire" type="Node3D"]
+script = ExtResource("1_combo")
+fire_scene = ExtResource("2_fire")

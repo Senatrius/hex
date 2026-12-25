@@ -1,42 +1,130 @@
 class_name Ninepins
-extends ComboEffect
-## Net thrower + roller: when a net lands on the roller's stretch, those in it
-## are held a little longer and the roller sends an extra boulder through them
-## at once. Then it needs a rest. Both towers keep working.
+extends ChargedCombo
+## A roller and a net thrower at the two ends of a straight of five road cells.
+## Nets drop over the whole straight at once and pin everyone down, then an
+## oversized boulder comes through from the roller's end.
 
-## Seconds those in the net are held, enough for the boulder to reach them.
-@export var hold_seconds: float = 1.6
-## Seconds until the next extra boulder.
-@export var rest_seconds: float = 7.0
+## The net that falls (a NetDrape scene) and the boulder (a RollingBoulder
+## scene).
+@export var net_scene: PackedScene
+@export var boulder_scene: PackedScene
+## Seconds everyone is pinned, and fliers stay down.
+@export var hold_seconds: float = 2.2
+@export var grounded_seconds: float = 4.0
+## Seconds after the nets that the boulder starts.
+@export var boulder_delay: float = 0.5
+## Seconds' worth of both towers' damage the boulder does.
+@export var power_seconds: float = 30.0
+@export var boulder_cells: float = 0.5
+@export var boulder_speed: float = 4.5
 
-var _net: NetTower
+@export_group("Look")
+@export var net_cells: float = 0.95
+## Height nets fall from, in cells, and the seconds it takes.
+@export var fall_cells: float = 1.6
+@export var fall_seconds: float = 0.3
+## The boulder waiting over the roller and the net over its thrower, growing as
+## it charges.
+@export var loaded: Node3D
+@export var bundle: Node3D
+@export var loaded_height: float = 0.7
+
 var _roller: RollerTower
-var _rest_left := 0.0
+var _net: NetTower
+## The straight, from the roller's end.
+var _lane: Array[Vector2i] = []
+var _boulder_in := -1.0
+## Those pinned this time (instance ids), for the strike.
+var _pinned: Array[int] = []
 
 
 func _ready() -> void:
-	_net = formation.member(NetTower) as NetTower
 	_roller = formation.member(RollerTower) as RollerTower
-	_net.netted.connect(_on_netted)
+	_net = formation.member(NetTower) as NetTower
+	_lane.assign(formation.cells.keys())
+	var up := Vector3.UP * loaded_height * _roller.cell_length
+	loaded.global_position = _roller.global_position + up
+	bundle.global_position = _net.global_position + up * 1.2
+	_show_charge(0.0)
 
 
 func _process(delta: float) -> void:
-	_rest_left = maxf(_rest_left - delta, 0.0)
+	super(delta)
+	if _boulder_in >= 0.0:
+		_boulder_in -= delta
+		if _boulder_in < 0.0:
+			_roll()
 
 
-func _on_netted(caught: Array[Enemy]) -> void:
-	if _rest_left > 0.0:
-		return
-	var in_the_way := _roller.enemies_in_range().filter(
-			func(enemy: Enemy) -> bool: return caught.has(enemy))
-	if in_the_way.is_empty() or not _roller.roll_now():
-		return
-	for enemy: Enemy in in_the_way:
+func targets() -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_alive() and _lane.has(enemy.cell):
+			found.append(enemy)
+	return found
+
+
+func _let_go() -> void:
+	for i in range(0, _lane.size(), 2):
+		_drop_net(_point(_lane[i]))
+	_pinned.clear()
+	for enemy in targets():
+		if enemy.cuts_nets:
+			continue
+		enemy.bring_down(grounded_seconds)
 		enemy.slow(0.0, hold_seconds)
-	_rest_left = rest_seconds
-	triggered.emit()
+		_pinned.append(enemy.get_instance_id())
+	_boulder_in = boulder_delay
 
 
-func _stop() -> void:
-	if is_instance_valid(_net) and _net.netted.is_connected(_on_netted):
-		_net.netted.disconnect(_on_netted)
+func _point(hex: Vector2i) -> Vector3:
+	return _roller.road_cell_position(_roller.road.get_cell(hex))
+
+
+func _drop_net(at: Vector3) -> void:
+	var net := net_scene.instantiate() as NetDrape
+	net.radius = net_cells * _roller.cell_length
+	net.lie_seconds = hold_seconds
+	add_child(net)
+	net.global_position = at + Vector3.UP * fall_cells * _roller.cell_length
+	net.create_tween().tween_property(net, "global_position", at, fall_seconds) \
+			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func _roll() -> void:
+	var road := _roller.road
+	var path: Array[RoadNetwork.Cell] = []
+	for hex in _lane:
+		path.append(road.get_cell(hex))
+	var boulder := boulder_scene.instantiate() as RollingBoulder
+	boulder.route = road.route_along_cells(path).curve
+	boulder.map_transform = _roller.map_transform
+	boulder.cell_length = _roller.cell_length
+	boulder.radius_cells = boulder_cells
+	boulder.speed = boulder_speed
+	boulder.damage = damage_per_second(formation.members()) * power_seconds
+	boulder.stagger_seconds = 0.4
+	boulder.tree_exiting.connect(_call_it)
+	add_child(boulder)
+
+
+## Nobody left standing out of three or more: a strike.
+func _call_it() -> void:
+	if not is_inside_tree() or _pinned.size() < 3:
+		return
+	for id in _pinned:
+		var enemy := instance_from_id(id) as Enemy
+		if enemy != null and enemy.is_alive():
+			return
+	FloatingText.pop.call_deferred(self, "Strike!",
+			_point(_lane[2]) + Vector3.UP * 0.6 * _roller.cell_length,
+			Color(1.0, 0.85, 0.3), _roller.grid.hex_size, 1.8)
+
+
+func _show_charge(delta: float) -> void:
+	# The boulder stays until it rolls.
+	var share := 1.0 if _boulder_in >= 0.0 else charge
+	loaded.scale = Vector3.ONE * maxf(share * boulder_cells * _roller.cell_length, 0.001)
+	loaded.rotate_y(delta * 0.6)
+	bundle.scale = Vector3.ONE * maxf(charge * 0.35 * _roller.cell_length, 0.001)

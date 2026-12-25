@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/arrow_storm.gd" id="1_storm"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_arrow"]
+albedo_color = Color(0.36, 0.24, 0.13, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Mesh_arrow"]
+material = SubResource("Mat_arrow")
+size = Vector3(0.05, 0.05, 1)
+
+[sub_resource type="MultiMesh" id="Multi_arrows"]
+transform_format = 1
+mesh = SubResource("Mesh_arrow")
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.03, 0.04, 0.1, 0.5)
+
+[sub_resource type="CylinderMesh" id="Mesh_shadow"]
+material = SubResource("Mat_shadow")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.002
+radial_segments = 36
+rings = 1
+cap_bottom = false
+
+[node name="ArrowStorm" type="Node3D" node_paths=PackedStringArray("arrows", "shadow")]
+script = ExtResource("1_storm")
+arrows = NodePath("Arrows")
+shadow = NodePath("Shadow")
+
+[node name="Arrows" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+custom_aabb = AABB(-500, -500, -500, 1000, 1000, 1000)
+multimesh = SubResource("Multi_arrows")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_shadow")

@@ -1,6 +1,6 @@
 class_name ComboEffect
 extends Node3D
-## What a LINK formation (a combo, such as Greek fire) adds to towers that keep
+## What a LINK formation (a combo, such as Ninepins) adds to towers that keep
 ## working on their own. Each combo is a scene whose root extends this script,
 ## configured with exports there, named by a FormationRecipe's link_scene.
 ## FormationSystem sets `formation` before adding it. When the shape breaks it

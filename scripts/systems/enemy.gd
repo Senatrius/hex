@@ -316,14 +316,20 @@ func aim_point() -> Vector3:
 	return global_transform * (Vector3.UP * (aim_height - _sunk))
 
 
-## Where its feet will be after `seconds` more walking, in global space, if
-## nothing slows it down. Lobbed shots aim there.
+## Where its feet will be after `seconds`, in global space, going by how it
+## moves now: slows, ladders and momentum count, and it waits out a hold.
+## Lobbed shots aim there.
 func position_after(seconds: float) -> Vector3:
 	if route == null:
 		return global_position
-	var ahead := minf(distance + speed * (1.0 + momentum()) * _cell_length * seconds,
-			route.get_baked_length())
-	return get_parent().global_transform * route.sample_baked(ahead)
+	var held := _held_left
+	var pace := _slow_factor if _slow_left > 0.0 else 1.0
+	if coating != null:
+		held = maxf(held, coating.stop_left())
+		pace = minf(pace, coating.walking_factor())
+	pace *= _region_effect(0) * (climb_speed if is_climbing() else 1.0)
+	var ahead := distance + speed * pace * (1.0 + momentum()) * _cell_length * maxf(seconds - held, 0.0)
+	return get_parent().global_transform * route.sample_baked(minf(ahead, route.get_baked_length()))
 
 
 ## Puts the enemy at the start of `route`. `cell_length` is the distance

@@ -5,7 +5,7 @@ extends Tower
 ## rollers, spikes and fire can reach them. Goes for fliers first unless told
 ## otherwise.
 
-## A net caught `caught` (never empty). Combos listen to this.
+## A net caught `caught` (never empty).
 signal netted(caught: Array[Enemy])
 
 @export_group("Net")

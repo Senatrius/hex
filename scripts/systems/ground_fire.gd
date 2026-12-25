@@ -18,6 +18,10 @@ extends Node3D
 ## anything else (particles, an animated model) is left to do its own thing.
 @export var flame: Node3D
 
+## Flames rising from it, sized in cells (puff_cells). Optional.
+@export var puffs: CPUParticles3D
+@export var puff_cells: float = 0.3
+
 ## Distance between neighbouring cell centres, in world units. Set by whoever
 ## spawns it, before it enters the tree.
 var cell_length := 1.0
@@ -28,6 +32,10 @@ var _base_alpha := 1.0
 
 
 func _ready() -> void:
+	if puffs != null:
+		puffs.scale_amount_min = puff_cells * cell_length * 0.6
+		puffs.scale_amount_max = puff_cells * cell_length * 1.4
+		puffs.emission_sphere_radius = radius_cells * cell_length * 0.8
 	if flame != null:
 		# One unit across its radius; its scene scale multiplies on top.
 		flame.scale *= Vector3(radius_cells * cell_length, 1.0, radius_cells * cell_length)
@@ -51,6 +59,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_burn(damage_per_second * delta)
+	if puffs != null and duration - _age < puffs.lifetime:
+		puffs.emitting = false
 	if _material != null:
 		# Flickers, and fades over the last third.
 		var fade := clampf((duration - _age) / (duration / 3.0), 0.0, 1.0)

@@ -84,9 +84,17 @@ func is_stopping() -> bool:
 
 ## The share of its speed it leaves the enemy.
 func speed_factor() -> float:
-	if liquid == null:
-		return 1.0
-	return 0.0 if is_stopping() else lerpf(1.0, liquid.speed_factor, amount)
+	return 0.0 if is_stopping() else walking_factor()
+
+
+## The share of its speed it leaves an enemy that isn't stopped.
+func walking_factor() -> float:
+	return lerpf(1.0, liquid.speed_factor, amount) if liquid != null else 1.0
+
+
+## Seconds it still has the enemy stopped for.
+func stop_left() -> float:
+	return maxf(_stopped_left, 0.0)
 
 
 ## What `type` of damage is multiplied by.
