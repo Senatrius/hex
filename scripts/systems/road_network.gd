@@ -587,6 +587,35 @@ func upstream_of(cell: Cell) -> Array[Cell]:
 	return cell.next.duplicate() if cell != null else ([] as Array[Cell])
 
 
+## Up to `count` cells from `start` away from the camp, taking the longest
+## branch at forks.
+func longest_way_up(start: Cell, count: int) -> Array[Cell]:
+	var path: Array[Cell] = []
+	var here := start
+	while here != null and path.size() < count:
+		path.append(here)
+		var best: Cell = null
+		var best_length := 0
+		for ahead in upstream_of(here):
+			var length := _length_up(ahead, count - path.size())
+			if length > best_length:
+				best = ahead
+				best_length = length
+		here = best
+	return path
+
+
+## How far the road goes from `cell` away from the camp, counting up to
+## `limit` cells (enough to pick a branch without walking the whole tree).
+func _length_up(cell: Cell, limit: int) -> int:
+	if limit <= 1:
+		return 1
+	var longest := 0
+	for ahead in upstream_of(cell):
+		longest = maxi(longest, _length_up(ahead, limit - 1))
+	return 1 + longest
+
+
 ## The hexes of the road cells built onto the road cell on `hex` (see
 ## get_cell()), away from the camp.
 func upstream(hex: Vector2i) -> Array[Vector2i]:

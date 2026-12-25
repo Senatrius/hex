@@ -75,25 +75,7 @@ func roll_path(start: Vector2i) -> Array[Vector2i]:
 ## longest branch at forks. On a hex with road under a bridge too, it rolls on
 ## the ground road (RoadNetwork.get_cell()).
 func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
-	var path: Array[RoadNetwork.Cell] = []
-	if start == null:
-		return path
-	path.append(start)
-	var here := start
-	while path.size() < roll_cells:
-		var ahead := road.upstream_of(here)
-		if ahead.is_empty():
-			break
-		var best := ahead[0]
-		var best_length := _branch_length(best, roll_cells - path.size())
-		for other in ahead.slice(1):
-			var length := _branch_length(other, roll_cells - path.size())
-			if length > best_length:
-				best = other
-				best_length = length
-		path.append(best)
-		here = best
-	return path
+	return road.longest_way_up(start, roll_cells)
 
 
 func _process(delta: float) -> void:
@@ -143,14 +125,3 @@ func _roll(curve: Curve3D) -> void:
 	boulder.slow_factor = hit_slow_factor
 	boulder.slow_seconds = hit_slow_seconds
 	get_parent().add_child(boulder)
-
-
-## How far the road goes from `hex` away from the camp, counting up to `limit`
-## cells (enough to pick a branch without walking the whole tree).
-func _branch_length(from: RoadNetwork.Cell, limit: int) -> int:
-	if limit <= 1:
-		return 1
-	var longest := 0
-	for ahead in road.upstream_of(from):
-		longest = maxi(longest, _branch_length(ahead, limit - 1))
-	return 1 + longest

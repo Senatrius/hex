@@ -246,40 +246,9 @@ func _is_free_jump(enemy: Enemy) -> bool:
 ## Jagged ribbons, facing the camera, through each of `paths` (arrays of
 ## points), `share` of a cell wide.
 func _draw_bolt(paths: Array, share: float) -> void:
-	var camera := get_viewport().get_camera_3d()
-	var width := share * cell_length
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for path: Array[Vector3] in paths:
-		_add_bolt(mesh, path, camera, width)
-	mesh.surface_end()
-	_bolt.mesh = mesh
+	_bolt.mesh = LightningMesh.build(paths, share * cell_length,
+			get_viewport().get_camera_3d(), _shape)
 	_bolt.global_transform = Transform3D.IDENTITY
-
-
-func _add_bolt(mesh: ImmediateMesh, points: Array[Vector3], camera: Camera3D, width: float) -> void:
-	for i in range(1, points.size()):
-		var a := points[i - 1]
-		var b := points[i]
-		# Two kinks per segment.
-		var kinked: Array[Vector3] = [a]
-		for k in [1, 2]:
-			var along := a.lerp(b, k / 3.0)
-			var jitter := Vector3(_shape.randf() - 0.5, _shape.randf() - 0.5,
-					_shape.randf() - 0.5) * a.distance_to(b) * 0.12
-			kinked.append(along + jitter)
-		kinked.append(b)
-		for j in range(1, kinked.size()):
-			var p := kinked[j - 1]
-			var q := kinked[j]
-			var to_camera := (camera.global_position - p) if camera != null else Vector3.UP
-			var side := (q - p).cross(to_camera).normalized() * width * 0.5
-			mesh.surface_add_vertex(p - side)
-			mesh.surface_add_vertex(p + side)
-			mesh.surface_add_vertex(q + side)
-			mesh.surface_add_vertex(p - side)
-			mesh.surface_add_vertex(q + side)
-			mesh.surface_add_vertex(q - side)
 
 
 func stat_summary() -> String:

@@ -9,7 +9,8 @@ extends Node3D
 ## (selling one of its towers, say) undoes all of that.
 ##
 ## A tower belongs to one formation at a time. When a new tower completes
-## several shapes, recipes earlier in the list win, and the newest tower that
+## several shapes, recipes earlier in the list win, and take towers from combos
+## (not merged formations) further down it. The newest tower that
 ## can be a core becomes it, so the player picks the core by placing it last.
 
 signal formed(formation: Formation)
@@ -20,6 +21,8 @@ const ORIENTATIONS := 12
 
 @export var tower_builder: TowerBuilder
 @export var recipes: Array[FormationRecipe] = [
+	preload("res://resources/formations/dragon.tres"),
+	preload("res://resources/formations/storm_crown.tres"),
 	preload("res://resources/formations/volley.tres"),
 	preload("res://resources/formations/fire_arrows.tres"),
 	preload("res://resources/formations/greek_fire.tres"),
@@ -34,6 +37,7 @@ const ORIENTATIONS := 12
 ## The zoom the ribbons were last laid at.
 var _ribbon_zoom := 0.0
 var formations: Array[Formation] = []
+var _hints: FormationHints
 
 
 func _ready() -> void:
@@ -42,6 +46,9 @@ func _ready() -> void:
 	# A level-up may meet a recipe's min_member_level.
 	tower_builder.tower_levelled.connect(func(_tower: Tower) -> void: update())
 	tower_builder.road_builder.road_changed.connect(update)
+	_hints = FormationHints.new()
+	_hints.system = self
+	add_child(_hints)
 
 
 ## Breaks formations that no longer hold, then forms any new ones.
@@ -50,26 +57,36 @@ func update() -> void:
 		if not _holds(formation):
 			_break(formation)
 	for recipe in recipes:
-		var cores := _free_towers()
+		var cores := _takeable_towers(recipe)
 		# Newest first, so the tower placed last becomes the core.
 		cores.reverse()
 		for core in cores:
 			# An earlier match this round may have taken it.
-			if core.formation != null or not _is_kind(core, recipe.core_scene) \
+			if not can_take(core, recipe) or not is_kind(core, recipe.core_scene) \
 					or core.level < recipe.min_member_level:
 				continue
 			var formation := _match(recipe, core)
 			if formation != null:
+				for member in formation.members():
+					if member.formation != null:
+						_break(member.formation)
 				_form(formation)
 
 
-## Towers in no formation, in the order they were built.
-func _free_towers() -> Array[Tower]:
-	var free: Array[Tower] = []
+## Towers `recipe` may use, in the order they were built.
+func _takeable_towers(recipe: FormationRecipe) -> Array[Tower]:
+	var found: Array[Tower] = []
 	for tower: Tower in tower_builder.towers.values():
-		if tower.formation == null:
-			free.append(tower)
-	return free
+		if can_take(tower, recipe):
+			found.append(tower)
+	return found
+
+
+## Whether `recipe` may use `tower`: it is in no formation, or in a combo from
+## further down the list.
+func can_take(tower: Tower, recipe: FormationRecipe) -> bool:
+	return tower.formation == null or (tower.formation.effect != null
+			and recipes.find(tower.formation.recipe) > recipes.find(recipe))
 
 
 ## Tries `recipe` with its core on `core`, in every orientation. Returns the
@@ -79,10 +96,10 @@ func _match(recipe: FormationRecipe, core: Tower) -> Formation:
 		var formation := Formation.new()
 		formation.recipe = recipe
 		formation.core = core
-		var matched := true
+		var matched := faces(core, recipe.core_facing, orientation)
 		for slot in recipe.slots:
-			var hex := core.cell + _orient(slot.offset, orientation)
-			if not _fits(slot, hex, formation):
+			var hex := core.cell + orient(slot.offset, orientation)
+			if not matched or not _fits(slot, hex, formation, orientation):
 				matched = false
 				break
 		if matched:
@@ -91,27 +108,36 @@ func _match(recipe: FormationRecipe, core: Tower) -> Formation:
 
 
 ## Whether `hex` satisfies `slot`, recording what it used in `formation`.
-func _fits(slot: FormationSlot, hex: Vector2i, formation: Formation) -> bool:
+func _fits(slot: FormationSlot, hex: Vector2i, formation: Formation, orientation: int) -> bool:
 	match slot.need:
 		FormationSlot.Need.TOWER:
 			var tower: Tower = tower_builder.towers.get(hex)
-			if tower == null or tower.formation != null or tower in formation.feeders \
-					or not _is_kind(tower, slot.tower_scene) \
+			if tower == null or not can_take(tower, formation.recipe) \
+					or tower == formation.core or tower in formation.feeders \
+					or not is_kind(tower, slot.tower_scene) \
+					or not faces(tower, slot.facing, orientation) \
+					or not has_perk(tower, slot.perk) \
 					or tower.level < formation.recipe.min_member_level:
 				return false
 			formation.feeders.append(tower)
 			return true
 		_:
-			if not _cell_meets(hex, slot.need):
+			if not cell_meets(hex, slot.need):
 				return false
+			if slot.joined:
+				var before: Vector2i = formation.cells.keys().back()
+				if not _is_joined(before, hex):
+					return false
+				formation.joints.append([before, hex])
 			formation.cells[hex] = slot.need
 			return true
 
 
-func _cell_meets(hex: Vector2i, need: int) -> bool:
+func cell_meets(hex: Vector2i, need: int) -> bool:
 	match need:
 		FormationSlot.Need.ROAD:
-			return tower_builder.road_builder.network.has_cell(hex)
+			var road := tower_builder.road_builder.network
+			return road.has_cell(hex) and hex != road.camp
 		FormationSlot.Need.WATER:
 			var grid := tower_builder.map.grid
 			return grid.has_hex(hex) and grid.get_height(hex) == 0
@@ -125,9 +151,32 @@ func _holds(formation: Formation) -> bool:
 				or tower_builder.towers.get(tower.cell) != tower:
 			return false
 	for hex in formation.cells:
-		if not _cell_meets(hex, formation.cells[hex]):
+		if not cell_meets(hex, formation.cells[hex]):
+			return false
+	for joint in formation.joints:
+		if not _is_joined(joint[0], joint[1]):
 			return false
 	return true
+
+
+## Whether the road runs straight from `a` to `b`, neighbours, either way.
+func _is_joined(a: Vector2i, b: Vector2i) -> bool:
+	var road := tower_builder.road_builder.network
+	var from := road.get_cell(a)
+	var to := road.get_cell(b)
+	return from != null and to != null and (from.previous == to or to.previous == from)
+
+
+## Whether `tower` faces `facing` (see FormationSlot.facing) once turned by
+## `orientation`.
+static func faces(tower: Tower, facing: int, orientation: int) -> bool:
+	return facing < 0 \
+			or HexGrid.DIRECTIONS[tower.facing] == orient(HexGrid.DIRECTIONS[facing], orientation)
+
+
+static func has_perk(tower: Tower, perk: String) -> bool:
+	return perk.is_empty() or tower.perks.any(
+			func(taken: TowerPerk) -> bool: return taken.display_name == perk)
 
 
 func _form(formation: Formation) -> void:
@@ -215,12 +264,12 @@ func _break(formation: Formation) -> void:
 	broken.emit(formation)
 
 
-static func _is_kind(tower: Tower, scene: PackedScene) -> bool:
+static func is_kind(tower: Tower, scene: PackedScene) -> bool:
 	return scene == null or tower.scene_file_path == scene.resource_path
 
 
 ## `offset` turned `orientation % 6` steps clockwise, mirrored first when
 ## orientation is 6 or more.
-static func _orient(offset: Vector2i, orientation: int) -> Vector2i:
+static func orient(offset: Vector2i, orientation: int) -> Vector2i:
 	var mirrored := Vector2i(offset.y, offset.x) if orientation >= 6 else offset
 	return HexGrid.rotate(mirrored, orientation % 6)

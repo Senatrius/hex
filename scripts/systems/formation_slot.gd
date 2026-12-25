@@ -5,7 +5,7 @@ extends Resource
 enum Need {
 	## A tower stands here. It feeds the core.
 	TOWER,
-	## A road cell (the camp counts as road).
+	## A road cell (not the camp).
 	ROAD,
 	## A water cell.
 	WATER,
@@ -20,3 +20,11 @@ enum Need {
 @export var need: Need = Need.TOWER
 ## For a TOWER slot, the kind of tower needed. Empty means any tower.
 @export var tower_scene: PackedScene
+## Which way a TOWER slot's tower must face: a step of HexGrid.DIRECTIONS,
+## turned along with the recipe. -1: any way.
+@export_range(-1, 5) var facing: int = -1
+## An upgrade the tower must have taken, by its name ("Oil"). Empty: none.
+@export var perk: String = ""
+## For a ROAD slot: the road must run straight on to it from the ROAD slot
+## before it, not just pass by.
+@export var joined: bool = false

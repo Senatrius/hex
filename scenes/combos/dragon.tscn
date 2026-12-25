@@ -1,0 +1,26 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/dragon.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/combos/fire_dragon.tscn" id="2_dragon"]
+[ext_resource type="PackedScene" path="res://scenes/ground_fire.tscn" id="3_fire"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_ember"]
+shading_mode = 0
+albedo_color = Color(1, 0.62, 0.15, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_ember"]
+material = SubResource("Mat_ember")
+radius = 0.5
+height = 1.0
+radial_segments = 12
+rings = 6
+
+[node name="Dragon" type="Node3D" node_paths=PackedStringArray("ember")]
+script = ExtResource("1_combo")
+dragon_scene = ExtResource("2_dragon")
+fire_scene = ExtResource("3_fire")
+ember = NodePath("Ember")
+
+[node name="Ember" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_ember")
