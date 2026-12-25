@@ -11,6 +11,8 @@ extends Node3D
 
 ## Landmarks were placed, or some woke up or fell asleep.
 signal landmarks_changed
+## The road ran past a chest for the first time.
+signal chest_opened(chest: Chest)
 
 const SOURCE := &"landmarks"
 
@@ -46,7 +48,7 @@ func _ready() -> void:
 	road_builder.preview_changed.connect(_update_tempted)
 	road_builder.selector.hex_hovered.connect(func(_hex: Vector2i) -> void: _update_labels())
 	_place_all()
-	tower_builder.landmark_note_at = note_for
+	tower_builder.add_note_source(SOURCE, note_for)
 	tower_builder.add_changes_source(SOURCE, changes_for)
 
 
@@ -62,6 +64,15 @@ func changes_for(tower: Tower, hex: Vector2i) -> Array[StatChange]:
 		if landmark.awake:
 			changes.append_array(landmark.changes)
 	return changes
+
+
+## Every chest on the map, opened or not.
+func chests() -> Array[Chest]:
+	var found: Array[Chest] = []
+	for landmark: Landmark in landmarks.values():
+		if landmark is Chest:
+			found.append(landmark)
+	return found
 
 
 ## What landmarks near `hex` do for `tower`, for the player.
@@ -119,6 +130,7 @@ func _place_all() -> void:
 		landmarks[hex] = landmark
 		_labels[hex] = _make_label(landmark)
 	_update_road()
+	landmarks_changed.emit()
 
 
 func _scene_of(feature: HexFeature) -> PackedScene:
@@ -144,8 +156,9 @@ func _update_road() -> void:
 			awake = awake or away == 1
 			if away <= landmark.reach:
 				in_reach[cell] = true
-		changed = changed or awake != landmark.awake
+		var was := landmark.awake
 		landmark.set_road(awake, in_reach)
+		changed = changed or landmark.awake != was
 	_update_labels()
 	if changed:
 		tower_builder.refresh_changes(SOURCE)
@@ -182,11 +195,9 @@ func _update_labels() -> void:
 		var landmark := landmarks[hex]
 		var text := landmark.title
 		if landmark.is_tempted():
-			text += "\nWakes up: " + landmark.summary
+			text += "\n" + landmark.tempt_text()
 		elif road_builder.selector.hovered_hex == hex:
-			text += "\n" + landmark.summary
-			if not landmark.awake:
-				text += "\nAsleep: run the road past it."
+			text += "\n" + landmark.hover_text()
 		_labels[hex].text = text
 		_labels[hex].modulate = awake_color if landmark.awake or landmark.is_tempted() \
 				else asleep_color

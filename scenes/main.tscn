@@ -25,6 +25,14 @@
 [ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
 [ext_resource type="Resource" path="res://resources/landmarks/lightning_pylon.tres" id="lm_lightning_pylon"]
 [ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
+[ext_resource type="Resource" path="res://resources/landmarks/chest.tres" id="lm_chest"]
+[ext_resource type="Script" path="res://scripts/systems/road_works/road_works.gd" id="22_works"]
+[ext_resource type="Script" path="res://scripts/systems/road_works/road_work_kind.gd" id="23_work"]
+[ext_resource type="Resource" path="res://resources/road_works/drop_gate.tres" id="rw_drop_gate"]
+[ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
+[ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
+[ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
+[ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -125,9 +133,18 @@ script = ExtResource("20_landmarks")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
-kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower")])
+kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower"), ExtResource("lm_chest")])
 
-[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "sun")]
+[node name="RoadWorks" type="Node3D" parent="." node_paths=PackedStringArray("landmark_system", "road_builder", "tower_builder", "wave_spawner", "settlement_growth")]
+script = ExtResource("22_works")
+landmark_system = NodePath("../LandmarkSystem")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+settlement_growth = NodePath("../SettlementGrowth")
+kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines")])
+
+[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")
 camera = NodePath("../Camera3D")
 map = NodePath("../Map")
@@ -135,4 +152,5 @@ road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 settlement_growth = NodePath("../SettlementGrowth")
 landmark_system = NodePath("../LandmarkSystem")
+road_works = NodePath("../RoadWorks")
 sun = NodePath("../DirectionalLight3D")

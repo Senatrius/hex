@@ -1,0 +1,93 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/drop_gate.gd" id="1_drop_gate"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.62, 0.61, 0.6, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.25, 0.26, 0.3, 1)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.3, 0.42, 0.6, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+material = SubResource("Mat_stone")
+size = Vector3(0.17, 0.72, 0.24)
+
+[sub_resource type="PrismMesh" id="PrismMesh_cap"]
+material = SubResource("Mat_roof")
+size = Vector3(0.24, 0.16, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lintel"]
+material = SubResource("Mat_stone")
+size = Vector3(0.5, 0.14, 0.2)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_bar"]
+material = SubResource("Mat_iron")
+top_radius = 0.018
+bottom_radius = 0.012
+height = 0.58
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_cross"]
+material = SubResource("Mat_iron")
+size = Vector3(0.48, 0.03, 0.03)
+
+[node name="DropGate" type="Node3D" node_paths=PackedStringArray("bars")]
+script = ExtResource("1_drop_gate")
+bars = NodePath("Bars")
+
+[node name="Pillar1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.320, 0.360, 0.000)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Cap1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.320, 0.800, 0.000)
+mesh = SubResource("PrismMesh_cap")
+
+[node name="Pillar2" type="MeshInstance3D" parent="."]
+position = Vector3(0.320, 0.360, 0.000)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Cap2" type="MeshInstance3D" parent="."]
+position = Vector3(0.320, 0.800, 0.000)
+mesh = SubResource("PrismMesh_cap")
+
+[node name="Lintel" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.660, 0.000)
+mesh = SubResource("BoxMesh_lintel")
+
+[node name="Bars" type="Node3D" parent="."]
+
+[node name="Bar1" type="MeshInstance3D" parent="Bars"]
+position = Vector3(-0.190, 0.290, 0.000)
+mesh = SubResource("CylinderMesh_bar")
+
+[node name="Bar2" type="MeshInstance3D" parent="Bars"]
+position = Vector3(-0.095, 0.290, 0.000)
+mesh = SubResource("CylinderMesh_bar")
+
+[node name="Bar3" type="MeshInstance3D" parent="Bars"]
+position = Vector3(0.000, 0.290, 0.000)
+mesh = SubResource("CylinderMesh_bar")
+
+[node name="Bar4" type="MeshInstance3D" parent="Bars"]
+position = Vector3(0.095, 0.290, 0.000)
+mesh = SubResource("CylinderMesh_bar")
+
+[node name="Bar5" type="MeshInstance3D" parent="Bars"]
+position = Vector3(0.190, 0.290, 0.000)
+mesh = SubResource("CylinderMesh_bar")
+
+[node name="Cross1" type="MeshInstance3D" parent="Bars"]
+position = Vector3(0.000, 0.180, 0.000)
+mesh = SubResource("BoxMesh_cross")
+
+[node name="Cross2" type="MeshInstance3D" parent="Bars"]
+position = Vector3(0.000, 0.420, 0.000)
+mesh = SubResource("BoxMesh_cross")

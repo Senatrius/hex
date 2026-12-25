@@ -119,9 +119,9 @@ var region_note_at: Callable
 ## Other stat changes that go by where a tower stands, by source (see
 ## add_changes_source()).
 var _changes_sources: Dictionary[StringName, Callable] = {}
-## Set by LandmarkSystem: what landmarks near a hex do for a tower there, for
-## the player (tower, hex) -> String.
-var landmark_note_at: Callable
+## What the things behind those changes do for a tower on a hex, for the
+## player, by source: (tower, hex) -> String (see add_note_source()).
+var _note_sources: Dictionary[StringName, Callable] = {}
 var kinds: Array[Kind] = []
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
@@ -443,6 +443,21 @@ func add_changes_source(source: StringName, changes_at: Callable) -> void:
 	refresh_changes(source)
 
 
+## Adds lines about `tower` standing on `hex` to the placing hint and the
+## selected tower's text: `note_at` is (tower, hex) -> String, empty for none.
+func add_note_source(source: StringName, note_at: Callable) -> void:
+	_note_sources[source] = note_at
+
+
+func _notes_for(tower: Tower, hex: Vector2i) -> String:
+	var text := ""
+	for source in _note_sources:
+		var note: String = _note_sources[source].call(tower, hex)
+		if note != "":
+			text += "\n" + note
+	return text
+
+
 func remove_changes_source(source: StringName) -> void:
 	_changes_sources.erase(source)
 	var none: Array[StatChange] = []
@@ -607,10 +622,8 @@ func _refresh() -> void:
 			var note: String = region_note_at.call(selector.hovered_hex)
 			if note != "":
 				_hint.text += "\n" + note
-		if landmark_note_at.is_valid() and selector.hovered_hex != HexGrid.NO_HEX:
-			var landmark_note: String = landmark_note_at.call(_template(placing), selector.hovered_hex)
-			if landmark_note != "":
-				_hint.text += "\n" + landmark_note
+		if selector.hovered_hex != HexGrid.NO_HEX:
+			_hint.text += _notes_for(_template(placing), selector.hovered_hex)
 	var tower := selected_tower()
 	_sell_button.visible = tower != null and not is_placing()
 	if tower != null:
@@ -647,10 +660,7 @@ func _update_level_ui() -> void:
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
 	if tower.region_note != "":
 		text += "\n" + tower.region_note
-	if landmark_note_at.is_valid():
-		var landmark_note: String = landmark_note_at.call(tower, tower.cell)
-		if landmark_note != "":
-			text += "\n" + landmark_note
+	text += _notes_for(tower, tower.cell)
 	_level_label.text = text
 	_order_choice.select(tower.target_order)
 	_order_all_button.text = "Same for every %s" % tower.display_name.to_lower()

@@ -15,8 +15,10 @@ extends Node3D
 @export var tower_builder: TowerBuilder
 ## Shows its buildings. Optional.
 @export var settlement_growth: SettlementGrowth
-## Shows its landmarks. Optional.
+## Shows its landmarks and chests. Optional.
 @export var landmark_system: LandmarkSystem
+## Shows the road works. Optional.
+@export var road_works: RoadWorks
 ## Its shadows are switched off on the map.
 @export var sun: DirectionalLight3D
 
@@ -182,6 +184,8 @@ func _refresh_outlines() -> void:
 	tower_builder.selector.refresh_outlines()
 	if settlement_growth != null:
 		settlement_growth.refresh_outlines()
+	if road_works != null:
+		road_works.refresh_outlines()
 
 
 ## Redraws what has changed since the last check.
@@ -266,6 +270,10 @@ func _draw_tokens() -> void:
 			var landmark := landmark_system.landmarks[hex]
 			_want([&"landmark", hex], [landmark.title, landmark.awake],
 					_make_landmark_token.bind(landmark))
+	if road_works != null:
+		for hex in road_works.placed:
+			var kind := road_works.placed[hex].kind
+			_want([&"work", hex], [kind], _make_plain_token.bind(hex, ours, kind.map_icon, 1.0))
 	for exit in road.open_exits():
 		_want([&"spawn", exit.cell, exit.node.deck], [], _make_plain_token.bind(
 				exit.cell, hostile, spawn_icon, 0.95))
@@ -298,9 +306,7 @@ func _make_tower_token(tower: Tower) -> Token:
 func _make_site_token(site: MapSite, connected: bool) -> Token:
 	var color := neutral
 	var text := ""
-	if not site.is_settlement():
-		color = treasure
-	elif road_builder.network.captured.has(site.index):
+	if road_builder.network.captured.has(site.index):
 		color = ours
 		text = "Raided" if site.raided_waves > 0 else "+%d gold" % site.reward()
 		text = ("%s %s" % [site.kind_name, text]).strip_edges()
@@ -311,8 +317,6 @@ func _make_site_token(site: MapSite, connected: bool) -> Token:
 		text = ("%s %d" % [text, site.garrison()]).strip_edges()
 	var token := _add_token(_tokens, _middle_cell(site), color, site.feature.map_icon)
 	token.size = site_size * (1.3 if site.is_capital() else 1.0)
-	if not site.is_settlement() and connected:
-		token.faded = 0.45
 	if not text.is_empty():
 		_add_name(token, text)
 	return token
@@ -326,10 +330,15 @@ func _make_building_token(hex: Vector2i, building: Building, raided: bool) -> To
 
 
 func _make_landmark_token(landmark: Landmark) -> Token:
-	var token := _add_token(_tokens, landmark.hex, ours if landmark.awake else neutral,
-			map.landmarks[landmark.hex].map_icon)
+	var is_chest := landmark is Chest
+	var color := treasure if is_chest else (ours if landmark.awake else neutral)
+	var token := _add_token(_tokens, landmark.hex, color, map.landmarks[landmark.hex].map_icon)
 	token.size = site_size
-	_add_name(token, landmark.title)
+	if not is_chest:
+		_add_name(token, landmark.title)
+	elif landmark.awake:
+		# Opened: nothing more to get there.
+		token.faded = 0.45
 	return token
 
 

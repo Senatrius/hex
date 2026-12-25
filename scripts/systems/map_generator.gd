@@ -5,7 +5,7 @@ extends Node3D
 ## terrain (see BoardTerrain) in chunks, plus the features painted on hexes.
 ## When hexes change, update_cells() rebuilds only the chunks around them.
 
-## The settlements, treasures and landmarks changed (see `sites`, `landmarks`).
+## The settlements and landmarks changed (see `sites`, `landmarks`).
 signal sites_changed
 ## The painted regions were found again (see map_regions).
 signal regions_changed
@@ -100,11 +100,12 @@ var import_heightmap = _import_heightmap
 var regen = regenerate
 
 var grid: HexGrid
-## Settlements and treasures painted on the map (see HexFeature.site).
+## Settlements painted on the map (see HexFeature.site).
 var sites: Array[MapSite] = []
 ## The site each site hex belongs to, as an index into `sites`.
 var site_cells: Dictionary[Vector2i, int] = {}
-## Landmarks painted on the map, and what each one is (see LandmarkSystem).
+## Landmarks painted on the map, treasure chests among them, and what each one
+## is (see LandmarkSystem).
 var landmarks: Dictionary[Vector2i, HexFeature] = {}
 ## Regions: touching hexes painted with the same region, and which one each
 ## painted hex is in (index into map_regions).
@@ -414,7 +415,7 @@ func _apply_pending() -> void:
 	_board_cells.update(grid, ground_at)
 
 
-## Finds the settlements and treasures (hexes painted with a site feature that
+## Finds the settlements (hexes painted with a site feature that
 ## touch form one site) and the landmarks, redraws the walls and tells listeners.
 func _update_sites() -> void:
 	sites.clear()
@@ -586,7 +587,7 @@ func _feature(feature_id: int) -> HexFeature:
 	return features[feature_id - 1] if feature_id > 0 and feature_id <= features.size() else null
 
 
-## The settlement or treasure feature with this id, or null if it isn't one.
+## The settlement feature with this id, or null if it isn't one.
 func _site_feature(feature_id: int) -> HexFeature:
 	var feature := _feature(feature_id)
 	if feature == null or feature.site == HexFeature.Site.NONE \

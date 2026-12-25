@@ -19,7 +19,7 @@ const MODE_HELP := {
 	Mode.MOUNTAIN: "Raises the brush to Level with slopes all around it, never lowering anything. Drag for a ridge.",
 	Mode.VALLEY: "Lowers the brush to Level with slopes all around it, never raising anything. Drag for a valley or river bed.",
 	Mode.ERODE: "Wears cliffs down: each cliff top under the brush gives one level to the hex below it. Drag over an area again to keep eroding.",
-	Mode.FEATURE: "Paints the chosen feature (settlements, treasure...) on hexes, or clears it with None. Leaves levels alone.",
+	Mode.FEATURE: "Paints the chosen feature (settlements, treasure, landmarks...) on hexes, or clears it with None. Leaves levels alone.",
 	Mode.REGION: "Paints the chosen feature (forest, desert, tundra...) on hexes, or clears it with None. Leaves levels alone."
 }
 

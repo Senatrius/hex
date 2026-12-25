@@ -1,0 +1,151 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/chest.gd" id="1_chest"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.3, 0.16, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(1, 0.78, 0.25, 1)
+metallic = 0.5
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Mat_sand"]
+albedo_color = Color(0.86, 0.76, 0.55, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.16, 0.1, 0.06, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(1, 0.85, 0.35, 1)
+emission_enabled = true
+emission = Color(1, 0.7, 0.2, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="SphereMesh" id="SphereMesh_mound"]
+material = SubResource("Mat_sand")
+radius = 0.72
+height = 0.22
+radial_segments = 14
+rings = 4
+
+[sub_resource type="BoxMesh" id="BoxMesh_box"]
+material = SubResource("Mat_wood")
+size = Vector3(0.8, 0.36, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_inside"]
+material = SubResource("Mat_dark")
+size = Vector3(0.7, 0.02, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_band"]
+material = SubResource("Mat_gold")
+size = Vector3(0.07, 0.38, 0.53)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_top"]
+material = SubResource("Mat_wood")
+top_radius = 0.25
+bottom_radius = 0.25
+height = 0.8
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lidband"]
+material = SubResource("Mat_gold")
+top_radius = 0.262
+bottom_radius = 0.262
+height = 0.07
+radial_segments = 16
+
+[sub_resource type="BoxMesh" id="BoxMesh_lock"]
+material = SubResource("Mat_gold")
+size = Vector3(0.13, 0.16, 0.05)
+
+[sub_resource type="SphereMesh" id="SphereMesh_heap"]
+material = SubResource("Mat_glow")
+radius = 0.32
+height = 0.24
+radial_segments = 12
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_spark"]
+material = SubResource("Mat_glow")
+radius = 0.5
+height = 1.0
+radial_segments = 6
+rings = 3
+
+[node name="Chest" type="Node3D" node_paths=PackedStringArray("lid", "awake_only")]
+script = ExtResource("1_chest")
+summary = "Pick one of three road works to build onto your road."
+asleep_overlay = null
+lid = NodePath("Lid")
+awake_only = [NodePath("Glow"), NodePath("Light"), NodePath("Sparks")]
+
+[node name="Mound" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.000, 0.000)
+mesh = SubResource("SphereMesh_mound")
+
+[node name="Box" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.280, 0.000)
+mesh = SubResource("BoxMesh_box")
+
+[node name="Inside" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.462, 0.000)
+mesh = SubResource("BoxMesh_inside")
+
+[node name="Band1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.280, 0.280, 0.000)
+mesh = SubResource("BoxMesh_band")
+
+[node name="Band2" type="MeshInstance3D" parent="."]
+position = Vector3(0.280, 0.280, 0.000)
+mesh = SubResource("BoxMesh_band")
+
+[node name="Lid" type="Node3D" parent="."]
+position = Vector3(0, 0.47, -0.25)
+
+[node name="Top" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0.000, 0.000, 0.250)
+rotation = Vector3(0.000, 0.000, 1.571)
+mesh = SubResource("CylinderMesh_top")
+
+[node name="TopBand1" type="MeshInstance3D" parent="Lid"]
+position = Vector3(-0.280, 0.000, 0.250)
+rotation = Vector3(0.000, 0.000, 1.571)
+mesh = SubResource("CylinderMesh_lidband")
+
+[node name="TopBand2" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0.280, 0.000, 0.250)
+rotation = Vector3(0.000, 0.000, 1.571)
+mesh = SubResource("CylinderMesh_lidband")
+
+[node name="Lock" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0.000, -0.040, 0.520)
+mesh = SubResource("BoxMesh_lock")
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.460, 0.000)
+mesh = SubResource("SphereMesh_heap")
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.8, 0)
+light_color = Color(1, 0.8, 0.4, 1)
+light_energy = 1.5
+omni_range = 6.0
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.55, 0)
+cast_shadow = 0
+amount = 10
+lifetime = 1.6
+mesh = SubResource("SphereMesh_spark")
+emission_shape = 1
+emission_sphere_radius = 0.9
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 2.0
+scale_amount_min = 0.12
+scale_amount_max = 0.25

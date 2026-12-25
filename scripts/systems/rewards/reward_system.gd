@@ -47,7 +47,7 @@ func _ready() -> void:
 		tower_builder.tower_built.connect(_on_tower_added)
 
 
-## What kind of settlement `site` is, or null (treasures, the capital).
+## What kind of settlement `site` is, or null (the capital).
 func pool_of(site: MapSite) -> RewardPool:
 	return pools.get(site.index)
 

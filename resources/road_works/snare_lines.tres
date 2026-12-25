@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RoadWorkKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/road_work_kind.gd" id="1_kind"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/snare_lines.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://scenes/road_works/snare_lines.tscn" id="3_scene"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Snare lines"
+description = "Fliers over it get tangled, come down hard and stay on the ground for 6 seconds."
+map_icon = ExtResource("2_icon")
+scene = ExtResource("3_scene")

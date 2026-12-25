@@ -5,7 +5,7 @@ extends RefCounted
 ## directions it leaves in (its exits; a fork has more than one). An exit
 ## nothing is built onto is an open end: enemies spawn at its cell, and the
 ## next piece goes onto the cell it points at. An exit pointing into a site (a
-## settlement or treasure) connects that site instead: it is closed, and no
+## settlement) connects that site instead: it is closed, and no
 ## enemies spawn there. A connected settlement that isn't captured yet is
 ## hostile: it is a spawn point of its own. Captured settlements join the road
 ## (see capture()): pieces can be laid from any free cell touching them, and
@@ -107,12 +107,11 @@ var bend := 0.7
 var path_cache: Dictionary = {}
 ## Cells the road may not run through, such as towers.
 var blocked: Dictionary[Vector2i, bool] = {}
-## Site cells (settlements, treasures), each with its site's index (see
+## Site cells (settlements), each with its site's index (see
 ## MapGenerator.site_cells). The road can't run through them; exits pointing
 ## into them connect the site.
 var site_cells: Dictionary[Vector2i, int] = {}
-## The map's sites (see MapGenerator.sites), to tell settlements from
-## treasures.
+## The map's sites (see MapGenerator.sites).
 var sites: Array[MapSite] = []
 ## Captured settlements, by site index.
 var captured: Dictionary[int, bool] = {}

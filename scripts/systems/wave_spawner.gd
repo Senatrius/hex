@@ -21,9 +21,8 @@ extends Node3D
 ## Enemies come in squads (see WaveSquads), a squad at a time from each spawn
 ## point in turn, with a pause after each that keeps the wave's overall pace.
 ##
-## Also pays out what sites give: a treasure's gold once, when the road first
-## reaches it, and every captured settlement's gold after each wave. The UI is
-## a placeholder until there is a proper HUD.
+## Also pays out every captured settlement's gold after each wave. The UI is a
+## placeholder until there is a proper HUD.
 
 signal wave_started(wave: int)
 signal wave_finished(wave: int)
@@ -143,9 +142,6 @@ var _preview: Label
 ## How many waves after the next the preview's tooltip lists.
 const PREVIEW_AHEAD := 4
 var _start_button: Button
-## Treasures already paid out (site indices), so taking the road back and
-## connecting again pays nothing.
-var _looted: Dictionary[int, bool] = {}
 ## The settlement being besieged, or null.
 var _siege: MapSite
 var _siege_route: RoadNetwork.Route
@@ -167,7 +163,6 @@ func _ready() -> void:
 	_build_ui()
 	road_builder.road_changed.connect(_drop_lost_ends)
 	road_builder.road_changed.connect(_refresh_ui)
-	road_builder.road_changed.connect(_loot_treasures)
 	road_builder.selector.hex_selected.connect(func(_hex: Vector2i) -> void: _refresh_ui())
 	road_builder.selector.selection_cleared.connect(_refresh_ui)
 	_refresh_ui()
@@ -728,20 +723,6 @@ func _on_enemy_raided(enemy: Enemy) -> void:
 	road_builder.refresh()
 	_refresh_ui()
 	settlement_raided.emit(site)
-
-
-## Pays out every newly connected treasure.
-func _loot_treasures() -> void:
-	var road := road_builder.network
-	if road == null or treasury == null:
-		return
-	for index in road.connected_sites():
-		if _looted.has(index) or index >= road_builder.map.sites.size():
-			continue
-		var site := road_builder.map.sites[index]
-		if site.is_treasure():
-			_looted[index] = true
-			treasury.earn(site.reward())
 
 
 func _finish_wave() -> void:

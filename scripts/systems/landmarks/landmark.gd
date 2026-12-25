@@ -64,6 +64,16 @@ func is_tempted() -> bool:
 	return _tempted and not awake
 
 
+## What its label says while the held piece of road would wake it.
+func tempt_text() -> String:
+	return "Wakes up: " + summary
+
+
+## What its label says under its name while it is pointed at.
+func hover_text() -> String:
+	return summary if awake else summary + "\nAsleep: run the road past it."
+
+
 ## Width of a cell (between two neighbours' middles), in global space.
 func cell_length() -> float:
 	return HexGrid.SQRT3 * system.map().grid.hex_size

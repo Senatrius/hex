@@ -82,14 +82,7 @@ func _ready() -> void:
 	_outlines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_outlines.layers |= ZoomScale.MAP_LAYER
 	_outlines.visible = false
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.render_priority = ZoomScale.MARK_ORDER
-	_outlines.material_override = material
+	_outlines.material_override = HexBand.material()
 	add_child(_outlines)
 	_build_ui()
 
@@ -373,27 +366,11 @@ func _update_spots() -> void:
 	var spots := spots_for(_placing_site)
 	for hex in spots:
 		st.set_color(valid_color if hex == hovered else spot_color)
-		_add_outline(st, map.grid, hex)
+		HexBand.add(st, map.grid, hex, outline_width, outline_lift)
 	_outlines.mesh = st.commit()
 	_outlines.global_transform = map.global_transform
 	if spots.has(hovered):
 		_ghost = _make_model(_placing, hovered, _placing_site)
-
-
-## A band just inside `hex`'s border.
-func _add_outline(st: SurfaceTool, grid: HexGrid, hex: Vector2i) -> void:
-	var width := outline_width * grid.hex_size * ZoomScale.line_scale()
-	var world := grid.axial_to_world(hex)
-	var centre := Vector2(world.x, world.z)
-	var y := grid.surface_y(centre, grid.get_height(hex)) + outline_lift
-	var corners := grid.corners_2d(hex)
-	for k in 6:
-		var a := corners[k]
-		var b := corners[(k + 1) % 6]
-		var c := b + (centre - b).limit_length(width)
-		var d := a + (centre - a).limit_length(width)
-		for point: Vector2 in [a, b, c, a, c, d]:
-			st.add_vertex(Vector3(point.x, y, point.y))
 
 
 ## Placeholder panel on the right: the selected settlement and what it can

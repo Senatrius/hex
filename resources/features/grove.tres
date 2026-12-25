@@ -17,7 +17,7 @@ rings = 1
 [resource]
 script = ExtResource("1_feature")
 display_name = "Grove"
-site = 3
+site = 2
 ground = 1
 map_icon = ExtResource("map_icon")
 mesh = SubResource("Mesh_marker")

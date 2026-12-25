@@ -1,0 +1,129 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrades/stat_change.gd" id="1_stat_change"]
+[ext_resource type="Script" path="res://scripts/systems/road_works/war_drum.gd" id="2_war_drum"]
+
+[sub_resource type="Resource" id="Faster"]
+script = ExtResource("1_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 1.25
+
+[sub_resource type="Resource" id="Flow"]
+script = ExtResource("1_stat_change")
+property = &"flow"
+op = 0
+amount = 1.25
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.58, 0.22, 0.18, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_hide"]
+albedo_color = Color(0.93, 0.86, 0.7, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.95, 0.72, 0.25, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_timber"]
+albedo_color = Color(0.45, 0.31, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrelL"]
+material = SubResource("Mat_wood")
+top_radius = 0.24
+bottom_radius = 0.19
+height = 0.36
+radial_segments = 16
+
+[sub_resource type="TorusMesh" id="TorusMesh_rimL"]
+material = SubResource("Mat_gold")
+inner_radius = 0.215
+outer_radius = 0.26
+rings = 18
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrelR"]
+material = SubResource("Mat_wood")
+top_radius = 0.24
+bottom_radius = 0.19
+height = 0.36
+radial_segments = 16
+
+[sub_resource type="TorusMesh" id="TorusMesh_rimR"]
+material = SubResource("Mat_gold")
+inner_radius = 0.215
+outer_radius = 0.26
+rings = 18
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_skin"]
+material = SubResource("Mat_hide")
+top_radius = 0.22
+bottom_radius = 0.225
+height = 0.05
+radial_segments = 16
+
+[sub_resource type="BoxMesh" id="BoxMesh_post"]
+material = SubResource("Mat_timber")
+size = Vector3(0.05, 0.95, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_beam"]
+material = SubResource("Mat_timber")
+size = Vector3(0.75, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_banner"]
+material = SubResource("Mat_wood")
+size = Vector3(0.34, 0.2, 0.015)
+
+[node name="WarDrum" type="Node3D" node_paths=PackedStringArray("skin")]
+script = ExtResource("2_war_drum")
+changes = Array[ExtResource("1_stat_change")]([SubResource("Faster")])
+sprayer_changes = Array[ExtResource("1_stat_change")]([SubResource("Flow")])
+skin = NodePath("Skin")
+
+[node name="BarrelL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.460, 0.280, 0.000)
+mesh = SubResource("CylinderMesh_barrelL")
+
+[node name="RimL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.460, 0.460, 0.000)
+mesh = SubResource("TorusMesh_rimL")
+
+[node name="BarrelR" type="MeshInstance3D" parent="."]
+position = Vector3(0.460, 0.280, 0.000)
+mesh = SubResource("CylinderMesh_barrelR")
+
+[node name="RimR" type="MeshInstance3D" parent="."]
+position = Vector3(0.460, 0.460, 0.000)
+mesh = SubResource("TorusMesh_rimR")
+
+[node name="Skin" type="Node3D" parent="."]
+position = Vector3(0, 0.46, 0)
+
+[node name="HideL" type="MeshInstance3D" parent="Skin"]
+position = Vector3(-0.460, 0.010, 0.000)
+mesh = SubResource("CylinderMesh_skin")
+
+[node name="HideR" type="MeshInstance3D" parent="Skin"]
+position = Vector3(0.460, 0.010, 0.000)
+mesh = SubResource("CylinderMesh_skin")
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.270, 0.470, 0.000)
+mesh = SubResource("BoxMesh_post")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+position = Vector3(0.270, 0.470, 0.000)
+mesh = SubResource("BoxMesh_post")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.930, 0.000)
+mesh = SubResource("BoxMesh_beam")
+
+[node name="Banner" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.800, 0.000)
+mesh = SubResource("BoxMesh_banner")

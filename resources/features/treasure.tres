@@ -13,13 +13,13 @@ roughness = 0.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_chest"]
 material = SubResource("StandardMaterial3D_chest")
-size = Vector3(0.2, 0.14, 0.14)
+size = Vector3(0.9, 0.6, 0.6)
 
 [resource]
 script = ExtResource("1_feature")
 display_name = "Treasure"
 site = 2
-reward = 25
+ground = 5
 mesh = SubResource("BoxMesh_chest")
 min_count = 1
 max_count = 1

@@ -681,7 +681,7 @@ func _refresh() -> void:
 	elif not road.hostile_sites().is_empty():
 		_base_hint = "Click a hostile settlement and press Besiege to fight its garrison, or keep building."
 	else:
-		_base_hint = "Click a card to pick it up, then lay it on an open end of the road. Point an end into a settlement or treasure to connect it."
+		_base_hint = "Click a card to pick it up, then lay it on an open end of the road. Point an end into a settlement to connect it, and run it past chests and landmarks."
 	_update_preview()
 	road_changed.emit()
 

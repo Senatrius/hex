@@ -1,0 +1,119 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/snare_lines.gd" id="1_snare_lines"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_timber"]
+albedo_color = Color(0.48, 0.34, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_rope"]
+albedo_color = Color(0.9, 0.84, 0.66, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_red"]
+albedo_color = Color(0.86, 0.3, 0.24, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Mat_blue"]
+albedo_color = Color(0.3, 0.5, 0.75, 1)
+cull_mode = 2
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+material = SubResource("Mat_timber")
+top_radius = 0.03
+bottom_radius = 0.045
+height = 1.02
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_rope"]
+material = SubResource("Mat_rope")
+size = Vector3(0.95, 0.014, 0.014)
+
+[sub_resource type="BoxMesh" id="BoxMesh_slant"]
+material = SubResource("Mat_rope")
+size = Vector3(1.02, 0.012, 0.012)
+
+[sub_resource type="PrismMesh" id="PrismMesh_flagA"]
+material = SubResource("Mat_red")
+size = Vector3(0.09, 0.12, 0.008)
+
+[sub_resource type="PrismMesh" id="PrismMesh_flagB"]
+material = SubResource("Mat_blue")
+size = Vector3(0.09, 0.12, 0.008)
+
+[node name="SnareLines" type="Node3D"]
+script = ExtResource("1_snare_lines")
+for_fliers = true
+trigger_cells = 0.45
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.460, 0.510, -0.240)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+position = Vector3(0.460, 0.510, -0.240)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Rope2_0" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.748, -0.240)
+mesh = SubResource("BoxMesh_rope")
+
+[node name="Rope2_1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.966, -0.240)
+mesh = SubResource("BoxMesh_rope")
+
+[node name="Post3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.460, 0.510, 0.240)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Post4" type="MeshInstance3D" parent="."]
+position = Vector3(0.460, 0.510, 0.240)
+mesh = SubResource("CylinderMesh_post")
+
+[node name="Rope4_0" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.748, 0.240)
+mesh = SubResource("BoxMesh_rope")
+
+[node name="Rope4_1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.966, 0.240)
+mesh = SubResource("BoxMesh_rope")
+
+[node name="Slant1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.966, 0.000)
+rotation = Vector3(0.000, 0.490, 0.000)
+mesh = SubResource("BoxMesh_slant")
+
+[node name="Slant2" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 0.966, 0.000)
+rotation = Vector3(0.000, -0.490, 0.000)
+mesh = SubResource("BoxMesh_slant")
+
+[node name="Flag1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.360, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagB")
+
+[node name="Flag2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.215, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagA")
+
+[node name="Flag3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.070, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagB")
+
+[node name="Flag4" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagA")
+
+[node name="Flag5" type="MeshInstance3D" parent="."]
+position = Vector3(0.220, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagB")
+
+[node name="Flag6" type="MeshInstance3D" parent="."]
+position = Vector3(0.365, 0.707, 0.240)
+rotation = Vector3(3.142, 0.000, 0.000)
+mesh = SubResource("PrismMesh_flagA")
