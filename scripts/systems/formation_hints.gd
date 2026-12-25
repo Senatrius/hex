@@ -135,7 +135,7 @@ func _look_at_tower(hint: Hint, hex: Vector2i, scene: PackedScene, facing: int, 
 	var builder := system.tower_builder
 	var tower: Tower = builder.towers.get(hex)
 	if tower == null:
-		if not builder.road_builder.network.can_build_on(hex):
+		if not builder.is_open_for(hex, scene):
 			return false
 		hint.missing_towers.append(hex)
 		return true

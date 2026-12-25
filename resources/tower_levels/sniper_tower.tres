@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
 [ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
 [ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
-[ext_resource type="Script" uid="uid://du4egpk7nsclb" path="res://scripts/systems/rewards/landing_slow_mod.gd" id="5_landing_slow_mod"]
+[ext_resource type="Script" path="res://scripts/systems/rewards/mark_mod.gd" id="5_mark_mod"]
 [ext_resource type="Script" uid="uid://ceogv3bnc563c" path="res://scripts/systems/rewards/health_bonus_mod.gd" id="6_health_bonus_mod"]
 [ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="7_tower_levels"]
 
@@ -59,14 +59,12 @@ description = "Reaches one cell further (still two more on a cliff top)."
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_8")])
 
 [sub_resource type="Resource" id="Resource_10"]
-script = ExtResource("5_landing_slow_mod")
-factor = 0.5
-seconds = 2.0
+script = ExtResource("5_mark_mod")
 
 [sub_resource type="Resource" id="Resource_11"]
 script = ExtResource("3_tower_perk")
-display_name = "Hamstring"
-description = "Enemies hit are slowed to half speed for 2 s."
+display_name = "Spotter"
+description = "Enemies hit are marked for 5 s, and take 30% more damage from everything."
 mod = SubResource("Resource_10")
 
 [sub_resource type="Resource" id="Resource_12"]

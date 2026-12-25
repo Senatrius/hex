@@ -13,6 +13,10 @@ extends Tower
 ## Size of a flame puff, in cells (the particle mesh should be 1 unit across).
 @export var puff_cells: float = 0.2
 
+## Arrows that fly through the flames set things on fire with this share of
+## the flame's damage per second (see Projectile.catches_fire).
+@export_range(0.0, 1.0, 0.05) var arrow_heat: float = 0.4
+
 @export_group("Upgrades")
 ## Seconds enemies keep burning after the flame touches them (0 = they
 ## don't), at afterburn_share of the flame's damage per second.
@@ -72,9 +76,22 @@ func _size_flame() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	_flame_left = maxf(_flame_left - delta, 0.0)
+	var burning := _flame_left > 0.0 and not dormant
+	if burning != is_in_group(Projectile.FLAMES):
+		if burning:
+			add_to_group(Projectile.FLAMES)
+		else:
+			remove_from_group(Projectile.FLAMES)
 	if flame != null:
-		_flame_left = maxf(_flame_left - delta, 0.0)
-		flame.emitting = _flame_left > 0.0 and not dormant
+		flame.emitting = burning
+
+
+## How hot its flames set things alight at `point` (see Projectile.FLAMES).
+func heat_at(point: Vector3) -> float:
+	if grid == null or not _targets.has(grid.world_to_axial(map_transform.affine_inverse() * point)):
+		return 0.0
+	return damage / maxf(fire_interval, 0.01) * arrow_heat
 
 
 func _attack() -> bool:

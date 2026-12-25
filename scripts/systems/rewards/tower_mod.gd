@@ -31,9 +31,3 @@ func extra_flight_cells() -> float:
 ## its jumps.
 func is_free_jump(_tower: Tower, _enemy: Enemy) -> bool:
 	return false
-
-
-## Whether `tower` should shoot `enemy` before others in its cells. Preferred
-## enemies come first; the rest goes by the tower's target_order.
-func prefers(_tower: Tower, _enemy: Enemy) -> bool:
-	return false

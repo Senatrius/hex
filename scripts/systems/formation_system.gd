@@ -23,11 +23,11 @@ const ORIENTATIONS := 12
 @export var recipes: Array[FormationRecipe] = [
 	preload("res://resources/formations/dragon.tres"),
 	preload("res://resources/formations/storm_crown.tres"),
+	preload("res://resources/formations/great_bombard.tres"),
+	preload("res://resources/formations/whirlpool.tres"),
 	preload("res://resources/formations/volley.tres"),
-	preload("res://resources/formations/fire_arrows.tres"),
 	preload("res://resources/formations/greek_fire.tres"),
 	preload("res://resources/formations/ninepins.tres"),
-	preload("res://resources/formations/mark.tres"),
 ]
 ## Height of the ribbons' arc, in cells.
 @export var ribbon_arc: float = 0.35

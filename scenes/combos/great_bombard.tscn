@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/great_bombard.gd" id="1_combo"]
+[ext_resource type="PackedScene" path="res://scenes/combos/great_boulder.tscn" id="2_shot"]
+[ext_resource type="PackedScene" path="res://scenes/rolling_boulder.tscn" id="3_rolling"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="4_puff"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_rock"]
+albedo_color = Color(0.5, 0.46, 0.41, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_rock"]
+material = SubResource("Mat_rock")
+radius = 1.0
+height = 1.85
+radial_segments = 9
+rings = 5
+
+[node name="GreatBombard" type="Node3D" node_paths=PackedStringArray("loaded")]
+script = ExtResource("1_combo")
+charge_seconds = 22.0
+shot_scene = ExtResource("2_shot")
+rolling_scene = ExtResource("3_rolling")
+puff_scene = ExtResource("4_puff")
+loaded = NodePath("Loaded")
+
+[node name="Loaded" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_rock")

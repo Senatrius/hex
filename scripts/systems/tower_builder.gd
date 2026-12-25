@@ -305,6 +305,17 @@ func can_place(hex: Vector2i, kind: int = -1, p_facing: int = -1) -> bool:
 	return template.can_stand_at(hex, turned)
 
 
+## Whether a tower of `scene` could be built on `hex`, whichever way it faces:
+## the ground is right and nothing is in the way.
+func is_open_for(hex: Vector2i, scene: PackedScene) -> bool:
+	for index in kinds.size():
+		if kinds[index].scene.resource_path == scene.resource_path:
+			for turned in (6 if kinds[index].is_directional() else 1):
+				if can_place(hex, index, turned):
+					return true
+	return false
+
+
 ## Whether `hex` is water with no road (a bridge), site or tower on it.
 func _is_free_water(hex: Vector2i) -> bool:
 	var grid := map.grid

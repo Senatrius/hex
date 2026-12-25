@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/projectile.gd" id="1_projectile"]
 
@@ -12,10 +12,29 @@ rings = 4
 shading_mode = 0
 albedo_color = Color(1, 0.9, 0.5, 1)
 
-[node name="Projectile" type="Node3D"]
+[sub_resource type="SphereMesh" id="SphereMesh_flame"]
+radius = 0.16
+height = 0.36
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.08, 0.75)
+
+[node name="Projectile" type="Node3D" node_paths=PackedStringArray("flame")]
 script = ExtResource("1_projectile")
+catches_fire = true
+flame = NodePath("Flame")
 
 [node name="Shot" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("SphereMesh_shot")
 surface_material_override/0 = SubResource("StandardMaterial3D_shot")
+
+[node name="Flame" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("SphereMesh_flame")
+surface_material_override/0 = SubResource("StandardMaterial3D_flame")

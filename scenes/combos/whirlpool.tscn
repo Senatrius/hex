@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/whirlpool.gd" id="1_combo"]
+[ext_resource type="Shader" path="res://assets/shaders/whirlpool.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="Mat_whirl"]
+render_priority = 1
+shader = ExtResource("2_shader")
+
+[sub_resource type="CylinderMesh" id="Mesh_whirl"]
+material = SubResource("Mat_whirl")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.002
+radial_segments = 40
+rings = 1
+cap_bottom = false
+
+[node name="Whirlpool" type="Node3D" node_paths=PackedStringArray("whirl")]
+script = ExtResource("1_combo")
+whirl = NodePath("Whirl")
+
+[node name="Whirl" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_whirl")

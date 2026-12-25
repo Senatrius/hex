@@ -14,6 +14,18 @@ signal landed(point: Vector3)
 ## `radius` property, it gets the splash radius.
 @export var impact_scene: PackedScene
 
+## Whether flying through a flamethrower's flames sets it alight. It then
+## sets what it hits on fire.
+@export var catches_fire: bool = false
+## Seconds what it hits burns for then. How hot is up to the flames.
+@export var burn_seconds: float = 3.0
+## Shown while it is alight. Optional.
+@export var flame: Node3D
+
+## Whoever has flames in the air is in this group, with a method
+## heat_at(point) -> damage per second things burn with there (0: no flames).
+const FLAMES := &"flames"
+
 var damage := 0.0
 ## Set by whoever fires it, before launch().
 var damage_type: Damage.Type = Damage.Type.PIERCE
@@ -30,11 +42,15 @@ var cell_length := 1.0
 ## World units around the landing point that take damage. 0 hits only the target.
 var splash_radius := 0.0
 
+## Damage per second it sets things on fire with (0 = not alight).
+var _heat := 0.0
 var _target: Enemy
 var _aim := Vector3.ZERO
 
 
 func _ready() -> void:
+	if flame != null:
+		flame.visible = false
 	# It flies too briefly to follow the zoom.
 	if zoom_scale != null:
 		scale *= zoom_scale.factor()
@@ -48,6 +64,8 @@ func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> voi
 
 
 func _process(delta: float) -> void:
+	if catches_fire and _heat <= 0.0:
+		_pass_flames()
 	if _target_alive():
 		_aim = _target.aim_point()
 	var to_aim := _aim - global_position
@@ -58,6 +76,16 @@ func _process(delta: float) -> void:
 	var motion := to_aim.normalized() * step
 	global_position += motion
 	_face(motion)
+
+
+## Catches fire if it is in someone's flames.
+func _pass_flames() -> void:
+	for node in get_tree().get_nodes_in_group(FLAMES):
+		_heat = node.call(&"heat_at", global_position)
+		if _heat > 0.0:
+			if flame != null:
+				flame.visible = true
+			return
 
 
 ## Points the projectile along `motion` (see face_travel).
@@ -79,6 +107,8 @@ func _land(point: Vector3) -> void:
 					and centre.distance_to(there) <= splash_radius:
 				enemy.take_damage(damage, damage_type)
 	elif _target_alive():
+		if _heat > 0.0:
+			_target.ignite(_heat, burn_seconds, true)
 		_target.take_damage(damage, damage_type)
 	if impact_scene != null:
 		var impact := impact_scene.instantiate()

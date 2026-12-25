@@ -544,9 +544,8 @@ func exposure() -> float:
 	return _exposed_factor if _exposed_left > 0.0 else 1.0
 
 
-## Marks it for `seconds` (a sniper's mark): towers with a mod that cares
-## (see MarkedTargetMod) shoot it first and harder. Marking a marked enemy
-## tops the time up.
+## Marks it for `seconds` (a sniper's Spotter upgrade): a red point shows over
+## its head. Marking a marked enemy tops the time up.
 func mark(seconds: float) -> void:
 	if _done:
 		return
@@ -629,15 +628,6 @@ func knock_back(cells: float) -> void:
 		return
 	_knock_rest = KNOCK_REST
 	slide_back(cells)
-
-
-## The cell it will be in `cells` cells further along its route (its own cell
-## without a route; the last cell past the route's end).
-func cell_ahead(cells: float) -> Vector2i:
-	if route == null or _grid == null:
-		return cell
-	var ahead := minf(distance + cells * _cell_length, route.get_baked_length())
-	return _grid.world_to_axial(route.sample_baked(ahead))
 
 
 ## Whether it is on a ladder right now.
@@ -802,6 +792,26 @@ func _die(release_cargo: bool = true) -> void:
 	if release_cargo and cargo_scene != null and cargo_count > 0:
 		cargo_dropped.emit(self)
 	queue_free()
+
+
+## The water takes it: it is dead at once, and its body circles into `centre`
+## (global) and sinks over `seconds`. Its cargo goes down with it.
+func swallow(centre: Vector3, seconds: float) -> void:
+	if _done:
+		return
+	_done = true
+	remove_from_group(GROUP)
+	died.emit(self)
+	set_process(false)
+	var from := global_position - centre
+	var size := scale
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		global_position = centre + from.rotated(Vector3.UP, t * TAU * 1.25) * (1.0 - t) \
+				+ Vector3.DOWN * t * t * 0.3 * _cell_length
+		rotate_y(0.2)
+		scale = size * (1.0 - 0.6 * t), 0.0, 1.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(queue_free)
 
 
 ## The pulse of a healer: every heal_interval, every other enemy in reach

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/whirlpool.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_pontoon"]
+
+[sub_resource type="Resource" id="Slot_0"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, 1)
+need = 2
+
+[sub_resource type="Resource" id="Slot_1"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 0)
+tower_scene = ExtResource("t_pontoon")
+
+[sub_resource type="Resource" id="Slot_2"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 1)
+tower_scene = ExtResource("t_pontoon")
+
+[sub_resource type="Resource" id="Slot_3"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, 2)
+tower_scene = ExtResource("t_pontoon")
+
+[sub_resource type="Resource" id="Slot_4"]
+script = ExtResource("2_slot")
+offset = Vector2i(-1, 1)
+need = 1
+
+[sub_resource type="Resource" id="Slot_5"]
+script = ExtResource("2_slot")
+offset = Vector2i(-1, 2)
+need = 1
+joined = true
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Whirlpool"
+description = "Four pontoons in a horseshoe round open water, with the road passing the open side. The water opens up and swallows whoever is near."
+mode = 1
+core_scene = ExtResource("t_pontoon")
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3"), SubResource("Slot_4"), SubResource("Slot_5")])
+min_member_level = 5

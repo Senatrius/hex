@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/great_boulder.gd" id="1_boulder"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="2_burst"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_rock"]
+albedo_color = Color(0.5, 0.46, 0.41, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_rock"]
+material = SubResource("Mat_rock")
+radius = 1.0
+height = 1.85
+radial_segments = 9
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_ring"]
+shading_mode = 0
+albedo_color = Color(1, 0.35, 0.15, 1)
+
+[sub_resource type="TorusMesh" id="Mesh_ring"]
+material = SubResource("Mat_ring")
+inner_radius = 0.93
+outer_radius = 1.0
+rings = 36
+ring_segments = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_crater"]
+transparency = 1
+albedo_color = Color(0.2, 0.15, 0.1, 0.85)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Mesh_crater"]
+material = SubResource("Mat_crater")
+top_radius = 0.75
+bottom_radius = 1.0
+height = 0.1
+radial_segments = 11
+rings = 1
+
+[node name="GreatBoulder" type="Node3D" node_paths=PackedStringArray("ball", "ring", "crater")]
+script = ExtResource("1_boulder")
+ball = NodePath("Ball")
+ring = NodePath("Ring")
+crater = NodePath("Crater")
+burst_scene = ExtResource("2_burst")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_rock")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_ring")
+
+[node name="Crater" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_crater")

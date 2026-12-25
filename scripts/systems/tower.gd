@@ -547,18 +547,12 @@ static func _short(value: float) -> String:
 	return str(snappedf(value, 0.01 if absf(value) < 10.0 else 0.1))
 
 
-## Up to `count` living enemies in its target cells: the ones its mods prefer
-## (see TowerMod.prefers()) first, then by its target_order.
+## Up to `count` living enemies in its target cells, by its target_order.
 func find_targets(count: int) -> Array[Enemy]:
 	var in_range := enemies_in_range()
 	if in_range.size() < 2:
 		return in_range.slice(0, count)
-	var preferred: Dictionary[Enemy, bool] = {}
-	for enemy in in_range:
-		preferred[enemy] = _is_preferred(enemy)
 	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
-		if preferred[a] != preferred[b]:
-			return preferred[a]
 		return TargetOrder.comes_first(target_order, a, b, global_position))
 	return in_range.slice(0, count)
 
@@ -582,13 +576,6 @@ func damage_factor_against(target: Enemy) -> float:
 	for mod in mods:
 		factor *= mod.damage_multiplier(self, target)
 	return factor
-
-
-func _is_preferred(enemy: Enemy) -> bool:
-	for mod in mods:
-		if mod.prefers(self, enemy):
-			return true
-	return false
 
 
 ## Turns the turret (if any) to face `target` (combos aim their towers too).

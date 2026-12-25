@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/great_bombard.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/roller_tower.tscn" id="t_roller"]
+[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="t_cannon"]
+
+[sub_resource type="Resource" id="Slot_0"]
+script = ExtResource("2_slot")
+offset = Vector2i(-1, 0)
+need = 1
+
+[sub_resource type="Resource" id="Slot_1"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, -1)
+tower_scene = ExtResource("t_cannon")
+
+[sub_resource type="Resource" id="Slot_2"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 0)
+tower_scene = ExtResource("t_cannon")
+
+[sub_resource type="Resource" id="Slot_3"]
+script = ExtResource("2_slot")
+offset = Vector2i(2, -1)
+tower_scene = ExtResource("t_cannon")
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Great bombard"
+description = "A roller facing the road, two cannons behind it and one more behind those: a diamond. They shoot a huge boulder far up the road, and it rolls all the way back."
+mode = 1
+core_scene = ExtResource("t_roller")
+core_facing = 4
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3")])
+min_member_level = 5
