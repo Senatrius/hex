@@ -77,6 +77,8 @@ const DRIPPING := 0.4
 var _spray := Spray.new()
 var _spray_left := 0.0
 var _puddles: MultiMeshInstance3D
+## The cells and liquid they were drawn for.
+var _puddles_shown: Array = []
 var _trail_puddles: MultiMeshInstance3D
 ## Road cells puddles may lie on past its own, and the seconds left of those
 ## that do.
@@ -310,7 +312,11 @@ func _update_look() -> void:
 		jet.scale_amount_min = drop_cells * cell_length
 		jet.scale_amount_max = drop_cells * cell_length * 2.0
 		jet.color = liquid.color
-	_puddles = _draw_puddles(_puddles, target_cells())
+	# Most level-ups leave the puddles as they are.
+	var puddles := [target_cells(), liquid]
+	if _puddles == null or puddles != _puddles_shown:
+		_puddles_shown = puddles
+		_puddles = _draw_puddles(_puddles, target_cells())
 	_update_trail_reach()
 
 

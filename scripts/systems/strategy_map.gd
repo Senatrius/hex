@@ -83,7 +83,13 @@ var _outline: MeshInstance3D
 var _road: MeshInstance3D
 var _tokens: Node3D
 var _reports: Node3D
-var _state: Array = []
+## The tokens there should be and those there are, by what they stand for
+## (["tower", hex]): [what it shows, how to make it] and [what it shows, Token].
+var _wanted: Dictionary[Array, Array] = {}
+var _shown: Dictionary[Array, Array] = {}
+var _shown_grid: HexGrid
+## The cells each tower covered when the reach was last drawn.
+var _reach_shown: Dictionary[Vector2i, Array] = {}
 var _road_dirty := true
 var _check_in := 0.0
 var _report_in := 0.0
@@ -185,30 +191,8 @@ func _check() -> void:
 	if _road_dirty:
 		_road_dirty = false
 		_draw_road()
-	var state := _find_state()
-	if state != _state:
-		_state = state
-		_draw_tokens()
-		_draw_reach()
-
-
-## Everything the tokens show, to tell when they need drawing again.
-func _find_state() -> Array:
-	var road := road_builder.network
-	var state: Array = [road.camp if road.has_camp() else HexGrid.NO_HEX]
-	for exit in road.open_exits():
-		state.append([exit.cell, exit.node.deck])
-	var connected := road.connected_sites()
-	for site in map.sites:
-		state.append([site.index, site.cells.size(), connected.has(site.index),
-				road.captured.has(site.index), site.raided_waves, site.kind_name])
-	for hex: Vector2i in tower_builder.towers:
-		var tower: Tower = tower_builder.towers[hex]
-		state.append([hex, tower.get_instance_id(), tower.level, tower.target_cells()])
-	if landmark_system != null:
-		for hex in landmark_system.landmarks:
-			state.append([hex, landmark_system.landmarks[hex].awake])
-	return state
+	_draw_tokens()
+	_draw_reach()
 
 
 func _draw_road() -> void:
@@ -251,58 +235,113 @@ func _road_color(kind: int) -> Color:
 	return ladder_color if kind == RoadMesh.KIND_LADDER else road_color
 
 
+## Brings the tokens up to date. Only those that show something new are made
+## again: there can be a hundred, and a level-up changes one.
 func _draw_tokens() -> void:
-	for token in _tokens.get_children():
-		token.queue_free()
+	if _shown_grid != map.grid:
+		# Another map: everything stands elsewhere.
+		_shown_grid = map.grid
+		for key in _shown:
+			_shown[key][1].queue_free()
+		_shown.clear()
+		_reach_shown.clear()
+	_wanted.clear()
 	var road := road_builder.network
 	for hex: Vector2i in tower_builder.towers:
 		var tower: Tower = tower_builder.towers[hex]
-		var token := _add_token(_tokens, hex, ours, tower.map_icon)
-		if tower.level > 1:
-			_add_text(token, "%d" % tower.level, Vector2(0.44, 0.40), 0.55, Color.WHITE, outline_color)
+		_want([&"tower", hex], [tower.map_icon, tower.level], _make_tower_token.bind(tower))
 	var connected := road.connected_sites()
 	for site in map.sites:
-		var captured := road.captured.has(site.index)
-		var color := neutral
-		var text := ""
-		if site.is_settlement():
-			if captured:
-				color = ours
-				text = "Raided" if site.raided_waves > 0 else "+%d gold" % site.reward()
-				text = ("%s %s" % [site.kind_name, text]).strip_edges()
-			else:
-				if connected.has(site.index):
-					color = hostile
-				text = "Capital" if site.is_capital() else site.kind_name
-				text = ("%s %d" % [text, site.garrison()]).strip_edges()
-		else:
-			color = treasure
-		var token := _add_token(_tokens, _middle_cell(site), color, site.feature.map_icon)
-		token.size = site_size * (1.3 if site.is_capital() else 1.0)
-		if not site.is_settlement() and connected.has(site.index):
-			token.faded = 0.45
-		if not text.is_empty():
-			_add_text(token, text, Vector2(0.0, -0.78), 0.5, text_color, Color(1.0, 0.98, 0.9))
+		_want([&"site", site.index], [site.cells.size(), connected.has(site.index),
+				road.captured.has(site.index), site.raided_waves, site.kind_name,
+				site.garrison(), site.reward()],
+				_make_site_token.bind(site, connected.has(site.index)))
 	if settlement_growth != null:
 		for placed in settlement_growth.all_placed():
-			var token := _add_token(_tokens, placed.hex, ours, placed.building.map_icon)
-			if map.sites[map.site_cells[placed.hex]].raided_waves > 0:
-				token.faded = 0.45
+			var raided := map.sites[map.site_cells[placed.hex]].raided_waves > 0
+			_want([&"building", placed.hex], [placed.building, raided],
+					_make_building_token.bind(placed.hex, placed.building, raided))
 	if landmark_system != null:
 		for hex in landmark_system.landmarks:
 			var landmark := landmark_system.landmarks[hex]
-			var token := _add_token(_tokens, hex, ours if landmark.awake else neutral,
-					map.landmarks[hex].map_icon)
-			token.size = site_size
-			_add_text(token, landmark.title, Vector2(0.0, -0.78), 0.5, text_color,
-					Color(1.0, 0.98, 0.9))
+			_want([&"landmark", hex], [landmark.title, landmark.awake],
+					_make_landmark_token.bind(landmark))
 	for exit in road.open_exits():
-		var token := _add_token(_tokens, exit.cell, hostile, spawn_icon)
-		token.size = 0.95
+		_want([&"spawn", exit.cell, exit.node.deck], [], _make_plain_token.bind(
+				exit.cell, hostile, spawn_icon, 0.95))
 	if road.has_camp():
-		var token := _add_token(_tokens, road.camp, ours, camp_icon)
-		token.size = site_size
+		_want([&"camp", road.camp], [], _make_plain_token.bind(road.camp, ours, camp_icon, site_size))
+
+	for key: Array in _shown.keys():
+		if not _wanted.has(key) or _wanted[key][0] != _shown[key][0]:
+			_shown[key][1].queue_free()
+			_shown.erase(key)
+	for key: Array in _wanted:
+		if not _shown.has(key):
+			_shown[key] = [_wanted[key][0], _wanted[key][1].call()]
 	_size_tokens()
+
+
+## Asks for a token: `key` says which, `state` is everything it shows, and
+## `make` makes it.
+func _want(key: Array, state: Array, make: Callable) -> void:
+	_wanted[key] = [state, make]
+
+
+func _make_tower_token(tower: Tower) -> Token:
+	var token := _add_token(_tokens, tower.cell, ours, tower.map_icon)
+	if tower.level > 1:
+		_add_text(token, "%d" % tower.level, Vector2(0.44, 0.40), 0.55, Color.WHITE, outline_color)
+	return token
+
+
+func _make_site_token(site: MapSite, connected: bool) -> Token:
+	var color := neutral
+	var text := ""
+	if not site.is_settlement():
+		color = treasure
+	elif road_builder.network.captured.has(site.index):
+		color = ours
+		text = "Raided" if site.raided_waves > 0 else "+%d gold" % site.reward()
+		text = ("%s %s" % [site.kind_name, text]).strip_edges()
+	else:
+		if connected:
+			color = hostile
+		text = "Capital" if site.is_capital() else site.kind_name
+		text = ("%s %d" % [text, site.garrison()]).strip_edges()
+	var token := _add_token(_tokens, _middle_cell(site), color, site.feature.map_icon)
+	token.size = site_size * (1.3 if site.is_capital() else 1.0)
+	if not site.is_settlement() and connected:
+		token.faded = 0.45
+	if not text.is_empty():
+		_add_name(token, text)
+	return token
+
+
+func _make_building_token(hex: Vector2i, building: Building, raided: bool) -> Token:
+	var token := _add_token(_tokens, hex, ours, building.map_icon)
+	if raided:
+		token.faded = 0.45
+	return token
+
+
+func _make_landmark_token(landmark: Landmark) -> Token:
+	var token := _add_token(_tokens, landmark.hex, ours if landmark.awake else neutral,
+			map.landmarks[landmark.hex].map_icon)
+	token.size = site_size
+	_add_name(token, landmark.title)
+	return token
+
+
+func _make_plain_token(hex: Vector2i, color: Color, icon: Texture2D, size: float) -> Token:
+	var token := _add_token(_tokens, hex, color, icon)
+	token.size = size
+	return token
+
+
+## Text under a token.
+func _add_name(token: Token, text: String) -> void:
+	_add_text(token, text, Vector2(0.0, -0.78), 0.5, text_color, Color(1.0, 0.98, 0.9))
 
 
 ## The site's cell nearest its middle (not one it grew into: a building stands
@@ -397,10 +436,15 @@ func _draw_reach() -> void:
 	_reach.visible = show_reach
 	if not show_reach:
 		return
-	var cover: Dictionary[Vector2i, int] = {}
+	var reach: Dictionary[Vector2i, Array] = {}
 	for hex: Vector2i in tower_builder.towers:
-		var tower: Tower = tower_builder.towers[hex]
-		for cell in tower.target_cells():
+		reach[hex] = tower_builder.towers[hex].target_cells()
+	if reach == _reach_shown:
+		return
+	_reach_shown = reach
+	var cover: Dictionary[Vector2i, int] = {}
+	for hex in reach:
+		for cell: Vector2i in reach[hex]:
 			if map.grid.has_hex(cell):
 				cover[cell] = cover.get(cell, 0) + 1
 	var st := SurfaceTool.new()

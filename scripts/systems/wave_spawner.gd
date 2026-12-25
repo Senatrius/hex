@@ -125,6 +125,8 @@ var _squad: Array = []
 var _squad_route := 0
 var _squad_garrison := false
 var _squad_time := 0.0
+## How fast the current squad walks (see _pace_of()).
+var _squad_pace := 0.0
 var _plan: WavePlan
 var _spawn_timer := 0.0
 var _alive := 0
@@ -501,7 +503,7 @@ func _spawn_next() -> float:
 			enemy = _spawn(_raid_routes[_squad_route], false, true)
 		else:
 			enemy = _spawn(_routes[_squad_route], false, false,
-					order.kind.scene if order.kind != null else enemy_scene)
+					order.kind.scene if order.kind != null else enemy_scene, _escort_pace(order))
 	var wait := _squad_time
 	if not _squad.is_empty():
 		wait = minf(squad_spacing_cells / maxf(enemy.speed, 0.01),
@@ -524,13 +526,35 @@ func _next_squad() -> void:
 		_squad_route = _next_route
 		_next_route = (_next_route + 1) % _routes.size()
 	_squad_time = _squad.size() * (garrison_interval if _squad_garrison else spawn_interval)
+	_squad_pace = _pace_of(_squad)
+
+
+## The speed of the slowest in `squad`, not counting escorts (0 = nobody).
+func _pace_of(squad: Array) -> float:
+	var pace := INF
+	for order: SpawnOrder in squad:
+		if order.kind != null and order.kind.escort:
+			continue
+		var packed := raider_scene if order.raider else (order.kind.scene if order.kind != null else enemy_scene)
+		pace = minf(pace, EnemyKind.stat_of(packed, &"speed"))
+	return pace if pace < INF else 0.0
+
+
+## The speed `order` walks at to stay with the squad it escorts, or 0 for its
+## own.
+func _escort_pace(order: SpawnOrder) -> float:
+	if order.kind == null or not order.kind.escort:
+		return 0.0
+	return minf(_squad_pace, order.kind.escort_top_speed)
 
 
 func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
-		scene: PackedScene = null) -> Enemy:
+		scene: PackedScene = null, pace: float = 0.0) -> Enemy:
 	var packed := raider_scene if raider else (scene if scene != null else enemy_scene)
 	var enemy := packed.instantiate() as Enemy
 	enemy.garrison = garrison
+	if pace > 0.0:
+		enemy.speed = pace
 	if raider:
 		enemy.raid_site = way.raid_site
 		enemy.raid_distance = way.raid_distance

@@ -23,12 +23,21 @@ extends Resource
 ## Walks inside another kind's squad instead of one of its own, for kinds that
 ## look after others.
 @export var escort: bool = false
+## An escort walks as fast as the squad it is in, slower or faster than on its
+## own, but never faster than this (in cells per second; a grunt does 1): it
+## keeps up with grunts, and runners leave it behind.
+@export_range(0.1, 5.0, 0.05) var escort_top_speed: float = 1.0
 
 
 ## A stat of the enemy its scene makes (an Enemy property, such as weakness),
 ## read from the scene without making one.
 func stat(property: StringName) -> Variant:
-	var state := scene.get_state()
+	return stat_of(scene, property)
+
+
+## The same for any enemy scene.
+static func stat_of(packed: PackedScene, property: StringName) -> Variant:
+	var state := packed.get_state()
 	for i in state.get_node_property_count(0):
 		if state.get_node_property_name(0, i) == property:
 			return state.get_node_property_value(0, i)

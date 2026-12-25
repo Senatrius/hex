@@ -150,6 +150,7 @@ var _order_all_button: Button
 ## The selected tower's level and stats, and its level-up buttons.
 var _level_label: Label
 var _level_button: Button
+var _refresh_queued := false
 var _choice_buttons: Array[Button] = []
 
 
@@ -212,7 +213,7 @@ func _ready() -> void:
 	road_builder.card_held_changed.connect(func(holding: bool) -> void:
 		if holding:
 			placing = -1)
-	treasury.gold_changed.connect(func(_gold: int) -> void: _refresh())
+	treasury.gold_changed.connect(func(_gold: int) -> void: _queue_refresh())
 	_build_ui()
 	_refresh()
 
@@ -573,7 +574,20 @@ func _road_cells_in(cells: Array[Vector2i]) -> int:
 	return count
 
 
+## Refreshes at the end of the frame, unless something did before then: paying
+## for a thing changes the gold and then refreshes anyway.
+func _queue_refresh() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	(func() -> void:
+		if _refresh_queued:
+			_refresh()
+	).call_deferred()
+
+
 func _refresh() -> void:
+	_refresh_queued = false
 	if is_placing() and not can_start_placing(placing):
 		placing = -1
 		return
@@ -614,9 +628,15 @@ func _update_level_ui() -> void:
 	var shown := tower != null and not is_placing()
 	_level_label.visible = shown
 	_order_row.visible = shown and tower.chooses_targets()
-	_level_button.visible = false
-	for button in _choice_buttons:
-		button.visible = false
+	var choices: Array[TowerPerk] = []
+	var can_level := shown and not tower.dormant and tower.can_level_up()
+	if can_level:
+		choices = tower.next_choices()
+	# Never hidden and shown again: a button under the mouse would blink and
+	# drop its press on every level.
+	_level_button.visible = can_level and choices.is_empty()
+	for index in _choice_buttons.size():
+		_choice_buttons[index].visible = index < choices.size()
 	if not shown:
 		return
 	var text := "%s, level %d" % [tower.display_name, tower.level]
@@ -634,20 +654,17 @@ func _update_level_ui() -> void:
 	_level_label.text = text
 	_order_choice.select(tower.target_order)
 	_order_all_button.text = "Same for every %s" % tower.display_name.to_lower()
-	if tower.dormant or not tower.can_level_up():
+	if not can_level:
 		return
 	var price := tower.level_up_cost()
 	var affordable := treasury.can_afford(price)
-	var choices := tower.next_choices()
 	if choices.is_empty():
-		_level_button.visible = true
 		_level_button.disabled = not affordable
 		_level_button.text = "Level %d (%d gold) [%s]" % [tower.level + 1, price, _action_key_name(LEVEL_UP_ACTION)]
 		return
 	for index in mini(choices.size(), _choice_buttons.size()):
 		var perk := choices[index]
 		var button := _choice_buttons[index]
-		button.visible = true
 		button.disabled = not affordable
 		button.text = "Level %d: %s (%d gold)" % [tower.level + 1, perk.display_name, price]
 		button.tooltip_text = perk.description
