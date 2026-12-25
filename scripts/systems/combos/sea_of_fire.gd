@@ -12,7 +12,7 @@ extends ChargedCombo
 @export var power_seconds: float = 14.0
 ## Then it burns this long, this many times as hot as the sprayer's oil.
 @export var burn_seconds: float = 5.0
-@export var burn_factor: float = 1.5
+@export var burn_factor: float = 0.6
 ## Seconds the fire takes from one ring of cells to the next.
 @export var ring_seconds: float = 0.13
 ## The burning water, one per cell (a GroundFire scene).

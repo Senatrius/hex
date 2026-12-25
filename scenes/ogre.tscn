@@ -33,15 +33,15 @@ roughness = 0.9
 script = ExtResource("1_enemy")
 boss = true
 zoom_scale = ExtResource("zoom_scale")
-max_health = 300.0
+max_health = 120.0
 speed = 0.45
 coat_factor = 0.25
 climb_speed = 0.2
-camp_damage = 10
+camp_damage = 6
 bounty = 30
 head_height = 1.6
 aim_height = 0.8
-armour = 3.0
+armour = 2.0
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)

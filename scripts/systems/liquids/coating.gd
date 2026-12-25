@@ -97,6 +97,13 @@ func stop_left() -> float:
 	return maxf(_stopped_left, 0.0)
 
 
+## Has it stopped for only `seconds` more.
+func shorten_stop(seconds: float) -> void:
+	_stopped_left = seconds
+	if _stopped_left <= 0.0:
+		_show_stop(false)
+
+
 ## What `type` of damage is multiplied by.
 func damage_factor(type: Damage.Type) -> float:
 	if liquid == null or type != Damage.Type.CRUSH:

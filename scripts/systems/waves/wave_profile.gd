@@ -30,10 +30,18 @@ extends Resource
 ## Budget added every wave.
 @export var budget_per_wave: float = 2.0
 ## On top of that, the budget grows by this share every wave, compounding.
-@export_range(0.0, 0.2, 0.005) var budget_growth: float = 0.01
-## Enemies' health grows by this share every wave, compounding (wave 1 at
-## their scene's health).
-@export_range(0.0, 0.2, 0.005) var health_growth: float = 0.05
+## Kept at 0 so waves get stronger rather than ever more crowded.
+@export_range(0.0, 0.2, 0.005) var budget_growth: float = 0.0
+## How steeply enemies' health climbs: wave w has 1 + health_growth x
+## (w ^ health_power - 1) times the health in their scenes. Wave 1 is always 1.
+@export_range(0.0, 1.0, 0.005) var health_growth: float = 0.07
+## The bend of that climb. 1 is a straight line; above 1 it rises gently at
+## first and ever faster, without the wall that compounding runs into. In
+## scripted games the gold standing in towers grew as wave ^ 1.7, so with the
+## same bend enemies keep up with the player.
+@export_range(1.0, 2.0, 0.01) var health_power: float = 1.7
+## The whole island's health multiplier, from wave 1 on, for harder islands.
+@export_range(0.1, 10.0, 0.05) var difficulty: float = 1.0
 
 
 ## The threat budget of wave `wave`.
@@ -43,7 +51,7 @@ func budget(wave: int) -> float:
 
 ## What enemies' health is multiplied by in wave `wave`.
 func health_factor(wave: int) -> float:
-	return pow(1.0 + health_growth, wave - 1)
+	return difficulty * (1.0 + health_growth * (pow(wave, health_power) - 1.0))
 
 
 ## Bosses in wave `wave` if it's generated (0 if none).

@@ -63,6 +63,10 @@ signal closed_ends_changed
 ## Seconds per enemy of a wave, on average: a squad of 4 comes close together,
 ## and the next one 4 times this after it.
 @export var spawn_interval: float = 1.0
+## The same for a garrison coming out of its settlement: it charges.
+@export var garrison_interval: float = 0.5
+## Part of their bounty garrison troops pay: taking the settlement is the prize.
+@export_range(0.0, 1.0, 0.05) var garrison_bounty: float = 0.5
 ## Gap between the enemies of a squad, in cells.
 @export var squad_spacing_cells: float = 0.35
 ## Squad size for garrisons, raiders and enemies without an EnemyKind (kinds
@@ -145,6 +149,8 @@ var _siege: MapSite
 var _siege_route: RoadNetwork.Route
 var _garrison_to_spawn := 0
 var _garrison_alive := 0
+## Gold earned from the garrison that isn't a whole piece yet.
+var _garrison_gold := 0.0
 ## Garrison enemies that got through to the camp this siege.
 var _breaches := 0
 var _besiege_button: Button
@@ -227,7 +233,9 @@ func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
 	for group in plan().wave(number):
 		var grown := WaveGroup.new()
 		grown.kind = group.kind
-		grown.count = maxi(roundi(group.count * factor), 1)
+		# Bosses come alone however many ends the road has.
+		var share := 1.0 if group.kind.stat(&"boss") else factor
+		grown.count = maxi(roundi(group.count * share), 1)
 		groups.append(grown)
 	for more in extra_groups:
 		for extra: WaveGroup in more.call(number):
@@ -449,6 +457,7 @@ func start_wave(site: MapSite = null) -> void:
 	_siege = site
 	_garrison_to_spawn = 0
 	_garrison_alive = 0
+	_garrison_gold = 0.0
 	_breaches = 0
 	_message = ""
 	if site != null:
@@ -495,7 +504,8 @@ func _spawn_next() -> float:
 					order.kind.scene if order.kind != null else enemy_scene)
 	var wait := _squad_time
 	if not _squad.is_empty():
-		wait = minf(squad_spacing_cells / maxf(enemy.speed, 0.01), spawn_interval)
+		wait = minf(squad_spacing_cells / maxf(enemy.speed, 0.01),
+				garrison_interval if _squad_garrison else spawn_interval)
 	_squad_time -= wait
 	return wait
 
@@ -513,7 +523,7 @@ func _next_squad() -> void:
 		_squad = _route_squads[_next_route].pop_front()
 		_squad_route = _next_route
 		_next_route = (_next_route + 1) % _routes.size()
-	_squad_time = _squad.size() * spawn_interval
+	_squad_time = _squad.size() * (garrison_interval if _squad_garrison else spawn_interval)
 
 
 func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
@@ -583,11 +593,20 @@ func _on_enemy_reached_camp(enemy: Enemy) -> void:
 func _on_enemy_died(enemy: Enemy) -> void:
 	_alive -= 1
 	if treasury != null:
-		treasury.earn(enemy.bounty)
+		treasury.earn(_garrison_pay(enemy) if enemy.garrison else enemy.bounty)
 	if enemy.garrison:
 		_garrison_alive -= 1
 		if _siege != null and _garrison_to_spawn == 0 and _garrison_alive == 0:
 			_win_siege()
+
+
+## What a garrison enemy pays: garrison_bounty of its bounty, in whole gold
+## (what is left over goes to the next one).
+func _garrison_pay(enemy: Enemy) -> int:
+	_garrison_gold += enemy.bounty * garrison_bounty
+	var whole := floori(_garrison_gold)
+	_garrison_gold -= whole
+	return whole
 
 
 ## Garrison enemies that must reach the camp to break a siege of `site`.

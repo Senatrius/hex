@@ -31,6 +31,12 @@ const SLIDE_SPEED := 6.0
 ## Seconds after a knock back before another can move it, so many cannons
 ## can't keep one in place.
 const KNOCK_REST := 1.5
+## Holding it in place and moving it back wear off: the more of it an enemy has
+## had lately, in seconds of walking lost, the better its footing, and at this
+## many nothing holds or moves it. So no tower can keep one in place forever.
+const FOOTING_SECONDS := 8.0
+## Seconds of footing it loses again for every second it isn't held.
+const FOOTING_LOSS := 0.25
 
 ## Cells no enemy may step into (barricades), cell → what blocks it. An enemy
 ## whose next step would enter one stays where it is (see waiting_at). Whatever
@@ -126,7 +132,8 @@ static var _bubble_carriers: Array[Enemy] = []
 ## The most momentum adds, as a share of its speed.
 @export_range(0.0, 5.0, 0.05) var momentum_max: float = 1.0
 ## Heals every other enemy within heal_radius_cells by this much per second,
-## in a pulse every heal_interval seconds (0 = no healing).
+## in a pulse every heal_interval seconds (0 = no healing). Healers don't heal
+## each other, and of several healers only the strongest counts.
 @export var heal_per_second: float = 0.0
 @export var heal_radius_cells: float = 1.5
 @export var heal_interval: float = 1.0
@@ -189,6 +196,9 @@ var _straight_cells := 0.0
 var _run_heading := Vector3.ZERO
 var _trail: MeshInstance3D
 var _heal_wait := 0.0
+## The healing per second it is getting from healers, and how long that lasts.
+var _healing := 0.0
+var _healing_left := 0.0
 var _heal_ring: MeshInstance3D
 var _heal_flash := 0.0
 var _exposed_left := 0.0
@@ -209,6 +219,8 @@ var _slow_factor := 1.0
 var _slow_left := 0.0
 ## Seconds it is still held in place for (see slow()), on top of any slow.
 var _held_left := 0.0
+## Seconds of walking lately lost to holds and pushes (see FOOTING_SECONDS).
+var _footing := 0.0
 ## World units it still has to slide back, and seconds until it can be
 ## knocked back again.
 var _slide_left := 0.0
@@ -299,6 +311,18 @@ func heal(amount: float) -> void:
 		health = minf(health + amount, max_health)
 
 
+## A healer's pulse, worth `per_second` for `seconds`. Healers don't add up: a
+## stronger pulse only adds what the one still working lacks.
+func receive_healing(per_second: float, seconds: float) -> void:
+	var already := _healing if _healing_left > 0.0 else 0.0
+	if per_second <= already:
+		return
+	heal((per_second - already) * seconds)
+	_healing = per_second
+	# A little short, so the same healer's next pulse always counts.
+	_healing_left = seconds * 0.9
+
+
 func is_alive() -> bool:
 	return not _done
 
@@ -375,6 +399,7 @@ func _process(delta: float) -> void:
 		if _since_hurt >= shield_delay and _shield < shield:
 			_shield = minf(_shield + shield_regen * delta, shield)
 			_show_shield()
+	_healing_left = maxf(_healing_left - delta, 0.0)
 	if heal_per_second > 0.0:
 		_heal_nearby(delta)
 	if bubble > 0.0 and _bubble <= 0.0:
@@ -385,6 +410,8 @@ func _process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	if _held_left <= 0.0 and (coating == null or not coating.is_stopping()):
+		_footing = maxf(_footing - FOOTING_LOSS * delta, 0.0)
 	_held_left = maxf(_held_left - delta, 0.0)
 	_knock_rest = maxf(_knock_rest - delta, 0.0)
 	if coating != null:
@@ -426,7 +453,8 @@ func _process(delta: float) -> void:
 ## it in place, and a slow it has besides goes on when that is over.
 func slow(factor: float, seconds: float) -> void:
 	if factor <= 0.0:
-		_held_left = maxf(_held_left, seconds)
+		if seconds > _held_left:
+			_held_left += _give_way(seconds - _held_left)
 	elif _slow_left <= 0.0 or factor < _slow_factor:
 		_slow_factor = factor
 		_slow_left = seconds
@@ -486,7 +514,11 @@ func coat(spray: Spray, share: float) -> bool:
 			if not _is_marking(node):
 				meshes.append(node)
 		coating = Coating.new(self, meshes)
-	return coating.add(spray, share * coat_factor)
+	var covered := coating.add(spray, share * coat_factor)
+	if covered and coating.is_stopping():
+		# Being stuck or frozen counts as being held.
+		coating.shorten_stop(_give_way(coating.stop_left()))
+	return covered
 
 
 ## Whether `node` is one of the signs drawn on it (bubble, flame…), not its
@@ -609,12 +641,26 @@ func _show_flame(on: bool) -> void:
 		_flame.visible = on
 
 
+## How much of `seconds` of lost walking it puts up with, which adds to its
+## footing.
+func _give_way(seconds: float) -> float:
+	var given := seconds * maxf(1.0 - _footing / FOOTING_SECONDS, 0.0)
+	_footing += given
+	return given
+
+
+## The same for `cells` it would be moved back.
+func _cells_given(cells: float) -> float:
+	var pace := maxf(speed, 0.01)
+	return _give_way(cells / pace) * pace
+
+
 ## Drags it back `cells` cells along its route, towards where it came from
 ## (not past its start).
 func pull_back(cells: float) -> void:
 	if route == null or _done:
 		return
-	distance = maxf(distance - cells * _cell_length, 0.0)
+	distance = maxf(distance - _cells_given(cells) * _cell_length, 0.0)
 	_lose_momentum()
 	_move()
 
@@ -623,7 +669,9 @@ func pull_back(cells: float) -> void:
 func slide_back(cells: float) -> void:
 	if route == null or _done:
 		return
-	_slide_left = maxf(_slide_left, cells * _cell_length)
+	var more := cells - _slide_left / _cell_length
+	if more > 0.0:
+		_slide_left += _cells_given(more) * _cell_length
 	_lose_momentum()
 
 
@@ -835,9 +883,9 @@ func _heal_nearby(delta: float) -> void:
 	var here := Vector2(global_position.x, global_position.z)
 	for node in get_tree().get_nodes_in_group(GROUP):
 		var other := node as Enemy
-		if other != null and other != self and other.is_alive() \
+		if other != null and other.heal_per_second <= 0.0 and other.is_alive() \
 				and here.distance_to(Vector2(other.global_position.x, other.global_position.z)) <= reach:
-			other.heal(heal_per_second * heal_interval)
+			other.receive_healing(heal_per_second, heal_interval)
 	_show_heal_ring()
 
 

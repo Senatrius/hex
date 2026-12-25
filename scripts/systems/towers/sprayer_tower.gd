@@ -10,7 +10,7 @@ extends Tower
 ## Seconds it takes to wear off an enemy that is out of the spray.
 @export var wear_seconds: float = 3.0
 ## Damage per second of its liquid's fire, if that burns.
-@export var burn_dps: float = 2.5
+@export var burn_dps: float = 6.0
 
 @export_group("Upgrades")
 ## Cells past its own where enemies dripping with its liquid leave puddles,
@@ -166,7 +166,7 @@ func _on_covered(enemy: Enemy) -> void:
 		enemy.slow(0.0, slip_seconds)
 	if not enemy.coating.is_stopping():
 		return
-	var stopped := liquid.stop_seconds + stop_extra
+	var stopped := enemy.coating.stop_left()
 	enemy.bring_down(maxf(grounded_seconds, stopped))
 	if finish_share > 0.0 and not enemy.boss and enemy.health <= enemy.max_health * finish_share:
 		_shatter(enemy)

@@ -33,7 +33,7 @@ speed = 0.9
 bounty = 3
 aim_height = 0.36
 weakness = 1
-heal_per_second = 2.0
+heal_per_second = 1.0
 heal_radius_cells = 1.5
 heal_interval = 1.0
 

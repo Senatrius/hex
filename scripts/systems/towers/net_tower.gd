@@ -10,7 +10,7 @@ signal netted(caught: Array[Enemy])
 
 @export_group("Net")
 ## Seconds everyone in a net is held in place.
-@export var hold_seconds: float = 0.8
+@export var hold_seconds: float = 1.0
 ## Seconds a flier stays on the ground.
 @export var grounded_seconds: float = 4.0
 ## Damage a flier takes as it hits the ground, whatever its defences.

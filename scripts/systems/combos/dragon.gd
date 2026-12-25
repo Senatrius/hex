@@ -13,7 +13,7 @@ extends ChargedCombo
 @export var power_seconds: float = 5.0
 ## What it sets alight burns this many times as hot as the sprayer's oil, for
 ## burn_seconds. The road burns as hot as the oil itself.
-@export var burn_factor: float = 2.0
+@export var burn_factor: float = 0.85
 @export var burn_seconds: float = 4.0
 ## The burning road.
 @export var fire_scene: PackedScene

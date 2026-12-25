@@ -35,7 +35,7 @@ swaps = Dictionary[StringName, Resource]({
 [sub_resource type="Resource" id="Resource_5"]
 script = ExtResource("3_tower_perk")
 display_name = "Oil"
-description = "Sprays oil instead of water. It doesn't slow at all, but any fire sets oily enemies alight, and it spreads."
+description = "Sprays oil instead of water. It hardly slows, but any fire sets oily enemies alight, and it spreads."
 swaps = Dictionary[StringName, Resource]({
 &"liquid": ExtResource("l_oil")
 })

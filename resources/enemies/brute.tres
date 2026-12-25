@@ -7,7 +7,7 @@
 script = ExtResource("1_kind")
 display_name = "Brute"
 scene = ExtResource("2_scene")
-threat = 4.0
+threat = 6.0
 first_wave = 6
 stickiness = 0.5
 start_chance = 0.25
