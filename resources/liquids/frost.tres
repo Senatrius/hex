@@ -23,6 +23,7 @@ fill_seconds = 2.8
 speed_factor = 0.7
 stop_seconds = 2.0
 left_after_stop = 0.0
+is_cold = true
 crush_factor = 2.0
 color = Color(0.8, 0.93, 1, 1)
 tint = 0.65

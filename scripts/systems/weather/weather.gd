@@ -1,0 +1,54 @@
+class_name Weather
+extends MultiMeshInstance3D
+## Something falling (or rising) through the air wherever the camera looks:
+## snow, ash. Only looks. Its material is a weather.gdshader.
+
+const GROUP := &"weather"
+
+@export var flakes: int = 1500
+## Part of them in the air when nothing special happens.
+@export_range(0.0, 1.0, 0.01) var usual: float = 0.4
+## The box they fall in, in camera distances.
+@export var box_size: float = 1.7
+## Faster and thicker for a while: see gust().
+@export var gust_speed: float = 2.5
+
+var _gust_left := 0.0
+var _share := 0.0
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Placed by the shader, so never culled.
+	custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 1
+	var quads := MultiMesh.new()
+	quads.transform_format = MultiMesh.TRANSFORM_3D
+	quads.mesh = QuadMesh.new()
+	quads.instance_count = flakes
+	for i in flakes:
+		quads.set_instance_transform(i, Transform3D(Basis.IDENTITY,
+				Vector3(dice.randf(), dice.randf(), dice.randf())))
+	multimesh = quads
+	_share = usual
+
+
+## A burst of it, for `seconds`.
+func gust(seconds: float) -> void:
+	_gust_left = maxf(_gust_left, seconds)
+
+
+func _process(delta: float) -> void:
+	delta = GameSpeed.real_seconds(delta)
+	_gust_left = maxf(_gust_left - delta, 0.0)
+	_share = move_toward(_share, 1.0 if _gust_left > 0.0 else usual, delta * 0.5)
+	multimesh.visible_instance_count = roundi(flakes * _share)
+	var camera := get_viewport().get_camera_3d() as RtsCamera
+	var material := material_override as ShaderMaterial
+	if camera == null or material == null:
+		return
+	visible = camera.map_blend < 0.5
+	material.set_shader_parameter(&"middle", camera.focus)
+	material.set_shader_parameter(&"box", camera.distance * box_size)

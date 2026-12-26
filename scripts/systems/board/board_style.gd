@@ -48,6 +48,14 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 @export var shallow := Color(0.35, 0.68, 0.76)
 @export var foam := Color(0.95, 0.98, 1.0)
 
+## Ice along the shores and floes beyond: 0 none, 1 far out to sea.
+@export_range(0.0, 1.0, 0.01) var ice := 0.0
+@export var ice_color := Color(0.82, 0.91, 0.96)
+
+@export_group("Scenery")
+## Snow on roofs, rocks and trees: 0 none, 1 thick.
+@export_range(0.0, 1.0, 0.01) var snow_cap := 0.0
+
 @export_group("Strategy map")
 ## Low and high open ground.
 @export var map_low := Color(0.68, 0.75, 0.50)
@@ -56,6 +64,9 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 @export var map_rock := Color(0.70, 0.66, 0.60)
 @export var map_town := Color(0.80, 0.68, 0.52)
 @export var map_field := Color(0.93, 0.84, 0.52)
+## Deep snow.
+@export var map_snow := Color(0.97, 0.98, 1.0)
+@export var map_lava := Color(0.93, 0.42, 0.18)
 ## Grid, cliffs and coasts.
 @export var map_line := Color(0.25, 0.21, 0.17)
 @export var map_sea := Color(0.42, 0.62, 0.74)
@@ -71,12 +82,13 @@ func terrain_material() -> ShaderMaterial:
 			&"noise_tex", &"texture_strength", &"grass_a", &"grass_b", &"grass_high", &"forest_floor", &"dirt",
 			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
 			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
-			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_line", &"forest_icon",
+			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_snow", &"map_lava", &"map_line", &"forest_icon",
 			&"rock_icon"])
 
 
 func water_material() -> ShaderMaterial:
-	return _material(WATER_SHADER, [&"noise_tex", &"deep", &"mid", &"shallow", &"foam", &"map_sea", &"map_shallow"])
+	return _material(WATER_SHADER, [&"noise_tex", &"deep", &"mid", &"shallow", &"foam",
+			&"ice", &"ice_color", &"map_sea", &"map_shallow"])
 
 
 func _material(shader: Shader, settings: Array[StringName]) -> ShaderMaterial:

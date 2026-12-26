@@ -183,10 +183,7 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	mesh.height = 0.01 * grid.hex_size
 	mesh.radial_segments = 6
 	mesh.rings = 1
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = color
+	var material := MarkMaterial.new(color)
 	mesh.material = material
 	patch.mesh = mesh
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -195,8 +192,8 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	add_child(patch)
 	patch.global_position = _spot(grid, hex)
 	var tween := patch.create_tween().set_loops()
-	tween.tween_property(material, "albedo_color:a", color.a * 0.45, 0.8).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(material, "albedo_color:a", color.a, 0.8).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(material, "color:a", color.a * 0.45, 0.8).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(material, "color:a", color.a, 0.8).set_trans(Tween.TRANS_SINE)
 
 
 func _label(grid: HexGrid, hint: Hint, words: String) -> void:

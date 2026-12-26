@@ -5,6 +5,9 @@ uniform vec3 deep : source_color;
 uniform vec3 mid : source_color;
 uniform vec3 shallow : source_color;
 uniform vec3 foam : source_color;
+// Ice along the shores, breaking up into floes further out: 0 none, 1 thick.
+uniform float ice : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 ice_color : source_color = vec3(0.82, 0.91, 0.96);
 // The strategy map's flat look: 0 the board, 1 the map.
 uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 map_sea : source_color;
@@ -48,6 +51,17 @@ void fragment() {
 	float ring_at = 0.17 + 0.05 * sin(TIME * 0.7);
 	float ring = (1.0 - smoothstep(0.012, 0.012 + px * 1.5, abs(shore - ring_at))) * smoothstep(0.35, 0.55, fbm(p * 4.0 + TIME * 0.1));
 	colour = mix(colour, foam, max(line, ring * 0.55));
+	if (ice > 0.0) {
+		vec2 drift = vec2(sin(TIME * 0.11), cos(TIME * 0.09)) * 0.03;
+		vec2 f = plates(p * 1.5 + drift + wob * 1.5);
+		// Every floe near land, ever fewer of them further out.
+		float reach = min(shore, 2.0) * 0.32 + max(depth - 1.0, 0.0) * 0.22;
+		float there = step(reach - 0.12, ice * (0.35 + 0.65 * f.y));
+		float body = there * smoothstep(0.06, 0.06 + px * 2.0, f.x - reach * 0.1);
+		float rim = 1.0 - smoothstep(0.08, 0.2, f.x - reach * 0.1);
+		vec3 plate = ice_color * (0.9 + 0.12 * fbm(p * 3.0) + 0.05 * f.y) + rim * 0.06;
+		colour = mix(mix(colour, ice_color * 0.62, there * 0.35), plate, body);
+	}
 	ALBEDO = colour * clouds(wpos.xz, TIME) * (1.0 - map_blend);
 	if (map_blend > 0.0) {
 		// Flat, with one line following the coast.

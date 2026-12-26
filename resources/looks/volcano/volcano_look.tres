@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="IslandLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/campaign/island_look.gd" id="look"]
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="feature"]
+[ext_resource type="Resource" path="res://resources/looks/volcano/volcano_board.tres" id="board"]
+[ext_resource type="Resource" path="res://resources/looks/volcano/charred_forest.tres" id="forest"]
+[ext_resource type="Resource" path="res://resources/looks/volcano/basalt_rocks.tres" id="rocks"]
+[ext_resource type="Resource" path="res://resources/looks/volcano/ashen_farmland.tres" id="farm"]
+[ext_resource type="Resource" path="res://resources/features/deep_snow.tres" id="deep"]
+[ext_resource type="Resource" path="res://resources/features/lava.tres" id="lava"]
+[ext_resource type="Resource" path="res://resources/looks/volcano/ashen_open_ground.tres" id="open"]
+[ext_resource type="Resource" path="res://resources/road_styles/ashen.tres" id="road"]
+[ext_resource type="PackedScene" path="res://scenes/weather/ashfall.tscn" id="weather"]
+
+[resource]
+script = ExtResource("look")
+board = ExtResource("board")
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava")])
+open_ground = ExtResource("open")
+farmland = ExtResource("farm")
+road_style = ExtResource("road")
+sun_color = Color(1, 0.80, 0.66, 1)
+sun_energy = 0.95
+ambient_color = Color(0.72, 0.68, 0.76, 1)
+ambient_energy = 0.55
+weather = ExtResource("weather")

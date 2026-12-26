@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/ash_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="2_noise"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/foot = 0.35
+shader_parameter/heap = 1.2
+shader_parameter/cloud = 2.9
+shader_parameter/opacity = 1.0

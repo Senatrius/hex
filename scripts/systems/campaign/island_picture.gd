@@ -73,4 +73,8 @@ static func _color_of(data: HexMapData, grid: HexGrid, hex: Vector2i, generator:
 			return board.map_rock
 		HexFeature.Ground.FIELD:
 			return board.map_field
+		HexFeature.Ground.SNOW:
+			return board.map_snow
+		HexFeature.Ground.LAVA:
+			return board.map_lava
 	return open

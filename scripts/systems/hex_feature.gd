@@ -33,7 +33,9 @@ enum Ground {
 	ROCK,
 	DIRT,
 	FIELD,
-	SAND
+	SAND,
+	SNOW,
+	LAVA
 }
 
 ## How the board places `models`.
@@ -52,6 +54,10 @@ enum Layout {
 @export var region: Region = Region.NONE
 ## The ground on its hexes.
 @export var ground: Ground = Ground.GRASS
+## Nothing can be built on it or over it: no road, no bridge, no tower (lava).
+@export var is_barrier: bool = false
+## Deep snow lies here, this deep (a part of hex_size; see DeepSnow).
+@export_range(0.0, 1.0, 0.01) var snow_depth: float = 0.0
 ## White shape on a site's token on the strategy map.
 @export var map_icon: Texture2D
 

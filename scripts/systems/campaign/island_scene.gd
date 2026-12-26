@@ -14,6 +14,10 @@ static var last_played: Island
 @export var map: MapGenerator
 @export var run: IslandRun
 @export var wave_spawner: WaveSpawner
+@export var road_builder: RoadBuilder
+@export var sun: DirectionalLight3D
+@export var sky: WorldEnvironment
+@export var smoke: AshSmoke
 
 
 ## Leaves the current scene for `chosen`.
@@ -33,7 +37,17 @@ func _enter_tree() -> void:
 	if last_played != null:
 		island = last_played
 	run.island = island
-	if island.map_data != null:
-		map.map_data = island.map_data
+	island.set_up(map)
 	if island.waves != null:
 		wave_spawner.profile = island.waves
+	smoke.is_on = island.has_smoke
+	if island.look != null:
+		_put_on(island.look)
+
+
+func _put_on(look: IslandLook) -> void:
+	look.light(sun, sky)
+	if look.road_style != null:
+		road_builder.road_style = look.road_style
+	if look.weather != null:
+		add_child.call_deferred(look.weather.instantiate())

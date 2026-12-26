@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
 [ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
 [ext_resource type="Resource" path="res://resources/maps/02_crownback_highlands.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/looks/snow/snow_look.tres" id="look"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
 script = ExtResource("capital_goal")
@@ -40,6 +41,7 @@ script = ExtResource("1_island")
 id = &"crownback"
 display_name = "Crownback Highlands"
 map_data = ExtResource("map")
-renown_needed = 6
+look = ExtResource("look")
+renown_needed = 0
 sea_position = Vector2(0.8, 0.26)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

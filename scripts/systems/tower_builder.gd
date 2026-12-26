@@ -138,7 +138,7 @@ var facing := 0
 
 var _towers: Node3D
 var _highlight: MeshInstance3D
-var _highlight_material: StandardMaterial3D
+var _highlight_material: MarkMaterial
 var _right_click := RightClick.new()
 var _buttons: Array[Button] = []
 var _hint: Label
@@ -195,13 +195,9 @@ func _ready() -> void:
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.visible = false
 	_highlight.layers |= ZoomScale.MAP_LAYER
-	_highlight_material = StandardMaterial3D.new()
-	_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_highlight_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_highlight_material = MarkMaterial.new()
 	# The mesh's vertex colours carry how opaque each part is.
-	_highlight_material.vertex_color_use_as_albedo = true
-	_highlight_material.render_priority = ZoomScale.MARK_ORDER
+	_highlight_material.use_vertex_colors()
 	_highlight.material_override = _highlight_material
 	add_child(_highlight)
 	selector.hex_selected.connect(_on_hex_selected)
@@ -579,10 +575,10 @@ func _update_highlight(cells: Array[Vector2i]) -> void:
 	if cells.is_empty():
 		return
 	if is_placing():
-		_highlight_material.albedo_color = valid_color if can_place(selector.hovered_hex) \
+		_highlight_material.color = valid_color if can_place(selector.hovered_hex) \
 				else invalid_color
 	else:
-		_highlight_material.albedo_color = selected_color
+		_highlight_material.color = selected_color
 	_highlight.mesh = _build_cells_mesh(cells)
 	# The mesh is built in map space.
 	_highlight.global_transform = map.global_transform

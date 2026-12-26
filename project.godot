@@ -30,6 +30,7 @@ enabled=PackedStringArray("res://addons/hex_map_painter/plugin.cfg")
 
 [gui]
 
+theme/custom="res://resources/ui/placeholder_theme.tres"
 common/auto_focus_strategy=1
 
 [input_devices]

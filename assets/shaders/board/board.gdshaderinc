@@ -18,6 +18,8 @@ const float GROUND_ROCK = 2.0;
 const float GROUND_DIRT = 3.0;
 const float GROUND_FIELD = 4.0;
 const float GROUND_SAND = 5.0;
+const float GROUND_SNOW = 6.0;
+const float GROUND_LAVA = 7.0;
 
 ivec2 hex_dir(int k) {
 	return k == 0 ? ivec2(0, 1) : k == 1 ? ivec2(1, 0) : k == 2 ? ivec2(1, -1)
@@ -47,4 +49,19 @@ vec3 cell(ivec2 h) {
 // own colour: mid grey (0.58) leaves it as it is.
 float detail(sampler2D tex, vec2 uv, float strength) {
 	return mix(1.0, pow(texture(tex, uv).r / 0.58, 2.2), strength);
+}
+// A surface broken into plates (ice, the crust on lava): x how far inside a
+// plate's edge, y a number of its own.
+vec2 plates(vec2 p) {
+	vec2 at = floor(p);
+	float near = 8.0; float next = 8.0; vec2 id = vec2(0.0);
+	for (int i = -1; i <= 1; i++) {
+		for (int j = -1; j <= 1; j++) {
+			vec2 c = at + vec2(float(i), float(j));
+			vec2 q = c + 0.5 + (vec2(hash2(c), hash2(c + 57.0)) - 0.5) * 0.8;
+			float d = distance(p, q);
+			if (d < near) { next = near; near = d; id = c; } else { next = min(next, d); }
+		}
+	}
+	return vec2(next - near, hash2(id + 13.0));
 }

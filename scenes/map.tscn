@@ -19,6 +19,8 @@
 [ext_resource type="Resource" path="res://resources/features/open_ground.tres" id="17_open"]
 [ext_resource type="Resource" path="res://resources/features/farmland.tres" id="18_farm"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/wall_far.res" id="19_wall"]
+[ext_resource type="Resource" path="res://resources/features/deep_snow.tres" id="20_snow"]
+[ext_resource type="Resource" path="res://resources/features/lava.tres" id="21_lava"]
 
 [sub_resource type="Resource" id="Resource_qw8se"]
 script = ExtResource("4_mlgqr")
@@ -64,4 +66,4 @@ post_mesh = ExtResource("5_2lpho")
 site_wall_height = 0.16
 site_wall_thickness = 0.025
 wall_far_mesh = ExtResource("19_wall")
-regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu"), ExtResource("18_farm")])
+regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu"), ExtResource("18_farm"), ExtResource("20_snow"), ExtResource("21_lava")])

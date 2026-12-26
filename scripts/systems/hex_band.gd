@@ -22,12 +22,7 @@ static func add(st: SurfaceTool, grid: HexGrid, hex: Vector2i, width: float, lif
 
 ## The look of such bands: vertex colours, over the ground on the board and the
 ## strategy map.
-static func material() -> StandardMaterial3D:
-	var look := StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	look.vertex_color_use_as_albedo = true
-	look.vertex_color_is_srgb = true
-	look.render_priority = ZoomScale.MARK_ORDER
+static func material() -> MarkMaterial:
+	var look := MarkMaterial.new()
+	look.use_vertex_colors(true)
 	return look

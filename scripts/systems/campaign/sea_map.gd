@@ -82,9 +82,10 @@ func _build_ui() -> void:
 	waters.offset_right = -(PANEL_WIDTH + 72.0)
 	waters.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(waters)
-	# Never enters the tree, so it builds nothing.
-	var generator := map_scene.instantiate() as MapGenerator
 	for island in campaign.islands:
+		# Never enters the tree, so it builds nothing.
+		var generator := map_scene.instantiate() as MapGenerator
+		island.set_up(generator)
 		var shown := SeaIsland.new(island, IslandPicture.build(island.map_data, generator), picture_scale)
 		waters.add_child(shown)
 		shown.set_anchor(SIDE_LEFT, island.sea_position.x)
@@ -99,7 +100,7 @@ func _build_ui() -> void:
 		shown.set_state(_state_of(island))
 		shown.pressed.connect(choose.bind(island))
 		_islands.append(shown)
-	generator.free()
+		generator.free()
 
 	var total := Label.new()
 	total.text = "%s %d/%d" % [currency_name, Progress.total_renown(), campaign.full_renown()]

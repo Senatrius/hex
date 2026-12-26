@@ -561,7 +561,7 @@ func enemies_in_range() -> Array[Enemy]:
 		return in_range
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and _targets.has(enemy.cell) \
+		if enemy != null and enemy.is_alive() and _targets.has(enemy.cell) and not enemy.is_hidden() \
 				and (hits_fliers or not enemy.flying):
 			in_range.append(enemy)
 	return in_range

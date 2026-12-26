@@ -191,9 +191,8 @@ func _ready() -> void:
 	_exit_outlines.visible = false
 	for shown: MeshInstance3D in [_preview, _outlines, _exit_outlines]:
 		shown.layers |= ZoomScale.MAP_LAYER
-		var material := shown.material_override as StandardMaterial3D
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.render_priority = ZoomScale.MARK_ORDER
+		var plain := shown.material_override as StandardMaterial3D
+		shown.material_override = MarkMaterial.new(plain.albedo_color)
 	_camp_marker = _make_mesh_instance("CampMarker", camp_color)
 	_spawn_markers = Node3D.new()
 	_spawn_markers.name = "SpawnMarkers"
@@ -296,6 +295,10 @@ func _network() -> RoadNetwork:
 	# The road goes past landmarks, and no tower stands on one.
 	for hex in map.landmarks:
 		network.blocked[hex] = true
+	for region in map.map_regions:
+		if region.definition.is_barrier:
+			for hex in region.cells:
+				network.blocked[hex] = true
 	return network
 
 
@@ -576,7 +579,7 @@ func _show_held() -> void:
 						Color.WHITE, Color.WHITE, stubs)
 			_preview.global_transform = map.global_transform
 		_preview.visible = fits
-	(_outlines.material_override as StandardMaterial3D).albedo_color = \
+	(_outlines.material_override as MarkMaterial).color = \
 			valid_color if fits else invalid_color
 	_outlines.mesh = _outline_mesh(outlined)
 	_outlines.global_transform = map.global_transform

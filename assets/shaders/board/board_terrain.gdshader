@@ -21,6 +21,10 @@ uniform vec3 field : source_color;
 uniform vec3 sand : source_color;
 uniform vec3 earth_side : source_color;
 uniform vec3 cliff_side : source_color;
+// Lava: its crust, its glow between the plates and where it is hottest.
+uniform vec3 crust : source_color = vec3(0.12, 0.08, 0.08);
+uniform vec3 lava : source_color = vec3(1.0, 0.33, 0.05);
+uniform vec3 lava_hot : source_color = vec3(1.0, 0.78, 0.28);
 group_uniforms grid;
 uniform float line_width : hint_range(0.0, 0.1) = 0.018;
 uniform float line_strength : hint_range(0.0, 1.0) = 0.38;
@@ -40,6 +44,8 @@ uniform vec3 map_forest : source_color;
 uniform vec3 map_rock : source_color;
 uniform vec3 map_town : source_color;
 uniform vec3 map_field : source_color;
+uniform vec3 map_snow : source_color;
+uniform vec3 map_lava : source_color;
 uniform vec3 map_line : source_color;
 uniform sampler2D forest_icon : repeat_disable, filter_linear_mipmap;
 uniform sampler2D rock_icon : repeat_disable, filter_linear_mipmap;
@@ -60,7 +66,19 @@ vec3 tint(vec3 colour, sampler2D tex, vec2 uv) {
 	return colour * detail(tex, uv, texture_strength);
 }
 
-void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
+// Slowly drifting plates of crust with glowing cracks. `open` 1 is all molten.
+void flow(vec2 p, float open, out vec3 colour, out vec3 glow) {
+	vec2 at = p * 1.35 + vec2(sin(TIME * 0.05), cos(TIME * 0.04)) * 0.6;
+	at += (vec2(fbm(p * 1.3 + TIME * 0.03), fbm(p * 1.3 + 20.0 - TIME * 0.025)) - 0.5) * 1.6;
+	vec2 plate = plates(at);
+	float pulse = 0.85 + 0.15 * sin(TIME * 0.8 + fbm(p * 0.5) * 12.0);
+	float crack = smoothstep(0.34 + open, 0.02 + open * 0.6, plate.x + (fbm(p * 6.0) - 0.5) * 0.18);
+	float heat = clamp(crack * pulse + open * 0.4 * fbm(p * 2.0 - TIME * 0.08), 0.0, 1.0);
+	colour = crust * (0.7 + 0.6 * fbm(p * 5.0 + plate.y * 9.0));
+	glow = mix(lava * heat, lava_hot * 1.25, smoothstep(0.72, 1.0, heat)) + lava * 0.10;
+}
+
+void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inout vec3 glow) {
 	if (wnormal.y > 0.5) {
 		ivec2 h = hex_at(p);
 		vec3 me = cell(h);
@@ -71,6 +89,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
 		// the borders with a ragged, hand-painted outline.
 		float w_sum = 0.0;
 		float w_forest = 0.0; float w_rock = 0.0; float w_dirt = 0.0;
+		float by_lava = 0.0; bool molten = me.g == GROUND_LAVA; float bank = 9.0;
 		float shade = 1.0; float light = 0.0; float line = 0.0; float beach = 0.0;
 		float px = max(fwidth(p.x), fwidth(p.y));
 		vec2 q = local + wob * 0.55;
@@ -86,6 +105,8 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
 			if (k < 0) { continue; }
 			vec2 dir = centre / SQ3;
 			float edge = SQ3 * 0.5 - dot(local, dir);
+			if (c.g == GROUND_LAVA) { by_lava = max(by_lava, smoothstep(0.95, 0.0, edge + (rough - 0.5) * 0.25)); }
+			else if (molten) { bank = min(bank, edge); }
 			if (c.r > me.r) {
 				float rise = min(c.r - me.r, 4.0);
 				shade = min(shade, 1.0 - contact_shade * smoothstep(0.10 + 0.07 * rise, 0.0, edge));
@@ -123,6 +144,15 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
 		colour = mix(colour, colour * 1.45 + 0.03, light * edge_light * (1.0 - line * 0.5));
 		// The grid fades as hexes get small on screen, so it never shimmers.
 		colour *= 1.0 - line * line_strength * smoothstep(0.09, 0.02, px);
+		if (molten) {
+			// Cooler along its banks.
+			flow(p, 0.16 * smoothstep(0.0, 0.7, bank) * smoothstep(5.0, 9.0, me.r), colour, glow);
+			float cool = smoothstep(0.34, 0.08, bank + (rough - 0.5) * 0.3);
+			glow *= 1.0 - 0.85 * cool;
+		} else if (by_lava > 0.0) {
+			colour *= mix(1.0, 0.55, by_lava);
+			glow = lava * by_lava * by_lava * (0.20 + 0.10 * sin(TIME * 0.9 + p.x)) ;
+		}
 	} else {
 		// Sides. UV: x along the edge, y levels below the top; UV2.x its height in levels.
 		vec2 uv = vec2(dot(mpos.xz, vec2(-wnormal.z, wnormal.x)), -mpos.y) / hex_size;
@@ -134,6 +164,18 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n) {
 		side = mix(side, tint(mix(grass_a, grass_high, clamp((mpos.y / level_height + down - 3.0) / 5.0, 0.0, 0.85)) * 0.9, grass_tex, uv), turf);
 		side *= mix(1.0, 0.68, smoothstep(0.0, 1.0, down / max(tall, 0.5)));
 		colour = side;
+		// Lava pours down between lava hexes, and lights the banks over it.
+		vec2 out_ = wnormal.xz * 0.05;
+		bool from_lava = cell(hex_at(p - out_)).g == GROUND_LAVA;
+		bool to_lava = cell(hex_at(p + out_)).g == GROUND_LAVA;
+		if (from_lava) {
+			float run = fbm(vec2(uv.x * 9.0, uv.y * 1.6 - TIME * 0.25));
+			float heat = smoothstep(0.32, 0.62, run);
+			colour = crust;
+			glow = mix(lava * (0.25 + heat), lava_hot * 1.2, smoothstep(0.6, 0.72, run));
+		} else if (to_lava) {
+			glow = lava * 0.45 * smoothstep(0.0, 1.0, down / max(tall, 0.5));
+		}
 	}
 }
 
@@ -151,6 +193,12 @@ vec3 map_colour(vec2 p, vec2 screen_right) {
 	else if (me.g == GROUND_DIRT) { colour = map_town; }
 	else if (me.g == GROUND_FIELD) {
 		colour = map_field * mix(0.94, 1.0, step(0.5, fract(local.x * 3.5 + local.y * 2.0)));
+	}
+	else if (me.g == GROUND_LAVA) { return map_lava; }
+	else if (me.g == GROUND_SNOW) {
+		// Dotted, so it stands out on pale ground too.
+		vec2 grain = fract(p * 3.2 + vec2(0.0, 0.5 * floor(p.x * 3.2))) - 0.5;
+		colour = mix(map_snow, map_line, 0.45 * (1.0 - smoothstep(0.13, 0.13 + px * 3.2, length(grain))) * smoothstep(0.12, 0.04, px));
 	}
 	// Icons fade once a hex is only a few pixels across.
 	float icons = smoothstep(0.16, 0.08, px);
@@ -185,10 +233,12 @@ void fragment() {
 	vec2 p = (mpos.xz + board_origin) / hex_size;
 	vec3 colour = vec3(0.0);
 	vec3 n = wnormal;
-	if (map_blend < 1.0) { board(p, UV.y, UV2.x, colour, n); }
+	vec3 glow = vec3(0.0);
+	if (map_blend < 1.0) { board(p, UV.y, UV2.x, colour, n, glow); }
+	EMISSION = glow * (1.0 - map_blend);
 	ALBEDO = colour * clouds(wpos.xz, TIME) * (1.0 - map_blend);
 	// Unlit, so colours mean the same everywhere.
-	if (map_blend > 0.0) { EMISSION = map_colour(p, (INV_VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz) * map_blend; }
+	if (map_blend > 0.0) { EMISSION += map_colour(p, (INV_VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz) * map_blend; }
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 }

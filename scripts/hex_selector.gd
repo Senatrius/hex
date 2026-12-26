@@ -119,13 +119,7 @@ func _make_outline(outline_name: String, color: Color) -> MeshInstance3D:
 	outline.name = outline_name
 	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	outline.visible = false
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.render_priority = ZoomScale.MARK_ORDER
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	outline.material_override = material
+	outline.material_override = MarkMaterial.new(color)
 	outline.layers |= ZoomScale.MAP_LAYER
 	add_child(outline)
 	return outline

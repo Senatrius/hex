@@ -9,6 +9,8 @@ extends Node3D
 signal sites_changed
 ## The painted regions were found again (see map_regions).
 signal regions_changed
+## Something keeps other ground clear than before (see set_clearings()).
+signal clearings_changed
 
 ## How far the sea reaches beyond the map, in hexes.
 const SEA_MARGIN := 200.0
@@ -651,6 +653,8 @@ func _build_features(chunks: Array[Vector2i]) -> void:
 	if map_data == null or chunks.is_empty():
 		return
 	_scenery_kinds = _find_scenery_kinds()
+	for material in _scenery_materials():
+		material.set_shader_parameter(&"snow_cap", board.snow_cap)
 
 	var results: Array = []
 	results.resize(chunks.size())
@@ -850,6 +854,17 @@ func set_clearings(layer: StringName, cleared: Dictionary) -> void:
 	for hex: Vector2i in cleared:
 		if before.get(hex) != cleared[hex]:
 			_apply_clearings(hex)
+	if before != cleared:
+		clearings_changed.emit()
+
+
+## What `layer` keeps clear (see set_clearings()).
+func clearings(layer: StringName) -> Dictionary:
+	return _clearings.get(layer, {})
+
+
+func clearing_layers() -> Array[StringName]:
+	return _clearings.keys()
 
 
 func _apply_clearings(hex: Vector2i) -> void:

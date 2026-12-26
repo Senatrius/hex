@@ -40,6 +40,13 @@
 [ext_resource type="Script" path="res://scripts/systems/game_menu.gd" id="28_menu"]
 [ext_resource type="Script" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
 [ext_resource type="Script" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
+[ext_resource type="Script" path="res://scripts/systems/snow/deep_snow.gd" id="31_snow"]
+[ext_resource type="Material" path="res://resources/board/deep_snow_material.tres" id="32_snow"]
+[ext_resource type="Script" path="res://scripts/systems/smoke/ash_smoke.gd" id="33_smoke"]
+[ext_resource type="Material" path="res://resources/smoke/smoke_body.tres" id="34_body"]
+[ext_resource type="Material" path="res://resources/smoke/smoke_wisps.tres" id="35_wisps"]
+[ext_resource type="Material" path="res://resources/smoke/smoke_on_map.tres" id="36_map"]
+[ext_resource type="PackedScene" path="res://scenes/volcano/plume.tscn" id="37_plume"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -54,13 +61,17 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner")]
+[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke")]
 physics_interpolation_mode = 2
 script = ExtResource("30_scene")
 island = ExtResource("26_island")
 map = NodePath("Map")
 run = NodePath("IslandRun")
 wave_spawner = NodePath("WaveSpawner")
+road_builder = NodePath("RoadBuilder")
+sun = NodePath("DirectionalLight3D")
+sky = NodePath("WorldEnvironment")
+smoke = NodePath("AshSmoke")
 
 [node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("save")]
 script = ExtResource("28_menu")
@@ -176,6 +187,24 @@ script = ExtResource("25_screen")
 run = NodePath("../IslandRun")
 save = NodePath("../IslandSave")
 
+[node name="DeepSnow" type="Node3D" parent="." node_paths=PackedStringArray("map", "tower_builder", "wave_spawner")]
+script = ExtResource("31_snow")
+map = NodePath("../Map")
+tower_builder = NodePath("../TowerBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+material = ExtResource("32_snow")
+
+[node name="AshSmoke" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder", "wave_spawner", "landmark_system")]
+script = ExtResource("33_smoke")
+map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+landmark_system = NodePath("../LandmarkSystem")
+layer_materials = Array[ShaderMaterial]([ExtResource("34_body"), ExtResource("35_wisps")])
+map_material = ExtResource("36_map")
+plume_scene = ExtResource("37_plume")
+
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")
 camera = NodePath("../Camera3D")
@@ -193,4 +222,4 @@ run = NodePath("../IslandRun")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 wave_spawner = NodePath("../WaveSpawner")
-systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../Camera3D")]
+systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../DeepSnow"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../Camera3D")]

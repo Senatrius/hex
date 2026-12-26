@@ -483,7 +483,7 @@ func _report_enemies() -> void:
 	var enemies: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and enemy.cell != HexGrid.NO_HEX:
+		if enemy != null and enemy.is_alive() and enemy.cell != HexGrid.NO_HEX and not enemy.is_hidden():
 			enemies.append(enemy)
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.remaining_distance() < b.remaining_distance())

@@ -82,6 +82,7 @@ size = Vector3(0.3, 0.17, 0.01)
 
 [node name="Watchtower" type="Node3D" node_paths=PackedStringArray("awake_only")]
 script = ExtResource("2_tower_landmark")
+sight = 5
 summary = "Arrow towers and snipers within 3 hexes reach one hex further."
 reach = 3
 changes = Array[ExtResource("1_stat_change")]([SubResource("Change")])

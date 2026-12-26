@@ -68,7 +68,7 @@ func busiest_cell(least: int, most: int, cells: float, fliers: bool, after: floa
 	var spots: PackedVector2Array = []
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and (fliers or not enemy.flying):
+		if enemy != null and enemy.is_alive() and not enemy.is_hidden() and (fliers or not enemy.flying):
 			var at := enemy.position_after(after)
 			spots.append(Vector2(at.x, at.z))
 	if spots.is_empty():

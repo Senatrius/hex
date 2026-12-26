@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/board/deep_snow.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/snow = Color(0.90, 0.93, 0.97, 1)
+shader_parameter/shade = Color(0.55, 0.68, 0.87, 1)
+shader_parameter/sparkle = 0.5
