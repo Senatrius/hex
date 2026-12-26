@@ -13,7 +13,7 @@ signal raided(enemy: Enemy)
 ## where it died (WaveSpawner does).
 signal cargo_dropped(enemy: Enemy)
 ## It lost `amount` of shield and health, all modifiers counted.
-signal hurt(enemy: Enemy, amount: float)
+signal hurt(enemy: Enemy, amount: float, type: Damage.Type)
 ## It caught fire (it wasn't burning before).
 signal caught_fire(enemy: Enemy)
 
@@ -820,7 +820,7 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 		# A burst may have killed it.
 		if _done or amount <= 0.0:
 			return
-	hurt.emit(self, minf(amount, health + _shield))
+	hurt.emit(self, minf(amount, health + _shield), type)
 	if _done:
 		return
 	if shield > 0.0:

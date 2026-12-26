@@ -94,12 +94,18 @@ func _build_ui() -> void:
 	column.add_child(_make_button("Save and leave", _on_leave))
 	_start_over = _make_button("Start over", _on_start_over)
 	column.add_child(_start_over)
-	var flashes := CheckButton.new()
-	flashes.text = "Lightning flashes"
-	flashes.focus_mode = Control.FOCUS_NONE
-	flashes.button_pressed = Settings.flashes()
-	flashes.toggled.connect(Settings.set_flashes)
-	column.add_child(flashes)
+	column.add_child(_make_switch("Health bars", Settings.health_bars(), Settings.set_health_bars))
+	column.add_child(_make_switch("Damage numbers", Settings.damage_numbers(), Settings.set_damage_numbers))
+	column.add_child(_make_switch("Lightning flashes", Settings.flashes(), Settings.set_flashes))
+
+
+func _make_switch(text: String, on: bool, toggled: Callable) -> CheckButton:
+	var switch := CheckButton.new()
+	switch.text = text
+	switch.focus_mode = Control.FOCUS_NONE
+	switch.button_pressed = on
+	switch.toggled.connect(toggled)
+	return switch
 
 
 func _make_button(text: String, pressed: Callable) -> Button:

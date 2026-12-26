@@ -16,6 +16,26 @@ static func set_flashes(on: bool) -> void:
 	_file.save(PATH)
 
 
+## Whether hurt enemies show how much health they have left.
+static func health_bars() -> bool:
+	return _read().get_value("look", "health_bars", true)
+
+
+static func set_health_bars(on: bool) -> void:
+	_read().set_value("look", "health_bars", on)
+	_file.save(PATH)
+
+
+## Whether the damage enemies take shows as numbers.
+static func damage_numbers() -> bool:
+	return _read().get_value("look", "damage_numbers", true)
+
+
+static func set_damage_numbers(on: bool) -> void:
+	_read().set_value("look", "damage_numbers", on)
+	_file.save(PATH)
+
+
 ## For trying things out: every island is open and nothing has to be unlocked.
 ## Only in debug builds, so never in the released game.
 static func tries_everything() -> bool:

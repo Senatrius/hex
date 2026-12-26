@@ -206,7 +206,7 @@ func _has_stopped(enemy: Enemy) -> bool:
 	return enemy.coating != null and enemy.coating.spray == _spray and enemy.coating.is_stopping()
 
 
-func _on_stopped_hurt(enemy: Enemy, amount: float) -> void:
+func _on_stopped_hurt(enemy: Enemy, amount: float, _type: Damage.Type) -> void:
 	if _sharing or not _has_stopped(enemy):
 		return
 	_sharing = true
