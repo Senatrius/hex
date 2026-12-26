@@ -187,19 +187,18 @@ script = ExtResource("25_screen")
 run = NodePath("../IslandRun")
 save = NodePath("../IslandSave")
 
-[node name="DeepSnow" type="Node3D" parent="." node_paths=PackedStringArray("map", "tower_builder", "wave_spawner")]
+[node name="DeepSnow" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder")]
 script = ExtResource("31_snow")
 map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
-wave_spawner = NodePath("../WaveSpawner")
 material = ExtResource("32_snow")
 
-[node name="AshSmoke" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder", "wave_spawner", "landmark_system")]
+[node name="AshSmoke" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder", "landmark_system")]
 script = ExtResource("33_smoke")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
-wave_spawner = NodePath("../WaveSpawner")
 landmark_system = NodePath("../LandmarkSystem")
 layer_materials = Array[ShaderMaterial]([ExtResource("34_body"), ExtResource("35_wisps")])
 map_material = ExtResource("36_map")
@@ -222,4 +221,4 @@ run = NodePath("../IslandRun")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 wave_spawner = NodePath("../WaveSpawner")
-systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../DeepSnow"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../Camera3D")]
+systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../Camera3D")]

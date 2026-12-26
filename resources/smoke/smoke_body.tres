@@ -7,7 +7,8 @@
 render_priority = 2
 shader = ExtResource("1_shader")
 shader_parameter/noise_tex = ExtResource("2_noise")
-shader_parameter/foot = 0.35
-shader_parameter/heap = 1.2
+shader_parameter/foot = 0.2
+shader_parameter/heap = 0.75
 shader_parameter/cloud = 2.9
 shader_parameter/opacity = 1.0
+shader_parameter/rounding = 0.6

@@ -1,15 +1,17 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-// A blanket of billowing smoke over the island (see AshSmoke): a sheet that
-// follows the lie of the land, heaped up into rolling clouds.
-#include "board/clouds.gdshaderinc"
+// Leaves a stamp wherever it is seen, so marks can show through it (see
+// MarkMaterial).
+stencil_mode write, compare_always, 1;
+// A blanket of billowing smoke over whole hexes (see AshSmoke, HexCover): a
+// sheet that follows the lie of the land, heaped up into rolling clouds.
+#include "board/board.gdshaderinc"
+#include "board/cover.gdshaderinc"
 
-// Where it lies, 0 to 1, and how high the ground is (a part of `top`).
-uniform sampler2D where_tex : filter_linear, repeat_disable;
+// How high the ground is (a part of `top`), as a picture of the whole sheet.
 uniform sampler2D ground_tex : filter_linear, repeat_disable;
 uniform vec2 from;
 uniform vec2 size;
-uniform float hex_size = 5.0;
 uniform float top = 12.0;
 // Over the ground, in hex sizes: its foot, and how far it heaps up.
 uniform float foot = 0.35;
@@ -22,10 +24,10 @@ uniform vec3 light : source_color = vec3(0.60, 0.55, 0.53);
 uniform vec3 ember : source_color = vec3(0.75, 0.24, 0.08);
 uniform float ember_strength : hint_range(0.0, 1.0) = 0.25;
 uniform float opacity : hint_range(0.0, 1.0) = 0.98;
+// How far in from a bare hex it is at full height, in hex sizes.
+uniform float rounding = 0.6;
 // How much of its edge is eaten away by the billows.
 uniform float ragged : hint_range(0.0, 1.0) = 0.55;
-// All of it: 0 before it has rolled in.
-uniform float cover : hint_range(0.0, 1.0) = 1.0;
 uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 at;
@@ -56,23 +58,30 @@ vec3 billow(vec2 p) {
 	vec3 small = puffs(p * 2.7 + wind * 3.0 + 5.0, TIME * 0.22);
 	return big * vec3(0.66, 0.66, 0.66) + small * vec3(0.34, 0.40, 0.40);
 }
-float lies(vec2 p) {
-	return texture(where_tex, (p - from) / size).r * cover;
+// How thick it lies, 0 to 1: nothing over a bare hex, all of it further in.
+float lies(vec2 p_map) {
+	vec2 p = (p_map + board_origin) / hex_size;
+	ivec2 own = hex_at(p);
+	float here = cover_on(own);
+	if (here <= 0.0) { return 0.0; }
+	float gaps[6]; bool ends;
+	cover_gaps(own, false, gaps, ends);
+	return here * (ends ? cover_rise(p, own, gaps, rounding) : 1.0);
 }
 
 void vertex() {
 	at = from + UV * size;
-	float here = lies(at);
-	VERTEX.y = texture(ground_tex, (at - from) / size).r * top
-			+ hex_size * (foot + heap * billow(at).x) * smoothstep(0.0, 0.8, here);
+	VERTEX.y = texture(ground_tex, UV).r * top
+			+ hex_size * (foot + heap * billow(at).x) * lies(at);
 }
 
 void fragment() {
 	float here = lies(at);
+	if (here <= 0.0) { discard; }
 	vec3 cloud_here = billow(at);
 	float lift = cloud_here.x;
-	float thick = here - (1.0 - lift) * ragged * (1.0 - smoothstep(0.75, 1.0, here));
-	ALPHA = opacity * smoothstep(0.08, 0.42, thick) * (1.0 - map_blend);
+	float thick = here - (1.0 - lift) * ragged * (1.0 - smoothstep(0.7, 1.0, here));
+	ALPHA = opacity * smoothstep(0.05, 0.5, thick) * (1.0 - map_blend);
 	if (ALPHA < 0.01) { discard; }
 	// Lit from one side, dark in the creases between puffs.
 	float lit = clamp(0.40 + dot(cloud_here.yz, vec2(-0.24, 0.17)) + (lift - 0.6) * 0.9

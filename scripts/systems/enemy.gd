@@ -31,8 +31,6 @@ const SLIDE_SPEED := 6.0
 ## Seconds after a knock back before another can move it, so many cannons
 ## can't keep one in place.
 const KNOCK_REST := 1.5
-## How much faster something cold covers whoever wades through snow.
-const WADING_FROST := 1.5
 ## Holding it in place and moving it back wear off: the more of it an enemy has
 ## had lately, in seconds of walking lost, the better its footing, and at this
 ## many nothing holds or moves it. So no tower can keep one in place forever.
@@ -47,8 +45,6 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 ## Region rules on enemies, by hex: [speed, damage taken, flier speed, flier
 ## damage taken]. Filled by RegionEffects.
 static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
-## Hex -> what is left of the speed of whoever wades through it (see DeepSnow).
-static var ground_drag: Dictionary[Vector2i, float] = {}
 ## Hexes nobody can see into (see AshSmoke).
 static var smoke: Dictionary[Vector2i, bool] = {}
 ## Enemies on the map that have a bubble, up or not.
@@ -520,8 +516,6 @@ func coat(spray: Spray, share: float) -> bool:
 			if not _is_marking(node):
 				meshes.append(node)
 		coating = Coating.new(self, meshes)
-	if spray.liquid.is_cold and is_wading():
-		share *= WADING_FROST
 	var covered := coating.add(spray, share * coat_factor)
 	if covered and coating.is_stopping():
 		# Being stuck or frozen counts as being held.
@@ -754,19 +748,12 @@ func _speed_factor() -> float:
 		# The stronger of the two, like two slows.
 		factor = minf(factor, coating.speed_factor())
 	factor *= _region_effect(0)
-	if is_wading():
-		factor *= ground_drag[cell]
 	return climb_speed * factor if is_climbing() else factor
 
 
 ## Whether it is where towers can't aim at it.
 func is_hidden() -> bool:
 	return smoke.has(cell)
-
-
-## Whether it is walking through something deep, such as snow.
-func is_wading() -> bool:
-	return ground_drag.has(cell) and not flying and not on_deck()
 
 
 ## The region rules on its cell (see RegionEffects): 0 for speed, 1 for

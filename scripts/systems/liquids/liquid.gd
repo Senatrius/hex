@@ -36,9 +36,6 @@ extends Resource
 ## covered is half the bonus).
 @export var crush_factor: float = 1.0
 
-## Snow helps it (see Enemy.coat()).
-@export var is_cold: bool = false
-
 @export_group("Look")
 ## The spray, the ground under it and the enemies covered in it.
 @export var color: Color = Color(0.45, 0.72, 0.95)
