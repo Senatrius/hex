@@ -52,7 +52,7 @@ func _ready() -> void:
 	_place()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_flown += speed * cell_length * delta
 	var length := route.get_baked_length()
 	if _flown - segments * segment_gap * cell_length > length:

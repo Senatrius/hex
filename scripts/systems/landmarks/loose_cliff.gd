@@ -20,7 +20,7 @@ extends Landmark
 var _wait := 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0 or not awake:
 		return
@@ -54,6 +54,7 @@ func _let_loose(at: Vector3) -> void:
 	for i in rocks:
 		var rock := MeshInstance3D.new()
 		rock.mesh = rock_mesh
+		rock.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		system.add_child(rock)
 		rock.scale = Vector3.ONE * size * randf_range(0.08, 0.15)
 		var from := top.global_position + _scatter(0.2)
@@ -62,7 +63,8 @@ func _let_loose(at: Vector3) -> void:
 		var fall := func(t: float) -> void:
 			rock.global_position = from.lerp(to, t) + Vector3.UP * size * 1.2 * 4.0 * t * (1.0 - t) * 0.5
 			rock.rotation = Vector3(t * 9.0 + i, t * 5.0, i)
-		var tween := rock.create_tween()
+		# In step with the enemies: where it lands counts.
+		var tween := rock.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		tween.tween_method(fall, 0.0, 1.0, fall_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 		if i == 0:
 			tween.tween_callback(_land.bind(at))

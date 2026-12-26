@@ -36,7 +36,7 @@ func _ready() -> void:
 	crater.scale = Vector3(1.0, 0.1, 1.0) * blast_cells * cell_length * 0.8
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	var t := minf(_time / flight_seconds, 1.0)
 	ball.global_position = from.lerp(to, t) + Vector3.UP * 4.0 * arc_cells * cell_length * t * (1.0 - t)
@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 
 
 func _land() -> void:
-	set_process(false)
+	set_physics_process(false)
 	ball.visible = false
 	ring.visible = false
 	crater.visible = true

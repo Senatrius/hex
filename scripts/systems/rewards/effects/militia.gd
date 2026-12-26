@@ -25,7 +25,7 @@ func _ready() -> void:
 	system.wave_spawner.wave_started.connect(func(_wave: int) -> void: _holding.clear())
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var builder := system.road_builder()
 	var road := builder.network
 	if road == null or not system.wave_spawner.running:

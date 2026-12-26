@@ -63,7 +63,7 @@ func refresh() -> void:
 	_draw(builder.map, road)
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy == null or not enemy.is_alive() or enemy.flying \

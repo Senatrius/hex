@@ -14,6 +14,8 @@ func _ready() -> void:
 	var material := material_override.duplicate() as StandardMaterial3D
 	material_override = material
 	scale = Vector3.ONE * radius * 0.3
+	# Grows frame by frame, not in the game's steps.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	var tween := create_tween().set_parallel()
 	tween.tween_property(self, "scale", Vector3.ONE * radius, duration) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

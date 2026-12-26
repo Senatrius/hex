@@ -49,6 +49,7 @@ func _ready() -> void:
 	tower_builder.road_builder.road_changed.connect(update)
 	_hints = FormationHints.new()
 	_hints.system = self
+	_hints.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_hints)
 
 

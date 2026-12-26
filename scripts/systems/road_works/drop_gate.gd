@@ -18,7 +18,7 @@ func is_open() -> bool:
 	return _time < open_seconds
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var was_open := is_open()
 	_time = fmod(_time + delta, every)
 	if is_open() != was_open and bars != null:

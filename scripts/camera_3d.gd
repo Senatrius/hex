@@ -248,6 +248,8 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 
 
 func _process(delta: float) -> void:
+	# The camera doesn't speed up with the game.
+	delta = GameSpeed.real_seconds(delta)
 	var move := Input.get_vector(&"camera_left", &"camera_right", &"camera_forward", &"camera_back")
 	if edge_scroll:
 		move = (move + _edge_direction()).limit_length(1.0)

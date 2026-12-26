@@ -17,7 +17,7 @@ func changes_for(tower: Tower) -> Array[StatChange]:
 	return sprayer_changes if tower is SprayerTower else changes
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if skin == null or not system.wave_spawner.running:
 		return
 	_beat -= delta

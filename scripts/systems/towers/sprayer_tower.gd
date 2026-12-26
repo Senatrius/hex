@@ -113,7 +113,7 @@ func _targets_changed() -> void:
 		_update_look()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	super(delta)
 	_spray_left = maxf(_spray_left - delta, 0.0)
 	for jet in jets:
@@ -181,7 +181,7 @@ func _on_covered(enemy: Enemy) -> void:
 	if shatter_share > 0.0 and not enemy.died.is_connected(_on_covered_died):
 		enemy.died.connect(_on_covered_died)
 	if tear_share > 0.0:
-		get_tree().create_timer(stopped, false).timeout.connect(_tear.bind(enemy.get_instance_id()))
+		get_tree().create_timer(stopped, false, true).timeout.connect(_tear.bind(enemy.get_instance_id()))
 	if snap_share > 0.0:
 		for other in _near(enemy):
 			_coat(other, snap_share)

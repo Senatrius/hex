@@ -20,7 +20,7 @@ func _ready() -> void:
 	system.wave_spawner.wave_finished.connect(func(_wave: int) -> void: _passed.clear())
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	for enemy in passing():
 		if _passed.has(enemy.get_instance_id()):
 			continue

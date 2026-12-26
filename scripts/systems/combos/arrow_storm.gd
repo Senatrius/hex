@@ -54,7 +54,7 @@ func _ready() -> void:
 	_fly()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	_fly()
 	while _hits_done < hits and _time >= flight_seconds + rain_seconds * (_hits_done + 0.5) / hits:

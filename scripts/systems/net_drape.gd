@@ -17,6 +17,8 @@ var radius := 1.0
 func _ready() -> void:
 	var full := Vector3(radius, radius * height_share, radius)
 	scale = full * 0.2
+	# Moves frame by frame, not in the game's steps.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	var tween := create_tween()
 	tween.tween_property(self, "scale", full, spread_seconds).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(lie_seconds)

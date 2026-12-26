@@ -67,7 +67,7 @@ func _ready() -> void:
 	_build()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	for i in flags.size():
 		flags[i].rotation.y = 0.35 * sin(Time.get_ticks_msec() * 0.003 + i * 1.3)
 	_look_in -= delta
@@ -182,7 +182,7 @@ static func _flat(grid: HexGrid, hex: Vector2i) -> Vector2:
 
 
 func _stop() -> void:
-	set_process(false)
+	set_physics_process(false)
 	if _rising != null:
 		_rising.kill()
 	for tower in formation.members():

@@ -53,7 +53,7 @@ func rekindle() -> void:
 	_age = 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_age += delta
 	if _age >= duration:
 		queue_free()

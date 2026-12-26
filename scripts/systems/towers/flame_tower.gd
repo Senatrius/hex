@@ -74,7 +74,7 @@ func _size_flame() -> void:
 		flame.scale_amount_max = flame.scale_amount_min * 1.6
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	super(delta)
 	_flame_left = maxf(_flame_left - delta, 0.0)
 	var burning := _flame_left > 0.0 and not dormant

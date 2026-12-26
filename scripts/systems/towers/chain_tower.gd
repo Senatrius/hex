@@ -76,7 +76,7 @@ func _ready() -> void:
 	add_child(_bolt)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	super(delta)
 	if continuous:
 		_show_arc(delta)

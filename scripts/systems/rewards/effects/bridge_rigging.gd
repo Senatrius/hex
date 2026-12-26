@@ -39,7 +39,7 @@ func _find_bridges() -> void:
 			count += 1
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if _bridges.is_empty() or not system.wave_spawner.running:
 		return
 	var road := system.road_builder().network

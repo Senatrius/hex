@@ -57,7 +57,7 @@ func _ready() -> void:
 	_show_charge(0.0)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var now: Dictionary[int, bool] = {}
 	for enemy in targets():
 		var id := enemy.get_instance_id()

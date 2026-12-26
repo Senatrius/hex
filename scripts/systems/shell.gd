@@ -27,7 +27,7 @@ func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> voi
 	_flight_time = maxf(_flight_time, 0.05)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	var t := minf(_time / _flight_time, 1.0)
 	var height := _from.distance_to(_to) * arc_ratio

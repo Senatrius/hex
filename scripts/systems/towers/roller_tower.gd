@@ -78,7 +78,7 @@ func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
 	return road.longest_way_up(start, roll_cells)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# The stretch follows the road: work it out again when the road grows or
 	# shrinks.
 	if road != null:
@@ -99,7 +99,7 @@ func _attack() -> bool:
 	_roll(curve)
 	for i in range(1, boulders_per_roll):
 		# A method, not a lambda: the connection goes if the tower is sold.
-		get_tree().create_timer(boulder_gap * i, false).timeout.connect(_roll_later.bind(curve))
+		get_tree().create_timer(boulder_gap * i, false, true).timeout.connect(_roll_later.bind(curve))
 	return true
 
 

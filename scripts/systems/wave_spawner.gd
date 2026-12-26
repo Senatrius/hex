@@ -158,6 +158,8 @@ var _message := ""
 
 func _ready() -> void:
 	_enemies = Node3D.new()
+	# Drawn smoothly between the steps they move in (see GameSpeed).
+	_enemies.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	_enemies.name = "Enemies"
 	add_child(_enemies)
 	_build_ui()
@@ -168,7 +170,7 @@ func _ready() -> void:
 	_refresh_ui()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not running:
 		return
 	if _to_spawn > 0 or _garrison_to_spawn > 0:

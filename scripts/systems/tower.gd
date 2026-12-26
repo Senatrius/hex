@@ -316,7 +316,7 @@ func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
 	return map_transform * spot
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	if spin_up > 0.0:
 		# Still counting down from a shot: it is shooting.
@@ -326,8 +326,8 @@ func _process(delta: float) -> void:
 	if _cooldown > 0.0 or is_queued_for_deletion():
 		return
 	if not dormant and _attack():
-		# Carry over the time the frame overshot by, so it fires at its real
-		# rate at any frame rate (at most once a frame).
+		# Carry over the time the tick overshot by, so it fires at its real
+		# rate at any tick rate (at most once a tick).
 		_cooldown = maxf(_cooldown + fire_interval / (1.0 + spin_up * _spin), 0.0)
 		fired.emit()
 	else:

@@ -44,7 +44,7 @@ func _on_died(enemy: Enemy) -> void:
 	_blasts.append(blast)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _blasts.is_empty():
 		return
 	var due: Array[Blast] = []

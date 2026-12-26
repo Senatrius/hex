@@ -48,7 +48,7 @@ func _ready() -> void:
 	_show_charge(0.0)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	super(delta)
 	if _boulder_in >= 0.0:
 		_boulder_in -= delta

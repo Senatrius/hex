@@ -186,6 +186,8 @@ func _ready() -> void:
 		InputMap.action_add_event(TARGET_ACTION, target_key)
 
 	_towers = Node3D.new()
+	# Shots live here too: drawn smoothly between the steps they move in.
+	_towers.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	_towers.name = "Towers"
 	add_child(_towers)
 	_highlight = MeshInstance3D.new()

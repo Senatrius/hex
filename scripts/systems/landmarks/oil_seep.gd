@@ -17,7 +17,7 @@ var _spray := Spray.new()
 var _puddles: MultiMeshInstance3D
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var under := passing()
 	if under.is_empty():
 		return

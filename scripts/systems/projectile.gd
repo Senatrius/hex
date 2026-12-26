@@ -63,7 +63,7 @@ func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> voi
 	_aim = target.aim_point()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if catches_fire and _heat <= 0.0:
 		_pass_flames()
 	if _target_alive():

@@ -17,7 +17,7 @@ var charge := 0.0
 var _waited := 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if get_tree().get_first_node_in_group(Enemy.GROUP) != null:
 		charge = minf(charge + delta / charge_seconds, 1.0)
 		if charge >= 1.0:
@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 
 
 func _stop() -> void:
-	set_process(false)
+	set_physics_process(false)
 
 
 ## What the towers of `towers` do together in a second, going by their stats.

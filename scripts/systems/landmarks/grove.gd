@@ -12,7 +12,7 @@ extends Landmark
 var _wait := 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0 or not awake:
 		return

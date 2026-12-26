@@ -22,7 +22,7 @@ func reset() -> void:
 	_swing(false)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not is_ready():
 		_wait -= delta
 		if is_ready():

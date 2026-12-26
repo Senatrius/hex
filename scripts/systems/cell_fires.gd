@@ -58,7 +58,7 @@ func cells() -> Array[Vector2i]:
 ## Puts every fire out at once (they stop burning this frame).
 func put_out() -> void:
 	for fire in _fires.values():
-		fire.set_process(false)
+		fire.set_physics_process(false)
 		fire.queue_free()
 	_fires.clear()
 

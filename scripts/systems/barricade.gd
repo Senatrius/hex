@@ -46,7 +46,7 @@ func _ready() -> void:
 	_scale_rock()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var waiting := waiting_enemies()
 	if waiting.is_empty():
 		return

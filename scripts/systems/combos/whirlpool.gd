@@ -45,7 +45,7 @@ func _ready() -> void:
 	_show_charge(0.0)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	super(delta)
 	if _open_left > 0.0:
 		charge = 0.0

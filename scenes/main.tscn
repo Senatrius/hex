@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/island_run.gd" id="24_run"]
 [ext_resource type="Script" path="res://scripts/systems/islands/island_screen.gd" id="25_screen"]
 [ext_resource type="Resource" path="res://resources/islands/test_island.tres" id="26_island"]
+[ext_resource type="Script" path="res://scripts/systems/game_speed.gd" id="27_speed"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -51,6 +52,7 @@ ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
 [node name="Main" type="Node3D" unique_id=2004134059]
+physics_interpolation_mode = 2
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
 environment = SubResource("Environment_jyhfs")
@@ -104,11 +106,13 @@ script = ExtResource("9_choun")
 starting_gold = 50
 
 [node name="FormationSystem" type="Node3D" parent="." unique_id=920418470 node_paths=PackedStringArray("tower_builder")]
+physics_interpolation_mode = 1
 script = ExtResource("11_ya4ey")
 tower_builder = NodePath("../TowerBuilder")
 ribbon_arc = 0.1
 
 [node name="RewardSystem" type="Node3D" parent="." unique_id=141065938 node_paths=PackedStringArray("wave_spawner", "tower_builder", "formation_system")]
+physics_interpolation_mode = 1
 script = ExtResource("12_a8y0u")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
@@ -146,6 +150,9 @@ tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 settlement_growth = NodePath("../SettlementGrowth")
 kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines")])
+
+[node name="GameSpeed" type="Node" parent="."]
+script = ExtResource("27_speed")
 
 [node name="IslandRun" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "landmark_system")]
 script = ExtResource("24_run")

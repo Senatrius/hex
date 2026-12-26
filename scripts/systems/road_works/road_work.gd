@@ -33,7 +33,7 @@ func changes_for(_tower: Tower) -> Array[StatChange]:
 	return []
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	for enemy in _arriving():
 		if _meet(enemy):
 			_met[enemy.get_instance_id()] = true

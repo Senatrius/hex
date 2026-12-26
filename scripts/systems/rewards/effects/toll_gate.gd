@@ -14,7 +14,7 @@ func _ready() -> void:
 	system.wave_spawner.wave_finished.connect(func(_wave: int) -> void: _paid.clear())
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	var spawner := system.wave_spawner
 	if not spawner.running or spawner.treasury == null:
 		return

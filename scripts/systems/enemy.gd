@@ -379,7 +379,7 @@ func follow(leader: Enemy, behind_cells: float) -> void:
 	_move()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _done:
 		return
 	if _burn_left > 0.0:
@@ -856,10 +856,10 @@ func swallow(centre: Vector3, seconds: float) -> void:
 	_done = true
 	remove_from_group(GROUP)
 	died.emit(self)
-	set_process(false)
+	set_physics_process(false)
 	var from := global_position - centre
 	var size := scale
-	var tween := create_tween()
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(t: float) -> void:
 		global_position = centre + from.rotated(Vector3.UP, t * TAU * 1.25) * (1.0 - t) \
 				+ Vector3.DOWN * t * t * 0.3 * _cell_length

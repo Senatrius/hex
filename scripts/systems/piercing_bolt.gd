@@ -45,7 +45,7 @@ func level_with(climb: float, distance: float) -> void:
 	_level_over = maxf(distance, 0.01)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var step := minf(speed * cell_length * delta, reach - _travelled)
 	var before := _flat_position()
 	var level_left := maxf(_level_over - _travelled, 0.0)

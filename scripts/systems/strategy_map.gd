@@ -163,6 +163,8 @@ func _on_blend_changed(blend: float) -> void:
 func _process(delta: float) -> void:
 	if _blend <= 0.0:
 		return
+	# As often as ever, however fast the game runs.
+	delta = GameSpeed.real_seconds(delta)
 	_check_in -= delta
 	if _check_in <= 0.0:
 		_check_in = CHECK_INTERVAL
