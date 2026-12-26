@@ -885,3 +885,67 @@ func _link(cell: Cell, previous: Cell, heading: int, exits: Array[int]) -> void:
 	if previous != null:
 		previous.next.append(cell)
 	_history.append(cell)
+
+
+## The road as plain values. (Not what blocks it: whoever does says so again.)
+func save_state() -> Dictionary:
+	# Every cell by number: those laid, in order, then captured settlements'.
+	var all: Array[Cell] = _history.duplicate()
+	for cell: Cell in _ground.values():
+		if not all.has(cell):
+			all.append(cell)
+	var numbers: Dictionary[Cell, int] = {}
+	for i in all.size():
+		numbers[all[i]] = i
+	var cells: Array[Dictionary] = []
+	for cell in all:
+		cells.append({
+			"hex": cell.hex,
+			"level": cell.level,
+			"deck": cell.deck,
+			"deck_y": cell.deck_y,
+			"over_water": cell.over_water,
+			"heading": cell.heading,
+			"exits": cell.exits,
+			"previous": numbers.get(cell.previous, -1),
+			"next": cell.next.map(func(after: Cell) -> int: return numbers[after]),
+		})
+	return {
+		"camp": camp,
+		"cells": cells,
+		"laid": _history.size(),
+		"additions": _additions,
+		"locked": _locked,
+		"captured": captured.keys(),
+	}
+
+
+## Makes this (still empty) road the one `state` was taken from.
+func load_state(state: Dictionary) -> void:
+	camp = state["camp"]
+	var all: Array[Cell] = []
+	for saved: Dictionary in state["cells"]:
+		var cell := Cell.new()
+		cell.hex = saved["hex"]
+		cell.level = saved["level"]
+		cell.deck = saved["deck"]
+		cell.deck_y = saved["deck_y"]
+		cell.over_water = saved["over_water"]
+		cell.heading = saved["heading"]
+		cell.exits.assign(saved["exits"])
+		all.append(cell)
+		if cell.deck:
+			_decks[cell.hex] = cell
+		else:
+			_ground[cell.hex] = cell
+	for i in all.size():
+		var saved: Dictionary = state["cells"][i]
+		if saved["previous"] >= 0:
+			all[i].previous = all[saved["previous"]]
+		for after: int in saved["next"]:
+			all[i].next.append(all[after])
+	_history = all.slice(0, state["laid"])
+	_additions.assign(state["additions"])
+	_locked = state["locked"]
+	for index: int in state["captured"]:
+		captured[index] = true

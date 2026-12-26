@@ -41,6 +41,10 @@ func _init() -> void:
 	features.resize(_width * _height)
 	regions.resize(_width * _height)
 
+## A number that changes with anything painted on the map.
+func fingerprint() -> int:
+	return hash([_width, _height, levels, features, regions])
+
 func index_of(column: int, row: int) -> int:
 	return row * width + column
 

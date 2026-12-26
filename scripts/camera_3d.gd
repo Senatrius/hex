@@ -387,3 +387,26 @@ static func _map_bounds(grid: HexGrid) -> Rect2:
 		else:
 			bounds = bounds.expand(point)
 	return bounds
+
+
+## Where it looks from (on the board, even with the strategy map open).
+func save_state() -> Dictionary:
+	return {
+		"focus": _board_focus if map_view else _target_focus,
+		"yaw": _target_yaw,
+		"pitch": _target_pitch,
+		"distance": _board_distance if map_view else _target_distance,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	_target_focus = _clamp_to_map(state["focus"])
+	_target_yaw = state["yaw"]
+	_target_pitch = state["pitch"]
+	_target_distance = state["distance"]
+	focus = _target_focus
+	focus.y = _ground_height(focus)
+	yaw = _target_yaw
+	pitch = _target_pitch
+	distance = _target_distance
+	_apply()

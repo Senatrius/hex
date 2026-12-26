@@ -5,6 +5,7 @@ extends CanvasLayer
 ## until there is a proper HUD.
 
 @export var run: IslandRun
+@export var save: IslandSave
 @export var currency_name: String = "Renown"
 @export var met_color := Color(0.6, 0.95, 0.55)
 @export var missed_color := Color(1.0, 1.0, 1.0, 0.4)
@@ -46,8 +47,9 @@ func _list_goals(box: VBoxContainer) -> void:
 		var row := Label.new()
 		var met := run.is_met(goal)
 		var progress := goal.progress(run)
-		row.text = "%s %s%s   +%d" % ["✓" if met else ("✗" if run.is_missed(goal) else "•"),
-				goal.title(run), "" if met or progress.is_empty() else " (%s)" % progress, goal.renown]
+		row.text = "%s %s%s   %s" % ["✓" if met else ("✗" if run.is_missed(goal) else "•"),
+				goal.title(run), "" if met or progress.is_empty() else " (%s)" % progress,
+				"earned before" if run.has_paid_before(goal) else "+%d" % goal.renown]
 		row.modulate = met_color if met else (missed_color if run.is_missed(goal) else Color.WHITE)
 		box.add_child(row)
 
@@ -66,7 +68,8 @@ func _show_results() -> void:
 			run.kills, run.wave_spawner.camp_health, run.full_camp_health]
 	_list_goals(_results)
 	if run.won:
-		_earned.text = "%s %d of %d" % [currency_name, run.renown(), run.island.full_renown()]
+		_earned.text = "%s +%d   (%d of %d on this island)" % [currency_name, run.renown(),
+				Progress.renown_on(run.island), run.island.full_renown()]
 	else:
 		_earned.text = "Goals only count once the capital is yours."
 	_continue.visible = not run.over
@@ -83,7 +86,7 @@ func _set_results_open(open: bool) -> void:
 
 func _start_over() -> void:
 	_set_results_open(false)
-	get_tree().reload_current_scene()
+	save.start_over()
 
 
 func _build_ui() -> void:

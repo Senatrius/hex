@@ -214,6 +214,15 @@ func build(site: MapSite, building: Building, hex: Vector2i) -> bool:
 	if not can_build(site, building) or not can_build_at(site, hex):
 		return false
 	treasury.spend(next_cost(site))
+	_put_up(site, building, hex)
+	reward_system.start(building.reward)
+	building_built.emit(site, building, hex)
+	reward_system.road_builder().refresh()
+	return true
+
+
+## Has `site` grow onto `hex` with `building` on it.
+func _put_up(site: MapSite, building: Building, hex: Vector2i) -> void:
 	var map := _map()
 	var builder := reward_system.road_builder()
 	map.grow_site(site, hex)
@@ -230,11 +239,6 @@ func build(site: MapSite, building: Building, hex: Vector2i) -> bool:
 		cleared[other.hex] = [[PackedVector2Array([Vector2(centre.x, centre.z)]),
 				BUILDING_CLEARING * map.grid.hex_size]]
 	map.set_clearings(&"buildings", cleared)
-
-	reward_system.start(building.reward)
-	building_built.emit(site, building, hex)
-	builder.refresh()
-	return true
 
 
 func is_placing() -> bool:
@@ -468,3 +472,34 @@ func _on_choice_pressed(site: MapSite, building: Building) -> void:
 func _fit_list() -> void:
 	_scroll.custom_minimum_size.y = minf(_choices.get_combined_minimum_size().y,
 			get_viewport().get_visible_rect().size.y * LIST_SHARE)
+
+
+func save_state() -> Dictionary:
+	var saved := {}
+	for index in towns:
+		var town := towns[index]
+		saved[index] = {
+			"calm": town.calm,
+			"disturbed": town.disturbed,
+			"placed": town.placed.map(func(placed: Placed) -> Array:
+				return [placed.building.resource_path, placed.hex]),
+		}
+	return {"towns": saved}
+
+
+func load_state(state: Dictionary) -> void:
+	for index: int in state["towns"]:
+		var saved: Dictionary = state["towns"][index]
+		var site := _map().sites[index]
+		var town := Town.new()
+		town.calm = saved["calm"]
+		town.disturbed = saved["disturbed"]
+		towns[index] = town
+		for placed: Array in saved["placed"]:
+			var building: Building = load(placed[0])
+			_put_up(site, building, placed[1])
+			if site.raided_waves <= 0:
+				reward_system.start(building.reward)
+	if capital_defence != null:
+		capital_defence.refresh()
+	_refresh()

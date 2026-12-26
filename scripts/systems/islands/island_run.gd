@@ -28,10 +28,14 @@ var kills := 0
 
 var _met: Dictionary[IslandGoal, bool] = {}
 var _announced := false
+## Ids of the goals that had paid their renown before this game.
+var _paid_before: Array = []
 
 
 func _ready() -> void:
 	full_camp_health = wave_spawner.camp_health
+	if island != null:
+		_paid_before = Progress.goals_met(island)
 	wave_spawner.island_captured.connect(_on_island_captured)
 	wave_spawner.siege_won.connect(func(_site: MapSite) -> void: _look_again())
 	wave_spawner.wave_started.connect(func(_wave: int) -> void: goals_changed.emit())
@@ -54,12 +58,18 @@ func is_missed(goal: IslandGoal) -> bool:
 			or goal.is_out_of_reach(self))
 
 
-## Renown for the goals met: none unless the island is won.
+## Whether `goal` paid its renown in an earlier game. It pays only once.
+func has_paid_before(goal: IslandGoal) -> bool:
+	return _paid_before.has(goal.id)
+
+
+## The renown this game has brought: none unless the island is won.
 func renown() -> int:
 	var sum := 0
 	if won:
 		for goal in _met:
-			sum += goal.renown
+			if not has_paid_before(goal):
+				sum += goal.renown
 	return sum
 
 
@@ -90,7 +100,14 @@ func _look_again() -> void:
 	for goal in island.goals:
 		if goal.stays_open() and not over and goal.is_met(self):
 			_met[goal] = true
+	_collect()
 	goals_changed.emit()
+
+
+## Pays the renown of the goals met, for good.
+func _collect() -> void:
+	if won:
+		Progress.earn(island, _met.keys())
 
 
 func _on_enemy_spawned(enemy: Enemy) -> void:
@@ -105,6 +122,7 @@ func _on_island_captured() -> void:
 	for goal in island.goals:
 		if goal.is_met(self):
 			_met[goal] = true
+	_collect()
 	goals_changed.emit()
 
 
@@ -120,3 +138,25 @@ func _on_camp_destroyed() -> void:
 	_announced = true
 	goals_changed.emit()
 	camp_lost.emit()
+
+
+func save_state() -> Dictionary:
+	return {
+		"won": won,
+		"kills": kills,
+		"met": _met.keys().map(func(goal: IslandGoal) -> StringName: return goal.id),
+		"paid_before": _paid_before,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	won = state["won"]
+	# Its results have been shown.
+	_announced = won
+	kills = state["kills"]
+	_paid_before = state["paid_before"]
+	_met.clear()
+	for goal in island.goals:
+		if state["met"].has(goal.id):
+			_met[goal] = true
+	goals_changed.emit()

@@ -182,6 +182,12 @@ func place(kind: RoadWorkKind, hex: Vector2i) -> RoadWork:
 	if not hand.has(kind) or not can_place_at(hex):
 		return null
 	hand.erase(kind)
+	var work := _put(kind, hex)
+	_after_change()
+	return work
+
+
+func _put(kind: RoadWorkKind, hex: Vector2i) -> RoadWork:
 	var work := kind.scene.instantiate() as RoadWork
 	work.system = self
 	work.kind = kind
@@ -189,7 +195,6 @@ func place(kind: RoadWorkKind, hex: Vector2i) -> RoadWork:
 	add_child(work)
 	placed[hex] = work
 	_stand(work, hex)
-	_after_change()
 	return work
 
 
@@ -416,3 +421,37 @@ func _build_ui() -> void:
 	_offer_row = HBoxContainer.new()
 	_offer_row.add_theme_constant_override("separation", 16)
 	box.add_child(_offer_row)
+
+
+## --- Saving ---
+
+func save_state() -> Dictionary:
+	var on_road := {}
+	for hex in placed:
+		on_road[hex] = placed[hex].kind.resource_path
+	return {
+		"placed": on_road,
+		"hand": SaveFile.paths_of(hand),
+		"offers": offers.map(SaveFile.paths_of),
+		"seed": _rng.seed,
+		"dice": _rng.state,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	hand = _kinds_at(state["hand"])
+	offers.clear()
+	for offer: PackedStringArray in state["offers"]:
+		offers.append(_kinds_at(offer))
+	_rng.seed = state["seed"]
+	_rng.state = state["dice"]
+	for hex: Vector2i in state["placed"]:
+		_put(load(state["placed"][hex]), hex)
+	_after_change()
+
+
+static func _kinds_at(paths: PackedStringArray) -> Array[RoadWorkKind]:
+	var found: Array[RoadWorkKind] = []
+	for path in paths:
+		found.append(load(path))
+	return found

@@ -348,6 +348,16 @@ func _template(kind: int) -> Tower:
 func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	if not can_place(hex, kind, p_facing) or not treasury.spend(kinds[kind].cost):
 		return null
+	var tower := _raise(hex, kind, p_facing)
+	_clear_scenery()
+	# The hand's playable cards may have changed now that the cell is blocked.
+	road_builder.refresh()
+	tower_built.emit(tower)
+	return tower
+
+
+## Puts a tower of `kind` on `hex`, whether or not it may go there.
+func _raise(hex: Vector2i, kind: int, p_facing: int) -> Tower:
 	var grid := map.grid
 	var tower := kinds[kind].scene.instantiate() as Tower
 	tower.name = "Tower_%d_%d" % [hex.x, hex.y]
@@ -373,12 +383,8 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 	tower.global_transform = map.global_transform * Transform3D(turn_basis, spot)
 	towers[hex] = tower
 	road_builder.network.blocked[hex] = true
-	_clear_scenery()
-	# The hand's playable cards may have changed now that the cell is blocked.
-	road_builder.refresh()
 	for source in _changes_sources:
 		tower.set_outside_changes(source, _changes_sources[source].call(tower, hex))
-	tower_built.emit(tower)
 	return tower
 
 
@@ -860,3 +866,34 @@ func _build_ui() -> void:
 		if selected_tower() != null:
 			sell(selected_tower().cell))
 	column.add_child(_sell_button)
+
+
+func save_state() -> Dictionary:
+	var saved: Array[Dictionary] = []
+	for tower: Tower in towers.values():
+		saved.append(tower.save_state())
+	return {
+		"towers": saved,
+		"orders": kinds.map(func(kind: Kind) -> int: return kind.target_order),
+		"facing": facing,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	for index in mini(kinds.size(), state["orders"].size()):
+		kinds[index].target_order = state["orders"][index]
+	facing = state["facing"]
+	var raised: Array[Tower] = []
+	for saved: Dictionary in state["towers"]:
+		var kind := kinds.find_custom(func(other: Kind) -> bool:
+			return other.scene.resource_path == saved["scene"])
+		if kind < 0:
+			# Not a tower of this island any more.
+			continue
+		var tower := _raise(saved["hex"], kind, saved["facing"])
+		tower.load_state(saved)
+		raised.append(tower)
+	_clear_scenery()
+	road_builder.refresh()
+	for tower in raised:
+		tower_built.emit(tower)

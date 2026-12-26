@@ -961,3 +961,27 @@ func _outline_mesh(cells: Array[Vector2i]) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+func save_state() -> Dictionary:
+	return {
+		"network": _network().save_state(),
+		"hand": hand.save_state(),
+		"played": SaveFile.paths_of(_played),
+		"additions_at_break": _additions_at_break,
+		"free_tear_backs_used": free_tear_backs - _free_tear_backs_left,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	drop_card()
+	network = null
+	_network().load_state(state["network"])
+	hand.load_state(state["hand"])
+	_played.clear()
+	for path: String in state["played"]:
+		_played.append(load(path))
+	_additions_at_break = state["additions_at_break"]
+	# Below zero until the rewards that give them load, after this.
+	_free_tear_backs_left = free_tear_backs - int(state["free_tear_backs_used"])
+	_refresh()

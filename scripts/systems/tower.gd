@@ -608,3 +608,32 @@ func _fire(target: Enemy) -> Projectile:
 func _on_shot_landed(point: Vector3) -> void:
 	for mod in mods:
 		mod.on_shot_landed(self, point)
+
+
+func save_state() -> Dictionary:
+	return {
+		"scene": scene_file_path,
+		"hex": cell,
+		"facing": facing,
+		"level": level,
+		"perks": perks.map(func(perk: TowerPerk) -> String: return perk.display_name),
+		"invested": invested,
+		"target_order": target_order,
+	}
+
+
+## Takes a tower just placed where it was in `state` (its spot is
+## TowerBuilder's to restore) up to the same level and upgrades.
+func load_state(state: Dictionary) -> void:
+	var names: Array = state["perks"]
+	while level < state["level"] and can_level_up():
+		var choices := next_choices()
+		var taken: TowerPerk = null
+		if not choices.is_empty():
+			var found := choices.find_custom(func(perk: TowerPerk) -> bool:
+				return names.has(perk.display_name))
+			# Renamed or gone since: the first one instead.
+			taken = choices[maxi(found, 0)]
+		level_up(taken)
+	invested = state["invested"]
+	target_order = state["target_order"]

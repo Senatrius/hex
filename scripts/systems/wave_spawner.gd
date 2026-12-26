@@ -24,6 +24,8 @@ extends Node3D
 ## Also pays out every captured settlement's gold after each wave. The UI is a
 ## placeholder until there is a proper HUD.
 
+## The next wave is about to start; nothing has changed yet.
+signal wave_starting
 signal wave_started(wave: int)
 signal wave_finished(wave: int)
 signal camp_destroyed
@@ -436,6 +438,7 @@ func _spawn_points() -> Array[Vector2i]:
 func start_wave(site: MapSite = null) -> void:
 	if not can_start_wave():
 		return
+	wave_starting.emit()
 	var road := road_builder.network
 	_routes.clear()
 	# One route per open end (a fork's cell has one per open exit) and hostile
@@ -823,3 +826,27 @@ func _refresh_ui() -> void:
 		for ahead in range(2, PREVIEW_AHEAD + 2):
 			later.append("Wave %d: %s" % [wave + ahead, wave_summary(wave + ahead)])
 		_preview.tooltip_text = "\n".join(later)
+
+
+## The state between waves.
+func save_state() -> Dictionary:
+	var raided := {}
+	for site in road_builder.map.sites:
+		if site.raided_waves > 0:
+			raided[site.index] = site.raided_waves
+	return {
+		"wave": wave,
+		"camp_health": camp_health,
+		"closed_ends": _closed_ends,
+		"raided": raided,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	wave = state["wave"]
+	camp_health = state["camp_health"]
+	_closed_ends.assign(state["closed_ends"])
+	for index: int in state["raided"]:
+		road_builder.map.sites[index].raided_waves = state["raided"][index]
+	closed_ends_changed.emit()
+	_refresh_ui()

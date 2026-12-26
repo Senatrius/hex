@@ -201,3 +201,18 @@ func _update_labels() -> void:
 		_labels[hex].text = text
 		_labels[hex].modulate = awake_color if landmark.awake or landmark.is_tempted() \
 				else asleep_color
+
+
+## Everything else about landmarks follows from the road.
+func save_state() -> Dictionary:
+	var opened: Array[Vector2i] = []
+	for chest in chests():
+		if chest.opened:
+			opened.append(chest.hex)
+	return {"opened": opened}
+
+
+func load_state(state: Dictionary) -> void:
+	for chest in chests():
+		if state["opened"].has(chest.hex):
+			chest.set_opened()

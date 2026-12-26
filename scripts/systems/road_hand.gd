@@ -176,3 +176,30 @@ func _weighted(options: Array[RoadPiece]) -> RoadPiece:
 		if roll < 0.0:
 			return piece
 	return options[-1]
+
+
+func save_state() -> Dictionary:
+	return {
+		"cards": SaveFile.paths_of(cards),
+		"bag": SaveFile.paths_of(_bag),
+		"pieces": SaveFile.paths_of(pieces),
+		"chance": _chance,
+		"seed": _rng.seed,
+		"dice": _rng.state,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	cards = _pieces_at(state["cards"])
+	_bag = _pieces_at(state["bag"])
+	pieces = _pieces_at(state["pieces"])
+	_chance = state["chance"]
+	_rng.seed = state["seed"]
+	_rng.state = state["dice"]
+
+
+static func _pieces_at(paths: PackedStringArray) -> Array[RoadPiece]:
+	var found: Array[RoadPiece] = []
+	for path in paths:
+		found.append(load(path))
+	return found

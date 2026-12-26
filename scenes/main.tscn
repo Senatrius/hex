@@ -37,6 +37,8 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/island_screen.gd" id="25_screen"]
 [ext_resource type="Resource" path="res://resources/islands/test_island.tres" id="26_island"]
 [ext_resource type="Script" path="res://scripts/systems/game_speed.gd" id="27_speed"]
+[ext_resource type="Script" path="res://scripts/systems/game_menu.gd" id="28_menu"]
+[ext_resource type="Script" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -53,6 +55,10 @@ ambient_light_energy = 0.55
 
 [node name="Main" type="Node3D" unique_id=2004134059]
 physics_interpolation_mode = 2
+
+[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("save")]
+script = ExtResource("28_menu")
+save = NodePath("../IslandSave")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=847258292]
 environment = SubResource("Environment_jyhfs")
@@ -160,9 +166,10 @@ island = ExtResource("26_island")
 wave_spawner = NodePath("../WaveSpawner")
 landmark_system = NodePath("../LandmarkSystem")
 
-[node name="IslandScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("run")]
+[node name="IslandScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("run", "save")]
 script = ExtResource("25_screen")
 run = NodePath("../IslandRun")
+save = NodePath("../IslandSave")
 
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")
@@ -174,3 +181,11 @@ settlement_growth = NodePath("../SettlementGrowth")
 landmark_system = NodePath("../LandmarkSystem")
 road_works = NodePath("../RoadWorks")
 sun = NodePath("../DirectionalLight3D")
+
+[node name="IslandSave" type="Node" parent="." node_paths=PackedStringArray("run", "map", "road_builder", "wave_spawner", "systems")]
+script = ExtResource("29_save")
+run = NodePath("../IslandRun")
+map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../Camera3D")]

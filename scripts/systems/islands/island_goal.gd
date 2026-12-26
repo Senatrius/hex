@@ -2,6 +2,9 @@ class_name IslandGoal
 extends Resource
 ## Something to achieve on an island (see Island). Subclasses say what.
 
+## Names it in save files: unique on its island, and never changed once players
+## have saves.
+@export var id: StringName
 @export_range(0, 100) var renown: int = 1
 
 

@@ -48,3 +48,12 @@ func _changed() -> void:
 
 func _update_label() -> void:
 	_label.text = "Gold %d" % gold
+
+
+func save_state() -> Dictionary:
+	return {"gold": gold}
+
+
+func load_state(state: Dictionary) -> void:
+	gold = state["gold"]
+	_changed()

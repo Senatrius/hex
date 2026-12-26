@@ -251,3 +251,32 @@ static func is_kind(tower: Tower, scene: PackedScene) -> bool:
 static func orient(offset: Vector2i, orientation: int) -> Vector2i:
 	var mirrored := Vector2i(offset.y, offset.x) if orientation >= 6 else offset
 	return HexGrid.rotate(mirrored, orientation % 6)
+
+
+## Which towers work together can depend on what was built first, so the
+## formations are kept, not only the towers.
+func save_state() -> Dictionary:
+	var saved: Array[Dictionary] = []
+	for formation in formations:
+		var charged := formation.effect as ChargedCombo
+		saved.append({
+			"recipe": formation.recipe.resource_path,
+			"core": formation.core.cell,
+			"charge": charged.charge if charged != null else 0.0,
+		})
+	return {"formations": saved}
+
+
+func load_state(state: Dictionary) -> void:
+	for formation in formations.duplicate():
+		_break(formation)
+	for saved: Dictionary in state["formations"]:
+		var recipe: FormationRecipe = load(saved["recipe"])
+		var core: Tower = tower_builder.towers.get(saved["core"])
+		var formation := _match(recipe, core) if core != null and can_take(core, recipe) else null
+		if formation == null:
+			continue
+		_form(formation)
+		if formation.effect is ChargedCombo:
+			(formation.effect as ChargedCombo).charge = saved["charge"]
+	update()
