@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/events/blizzard.gd" id="1_event"]
+[ext_resource type="Shader" path="res://assets/shaders/whiteout.gdshader" id="2_shader"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="3_noise"]
+
+[sub_resource type="ShaderMaterial" id="Material_whiteout"]
+shader = ExtResource("2_shader")
+shader_parameter/noise_tex = ExtResource("3_noise")
+
+[node name="Blizzard" type="Node3D" node_paths=PackedStringArray("whiteout")]
+script = ExtResource("1_event")
+whiteout = NodePath("Screen/Whiteout")
+display_name = "Blizzard"
+description = "Towers that reach 3 hexes or more reach 1 less, and frost covers enemies 50% faster.
+Flamethrowers keep themselves and the towers next to them warm, and a settlement's Hearth the towers near it."
+warning = "A blizzard is coming after the next wave."
+lasts = 2
+
+[node name="Screen" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Whiteout" type="ColorRect" parent="Screen"]
+material = SubResource("Material_whiteout")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

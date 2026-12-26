@@ -47,6 +47,7 @@
 [ext_resource type="Material" path="res://resources/smoke/smoke_wisps.tres" id="35_wisps"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_on_map.tres" id="36_map"]
 [ext_resource type="PackedScene" path="res://scenes/volcano/plume.tscn" id="37_plume"]
+[ext_resource type="Script" path="res://scripts/systems/events/island_events.gd" id="38_events"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -61,7 +62,7 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke")]
+[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke", "events", "reward_system")]
 physics_interpolation_mode = 2
 script = ExtResource("30_scene")
 island = ExtResource("26_island")
@@ -72,6 +73,8 @@ road_builder = NodePath("RoadBuilder")
 sun = NodePath("DirectionalLight3D")
 sky = NodePath("WorldEnvironment")
 smoke = NodePath("AshSmoke")
+events = NodePath("IslandEvents")
+reward_system = NodePath("RewardSystem")
 
 [node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("save")]
 script = ExtResource("28_menu")
@@ -203,6 +206,13 @@ landmark_system = NodePath("../LandmarkSystem")
 layer_materials = Array[ShaderMaterial]([ExtResource("34_body"), ExtResource("35_wisps")])
 map_material = ExtResource("36_map")
 plume_scene = ExtResource("37_plume")
+
+[node name="IslandEvents" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "tower_builder", "reward_system", "smoke")]
+script = ExtResource("38_events")
+wave_spawner = NodePath("../WaveSpawner")
+tower_builder = NodePath("../TowerBuilder")
+reward_system = NodePath("../RewardSystem")
+smoke = NodePath("../AshSmoke")
 
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")

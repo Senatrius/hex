@@ -25,6 +25,13 @@ func captured_towns() -> Array[MapSite]:
 	return towns
 
 
+## Whether `hex` is within `reach` steps of one of them.
+func is_near_town(hex: Vector2i, reach: int) -> bool:
+	return captured_towns().any(func(town: MapSite) -> bool:
+		return town.cells.any(func(cell: Vector2i) -> bool:
+			return HexGrid.distance(cell, hex) <= reach))
+
+
 ## Every living enemy.
 func enemies() -> Array[Enemy]:
 	var found: Array[Enemy] = []

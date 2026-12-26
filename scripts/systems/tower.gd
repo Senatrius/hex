@@ -486,6 +486,11 @@ func set_outside_changes(source: StringName, changes: Array[StatChange]) -> void
 	apply_upgrades()
 
 
+## Whether `source` makes any (see set_outside_changes()).
+func has_outside_changes(source: StringName) -> bool:
+	return _outside_changes.has(source)
+
+
 ## A small "Lv N" over the tower once it has gone up a level (placeholder).
 func _update_level_badge() -> void:
 	if level <= 1:

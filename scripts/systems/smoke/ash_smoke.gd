@@ -6,12 +6,19 @@ extends Node3D
 ##
 ## The island lies clear until the player lands (places the camp). Then the
 ## volcano erupts, and the smoke rolls down from it.
+##
+## An AshCloud can lay more of it over what is clear; next to nothing sees
+## through that.
+
+const GROUP := &"ash_smoke"
 
 ## The smoke lies low: ground higher than this stands out of it.
 const TOP_LEVEL := 6
 const CHECK_SECONDS := 0.1
-## Pixels per hex size in the picture of the ground's height.
-const DETAIL := 4.0
+## The most a layer may heap up, in hex sizes (for culling).
+const TALLEST := 3.0
+## Its mesh is finest where it rolls down to the ground (see HexSheet.build()).
+const EDGE_CROWDING := 1.7
 
 @export var map: MapGenerator
 @export var road_builder: RoadBuilder
@@ -24,37 +31,51 @@ const DETAIL := 4.0
 @export_range(0, 12) var tower_clears: int = 2
 @export_range(0, 12) var camp_clears: int = 3
 @export_range(0, 12) var town_clears: int = 3
+## What towers, the camp and captured settlements clear of an ash cloud. Road
+## clears none of it.
+@export_range(0, 12) var cloud_clears: int = 1
 
 @export_category("Look")
 @export var layer_materials: Array[ShaderMaterial] = []
 @export var map_material: ShaderMaterial
 ## Stands on the crater: the highest lava on the map.
 @export var plume_scene: PackedScene
-## How finely the smoke billows: the gap between its mesh's points, in hexes.
-@export_range(0.2, 2.0, 0.05) var spacing: float = 0.3
+## Triangles along a hex's edge, near and far, and where far begins (hexes).
+@export var near_cuts: int = 5
+@export var far_cuts: int = 3
+@export var far_from: float = 26.0
 
 ## Whether there is any on this island. Set by IslandScene.
 var is_on := false
 ## Hexes in smoke.
 var hidden: Dictionary[Vector2i, bool] = {}
+## Hexes more that towers clear, and whether they see through ash clouds as if
+## there were none (a Beacon's doing).
+var beacon_clears := 0
+var has_beacon := false
 
 ## Hex -> how many hexes round it are kept clear.
 var _clearers: Dictionary[Vector2i, int] = {}
+## Hexes under the ash cloud, and what is kept clear of it.
+var _cloud: Dictionary[Vector2i, bool] = {}
+var _cloud_clearers: Dictionary[Vector2i, int] = {}
+## Every hex low enough for it to lie on.
+var _low: Array[Vector2i] = []
 var _cover: HexCover
 var _crater := HexGrid.NO_HEX
 var _check_in := 0.0
-## Round spots for the picture of the ground, by brightness.
-var _brushes: Dictionary[int, Image] = {}
 var _plume: VolcanoPlume
 
 
 func _ready() -> void:
 	# Physics after the enemies have walked.
 	process_physics_priority = 10
+	add_to_group(GROUP)
 	if not is_on:
 		set_process(false)
 		set_physics_process(false)
 		return
+	_low = _find_low_hexes()
 	_cover = HexCover.new(map.board_cells())
 	_make_layers()
 	_raise_plume()
@@ -70,6 +91,25 @@ func has_landed() -> bool:
 	return road_builder.network != null and road_builder.network.has_camp()
 
 
+## Every hex smoke can lie on.
+func low_hexes() -> Array[Vector2i]:
+	return _low
+
+
+## Lays an ash cloud over `hexes`, instead of where it was.
+func set_cloud(hexes: Dictionary[Vector2i, bool]) -> void:
+	if hexes != _cloud:
+		_cloud = hexes
+		_cover_again(0)
+
+
+## The volcano, for all to see. Changes nothing.
+func erupt() -> void:
+	get_tree().call_group(Weather.GROUP, &"gust", 6.0)
+	if _plume != null:
+		_plume.erupt()
+
+
 func _physics_process(delta: float) -> void:
 	_check_in -= delta
 	if _check_in <= 0.0:
@@ -83,26 +123,30 @@ func _physics_process(delta: float) -> void:
 ## Works out again what is in smoke, if anything that clears it has changed.
 func _look_round(at_once := false) -> void:
 	var clearers := _find_clearers()
-	if clearers == _clearers and not at_once:
+	var cloud_clearers := _find_cloud_clearers(clearers)
+	if clearers == _clearers and cloud_clearers == _cloud_clearers and not at_once:
 		return
 	var landed := not at_once and _clearers.is_empty()
 	var added := clearers.keys().filter(func(hex: Vector2i) -> bool: return not _clearers.has(hex))
 	_clearers = clearers
-	hidden = _find_smoke()
-	Enemy.smoke = hidden
+	_cloud_clearers = cloud_clearers
 	if landed:
+		erupt()
 		# Down from the volcano, all over the island.
-		_cover.set_covered(hidden, func(hex: Vector2i) -> int: return HexGrid.distance(hex, _crater))
-		get_tree().call_group(Weather.GROUP, &"gust", 6.0)
-		if _plume != null:
-			_plume.erupt()
-	else:
-		# Outwards from whatever is new.
-		_cover.set_covered(hidden, func(hex: Vector2i) -> int:
-			return added.reduce(func(least: int, from: Vector2i) -> int:
-				return mini(least, HexGrid.distance(hex, from)), 6))
+		added = [_crater]
+	_cover_again(1000 if landed else 6, added)
 	if at_once:
 		_cover.finish()
+
+
+## Has the smoke lie where it should now. The change spreads out from `middles`,
+## a step at a time, for at most `most_steps`.
+func _cover_again(most_steps: int, middles: Array = []) -> void:
+	hidden = _find_smoke()
+	Enemy.smoke = hidden
+	_cover.set_covered(hidden, func(hex: Vector2i) -> int:
+		return middles.reduce(func(least: int, from: Vector2i) -> int:
+			return mini(least, HexGrid.distance(hex, from)), most_steps))
 
 
 func _find_clearers() -> Dictionary[Vector2i, int]:
@@ -121,25 +165,58 @@ func _find_clearers() -> Dictionary[Vector2i, int]:
 		if landmark.awake:
 			found[hex] = landmark.sight
 	for hex in tower_builder.towers:
-		found[hex] = tower_clears
+		found[hex] = tower_clears + beacon_clears
 	found[road.camp] = camp_clears
 	return found
 
 
-## Everything low enough, and the sea along the shore, but for what is cleared.
-func _find_smoke() -> Dictionary[Vector2i, bool]:
-	var smoke: Dictionary[Vector2i, bool] = {}
-	if not has_landed():
-		return smoke
+## What the same things clear of an ash cloud.
+func _find_cloud_clearers(clearers: Dictionary[Vector2i, int]) -> Dictionary[Vector2i, int]:
+	var found: Dictionary[Vector2i, int] = {}
+	if clearers.is_empty():
+		return found
+	var road := road_builder.network
+	for index: int in road.captured:
+		for hex in road.sites[index].cells:
+			found[hex] = cloud_clears
+	for hex in tower_builder.towers:
+		found[hex] = clearers[hex] if has_beacon else cloud_clears
+	for hex in landmark_system.landmarks:
+		if clearers.has(hex) and landmark_system.landmarks[hex].sight > 0:
+			found[hex] = clearers[hex]
+	found[road.camp] = cloud_clears
+	return found
+
+
+## The land up to TOP_LEVEL, and the sea along the shore.
+func _find_low_hexes() -> Array[Vector2i]:
+	var low: Array[Vector2i] = []
 	for hex: Vector2i in map.grid.heights:
 		var level := map.grid.get_height(hex)
 		if level <= TOP_LEVEL and (level > 0 or HexGrid.DIRECTIONS.any(
 				func(direction: Vector2i) -> bool: return map.grid.get_height(hex + direction) > 0)):
-			smoke[hex] = true
-	for hex in _clearers:
-		for other in _within(hex, _clearers[hex]):
-			smoke.erase(other)
+			low.append(hex)
+	return low
+
+
+func _find_smoke() -> Dictionary[Vector2i, bool]:
+	var smoke: Dictionary[Vector2i, bool] = {}
+	if not has_landed():
+		return smoke
+	for hex in _low:
+		smoke[hex] = true
+	_clear(smoke, _clearers)
+	if not _cloud.is_empty():
+		var cloud := _cloud.duplicate()
+		_clear(cloud, _cloud_clearers)
+		smoke.merge(cloud)
 	return smoke
+
+
+static func _clear(smoke: Dictionary[Vector2i, bool], clearers: Dictionary[Vector2i, int]) -> void:
+	for hex in clearers:
+		for other in _within(hex, clearers[hex]):
+			smoke.erase(other)
 
 
 static func _within(hex: Vector2i, reach: int) -> Array[Vector2i]:
@@ -162,71 +239,20 @@ func _process(delta: float) -> void:
 
 func _make_layers() -> void:
 	var grid := map.grid
-	var size := grid.hex_size
-	var bounds := Rect2()
-	var is_first := true
-	for hex in grid.heights:
-		if grid.get_height(hex) > 0:
-			var at := grid.axial_to_world(hex)
-			bounds = Rect2(at.x, at.z, 0.0, 0.0) if is_first else bounds.expand(Vector2(at.x, at.z))
-			is_first = false
-	bounds = bounds.grow(size * 3.0)
-	var from := bounds.position
-	var pixels := Vector2i((bounds.size / size * DETAIL).ceil())
-	var ground := Image.create_empty(pixels.x, pixels.y, false, Image.FORMAT_RGBA8)
-	ground.fill(Color.BLACK)
-	var top := grid.level_to_y(grid.level_count)
-	# From low to high, so none of the ground sticks out of the smoke.
-	var hexes := grid.heights.keys()
-	hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return grid.get_height(a) < grid.get_height(b))
-	for hex: Vector2i in hexes:
-		var level := grid.get_height(hex)
-		if level <= 0:
-			continue
-		var at := grid.axial_to_world(hex)
-		_blot(ground, Vector2i(((Vector2(at.x, at.z) - from) * DETAIL / size).round()),
-				grid.level_to_y(mini(level, TOP_LEVEL)) / top)
-	var settings := {
-		&"ground_tex": ImageTexture.create_from_image(ground),
-		&"from": from,
-		&"size": Vector2(pixels) / DETAIL * size,
-		&"top": top,
-	}
-	var plane := PlaneMesh.new()
-	plane.size = settings[&"size"]
-	plane.subdivide_width = roundi(plane.size.x / (spacing * size * HexGrid.SQRT3))
-	plane.subdivide_depth = roundi(plane.size.y / (spacing * size * HexGrid.SQRT3))
-	var middle: Vector2 = from + plane.size * 0.5
 	global_transform = map.global_transform
-	for material: ShaderMaterial in layer_materials + ([map_material] as Array[ShaderMaterial]):
+	for material in layer_materials:
 		_cover.apply(material, grid)
-		for setting: StringName in settings:
-			material.set_shader_parameter(setting, settings[setting])
-		var layer := MeshInstance3D.new()
-		layer.mesh = plane
-		layer.material_override = material
-		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		layer.extra_cull_margin = top * 2.0
-		layer.position = Vector3(middle.x, 0.0, middle.y)
-		if material == map_material:
-			layer.layers = ZoomScale.MAP_LAYER
-		add_child(layer)
-
-
-## A soft round spot, so the ground runs smoothly from hex to hex.
-func _blot(image: Image, at: Vector2i, value: float) -> void:
-	var radius := roundi(DETAIL * 2.4)
-	var key := roundi(value * 255.0)
-	if not _brushes.has(key):
-		var side := radius * 2 + 1
-		var made := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
-		for x in side:
-			for y in side:
-				var rim := radius - Vector2(x - radius, y - radius).length()
-				made.set_pixel(x, y, Color(value, value, value, smoothstep(0.0, DETAIL * 1.1, rim)))
-		_brushes[key] = made
-	var brush := _brushes[key]
-	image.blend_rect(brush, Rect2i(Vector2i.ZERO, brush.get_size()), at - brush.get_size() / 2)
+		material.set_shader_parameter(&"level_height", grid.height_step)
+		material.set_shader_parameter(&"sea_height", maxf(grid.water_y, 0.0))
+		HexSheet.lay(self, grid, _low, material, TALLEST * grid.hex_size,
+				near_cuts, far_cuts, far_from, EDGE_CROWDING)
+	_cover.apply(map_material, grid)
+	var on_map := MeshInstance3D.new()
+	on_map.mesh = HexSheet.build(grid, _low, 1)
+	on_map.material_override = map_material
+	on_map.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	on_map.layers = ZoomScale.MAP_LAYER
+	add_child(on_map)
 
 
 func _raise_plume() -> void:

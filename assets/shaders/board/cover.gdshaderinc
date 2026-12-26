@@ -30,6 +30,11 @@ void cover_gaps(ivec2 own, bool by_level, out float gaps[6], out bool any) {
 		any = any || gaps[k] > 0.0;
 	}
 }
+// A quarter circle: 0 at the border of a hex, 1 from `rounding` away from it.
+float round_off(float distance_to, float rounding) {
+	float t = clamp(distance_to / rounding, 0.0, 1.0);
+	return sqrt(1.0 - (1.0 - t) * (1.0 - t));
+}
 // How far the cover has risen at p, 0 to 1: a quarter circle up from the border
 // of bare hexes, `rounding` wide. Two hexes agree along the edge they share.
 float cover_rise(vec2 p, ivec2 own, float gaps[6], float rounding) {
@@ -37,8 +42,7 @@ float cover_rise(vec2 p, ivec2 own, float gaps[6], float rounding) {
 	vec2 local = p - hex_centre(own);
 	for (int k = 0; k < 6; k++) {
 		if (gaps[k] > 0.0) {
-			float t = clamp(hex_distance(local - hex_centre(hex_dir(k))) / rounding, 0.0, 1.0);
-			rise = min(rise, mix(1.0, sqrt(1.0 - (1.0 - t) * (1.0 - t)), gaps[k]));
+			rise = min(rise, mix(1.0, round_off(hex_distance(local - hex_centre(hex_dir(k))), rounding), gaps[k]));
 		}
 	}
 	return rise;

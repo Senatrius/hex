@@ -23,6 +23,9 @@ signal reward_stopped(reward: Reward)
 
 ## Rewards switched on right now, in the order they were.
 var active: Array[Reward] = []
+## What every settlement can build on this island besides its kind's own
+## (Island.buildings). Set by IslandScene.
+var island_buildings: Array[Building] = []
 ## Each settlement's kind, by site index (see _assign_pools()).
 var pools: Dictionary[int, RewardPool] = {}
 ## Effects running, by the reward that started each (see EffectReward).
@@ -39,6 +42,12 @@ func _ready() -> void:
 ## What kind of settlement `site` is, or null (the capital).
 func pool_of(site: MapSite) -> RewardPool:
 	return pools.get(site.index)
+
+
+## What `site` can add once it is captured: what only this island has first.
+func buildings_of(site: MapSite) -> Array[Building]:
+	var pool := pool_of(site)
+	return island_buildings + pool.buildings if pool != null else ([] as Array[Building])
 
 
 ## Switches `reward` on for the whole island.

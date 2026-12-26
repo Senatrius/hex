@@ -18,6 +18,8 @@ static var last_played: Island
 @export var sun: DirectionalLight3D
 @export var sky: WorldEnvironment
 @export var smoke: AshSmoke
+@export var events: IslandEvents
+@export var reward_system: RewardSystem
 
 
 ## Leaves the current scene for `chosen`.
@@ -41,6 +43,8 @@ func _enter_tree() -> void:
 	if island.waves != null:
 		wave_spawner.profile = island.waves
 	smoke.is_on = island.has_smoke
+	events.event_scene = island.event
+	reward_system.island_buildings = island.buildings
 	if island.look != null:
 		_put_on(island.look)
 

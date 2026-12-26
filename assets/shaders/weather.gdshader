@@ -9,16 +9,17 @@ uniform vec3 middle;
 uniform float box = 60.0;
 // Of a flake, as a part of the box.
 uniform float size = 0.0022;
-// In boxes per second.
+// In boxes per second of `clock`.
 uniform vec3 drift = vec3(0.03, -0.09, 0.015);
 uniform float sway = 0.012;
+uniform float clock = 0.0;
 
 varying float fade;
 
 void vertex() {
 	// Where in the box it started.
 	vec3 seed = MODEL_MATRIX[3].xyz;
-	vec3 at = seed + drift * TIME * (0.7 + 0.6 * seed.x);
+	vec3 at = seed + drift * clock * (0.7 + 0.6 * seed.x);
 	at.xz += sin(TIME * (0.6 + seed.y) + seed.zx * 40.0) * sway;
 	at = fract(at - middle / box) - 0.5;
 	fade = 1.0 - smoothstep(0.35, 0.5, max(abs(at.x), max(abs(at.y), abs(at.z))));

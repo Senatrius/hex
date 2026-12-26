@@ -9,12 +9,11 @@ const SOURCE := &"signal_fire"
 @export_range(1, 10) var near: int = 2
 @export var changes: Array[StatChange] = []
 
-## The hexes near a settlement.
-var _hexes: Dictionary[Vector2i, bool] = {}
+## Hexes the player's settlements covered when last asked.
+var _town_cells := 0
 
 
 func _ready() -> void:
-	_find_hexes()
 	system.tower_builder.add_changes_source(SOURCE, changes_at)
 	# Settlements get captured and grow.
 	system.road_builder().road_changed.connect(_on_road_changed)
@@ -25,21 +24,13 @@ func stop() -> void:
 
 
 func changes_at(_tower: Tower, hex: Vector2i) -> Array[StatChange]:
-	return changes if _hexes.has(hex) else ([] as Array[StatChange])
+	return changes if is_near_town(hex, near) else ([] as Array[StatChange])
 
 
 func _on_road_changed() -> void:
-	var before := _hexes.size()
-	_find_hexes()
-	# It only ever grows.
-	if _hexes.size() != before:
-		system.tower_builder.refresh_changes(SOURCE)
-
-
-func _find_hexes() -> void:
-	_hexes.clear()
+	var count := 0
 	for town in captured_towns():
-		for cell in town.cells:
-			for q in range(-near, near + 1):
-				for r in range(maxi(-near, -q - near), mini(near, -q + near) + 1):
-					_hexes[cell + Vector2i(q, r)] = true
+		count += town.cells.size()
+	if count != _town_cells:
+		_town_cells = count
+		system.tower_builder.refresh_changes(SOURCE)

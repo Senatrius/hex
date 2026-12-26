@@ -170,8 +170,7 @@ func closed_reason(site: MapSite) -> String:
 
 ## Whether `site` can build `building` now, somewhere.
 func can_build(site: MapSite, building: Building) -> bool:
-	var pool := reward_system.pool_of(site)
-	return pool != null and pool.buildings.has(building) and closed_reason(site) == "" \
+	return reward_system.buildings_of(site).has(building) and closed_reason(site) == "" \
 			and not is_built(building) and building.reward.is_available(reward_system) \
 			and treasury.can_afford(next_cost(site))
 
@@ -436,7 +435,7 @@ func _update_panel() -> void:
 		var gives := capital_defence.describe(capital_defence.supply_of(site))
 		if capital_defence.is_supplying(site):
 			_status.text = "Gives the capital %s until you capture it.\n%s" % [gives, _status.text]
-	for building in pool.buildings:
+	for building in reward_system.buildings_of(site):
 		var button := Button.new()
 		button.text = building.display_name
 		if is_built(building):

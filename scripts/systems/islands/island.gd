@@ -16,6 +16,10 @@ extends Resource
 @export var look: IslandLook
 ## Volcanic smoke lies over it (see AshSmoke).
 @export var has_smoke: bool = false
+## What comes over it every few waves: a scene whose root extends IslandEvent.
+@export var event: PackedScene
+## What every settlement on it can build, besides what its kind can.
+@export var buildings: Array[Building] = []
 ## Renown the player must have earned, over all islands, before it opens. Keep
 ## it low enough that winning the islands before it is always enough.
 @export_range(0, 500) var renown_needed: int = 0

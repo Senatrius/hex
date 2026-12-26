@@ -17,6 +17,8 @@ extends Resource
 ## Another liquid may take its place at once. Otherwise the one that is on
 ## stays until it has worn off.
 @export var washes_off: bool = false
+## It works faster in a Blizzard.
+@export var is_cold: bool = false
 
 @export_group("Stop")
 ## Seconds an enemy is stopped once it is covered (0 = never).

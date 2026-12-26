@@ -90,21 +90,6 @@ func _build() -> void:
 	_cover.apply(material, map.grid)
 	material.set_shader_parameter(&"depth", depth * map.grid.hex_size)
 	global_transform = map.global_transform
-	var chunks: Dictionary[Vector2i, Array] = {}
-	for hex in _snowy:
-		chunks.get_or_add(HexGrid.axial_to_offset(hex) / 10, []).append(hex)
-	var far := far_from * HexGrid.SQRT3 * map.grid.hex_size
-	for chunk in chunks:
-		for is_far: bool in [false, true]:
-			var part := MeshInstance3D.new()
-			part.mesh = HexSheet.build(map.grid, chunks[chunk], far_cuts if is_far else near_cuts)
-			part.material_override = material
-			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			part.extra_cull_margin = depth * map.grid.hex_size * 1.5
-			if is_far:
-				part.visibility_range_begin = far
-			else:
-				part.visibility_range_end = far
-			add_child(part)
-			_parts.append(part)
+	_parts = HexSheet.lay(self, map.grid, _snowy.keys(), material, depth * map.grid.hex_size * 1.5,
+			near_cuts, far_cuts, far_from)
 	_settle()
