@@ -12,6 +12,8 @@ uniform float size = 0.0022;
 // In boxes per second of `clock`.
 uniform vec3 drift = vec3(0.03, -0.09, 0.015);
 uniform float sway = 0.012;
+// Times longer than wide, along the way it flies (rain).
+uniform float streak = 1.0;
 uniform float clock = 0.0;
 
 varying float fade;
@@ -24,7 +26,9 @@ void vertex() {
 	at = fract(at - middle / box) - 0.5;
 	fade = 1.0 - smoothstep(0.35, 0.5, max(abs(at.x), max(abs(at.y), abs(at.z))));
 	vec3 view = (VIEW_MATRIX * vec4(middle + at * box, 1.0)).xyz;
-	view.xy += VERTEX.xy * box * size * (0.6 + 0.8 * seed.z);
+	vec2 along = (VIEW_MATRIX * vec4(drift, 0.0)).xy;
+	along = streak > 1.0 && length(along) > 0.0 ? normalize(along) : vec2(0.0, 1.0);
+	view.xy += (vec2(along.y, -along.x) * VERTEX.x + along * VERTEX.y * streak) * box * size * (0.6 + 0.8 * seed.z);
 	POSITION = PROJECTION_MATRIX * vec4(view, 1.0);
 }
 

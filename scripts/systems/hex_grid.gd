@@ -75,6 +75,15 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 	return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
 
 
+## Every hex at most `reach` steps from `hex`, itself included.
+static func within(hex: Vector2i, reach: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for q in range(-reach, reach + 1):
+		for r in range(maxi(-reach, -q - reach), mini(reach, -q + reach) + 1):
+			found.append(hex + Vector2i(q, r))
+	return found
+
+
 ## `offset` turned `steps` times 60 degrees clockwise (seen from above), so
 ## DIRECTIONS[k] becomes DIRECTIONS[k + steps]. Negative steps turn the other
 ## way.

@@ -20,6 +20,9 @@ static var last_played: Island
 @export var smoke: AshSmoke
 @export var events: IslandEvents
 @export var reward_system: RewardSystem
+@export var tower_builder: TowerBuilder
+@export var formation_system: FormationSystem
+@export var road_works: RoadWorks
 
 
 ## Leaves the current scene for `chosen`.
@@ -45,8 +48,20 @@ func _enter_tree() -> void:
 	smoke.is_on = island.has_smoke
 	events.event_scene = island.event
 	reward_system.island_buildings = island.buildings
+	_hand_out(Campaign.current())
 	if island.look != null:
 		_put_on(island.look)
+
+
+## Leaves only what the player has: towers, and what was unlocked.
+func _hand_out(campaign: Campaign) -> void:
+	tower_builder.available = campaign.towers_on(island)
+	var locked := campaign.locked_items()
+	reward_system.locked_buildings = locked
+	formation_system.recipes = formation_system.recipes.filter(
+			func(recipe: FormationRecipe) -> bool: return not locked.has(recipe))
+	road_works.kinds = road_works.kinds.filter(
+			func(kind: RoadWorkKind) -> bool: return not locked.has(kind))
 
 
 func _put_on(look: IslandLook) -> void:

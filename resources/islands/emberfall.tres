@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/events/ash_cloud.tscn" id="event"]
 [ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
 [ext_resource type="Resource" path="res://resources/buildings/beacon.tres" id="b_beacon"]
+[ext_resource type="PackedScene" path="res://scenes/net_tower.tscn" id="t_net"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
 script = ExtResource("capital_goal")
@@ -49,6 +50,7 @@ has_smoke = true
 top_level = 30
 event = ExtResource("event")
 buildings = Array[ExtResource("building")]([ExtResource("b_beacon")])
-renown_needed = 0
+towers = Array[PackedScene]([ExtResource("t_net")])
+renown_needed = 9
 sea_position = Vector2(0.49, 0.15)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

@@ -9,6 +9,10 @@ extends Tower
 ## With `continuous` (the Inductance upgrade) the strikes become one steady
 ## arc: it strikes every fire_interval (short), stays on its target until that
 ## dies or leaves, and hits harder the longer it does.
+##
+## In a Thunderstorm it catches lightning that comes down near it and stores it
+## (store_bolt()). A stored bolt goes off with one of its next strikes and runs
+## through everyone it can jump to, however many there are.
 
 ## Jumps after the first strike.
 @export_range(0, 10) var jumps: int = 4
@@ -34,7 +38,23 @@ extends Tower
 ## damage, and the seconds on one target that takes.
 @export_range(0.0, 5.0, 0.05) var arc_growth: float = 1.0
 @export_range(0.1, 10.0, 0.1) var arc_growth_seconds: float = 2.5
+@export_group("Stored bolts")
+## Bolts it can hold at once.
+@export_range(1, 10) var most_stored: int = 3
+## What a stored bolt does to each enemy, in seconds' worth of the tower's own
+## damage.
+@export var bolt_seconds: float = 6.0
+## It keeps a bolt until it would run through this many enemies, or until it
+## has had something to shoot at for bolt_patience seconds.
+@export_range(1, 20) var bolt_wants: int = 3
+@export var bolt_patience: float = 4.0
 @export_group("")
+
+## Seconds a stored bolt stays on screen, and how much wider it is.
+const BURST_SECONDS := 0.4
+const BURST_WIDTH := 2.2
+## Seconds the sparks round a tower with a stored bolt keep one shape.
+const SPARK_FLICKER := 0.07
 
 ## Seconds before a steady arc can hold an enemy in place again (separate
 ## strikes are far enough apart).
@@ -54,6 +74,13 @@ var _links_left := 0.0
 ## When each enemy may be held in place again (instance id → seconds left).
 var _stun_waits: Dictionary[int, float] = {}
 var _shape := RandomNumberGenerator.new()
+## Bolts it holds, and how long it has had a target for the next one.
+var stored := 0
+var _bolt_waited := 0.0
+var _burst: MeshInstance3D
+var _burst_left := 0.0
+var _sparks: MeshInstance3D
+var _spark_wait := 0.0
 
 
 func _init() -> void:
@@ -63,17 +90,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	_bolt = MeshInstance3D.new()
+	_bolt = LightningMesh.make_node(bolt_color)
 	_bolt.name = "Bolt"
-	_bolt.top_level = true
-	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_material = StandardMaterial3D.new()
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_material.albedo_color = bolt_color
-	_bolt.material_override = _material
+	_material = _bolt.material_override
 	add_child(_bolt)
+	_burst = LightningMesh.make_node(bolt_color.lightened(0.5))
+	add_child(_burst)
+	_sparks = LightningMesh.make_node(bolt_color.lightened(0.3))
+	add_child(_sparks)
 
 
 func _physics_process(delta: float) -> void:
@@ -85,9 +109,64 @@ func _physics_process(delta: float) -> void:
 		_material.albedo_color.a = clampf(_bolt_left / bolt_time, 0.0, 1.0)
 		if _bolt_left <= 0.0:
 			_bolt.mesh = null
+	if _burst_left > 0.0:
+		_burst_left -= delta
+		(_burst.material_override as StandardMaterial3D).albedo_color.a = clampf(_burst_left / BURST_SECONDS, 0.0, 1.0)
+		if _burst_left <= 0.0:
+			_burst.mesh = null
+	if stored > 0 or _sparks.mesh != null:
+		_show_sparks(delta)
+
+
+## Takes in a bolt from the sky. One too many just goes into the ground.
+func store_bolt() -> void:
+	stored = mini(stored + 1, most_stored)
+
+
+## Lets a stored bolt go if it is worth it: through every enemy it can jump to
+## from the best one in reach.
+func _consider_release() -> void:
+	var targets := find_targets(1)
+	if targets.is_empty():
+		return
+	var chain := chain_from(targets[0], {}, true)
+	_bolt_waited += fire_interval
+	if chain.size() < bolt_wants and _bolt_waited < bolt_patience:
+		return
+	stored -= 1
+	_bolt_waited = 0.0
+	var points: Array[Vector3] = [muzzle_position()]
+	for enemy in chain:
+		points.append(enemy.aim_point())
+	_burst.mesh = LightningMesh.build([points], bolt_width * BURST_WIDTH * cell_length,
+			get_viewport().get_camera_3d(), _shape, 4, 0.13)
+	_burst.global_transform = Transform3D.IDENTITY
+	_burst_left = BURST_SECONDS
+	var power := damage / fire_interval * bolt_seconds
+	for enemy in chain:
+		_strike(enemy, power)
+
+
+## Sparks jumping off its tip, more for every bolt it holds.
+func _show_sparks(delta: float) -> void:
+	_spark_wait -= delta
+	if _spark_wait > 0.0:
+		return
+	_spark_wait = SPARK_FLICKER
+	var paths: Array = []
+	var from := muzzle_position()
+	for i in stored * 4:
+		var away := Vector3(_shape.randf_range(-1.0, 1.0), _shape.randf_range(-0.3, 1.0),
+				_shape.randf_range(-1.0, 1.0)).normalized()
+		paths.append([from, from + away * _shape.randf_range(0.12, 0.36) * cell_length] as Array[Vector3])
+	_sparks.mesh = null if paths.is_empty() else LightningMesh.build(paths,
+			bolt_width * 0.45 * cell_length, get_viewport().get_camera_3d(), _shape, 3, 0.13)
+	_sparks.global_transform = Transform3D.IDENTITY
 
 
 func _attack() -> bool:
+	if stored > 0:
+		_consider_release()
 	var starts := find_targets(chains)
 	if starts.is_empty():
 		_held = null
@@ -123,7 +202,7 @@ func _attack() -> bool:
 		for i in chain.size():
 			# Worked out before the strike: that may free the enemy.
 			var enemy: Enemy = chain[i]
-			if i > 0 and not (enemy.coating != null and enemy.coating.conducts()):
+			if i > 0 and not enemy.conducts():
 				hit *= damage_falloff
 			_strike(enemy, hit)
 	if continuous:
@@ -198,8 +277,10 @@ func _strike(enemy: Enemy, amount: float) -> void:
 
 
 ## The enemies a strike on `start` hits, in order: from each, the nearest
-## enemy not hit yet within jump_reach (further for a wet one). Enemies in `skip` (struck by another chain) are never jumped to.
-func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy]:
+## enemy not hit yet within jump_reach (further for a wet one). Enemies in
+## `skip` (struck by another chain) are never jumped to. `without_end`: for as
+## long as there is one near enough, not just `jumps` times.
+func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}, without_end := false) -> Array[Enemy]:
 	var chain: Array[Enemy] = [start]
 	var hit: Dictionary[Enemy, bool] = skip.duplicate()
 	hit[start] = true
@@ -218,15 +299,13 @@ func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}) -> Array[Enemy
 				continue
 			var gap := enemy.global_position - current.global_position
 			var apart := Vector2(gap.x, gap.z).length()
-			var reach := jump_reach
-			if enemy.coating != null:
-				reach += enemy.coating.lightning_leap()
+			var reach := jump_reach + enemy.lightning_leap()
 			if apart <= reach * cell_length and apart < best_distance:
 				best = enemy
 				best_distance = apart
 		if best == null:
 			break
-		if not _is_free_jump(best):
+		if not without_end and not _is_free_jump(best):
 			if jumps_left == 0:
 				break
 			jumps_left -= 1

@@ -64,6 +64,11 @@ func has_paid_before(goal: IslandGoal) -> bool:
 	return _paid_before.has(goal.id)
 
 
+## Whether the island hadn't been won in any game before this one.
+func is_first_win() -> bool:
+	return won and _paid_before.is_empty()
+
+
 ## The renown this game has brought: none unless the island is won.
 func renown() -> int:
 	var sum := 0

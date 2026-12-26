@@ -9,17 +9,12 @@ extends Reward
 @export var towers: Array[PackedScene] = []
 
 
-## Only when one of its towers can be built (is in the tower builder's list).
+## Only when the player has one of its towers here.
 ## Formation towers alone don't count: they come from buildable ones.
 func is_available(system: RewardSystem) -> bool:
 	if system.tower_builder == null:
 		return true
-	for scene in towers:
-		if scene != null and system.tower_builder.tower_scenes.any(
-				func(buildable: PackedScene) -> bool: return buildable != null \
-						and buildable.resource_path == scene.resource_path):
-			return true
-	return false
+	return towers.any(system.tower_builder.is_available)
 
 
 func on_started(system: RewardSystem) -> void:

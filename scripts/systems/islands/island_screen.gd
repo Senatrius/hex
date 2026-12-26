@@ -70,6 +70,9 @@ func _show_results() -> void:
 	if run.won:
 		_earned.text = "%s +%d   (%d of %d on this island)" % [currency_name, run.renown(),
 				Progress.renown_on(run.island), run.island.full_renown()]
+		if run.is_first_win() and not run.island.towers.is_empty():
+			_earned.text += "\nNew on every island: %s" % " and ".join(
+					run.island.towers.map(Campaign.tower_name))
 	else:
 		_earned.text = "Goals only count once the capital is yours."
 	_continue.visible = not run.over

@@ -18,7 +18,8 @@ var _waited := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if get_tree().get_first_node_in_group(Enemy.GROUP) != null:
+	if get_tree().get_first_node_in_group(Enemy.GROUP) != null \
+			and not formation.members().any(func(tower: Tower) -> bool: return tower.is_out()):
 		charge = minf(charge + delta / charge_seconds, 1.0)
 		if charge >= 1.0:
 			_waited += delta

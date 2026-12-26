@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/weather/weather.gd" id="1_weather"]
+[ext_resource type="Shader" path="res://assets/shaders/weather.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://scripts/systems/weather/sky_flash.gd" id="3_flash"]
+
+[sub_resource type="ShaderMaterial" id="Material_rain"]
+render_priority = 4
+shader = ExtResource("2_shader")
+shader_parameter/color = Color(0.74, 0.83, 0.92, 1)
+shader_parameter/opacity = 0.42
+shader_parameter/size = 0.0012
+shader_parameter/drift = Vector3(0.28, -1.15, 0.06)
+shader_parameter/sway = 0.0
+shader_parameter/streak = 22.0
+
+[node name="Rainfall" type="Node3D"]
+
+[node name="Rain" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Material_rain")
+script = ExtResource("1_weather")
+flakes = 2600
+usual = 0.22
+gust_speed = 1.35
+
+[node name="Lightning" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819, -0.485, 0.306, 0, 0.534, 0.846, -0.574, -0.693, 0.437, 0, 0, 0)
+light_color = Color(0.78, 0.87, 1, 1)
+light_energy = 0.0
+script = ExtResource("3_flash")

@@ -4,6 +4,20 @@ extends RefCounted
 ## the mesh to a node at the origin.
 
 
+## A node for such a mesh: unlit, see-through, and staying at the origin.
+static func make_node(color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.top_level = true
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	node.material_override = material
+	return node
+
+
 ## Ribbons `width` wide through each of `paths` (arrays of points), kinked
 ## `kinks` times between two points by up to `jag` of their distance. `rng`
 ## decides the shape: the same seed draws the same bolt.

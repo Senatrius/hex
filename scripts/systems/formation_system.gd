@@ -273,7 +273,9 @@ func load_state(state: Dictionary) -> void:
 	for saved: Dictionary in state["formations"]:
 		var recipe: FormationRecipe = load(saved["recipe"])
 		var core: Tower = tower_builder.towers.get(saved["core"])
-		var formation := _match(recipe, core) if core != null and can_take(core, recipe) else null
+		# It may not be unlocked, in a game from before it had to be.
+		var formation := _match(recipe, core) if recipes.has(recipe) and core != null \
+				and can_take(core, recipe) else null
 		if formation == null:
 			continue
 		_form(formation)

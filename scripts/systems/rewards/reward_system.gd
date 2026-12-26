@@ -26,6 +26,8 @@ var active: Array[Reward] = []
 ## What every settlement can build on this island besides its kind's own
 ## (Island.buildings). Set by IslandScene.
 var island_buildings: Array[Building] = []
+## What the player hasn't unlocked yet (see Campaign). Set by IslandScene.
+var locked_buildings: Array = []
 ## Each settlement's kind, by site index (see _assign_pools()).
 var pools: Dictionary[int, RewardPool] = {}
 ## Effects running, by the reward that started each (see EffectReward).
@@ -47,7 +49,10 @@ func pool_of(site: MapSite) -> RewardPool:
 ## What `site` can add once it is captured: what only this island has first.
 func buildings_of(site: MapSite) -> Array[Building]:
 	var pool := pool_of(site)
-	return island_buildings + pool.buildings if pool != null else ([] as Array[Building])
+	if pool == null:
+		return []
+	return (island_buildings + pool.buildings).filter(
+			func(building: Building) -> bool: return not locked_buildings.has(building))
 
 
 ## Switches `reward` on for the whole island.

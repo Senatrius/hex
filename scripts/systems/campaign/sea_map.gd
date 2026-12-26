@@ -1,7 +1,7 @@
 class_name SeaMap
 extends Control
 ## The sea with the campaign's islands: which are open, what is done on each,
-## and sailing to one. The game starts here. Placeholder until there is a
+## spending the renown earned there (UnlockScreen), and sailing to one. The game starts here. Placeholder until there is a
 ## proper one.
 
 @export var campaign: Campaign
@@ -19,6 +19,10 @@ var _islands: Array[SeaIsland] = []
 var _chosen: Island
 var _title: Label
 var _state: Label
+var _towers: Label
+var _total: Label
+var _open_unlocks: Button
+var _unlocks: UnlockScreen
 var _goals: VBoxContainer
 var _sail: Button
 
@@ -28,6 +32,7 @@ func _ready() -> void:
 	var start := IslandScene.last_played
 	if not campaign.islands.has(start):
 		start = campaign.islands[0]
+	_refresh()
 	choose(start)
 
 
@@ -40,6 +45,9 @@ func choose(island: Island) -> void:
 	var wave := IslandSave.saved_wave(island)
 	_title.text = island.display_name
 	_state.text = _state_of(island)
+	_towers.text = _towers_of(island)
+	_towers.modulate = met_color if Progress.has_won(island) else Color.WHITE
+	_towers.visible = not island.towers.is_empty()
 	_sail.text = "Continue" if wave >= 0 else "Set sail"
 	_sail.disabled = not is_open
 	for row in _goals.get_children():
@@ -62,6 +70,27 @@ func _state_of(island: Island) -> String:
 	if wave >= 0:
 		text += "\nGame in progress, wave %d" % wave
 	return text
+
+
+## What `island` brings.
+func _towers_of(island: Island) -> String:
+	var names := " and ".join(island.towers.map(Campaign.tower_name))
+	return "%s: yours everywhere" % names if Progress.has_won(island) \
+			else "Brings %s. Win here to keep %s." % [names, "it" if island.towers.size() == 1 else "them"]
+
+
+## Shows the renown again, and which islands it opens.
+func _refresh() -> void:
+	_total.text = "%s %d/%d" % [currency_name, Progress.total_renown(), campaign.full_renown()]
+	_open_unlocks.text = "Unlocks (%d to spend)" % Progress.renown_left()
+	for shown in _islands:
+		shown.set_state(_state_of(shown.island))
+
+
+func _on_try_everything(on: bool) -> void:
+	Settings.set_tries_everything(on)
+	_refresh()
+	choose(_chosen)
 
 
 func _sail_there() -> void:
@@ -97,16 +126,20 @@ func _build_ui() -> void:
 		shown.offset_right = half.x
 		shown.offset_top = -half.y
 		shown.offset_bottom = half.y
-		shown.set_state(_state_of(island))
 		shown.pressed.connect(choose.bind(island))
 		_islands.append(shown)
 		generator.free()
 
-	var total := Label.new()
-	total.text = "%s %d/%d" % [currency_name, Progress.total_renown(), campaign.full_renown()]
-	total.add_theme_font_size_override("font_size", 24)
-	total.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 20)
-	add_child(total)
+	var corner := HBoxContainer.new()
+	corner.add_theme_constant_override("separation", 20)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 20)
+	add_child(corner)
+	_total = Label.new()
+	_total.add_theme_font_size_override("font_size", 24)
+	corner.add_child(_total)
+	_open_unlocks = Button.new()
+	_open_unlocks.focus_mode = Control.FOCUS_NONE
+	corner.add_child(_open_unlocks)
 	var quit := Button.new()
 	quit.text = "Quit"
 	quit.focus_mode = Control.FOCUS_NONE
@@ -116,6 +149,20 @@ func _build_ui() -> void:
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	add_child(quit)
 	_build_panel()
+	if OS.is_debug_build():
+		var everything := CheckButton.new()
+		everything.text = "Try everything (debug)"
+		everything.focus_mode = Control.FOCUS_NONE
+		everything.button_pressed = Settings.tries_everything()
+		everything.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+		everything.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		everything.toggled.connect(_on_try_everything)
+		add_child(everything)
+	# Over everything else.
+	_unlocks = UnlockScreen.new(campaign, currency_name)
+	add_child(_unlocks)
+	_unlocks.changed.connect(_refresh)
+	_open_unlocks.pressed.connect(_unlocks.open)
 
 
 func _build_panel() -> void:
@@ -142,6 +189,9 @@ func _build_panel() -> void:
 	column.add_child(_title)
 	_state = Label.new()
 	column.add_child(_state)
+	_towers = Label.new()
+	_towers.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_towers)
 	_goals = VBoxContainer.new()
 	column.add_child(_goals)
 	_sail = Button.new()

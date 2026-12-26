@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EffectReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effect_reward.gd" id="1_reward"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/coil_works.tscn" id="2_effect"]
+
+[resource]
+script = ExtResource("1_reward")
+display_name = "Coil works"
+description = "Lightning towers within 3 hexes of each other keep an arc running between them, up to two each. It shocks every enemy that goes through."
+effect = ExtResource("2_effect")

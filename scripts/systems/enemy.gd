@@ -47,6 +47,10 @@ static var blocked_cells: Dictionary[Vector2i, Object] = {}
 static var region_effects: Dictionary[Vector2i, PackedFloat32Array] = {}
 ## Hexes nobody can see into (see AshSmoke).
 static var smoke: Dictionary[Vector2i, bool] = {}
+## The water everyone is wet with while it rains, or null (see Thunderstorm),
+## and how many times faster it puts out whoever burns.
+static var rain: Liquid
+static var rain_quench := 1.0
 ## Enemies on the map that have a bubble, up or not.
 static var _bubble_carriers: Array[Enemy] = []
 
@@ -523,6 +527,17 @@ func coat(spray: Spray, share: float) -> bool:
 	return covered
 
 
+## Cells further lightning can jump to it: it is wet from a spray or the rain.
+func lightning_leap() -> float:
+	return maxf(coating.lightning_leap() if coating != null else 0.0,
+			rain.lightning_leap if rain != null else 0.0)
+
+
+## Whether lightning jumping to it loses none of its strength.
+func conducts() -> bool:
+	return (rain != null and rain.conducts) or (coating != null and coating.conducts())
+
+
 ## Whether `node` is one of the signs drawn on it (bubble, flame…), not its
 ## model.
 func _is_marking(node: Node) -> bool:
@@ -551,7 +566,7 @@ func is_burning() -> bool:
 
 
 func _burn(delta: float) -> void:
-	_burn_left -= delta
+	_burn_left -= delta * rain_quench
 	if _burn_spreads:
 		_spread_in -= delta
 		if _spread_in <= 0.0:

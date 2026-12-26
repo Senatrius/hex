@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EffectReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/effect_reward.gd" id="1_reward"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/storm_mast.tscn" id="2_effect"]
+
+[resource]
+script = ExtResource("1_reward")
+display_name = "Storm mast"
+description = "Your settlements catch lightning that comes down within 3 hexes of them, and pass it on to the nearest lightning tower."
+effect = ExtResource("2_effect")

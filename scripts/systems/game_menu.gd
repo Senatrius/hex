@@ -94,6 +94,12 @@ func _build_ui() -> void:
 	column.add_child(_make_button("Save and leave", _on_leave))
 	_start_over = _make_button("Start over", _on_start_over)
 	column.add_child(_start_over)
+	var flashes := CheckButton.new()
+	flashes.text = "Lightning flashes"
+	flashes.focus_mode = Control.FOCUS_NONE
+	flashes.button_pressed = Settings.flashes()
+	flashes.toggled.connect(Settings.set_flashes)
+	column.add_child(flashes)
 
 
 func _make_button(text: String, pressed: Callable) -> Button:

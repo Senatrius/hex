@@ -20,6 +20,9 @@ extends Resource
 @export var event: PackedScene
 ## What every settlement on it can build, besides what its kind can.
 @export var buildings: Array[Building] = []
+## The towers it brings: there to build on it, and on every other island once
+## it is won.
+@export var towers: Array[PackedScene] = []
 ## Renown the player must have earned, over all islands, before it opens. Keep
 ## it low enough that winning the islands before it is always enough.
 @export_range(0, 500) var renown_needed: int = 0

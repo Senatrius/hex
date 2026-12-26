@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
 [ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
 [ext_resource type="Resource" path="res://resources/maps/heightmap2.tres" id="map"]
+[ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
 script = ExtResource("capital_goal")
@@ -40,6 +41,7 @@ script = ExtResource("1_island")
 id = &"test_island"
 display_name = "The island"
 map_data = ExtResource("map")
-renown_needed = 0
-sea_position = Vector2(0.48, 0.62)
+towers = Array[PackedScene]([ExtResource("t_sniper")])
+renown_needed = 3
+sea_position = Vector2(0.515, 0.62)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

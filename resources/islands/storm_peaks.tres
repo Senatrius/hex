@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="Island" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="1_island"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/settlements_goal.gd" id="settlements_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/chests_goal.gd" id="chests_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
+[ext_resource type="Resource" path="res://resources/maps/06_storm_peaks.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/looks/storm/storm_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/thunderstorm.tscn" id="event"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/buildings/storm_mast.tres" id="b_storm_mast"]
+[ext_resource type="Resource" path="res://resources/buildings/coil_works.tres" id="b_coil_works"]
+[ext_resource type="PackedScene" path="res://scenes/chain_tower.tscn" id="t_chain"]
+
+[sub_resource type="Resource" id="Goal_capital_goal"]
+script = ExtResource("capital_goal")
+id = &"capital"
+renown = 3
+
+[sub_resource type="Resource" id="Goal_settlements_goal"]
+script = ExtResource("settlements_goal")
+id = &"settlements"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_chests_goal"]
+script = ExtResource("chests_goal")
+id = &"chests"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_camp_health_goal"]
+script = ExtResource("camp_health_goal")
+id = &"unharmed"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_fast_goal"]
+script = ExtResource("fast_goal")
+id = &"fast"
+renown = 1
+by_wave = 25
+
+[resource]
+script = ExtResource("1_island")
+id = &"storm_peaks"
+display_name = "Storm Peaks"
+map_data = ExtResource("map")
+look = ExtResource("look")
+top_level = 24
+event = ExtResource("event")
+buildings = Array[ExtResource("building")]([ExtResource("b_storm_mast"), ExtResource("b_coil_works")])
+towers = Array[PackedScene]([ExtResource("t_chain")])
+renown_needed = 12
+sea_position = Vector2(0.32, 0.42)
+goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

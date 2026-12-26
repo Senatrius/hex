@@ -22,6 +22,8 @@ enum Ground {
 
 ## Every tower is in this group.
 const GROUP := &"towers"
+## Laid over a tower that is knocked out.
+const OUT_OVERLAY: Material = preload("res://resources/towers/knocked_out.tres")
 
 ## Shown on the build button.
 @export var display_name: String = "Tower"
@@ -130,6 +132,8 @@ var _outside_changes: Dictionary[StringName, Array] = {}
 var _focus: Dictionary[int, int] = {}
 ## Gold spent levelling it up (refunded like its build cost when sold).
 var invested := 0
+## Seconds it is still knocked out for (see knock_out()).
+var _out_left := 0.0
 ## Whether the last shot_damage() rolled a critical hit.
 var last_shot_crit := false
 
@@ -316,7 +320,29 @@ func cell_position(hex: Vector2i, on_road: bool = false) -> Vector3:
 	return map_transform * spot
 
 
+## Puts it out of action for `seconds`: it doesn't shoot, and shows it.
+func knock_out(seconds: float) -> void:
+	if not is_out():
+		_show_out(true)
+	_out_left = maxf(_out_left, seconds)
+
+
+func is_out() -> bool:
+	return _out_left > 0.0
+
+
+func _show_out(on: bool) -> void:
+	for part in _model_parts:
+		for node in [part] + part.find_children("*", "MeshInstance3D", true, false):
+			if node is MeshInstance3D:
+				node.material_overlay = OUT_OVERLAY if on else null
+
+
 func _physics_process(delta: float) -> void:
+	if is_out():
+		_out_left -= delta
+		if not is_out():
+			_show_out(false)
 	_cooldown -= delta
 	if spin_up > 0.0:
 		# Still counting down from a shot: it is shooting.
@@ -325,7 +351,7 @@ func _physics_process(delta: float) -> void:
 	# Sold or replaced: it goes at the end of the frame and must not fire first.
 	if _cooldown > 0.0 or is_queued_for_deletion():
 		return
-	if not dormant and _attack():
+	if not dormant and not is_out() and _attack():
 		# Carry over the time the tick overshot by, so it fires at its real
 		# rate at any tick rate (at most once a tick).
 		_cooldown = maxf(_cooldown + fire_interval / (1.0 + spin_up * _spin), 0.0)

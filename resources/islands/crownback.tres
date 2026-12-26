@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/events/blizzard.tscn" id="event"]
 [ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
 [ext_resource type="Resource" path="res://resources/buildings/hearth.tres" id="b_hearth"]
+[ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="t_flame"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
 script = ExtResource("capital_goal")
@@ -47,6 +48,7 @@ map_data = ExtResource("map")
 look = ExtResource("look")
 event = ExtResource("event")
 buildings = Array[ExtResource("building")]([ExtResource("b_hearth")])
-renown_needed = 0
+towers = Array[PackedScene]([ExtResource("t_flame")])
+renown_needed = 6
 sea_position = Vector2(0.8, 0.26)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

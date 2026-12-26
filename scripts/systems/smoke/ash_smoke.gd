@@ -215,16 +215,8 @@ func _find_smoke() -> Dictionary[Vector2i, bool]:
 
 static func _clear(smoke: Dictionary[Vector2i, bool], clearers: Dictionary[Vector2i, int]) -> void:
 	for hex in clearers:
-		for other in _within(hex, clearers[hex]):
+		for other in HexGrid.within(hex, clearers[hex]):
 			smoke.erase(other)
-
-
-static func _within(hex: Vector2i, reach: int) -> Array[Vector2i]:
-	var found: Array[Vector2i] = []
-	for q in range(-reach, reach + 1):
-		for r in range(maxi(-reach, -q - reach), mini(reach, -q + reach) + 1):
-			found.append(hex + Vector2i(q, r))
-	return found
 
 
 # --- The look ---

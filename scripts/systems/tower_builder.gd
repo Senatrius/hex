@@ -109,6 +109,9 @@ const MOST_CHOICES := 4
 ## How far the target cells float above the terrain top (or water).
 @export var highlight_lift: float = 0.03
 
+## The towers the player has here, out of tower_scenes: the others can't be
+## built. Empty: all of them. Set by IslandScene.
+var available: Array[PackedScene] = []
 ## Every tower, by the cell it stands on.
 var towers: Dictionary[Vector2i, Tower] = {}
 ## Set by RegionEffects (this script doesn't know it): the stat changes a
@@ -277,9 +280,14 @@ func _turn_from(event: InputEvent) -> int:
 	return 0
 
 
+## Whether the player has the tower `scene` makes on this island.
+func is_available(scene: PackedScene) -> bool:
+	return tower_scenes.has(scene) and (available.is_empty() or available.has(scene))
+
+
 func can_start_placing(kind: int) -> bool:
 	var road := road_builder.network
-	return road != null and road.has_road() and treasury.can_afford(kinds[kind].cost)
+	return is_available(kinds[kind].scene) and road != null and road.has_road() and treasury.can_afford(kinds[kind].cost)
 
 
 ## Whether a tower of `kind` (the one being placed if -1; a plain land tower
@@ -612,6 +620,7 @@ func _refresh() -> void:
 		return
 	for index in kinds.size():
 		var button := _buttons[index]
+		button.visible = is_available(kinds[index].scene)
 		button.disabled = placing != index and not can_start_placing(index)
 		button.set_pressed_no_signal(placing == index)
 	var cells := _shown_cells()
