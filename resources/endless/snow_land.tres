@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MapRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/mapgen/map_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+one_land = 3.5
+two_lands = 1.0
+isles = 0.6
+land = 0.41
+plateaus = 0.18
+ridges = 0.14
+ridge_top = 12
+ridge_foot = 8
+rivers = 0.035
+lakes = 0.05
+woods = 0.12
+rocks = 0.05
+deep_snow = 0.38
+landmarks = PackedInt32Array(4, 6, 9, 8, 6, 4, 9, 5)

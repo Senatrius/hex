@@ -263,6 +263,7 @@ func _raise_plume() -> void:
 	if _crater == HexGrid.NO_HEX or plume_scene == null:
 		return
 	_plume = plume_scene.instantiate()
-	add_child(_plume)
+	# Before it is in the tree: its smoke starts as if it had been there a while.
 	_plume.position = map.grid.axial_to_world(_crater) \
 			+ Vector3.UP * map.grid.level_to_y(map.grid.get_height(_crater))
+	add_child(_plume)

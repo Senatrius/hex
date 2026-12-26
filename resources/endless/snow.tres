@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="1_biome"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/endless/snow_land.tres" id="land"]
+[ext_resource type="Resource" path="res://resources/looks/snow/snow_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/blizzard.tscn" id="event"]
+[ext_resource type="Resource" path="res://resources/buildings/hearth.tres" id="b_hearth"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"snow"
+display_name = "Crownback"
+summary = "Deep snow slows the enemy. Blizzards come over it."
+recipe = ExtResource("land")
+look = ExtResource("look")
+event = ExtResource("event")
+buildings = Array[ExtResource("building")]([ExtResource("b_hearth")])

@@ -34,9 +34,20 @@ func _refresh() -> void:
 	visible = run.island != null
 	if run.island == null:
 		return
+	if run.island is EndlessIsland:
+		# Only a line to read.
+		_toggle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_toggle.text = "Capitals %d/%d   Best wave %d" % [run.wave_spawner.capitals_taken(),
+				run.wave_spawner.capital_count(), _best_wave()]
+		return
 	var goals := run.island.goals
 	_toggle.text = "Goals %d/%d" % [goals.filter(run.is_met).size(), goals.size()]
 	_list_goals(_goals)
+
+
+func _best_wave() -> int:
+	var island := run.island as EndlessIsland
+	return EndlessRecords.best_wave(island.biome, island.map_size)
 
 
 func _list_goals(box: VBoxContainer) -> void:
@@ -67,7 +78,11 @@ func _show_results() -> void:
 	_stats.text = "Wave %d     Enemies beaten %d     Camp health %d/%d" % [run.wave_spawner.wave,
 			run.kills, run.wave_spawner.camp_health, run.full_camp_health]
 	_list_goals(_results)
-	if run.won:
+	if run.island is EndlessIsland:
+		_earned.text = "Capitals taken %d of %d\n%s" % [run.wave_spawner.capitals_taken(),
+				run.wave_spawner.capital_count(),
+				"A new record!" if run.is_record else "Your best here is wave %d." % _best_wave()]
+	elif run.won:
 		_earned.text = "%s +%d   (%d of %d on this island)" % [currency_name, run.renown(),
 				Progress.renown_on(run.island), run.island.full_renown()]
 		if run.is_first_win() and not run.island.towers.is_empty():

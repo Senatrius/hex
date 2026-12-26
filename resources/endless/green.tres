@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="1_biome"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/endless/green_land.tres" id="land"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"green"
+display_name = "Greenveil"
+summary = "Plain country, with rivers to cross and woods to clear."
+recipe = ExtResource("land")

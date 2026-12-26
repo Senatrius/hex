@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/systems/campaign/sea_map.gd" id="1_sea"]
 [ext_resource type="Resource" path="res://resources/campaign.tres" id="2_campaign"]
 [ext_resource type="PackedScene" uid="uid://dxtiuelwvhdsu" path="res://scenes/map.tscn" id="3_map"]
+[ext_resource type="Resource" path="res://resources/endless/endless.tres" id="4_endless"]
 
 [node name="SeaMap" type="Control"]
 layout_mode = 3
@@ -13,4 +14,5 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_sea")
 campaign = ExtResource("2_campaign")
+endless = ExtResource("4_endless")
 map_scene = ExtResource("3_map")

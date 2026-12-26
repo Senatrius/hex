@@ -1,10 +1,12 @@
 class_name SeaMap
 extends Control
 ## The sea with the campaign's islands: which are open, what is done on each,
-## spending the renown earned there (UnlockScreen), and sailing to one. The game starts here. Placeholder until there is a
-## proper one.
+## spending the renown earned there (UnlockScreen), and sailing to one or into
+## an endless game (EndlessScreen). The game starts here. Placeholder until
+## there is a proper one.
 
 @export var campaign: Campaign
+@export var endless: EndlessMode
 ## Tells what the numbers painted on the maps mean, for the pictures.
 @export var map_scene: PackedScene
 @export var currency_name: String = "Renown"
@@ -23,6 +25,7 @@ var _towers: Label
 var _total: Label
 var _open_unlocks: Button
 var _unlocks: UnlockScreen
+var _endless: EndlessScreen
 var _goals: VBoxContainer
 var _sail: Button
 
@@ -140,6 +143,10 @@ func _build_ui() -> void:
 	_open_unlocks = Button.new()
 	_open_unlocks.focus_mode = Control.FOCUS_NONE
 	corner.add_child(_open_unlocks)
+	var endless_button := Button.new()
+	endless_button.text = "Endless"
+	endless_button.focus_mode = Control.FOCUS_NONE
+	corner.add_child(endless_button)
 	var quit := Button.new()
 	quit.text = "Quit"
 	quit.focus_mode = Control.FOCUS_NONE
@@ -163,6 +170,12 @@ func _build_ui() -> void:
 	add_child(_unlocks)
 	_unlocks.changed.connect(_refresh)
 	_open_unlocks.pressed.connect(_unlocks.open)
+	_endless = EndlessScreen.new(endless, map_scene)
+	add_child(_endless)
+	endless_button.pressed.connect(_endless.open)
+	# Back where the player came from.
+	if IslandScene.last_played is EndlessIsland:
+		_endless.open()
 
 
 func _build_panel() -> void:

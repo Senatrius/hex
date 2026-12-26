@@ -8,7 +8,9 @@ extends Node3D
 ## reach the camp don't hurt it; they break the siege once siege_break of the
 ## garrison gets through, and the rest go back inside (full strength again next
 ## time). Killing the whole garrison captures the settlement (see
-## RoadNetwork.capture()); capturing the capital wins the island.
+## RoadNetwork.capture()); capturing the last capital wins the island (most have
+## only one). Where there are several, each one taken makes the waves tougher
+## and pay more (see WaveProfile).
 ##
 ## Raiders: once the player holds a settlement (not the capital), every
 ## raider_every-th enemy coming out of each hostile settlement is a raider
@@ -31,7 +33,7 @@ signal wave_finished(wave: int)
 signal camp_destroyed
 signal siege_won(site: MapSite)
 signal siege_broken(site: MapSite)
-## The capital was captured.
+## The last capital was captured.
 signal island_captured
 ## A raider got to a captured settlement.
 signal settlement_raided(site: MapSite)
@@ -150,7 +152,7 @@ var _siege_route: RoadNetwork.Route
 var _garrison_to_spawn := 0
 var _garrison_alive := 0
 ## Gold earned from the garrison that isn't a whole piece yet.
-var _garrison_gold := 0.0
+var _part_gold := 0.0
 ## Garrison enemies that got through to the camp this siege.
 var _breaches := 0
 var _besiege_button: Button
@@ -328,7 +330,26 @@ func _drop_lost_ends() -> void:
 
 ## What enemies' health is multiplied by in wave `number`.
 func health_factor(number: int) -> float:
-	return profile.health_factor(number) if profile != null else 1.0
+	if profile == null:
+		return 1.0
+	return profile.health_factor(number) * (1.0 + profile.health_per_capital * capitals_taken())
+
+
+## What the gold enemies pay is multiplied by.
+func pay_factor() -> float:
+	return 1.0 if profile == null else 1.0 + profile.pay_per_capital * capitals_taken()
+
+
+func capital_count() -> int:
+	return road_builder.map.sites.filter(func(site: MapSite) -> bool: return site.is_capital()).size()
+
+
+func capitals_taken() -> int:
+	var road := road_builder.network
+	if road == null:
+		return 0
+	return road.captured.keys().filter(
+			func(index: int) -> bool: return road.sites[index].is_capital()).size()
 
 
 ## The kinds of wave `number`'s enemies with `ends` spawn points, in order,
@@ -459,7 +480,7 @@ func start_wave(site: MapSite = null) -> void:
 	_siege = site
 	_garrison_to_spawn = 0
 	_garrison_alive = 0
-	_garrison_gold = 0.0
+	_part_gold = 0.0
 	_breaches = 0
 	_message = ""
 	if site != null:
@@ -617,19 +638,20 @@ func _on_enemy_reached_camp(enemy: Enemy) -> void:
 func _on_enemy_died(enemy: Enemy) -> void:
 	_alive -= 1
 	if treasury != null:
-		treasury.earn(_garrison_pay(enemy) if enemy.garrison else enemy.bounty)
+		treasury.earn(_pay(enemy))
 	if enemy.garrison:
 		_garrison_alive -= 1
 		if _siege != null and _garrison_to_spawn == 0 and _garrison_alive == 0:
 			_win_siege()
 
 
-## What a garrison enemy pays: garrison_bounty of its bounty, in whole gold
-## (what is left over goes to the next one).
-func _garrison_pay(enemy: Enemy) -> int:
-	_garrison_gold += enemy.bounty * garrison_bounty
-	var whole := floori(_garrison_gold)
-	_garrison_gold -= whole
+## What `enemy` pays (the garrison's only garrison_bounty of it), in whole gold:
+## what is left over goes to the next one.
+func _pay(enemy: Enemy) -> int:
+	_part_gold += enemy.bounty * pay_factor() * (garrison_bounty if enemy.garrison else 1.0)
+	# A sum of parts can end up a hair below the whole.
+	var whole := floori(_part_gold + 0.0001)
+	_part_gold -= whole
 	return whole
 
 
@@ -651,8 +673,12 @@ func _win_siege() -> void:
 	road_builder.refresh()
 	siege_won.emit(site)
 	if site.is_capital():
-		_message = "The capital is yours: island captured!"
-		island_captured.emit()
+		var left := capital_count() - capitals_taken()
+		if left > 0:
+			_message = "A capital is yours, and the enemy is angry: tougher waves that pay more. %d left." % left
+		else:
+			_message = "The capital is yours: island captured!"
+			island_captured.emit()
 	_refresh_ui()
 
 

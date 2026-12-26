@@ -42,6 +42,17 @@ func set_up(map: MapGenerator) -> void:
 		look.dress(map)
 
 
+## Whether it is played until the camp falls, with nothing to win (see
+## EndlessIsland).
+func is_endless() -> bool:
+	return false
+
+
+## What its save keeps besides the game, for islands that aren't files.
+func origin() -> Dictionary:
+	return {}
+
+
 ## The renown there is to earn on it.
 func full_renown() -> int:
 	var sum := 0

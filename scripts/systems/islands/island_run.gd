@@ -5,6 +5,9 @@ extends Node
 ## open. What was reached by then stays reached, even if the camp falls later.
 ## IslandScreen shows it all.
 ##
+## An endless island has nothing to win: the game goes on until the camp falls,
+## and the furthest wave cleared is kept (EndlessRecords).
+##
 ## Scene setup: a node with this script in the main scene.
 
 ## A goal was met or may have come closer.
@@ -26,6 +29,8 @@ var over := false
 var full_camp_health := 0
 ## Enemies killed so far.
 var kills := 0
+## An endless game got further than any before it.
+var is_record := false
 
 var _met: Dictionary[IslandGoal, bool] = {}
 var _announced := false
@@ -122,7 +127,7 @@ func _on_enemy_spawned(enemy: Enemy) -> void:
 
 
 func _on_island_captured() -> void:
-	if won or island == null:
+	if won or island == null or island.is_endless():
 		return
 	won = true
 	for goal in island.goals:
@@ -132,7 +137,9 @@ func _on_island_captured() -> void:
 	goals_changed.emit()
 
 
-func _on_wave_finished(_wave: int) -> void:
+func _on_wave_finished(wave: int) -> void:
+	if island is EndlessIsland and EndlessRecords.report(island, wave):
+		is_record = true
 	goals_changed.emit()
 	if won and not _announced:
 		_announced = true
@@ -150,6 +157,7 @@ func save_state() -> Dictionary:
 	return {
 		"won": won,
 		"kills": kills,
+		"is_record": is_record,
 		"met": _met.keys().map(func(goal: IslandGoal) -> StringName: return goal.id),
 		"paid_before": _paid_before,
 	}
@@ -160,6 +168,7 @@ func load_state(state: Dictionary) -> void:
 	# Its results have been shown.
 	_announced = won
 	kills = state["kills"]
+	is_record = state.get("is_record", false)
 	_paid_before = state["paid_before"]
 	_met.clear()
 	for goal in island.goals:

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EndlessMode" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/endless_mode.gd" id="1_mode"]
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="2_biome"]
+[ext_resource type="Script" path="res://scripts/systems/endless/map_size.gd" id="3_size"]
+[ext_resource type="Resource" path="res://resources/endless/green.tres" id="green"]
+[ext_resource type="Resource" path="res://resources/endless/snow.tres" id="snow"]
+[ext_resource type="Resource" path="res://resources/endless/volcano.tres" id="volcano"]
+[ext_resource type="Resource" path="res://resources/endless/storm.tres" id="storm"]
+[ext_resource type="Resource" path="res://resources/waves/endless.tres" id="waves"]
+
+[sub_resource type="Resource" id="small"]
+script = ExtResource("3_size")
+id = &"small"
+display_name = "Small"
+hexes = 48
+capitals = 2
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("3_size")
+id = &"medium"
+display_name = "Medium"
+hexes = 64
+capitals = 3
+
+[sub_resource type="Resource" id="large"]
+script = ExtResource("3_size")
+id = &"large"
+display_name = "Large"
+hexes = 96
+capitals = 5
+
+[resource]
+script = ExtResource("1_mode")
+biomes = Array[ExtResource("2_biome")]([ExtResource("green"), ExtResource("snow"), ExtResource("volcano"), ExtResource("storm")])
+sizes = Array[ExtResource("3_size")]([SubResource("small"), SubResource("medium"), SubResource("large")])
+waves = ExtResource("waves")

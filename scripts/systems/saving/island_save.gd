@@ -68,6 +68,17 @@ static func saved_wave(island: Island) -> int:
 	return data["systems"]["WaveSpawner"]["wave"]
 
 
+## The Island.origin() of the island with that id's saved game; empty if there
+## is none.
+static func saved_origin(island_id: StringName) -> Dictionary:
+	return SaveFile.read(_path_for(island_id)).get("origin", {})
+
+
+## Gives up the saved game on `island`.
+static func erase_of(island: Island) -> void:
+	SaveFile.erase(_path_of(island))
+
+
 ## Whether there is anything to save yet.
 func has_started() -> bool:
 	return road_builder.network != null and road_builder.network.has_camp()
@@ -90,7 +101,11 @@ func _path() -> String:
 
 
 static func _path_of(island: Island) -> String:
-	return "user://islands/%s.save" % island.id
+	return _path_for(island.id)
+
+
+static func _path_for(island_id: StringName) -> String:
+	return "user://islands/%s.save" % island_id
 
 
 func _on_wave_finished() -> void:
@@ -102,7 +117,8 @@ func _gather() -> Dictionary:
 	var states := {}
 	for system in systems:
 		states[system.name] = system.save_state()
-	return {"version": VERSION, "map": _fingerprint(map.map_data), "systems": states}
+	return {"version": VERSION, "map": _fingerprint(map.map_data), "origin": run.island.origin(),
+			"systems": states}
 
 
 func _load() -> void:

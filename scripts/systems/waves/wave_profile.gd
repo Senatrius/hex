@@ -42,6 +42,16 @@ extends Resource
 @export_range(1.0, 2.0, 0.01) var health_power: float = 1.7
 ## The whole island's health multiplier, from wave 1 on, for harder islands.
 @export_range(0.1, 10.0, 0.05) var difficulty: float = 1.0
+## For games without an end: from this wave on, health also grows by late_growth
+## every wave, compounding, so that no defence holds for ever.
+@export_range(1, 200) var late_from: int = 30
+@export_range(0.0, 0.5, 0.005) var late_growth: float = 0.0
+
+@export_group("Capitals")
+## Every capital taken adds this share to enemies' health, and to the gold they
+## pay. For islands with several: 0 on those where it is the end.
+@export_range(0.0, 2.0, 0.05) var health_per_capital: float = 0.0
+@export_range(0.0, 2.0, 0.05) var pay_per_capital: float = 0.0
 
 
 ## The threat budget of wave `wave`.
@@ -51,7 +61,8 @@ func budget(wave: int) -> float:
 
 ## What enemies' health is multiplied by in wave `wave`.
 func health_factor(wave: int) -> float:
-	return difficulty * (1.0 + health_growth * (pow(wave, health_power) - 1.0))
+	return difficulty * (1.0 + health_growth * (pow(wave, health_power) - 1.0)) \
+			* pow(1.0 + late_growth, maxi(wave - late_from, 0))
 
 
 ## Bosses in wave `wave` if it's generated (0 if none).

@@ -412,7 +412,8 @@ func _update_panel() -> void:
 	if not is_placing() and _is_capital_selected():
 		_panel.visible = true
 		_title.text = "Capital"
-		_status.text = capital_defence.report()
+		var hex := reward_system.road_builder().selector.selected_hex
+		_status.text = capital_defence.report(_map().sites[_map().site_cells[hex]])
 		return
 	var site := _placing_site if is_placing() else selected_site()
 	_panel.visible = site != null
@@ -432,9 +433,12 @@ func _update_panel() -> void:
 		if spots_for(site).is_empty():
 			_status.text = "There is no free hex next to it to build on."
 	if capital_defence != null and capital_defence.supply_of(site) != null:
-		var gives := capital_defence.describe(capital_defence.supply_of(site))
+		var gives := capital_defence.describe(capital_defence.supply_of(site),
+				capital_defence.capital_of(site))
 		if capital_defence.is_supplying(site):
-			_status.text = "Gives the capital %s until you capture it.\n%s" % [gives, _status.text]
+			_status.text = "Gives the %s %s until you capture it.\n%s" % [
+					"capital" if capital_defence.capitals().size() == 1 else "nearest capital",
+					gives, _status.text]
 	for building in reward_system.buildings_of(site):
 		var button := Button.new()
 		button.text = building.display_name

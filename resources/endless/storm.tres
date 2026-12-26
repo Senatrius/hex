@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="1_biome"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/endless/storm_land.tres" id="land"]
+[ext_resource type="Resource" path="res://resources/looks/storm/storm_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/thunderstorm.tscn" id="event"]
+[ext_resource type="Resource" path="res://resources/buildings/storm_mast.tres" id="b_storm_mast"]
+[ext_resource type="Resource" path="res://resources/buildings/coil_works.tres" id="b_coil_works"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"storm"
+display_name = "Storm Peaks"
+summary = "High ridges with few passes, and lightning."
+recipe = ExtResource("land")
+top_level = 24
+look = ExtResource("look")
+event = ExtResource("event")
+buildings = Array[ExtResource("building")]([ExtResource("b_storm_mast"), ExtResource("b_coil_works")])
