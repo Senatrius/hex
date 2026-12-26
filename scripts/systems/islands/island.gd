@@ -6,6 +6,14 @@ extends Resource
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
 @export var display_name: String = "Island"
+@export var map_data: HexMapData
+## Its waves and how tough they are. None: those of the scene.
+@export var waves: WaveProfile
+## Renown the player must have earned, over all islands, before it opens. Keep
+## it low enough that winning the islands before it is always enough.
+@export_range(0, 500) var renown_needed: int = 0
+## Where it lies on the sea map: 0 to 1 from left to right and top to bottom.
+@export var sea_position := Vector2(0.5, 0.5)
 ## Each pays its renown once, and only when the island is won.
 @export var goals: Array[IslandGoal] = []
 

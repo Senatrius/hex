@@ -14,10 +14,11 @@ signal island_won
 ## The camp fell.
 signal camp_lost
 
-@export var island: Island
 @export var wave_spawner: WaveSpawner
 @export var landmark_system: LandmarkSystem
 
+## Set by IslandScene, before anything is ready.
+var island: Island
 ## The capital is taken.
 var won := false
 ## The camp has fallen.

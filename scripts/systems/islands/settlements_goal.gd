@@ -6,8 +6,8 @@ extends IslandGoal
 @export_range(0, 50) var count: int = 0
 
 
-func title(run: IslandRun) -> String:
-	return "Capture every settlement" if count == 0 else "Capture %d settlements" % _wanted(run)
+func summary() -> String:
+	return "Capture every settlement" if count == 0 else "Capture %d settlements" % count
 
 
 func progress(run: IslandRun) -> String:

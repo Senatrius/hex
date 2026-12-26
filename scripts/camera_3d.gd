@@ -31,6 +31,10 @@ signal map_blend_changed(blend: float)
 ## camera still works, over a flat ground at height 0.
 @export var map: MapGenerator
 
+## Start zoomed out over the middle of the island, whatever its map. Otherwise
+## where the camera stands in the scene.
+@export var start_over_island: bool = true
+
 @export_group("Pan")
 ## How fast keys and screen edges pan, in zoom distances per second, so it
 ## feels the same zoomed in and out.
@@ -125,6 +129,8 @@ func _ready() -> void:
 			key.physical_keycode = keycode
 			InputMap.action_add_event(action, key)
 	_start_from_current_view()
+	if start_over_island and _grid() != null:
+		_start_over_island()
 
 
 ## Works out focus, yaw, pitch and distance from the transform set in the
@@ -144,6 +150,22 @@ func _start_from_current_view() -> void:
 	_target_focus = focus
 	_target_yaw = yaw
 	_target_pitch = pitch
+	_target_distance = distance
+	_apply()
+
+
+func _start_over_island() -> void:
+	var grid := _grid()
+	var middle := Vector3.ZERO
+	var count := 0
+	for hex in grid.heights:
+		if grid.get_height(hex) > 0:
+			middle += grid.axial_to_world(hex)
+			count += 1
+	focus = _clamp_to_map(map.global_transform * (middle / maxi(count, 1)))
+	focus.y = _ground_height(focus)
+	distance = max_distance
+	_target_focus = focus
 	_target_distance = distance
 	_apply()
 

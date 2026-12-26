@@ -6,8 +6,8 @@ extends IslandGoal
 @export_range(0, 50) var count: int = 0
 
 
-func title(run: IslandRun) -> String:
-	return "Open every chest" if count == 0 else "Open %d chests" % _wanted(run)
+func summary() -> String:
+	return "Open every chest" if count == 0 else "Open %d chests" % count
 
 
 func progress(run: IslandRun) -> String:

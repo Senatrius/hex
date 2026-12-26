@@ -51,6 +51,23 @@ func save() -> Error:
 	return error
 
 
+## Saves the game and goes to the sea map; stays if it couldn't be saved.
+func leave() -> Error:
+	var error := save()
+	if error == OK:
+		IslandScene.back_to_sea(get_tree())
+	return error
+
+
+## The wave the saved game on `island` has got to, or -1 if there is none that
+## can still be loaded.
+static func saved_wave(island: Island) -> int:
+	var data := SaveFile.read(_path_of(island))
+	if not _fits(data, island.map_data):
+		return -1
+	return data["systems"]["WaveSpawner"]["wave"]
+
+
 ## Whether there is anything to save yet.
 func has_started() -> bool:
 	return road_builder.network != null and road_builder.network.has_camp()
@@ -69,7 +86,11 @@ func start_over() -> void:
 
 
 func _path() -> String:
-	return "user://islands/%s.save" % run.island.id
+	return _path_of(run.island)
+
+
+static func _path_of(island: Island) -> String:
+	return "user://islands/%s.save" % island.id
 
 
 func _on_wave_finished() -> void:
@@ -81,15 +102,14 @@ func _gather() -> Dictionary:
 	var states := {}
 	for system in systems:
 		states[system.name] = system.save_state()
-	return {"version": VERSION, "map": _map_fingerprint(), "systems": states}
+	return {"version": VERSION, "map": _fingerprint(map.map_data), "systems": states}
 
 
 func _load() -> void:
 	var data := SaveFile.read(_path())
 	if data.is_empty():
 		return
-	if data.get("version") != VERSION or data.get("map") != _map_fingerprint() \
-			or not _has_all_resources(data):
+	if not _fits(data, map.map_data):
 		wave_spawner.add_message("The island has changed since your last game, so it starts over.")
 		return
 	var states: Dictionary = data["systems"]
@@ -101,8 +121,14 @@ func _load() -> void:
 
 ## Changes whenever the map is painted: a road and towers saved on another map
 ## may not fit it.
-func _map_fingerprint() -> int:
-	return map.map_data.fingerprint() if map.map_data != null else 0
+static func _fingerprint(map_data: HexMapData) -> int:
+	return map_data.fingerprint() if map_data != null else 0
+
+
+## Whether the save in `data` can be loaded on `map_data`.
+static func _fits(data: Dictionary, map_data: HexMapData) -> bool:
+	return data.get("version") == VERSION and data.get("map") == _fingerprint(map_data) \
+			and _has_all_resources(data)
 
 
 ## Whether every file the save names is still there (a road piece or building

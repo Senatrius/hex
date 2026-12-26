@@ -39,6 +39,7 @@
 [ext_resource type="Script" path="res://scripts/systems/game_speed.gd" id="27_speed"]
 [ext_resource type="Script" path="res://scripts/systems/game_menu.gd" id="28_menu"]
 [ext_resource type="Script" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
+[ext_resource type="Script" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -53,8 +54,13 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=2004134059]
+[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner")]
 physics_interpolation_mode = 2
+script = ExtResource("30_scene")
+island = ExtResource("26_island")
+map = NodePath("Map")
+run = NodePath("IslandRun")
+wave_spawner = NodePath("WaveSpawner")
 
 [node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("save")]
 script = ExtResource("28_menu")
@@ -162,7 +168,6 @@ script = ExtResource("27_speed")
 
 [node name="IslandRun" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "landmark_system")]
 script = ExtResource("24_run")
-island = ExtResource("26_island")
 wave_spawner = NodePath("../WaveSpawner")
 landmark_system = NodePath("../LandmarkSystem")
 

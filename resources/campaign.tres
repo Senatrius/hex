@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Campaign" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/campaign/campaign.gd" id="1_campaign"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="2_island"]
+[ext_resource type="Resource" path="res://resources/islands/greenveil.tres" id="greenveil"]
+[ext_resource type="Resource" path="res://resources/islands/test_island.tres" id="test_island"]
+[ext_resource type="Resource" path="res://resources/islands/longmere.tres" id="longmere"]
+[ext_resource type="Resource" path="res://resources/islands/crownback.tres" id="crownback"]
+[ext_resource type="Resource" path="res://resources/islands/shattered_reach.tres" id="shattered_reach"]
+
+[resource]
+script = ExtResource("1_campaign")
+islands = Array[ExtResource("2_island")]([ExtResource("greenveil"), ExtResource("test_island"), ExtResource("longmere"), ExtResource("crownback"), ExtResource("shattered_reach")])

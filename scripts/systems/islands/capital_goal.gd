@@ -3,7 +3,7 @@ extends IslandGoal
 ## Capture the capital, which wins the island.
 
 
-func title(_run: IslandRun) -> String:
+func summary() -> String:
 	return "Capture the capital"
 
 

@@ -10,6 +10,11 @@ extends Resource
 
 ## What to do, for the player.
 func title(_run: IslandRun) -> String:
+	return summary()
+
+
+## The same where the island isn't being played (the sea map).
+func summary() -> String:
 	return ""
 
 

@@ -5,7 +5,7 @@ extends IslandGoal
 @export_range(1, 200) var by_wave: int = 25
 
 
-func title(_run: IslandRun) -> String:
+func summary() -> String:
 	return "Win by wave %d" % by_wave
 
 

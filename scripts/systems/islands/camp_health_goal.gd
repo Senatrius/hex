@@ -8,8 +8,14 @@ extends IslandGoal
 
 func title(run: IslandRun) -> String:
 	if may_lose == 0:
-		return "Win with the camp unharmed"
+		return summary()
 	return "Win with %d camp health or more" % (run.full_camp_health - may_lose)
+
+
+func summary() -> String:
+	if may_lose == 0:
+		return "Win with the camp unharmed"
+	return "Win losing at most %d camp health" % may_lose
 
 
 func progress(run: IslandRun) -> String:

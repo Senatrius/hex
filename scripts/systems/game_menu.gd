@@ -1,7 +1,7 @@
 class_name GameMenu
 extends CanvasLayer
-## The menu behind Esc, with the game paused: go on, save and leave, or start
-## over. Placeholder until there is a proper one.
+## The menu behind Esc, with the game paused: go on, save and leave for the sea
+## map, or start over. Placeholder until there is a proper one.
 ##
 ## Scene setup: the first node in the main scene. Input reaches later nodes
 ## first, so Esc cancels a held card or a tower being placed before it opens
@@ -49,11 +49,9 @@ func _refresh() -> void:
 
 
 func _on_leave() -> void:
-	var error := save.save()
+	var error := save.leave()
 	if error != OK:
 		_note.text = "The game couldn't be saved: %s" % error_string(error)
-		return
-	get_tree().quit()
 
 
 func _on_start_over() -> void:

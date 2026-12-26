@@ -151,3 +151,7 @@ func _build_ui() -> void:
 	again.text = "Start over"
 	again.pressed.connect(_start_over)
 	buttons.add_child(again)
+	var leave := Button.new()
+	leave.text = "To the sea map"
+	leave.pressed.connect(save.leave)
+	buttons.add_child(leave)
