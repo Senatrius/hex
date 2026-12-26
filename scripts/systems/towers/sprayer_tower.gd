@@ -151,6 +151,7 @@ func _update_spray() -> void:
 	_spray.flow = flow
 	_spray.wear_seconds = wear_seconds
 	_spray.burn_dps = burn_dps
+	_spray.tower_level = level
 	_spray.stop_extra = stop_extra
 
 
@@ -236,8 +237,8 @@ func _on_caught_fire(enemy: Enemy) -> void:
 	for other in _near(enemy):
 		# Those already burning had theirs: a packed squad must not multiply it.
 		if other.is_alive() and not other.is_burning():
-			other.take_damage(burst, Damage.Type.FIRE, false)
-	enemy.take_damage(burst, Damage.Type.FIRE, false)
+			other.take_damage(burst, Damage.Type.FIRE, false, level)
+	enemy.take_damage(burst, Damage.Type.FIRE, false, level)
 
 
 func _tear(id: int) -> void:

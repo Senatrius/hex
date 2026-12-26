@@ -631,6 +631,7 @@ func _fire(target: Enemy) -> Projectile:
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
 	projectile.damage_type = damage_type
+	projectile.tower_level = level
 	projectile.hits_fliers = hits_fliers
 	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
 	return projectile

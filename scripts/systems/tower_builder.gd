@@ -461,6 +461,16 @@ func add_note_source(source: StringName, note_at: Callable) -> void:
 	_note_sources[source] = note_at
 
 
+## What being below the enemies' level costs `tower`, if anything.
+func _level_note(tower: Tower) -> String:
+	if wave_spawner == null or tower.damage <= 0.0:
+		return ""
+	var wave := wave_spawner.wave if wave_spawner.running else wave_spawner.wave + 1
+	var enemy_level := wave_spawner.enemy_level(wave)
+	var loss := roundi((1.0 - Damage.level_factor(tower.level, enemy_level)) * 100.0)
+	return "\nEnemies are level %d: it does %d%% less damage to them" % [enemy_level, loss] if loss > 0 else ""
+
+
 func _notes_for(tower: Tower, hex: Vector2i) -> String:
 	var text := ""
 	for source in _note_sources:
@@ -673,6 +683,7 @@ func _update_level_ui() -> void:
 		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
 	if tower.region_note != "":
 		text += "\n" + tower.region_note
+	text += _level_note(tower)
 	text += _notes_for(tower, tower.cell)
 	_level_label.text = text
 	_order_choice.select(tower.target_order)

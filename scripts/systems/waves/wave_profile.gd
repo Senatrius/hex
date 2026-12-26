@@ -47,6 +47,14 @@ extends Resource
 @export_range(1, 200) var late_from: int = 30
 @export_range(0.0, 0.5, 0.005) var late_growth: float = 0.0
 
+@export_group("Enemy level")
+## Towers below an enemy's level do less damage to it (Damage.level_factor()), so
+## a crowd of level 1 towers wears thin in the end. Enemies are one level
+## higher every this many waves (0: never), counted from this wave on.
+@export_range(0, 20) var level_every: int = 2
+@export_range(0, 100) var level_after: int = 10
+@export_range(0, 50) var top_enemy_level: int = 20
+
 @export_group("Capitals")
 ## Every capital taken adds this share to enemies' health, and to the gold they
 ## pay. For islands with several: 0 on those where it is the end.
@@ -63,6 +71,14 @@ func budget(wave: int) -> float:
 func health_factor(wave: int) -> float:
 	return difficulty * (1.0 + health_growth * (pow(wave, health_power) - 1.0)) \
 			* pow(1.0 + late_growth, maxi(wave - late_from, 0))
+
+
+## The level of wave `wave`'s enemies; 1 is as weak as any tower.
+func enemy_level(wave: int) -> int:
+	if level_every == 0:
+		return 1
+	@warning_ignore("integer_division")
+	return clampi((wave - level_after) / level_every, 1, top_enemy_level)
 
 
 ## Bosses in wave `wave` if it's generated (0 if none).

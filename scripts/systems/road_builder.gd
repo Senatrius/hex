@@ -60,6 +60,10 @@ const MAP_WIDTH := 0.34
 @export_range(1, 10) var hand_size: int = 4
 ## Cards drawn each time one is played. The hand never grows past hand_size.
 @export_range(1, 5) var draws_per_play: int = 1
+## The most pieces that can be laid before each wave, and before the first one.
+## 0: as many as the player likes.
+@export_range(0, 20) var pieces_per_wave: int = 3
+@export_range(0, 20) var pieces_before_first_wave: int = 5
 ## The pieces cards are drawn from. Each piece's weight sets how often.
 @export var pieces: Array[RoadPiece] = [
 	preload("res://resources/road_pieces/straight.tres"),
@@ -155,6 +159,7 @@ var _site_flags: Node3D
 ## The hint for the current state, before any note about the hovered cell.
 var _base_hint := ""
 var _card_row: HBoxContainer
+var _pieces_label: Label
 var _redraw_button: Button
 var _tear_back_button: Button
 var _hint: Label
@@ -252,7 +257,8 @@ func is_holding() -> bool:
 
 ## Picks up card `index` (or puts it back if it is the one held).
 func hold_card(index: int) -> void:
-	if not building_enabled or index == held_card or index < 0 or index >= hand.cards.size():
+	if not building_enabled or index == held_card or index < 0 or index >= hand.cards.size() \
+			or not may_lay_more():
 		drop_card()
 		return
 	held_card = index
@@ -276,6 +282,23 @@ func drop_card() -> void:
 func has_played_this_break() -> bool:
 	var road := _network()
 	return road.addition_count() > _additions_at_break or _is_stuck()
+
+
+## How many pieces can be laid before the next wave, those laid already
+## included; 0 for no limit.
+func pieces_allowed() -> int:
+	# Only the road's first cell stood when this break began.
+	var is_first := _additions_at_break <= RoadNetwork.FIRST_PIECE
+	return pieces_before_first_wave if is_first else pieces_per_wave
+
+
+## Pieces laid since the last wave. Tearing one back takes it off again.
+func pieces_laid() -> int:
+	return _network().addition_count() - _additions_at_break
+
+
+func may_lay_more() -> bool:
+	return pieces_allowed() == 0 or pieces_laid() < pieces_allowed()
 
 
 ## Rebuilds the road's look and the hand. Call it after something else
@@ -325,7 +348,7 @@ func _on_hex_selected(hex: Vector2i) -> void:
 func _play_held(hex: Vector2i) -> void:
 	var road := _network()
 	var exit := road.exit_onto(hex)
-	if exit == null:
+	if exit == null or not may_lay_more():
 		return
 	var piece := hand.cards[held_card]
 	var way := _held_way(exit)
@@ -675,6 +698,8 @@ func _refresh() -> void:
 		_base_hint = "Click a land hex to place the camp."
 	elif not road.has_road():
 		_base_hint = "Click a hex next to the camp to start the road."
+	elif not may_lay_more():
+		_base_hint = "That is all the road for this wave. Tear a piece back to lay another one instead."
 	elif _is_stuck():
 		_base_hint = "No card fits at any open end. Redraw the hand, or tear back the last piece."
 	elif is_holding():
@@ -875,6 +900,11 @@ func _build_hand_ui() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(row)
+	_pieces_label = Label.new()
+	_pieces_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pieces_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_pieces_label.custom_minimum_size.x = 84.0
+	row.add_child(_pieces_label)
 	_card_row = HBoxContainer.new()
 	row.add_child(_card_row)
 	_redraw_button = Button.new()
@@ -904,10 +934,13 @@ func _refresh_hand_ui() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode = true
 		button.set_pressed_no_signal(index == held_card)
-		button.disabled = not building_enabled or not _fits_anywhere(index)
+		button.disabled = not building_enabled or not may_lay_more() or not _fits_anywhere(index)
 		button.pressed.connect(hold_card.bind(index))
 		_card_row.add_child(button)
 	_redraw_button.disabled = not building_enabled or not _is_stuck()
+	_pieces_label.visible = pieces_allowed() > 0 and _network().has_road()
+	_pieces_label.text = "Road\n%d of %d" % [pieces_laid(), pieces_allowed()] if building_enabled \
+			else "Road\nlocked"
 	_update_tear_back_button()
 
 

@@ -25,6 +25,17 @@ const RESIST_FACTOR := 0.5
 ## nothing, but nobody is ever quite immune.
 const ARMOUR_FLOOR := 0.05
 
+## A tower loses this share of its damage for every level it is below the enemy
+## it hurts (see Enemy.level), but never more than MOST_LEVEL_LOSS.
+const LEVEL_LOSS := 0.05
+const MOST_LEVEL_LOSS := 0.5
+
+
+## How a hit from a tower of `tower_level` is multiplied against an enemy of
+## `enemy_level`.
+static func level_factor(tower_level: int, enemy_level: int) -> float:
+	return 1.0 - minf(maxi(enemy_level - tower_level, 0) * LEVEL_LOSS, MOST_LEVEL_LOSS)
+
 
 ## How `type` of damage is multiplied for an enemy weak to `weakness` and
 ## resisting `resistance`.

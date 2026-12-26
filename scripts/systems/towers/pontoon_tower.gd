@@ -69,7 +69,7 @@ func _attack() -> bool:
 					if other != enemy:
 						other.slide_back(pull_cells)
 			enemy.slide_back(pull_cells)
-		enemy.take_damage(damage, damage_type)
+		enemy.take_damage(damage, damage_type, true, level)
 	return true
 
 

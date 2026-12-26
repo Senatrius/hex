@@ -18,6 +18,7 @@ ground = 3
 reward = 8
 garrison_base = 30
 garrison_per_cell = 2
+garrison_wave = 20
 capital = true
 mesh = ExtResource("1_5fmhv")
 min_count = 8

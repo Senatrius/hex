@@ -17,14 +17,20 @@ extends Resource
 ## The first level-up costs this share of that.
 @export var cost_share: float = 0.3
 ## Each level-up after that costs this many times the one before.
-@export var cost_growth: float = 1.1
+@export var cost_growth: float = 1.13
+## Levels past this one climb by late_cost_growth instead. Up to here a level is
+## an everyday purchase; the last ones are meant for wave 30 and later, or for
+## going without nearly everything else.
+@export_range(1, 100) var late_from: int = 10
+@export var late_cost_growth: float = 1.33
 
 
 ## The gold it costs to go from `level` to the next, for a tower that costs
 ## `build_cost` (milestones cost more, see TowerMilestone.cost_factor).
 func cost_to_level_up(level: int, build_cost: int) -> int:
 	var base := cost_base if cost_base > 0 else build_cost
-	var price := base * cost_share * pow(cost_growth, level - 1)
+	var price := base * cost_share * pow(cost_growth, mini(level, late_from) - 1) \
+			* pow(late_cost_growth, maxi(level - late_from, 0))
 	var milestone := milestone_at(level + 1)
 	if milestone != null:
 		price *= milestone.cost_factor

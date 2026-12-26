@@ -22,6 +22,7 @@ func on_shot_landed(tower: Tower, point: Vector3) -> void:
 	var bolt := scene.instantiate() as PiercingBolt
 	bolt.cell_length = tower.cell_length
 	bolt.damage = tower.damage * damage_factor
+	bolt.tower_level = tower.level
 	bolt.direction = direction.normalized()
 	bolt.reach = extra_cells * tower.cell_length
 	tower.get_parent().add_child(bolt)

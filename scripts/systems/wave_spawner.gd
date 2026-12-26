@@ -335,6 +335,11 @@ func health_factor(number: int) -> float:
 	return profile.health_factor(number) * (1.0 + profile.health_per_capital * capitals_taken())
 
 
+## Towers below this do less damage to wave `number`'s enemies.
+func enemy_level(number: int) -> int:
+	return profile.enemy_level(number) if profile != null else 1
+
+
 ## What the gold enemies pay is multiplied by.
 func pay_factor() -> float:
 	return 1.0 if profile == null else 1.0 + profile.pay_per_capital * capitals_taken()
@@ -595,7 +600,10 @@ func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 ## Toughens `enemy` for this wave, wires it up and puts it in the world.
 func _add(enemy: Enemy) -> void:
 	# Tougher every wave (see WaveProfile.health_growth).
-	enemy.toughen(health_factor(wave))
+	var is_defender := enemy.garrison and _siege != null
+	var strength := _siege.garrison_toughness(wave) if is_defender else wave
+	enemy.toughen(health_factor(strength))
+	enemy.level = enemy_level(strength)
 	enemy.reached_camp.connect(_on_enemy_reached_camp)
 	enemy.died.connect(_on_enemy_died)
 	enemy.cargo_dropped.connect(_release_cargo)
@@ -824,6 +832,8 @@ func _refresh_ui() -> void:
 	_besiege_button.visible = target != null and not running
 	if target != null:
 		_besiege_button.text = "Besiege (garrison %d)" % target.garrison()
+		_besiege_button.tooltip_text = "Its defenders are as tough as the enemies of wave %d." \
+				% target.garrison_toughness(wave + 1)
 		_besiege_button.disabled = not can_start_wave()
 	var end := selected_end() if max_closed_ends > 0 and not running else null
 	_close_button.visible = end != null
@@ -847,10 +857,14 @@ func _refresh_ui() -> void:
 	_status.text = "  Wave %d   Camp health %d%s" % [wave, camp_health, state]
 	_preview.visible = not running and camp_health > 0
 	if _preview.visible:
-		_preview.text = "  Next: " + wave_summary(wave + 1)
+		var level := enemy_level(wave + 1)
+		_preview.text = "  Next%s: %s" % [" (level %d)" % level if level > 1 else "", wave_summary(wave + 1)]
 		var later: PackedStringArray = ["Wave %d: %s" % [wave + 1, wave_summary(wave + 1, true)]]
 		for ahead in range(2, PREVIEW_AHEAD + 2):
 			later.append("Wave %d: %s" % [wave + ahead, wave_summary(wave + ahead)])
+		if level > 1:
+			later.append("Towers below level %d do %d%% less damage to them for every level missing (%d%% at most)."
+					% [level, roundi(Damage.LEVEL_LOSS * 100.0), roundi(Damage.MOST_LEVEL_LOSS * 100.0)])
 		_preview.tooltip_text = "\n".join(later)
 
 

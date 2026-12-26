@@ -84,6 +84,10 @@ func report(capital: MapSite) -> String:
 		return "It is yours."
 	var lines: PackedStringArray = ["Garrison %d.%s" % [capital.garrison(),
 			" Capture it to win the island." if capitals().size() == 1 else ""]]
+	var next_wave := reward_system.wave_spawner.wave + 1
+	if capital.garrison_toughness(next_wave) > next_wave:
+		lines.append("Its defenders are as tough as the enemies of wave %d."
+				% capital.garrison_toughness(next_wave))
 	var supplied: PackedStringArray = []
 	for town in _sites():
 		var supply := supply_of(town)

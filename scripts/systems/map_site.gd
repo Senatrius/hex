@@ -48,6 +48,11 @@ func own_garrison() -> int:
 	return feature.garrison_base + feature.garrison_per_cell * cells.size()
 
 
+## The wave whose enemies its defenders are as tough as, besieged in wave `wave`.
+func garrison_toughness(wave: int) -> int:
+	return maxi(wave, feature.garrison_wave)
+
+
 ## Its lowest cell (smallest q, then r): a fixed spot to tell sites apart by,
 ## whichever order its cells were found in and however it grows.
 func anchor() -> Vector2i:

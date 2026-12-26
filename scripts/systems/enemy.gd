@@ -93,6 +93,10 @@ static var _bubble_carriers: Array[Enemy] = []
 ## Not when it reaches the camp.
 @export var death_effect: PackedScene
 
+## Towers below this level do less damage to it (see Damage.level_factor()).
+## Rises with the waves (WaveProfile.enemy_level()).
+var level := 0
+
 @export_group("Defences")
 ## The damage type it takes Damage.WEAK_FACTOR × from.
 @export var weakness: Damage.Type = Damage.Type.NONE
@@ -260,6 +264,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_bubble_carriers.erase(self)
+
+
+## What a tower of `tower_level` does to it, as a share of its full damage. 0:
+## it isn't a tower that hurts it, so its level doesn't matter.
+func level_factor(tower_level: int) -> float:
+	return Damage.level_factor(tower_level, level) if tower_level > 0 else 1.0
 
 
 ## Makes it `factor` times as tough (a later wave): health, shield, bubble
@@ -784,15 +794,18 @@ func _region_effect(which: int) -> float:
 
 ## Takes `amount` of `type` damage, changed by its weakness and resistance,
 ## climbing and exposure, and its armour if it is a `hit` (a single blow, not
-## damage over time).
-func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool = true) -> void:
+## damage over time). `tower_level` is that of the tower it comes from, 0 if it
+## doesn't come from one (see level_factor()).
+func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool = true,
+		tower_level: int = 0) -> void:
 	if _done:
 		return
-	amount *= Damage.factor(type, weakness, resistance)
+	amount *= Damage.factor(type, weakness, resistance) * level_factor(tower_level)
 	if coating != null:
 		amount *= coating.damage_factor(type)
 		if type == Damage.Type.FIRE and coating.burns() and not is_burning():
-			ignite(coating.spray.burn_dps, coating.liquid.burn_seconds, true)
+			ignite(coating.spray.burn_dps * level_factor(coating.spray.tower_level),
+					coating.liquid.burn_seconds, true)
 			# Others going up in flames may have killed it.
 			if _done:
 				return

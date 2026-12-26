@@ -273,7 +273,7 @@ func _strike(enemy: Enemy, amount: float) -> void:
 		enemy.slow(0.0, stun_seconds)
 		if continuous:
 			_stun_waits[enemy.get_instance_id()] = ARC_STUN_PAUSE
-	enemy.take_damage(amount, damage_type)
+	enemy.take_damage(amount, damage_type, true, level)
 
 
 ## The enemies a strike on `start` hits, in order: from each, the nearest

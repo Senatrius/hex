@@ -65,6 +65,9 @@ enum Layout {
 ## Defenders: this many, plus some for every cell.
 @export var garrison_base: int = 0
 @export var garrison_per_cell: int = 5
+## Its defenders are at least as tough as the enemies of this wave, however
+## early it is besieged.
+@export_range(0, 100) var garrison_wave: int = 0
 @export var capital: bool = false
 ## The item, for a feature with a single simple one. Regions can use `models`
 ## instead.

@@ -55,7 +55,8 @@ func bolt_reach() -> float:
 ## `count` enemies were hit before this one.
 func _on_bolt_hit(enemy: Enemy, count: int) -> void:
 	var at := enemy.aim_point()
-	enemy.take_damage(shot_damage(enemy) * pow(pierce_falloff, count), damage_type)
+	enemy.take_damage(shot_damage(enemy) * pow(pierce_falloff, count), damage_type,
+			true, level)
 	for mod in mods:
 		mod.on_shot_landed(self, at)
 
