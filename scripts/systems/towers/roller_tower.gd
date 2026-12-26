@@ -114,7 +114,7 @@ func _roll(curve: Curve3D) -> void:
 	boulder.map_transform = map_transform
 	boulder.cell_length = cell_length
 	boulder.damage = damage
-	boulder.tower_level = level
+	boulder.source = tally
 	boulder.stagger_seconds = stagger_seconds
 	boulder.knockback_cells = knockback_cells
 	boulder.slow_factor = hit_slow_factor

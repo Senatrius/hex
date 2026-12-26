@@ -16,8 +16,8 @@ var route: Curve3D
 var map_transform := Transform3D.IDENTITY
 var cell_length := 1.0
 var damage := 0.0
-## Of the tower it comes from; 0 if none (see Damage.level_factor()).
-var tower_level := 0
+## The tally of the tower it comes from, or null.
+var source: TowerTally
 ## Seconds each enemy hit is held in place.
 var stagger_seconds := 0.0
 ## Cells each enemy hit is knocked back down the road.
@@ -86,4 +86,4 @@ func _hit_enemies() -> void:
 				enemy.slow(0.0, stagger_seconds)
 			if slow_factor < 1.0:
 				enemy.slow(slow_factor, slow_seconds)
-			enemy.take_damage(damage, Damage.Type.CRUSH, true, tower_level)
+			enemy.take_damage(damage, Damage.Type.CRUSH, true, source)

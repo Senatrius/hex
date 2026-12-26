@@ -17,8 +17,8 @@ signal hit(enemy: Enemy, count: int)
 var cell_length := 1.0
 ## What it does itself to each enemy. 0 leaves that to whoever listens to hit.
 var damage := 0.0
-## Of the tower it comes from; 0 if none (see Damage.level_factor()).
-var tower_level := 0
+## The tally of the tower it comes from, or null.
+var source: TowerTally
 ## Unit direction it flies in, flat.
 var direction := Vector3.FORWARD
 ## How far it flies, in world units.
@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 			var count := _hit.size()
 			_hit[enemy.get_instance_id()] = true
 			if damage > 0.0:
-				enemy.take_damage(damage, Damage.Type.PIERCE, true, tower_level)
+				enemy.take_damage(damage, Damage.Type.PIERCE, true, source)
 			hit.emit(enemy, count)
 	if _travelled >= reach:
 		queue_free()

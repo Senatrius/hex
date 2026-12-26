@@ -127,7 +127,7 @@ func _draw_number(camera: Camera3D, font: Font, number: Number) -> void:
 	if camera.is_position_behind(number.at) or number.amount < 0.05:
 		return
 	var part := number.age / shown_seconds
-	var text := _short(number.amount)
+	var text := short(number.amount)
 	var size := weak_font_size if number.is_weak else font_size
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	# Fast at first, then slower.
@@ -146,7 +146,7 @@ func _over(enemy: Enemy) -> Vector3:
 
 
 ## "0.6", "24", "1.3k".
-static func _short(amount: float) -> String:
+static func short(amount: float) -> String:
 	if amount < 9.95:
 		return str(snappedf(amount, 0.1)).trim_suffix(".0")
 	if amount < 1000.0:

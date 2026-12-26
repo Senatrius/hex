@@ -189,6 +189,8 @@ var climbing_damage_factor := 1.0
 var _burn_dps := 0.0
 var _burn_left := 0.0
 var _burn_spreads := false
+## The tower that lit it, if one did.
+var _burn_source: TowerTally
 var _spread_in := 0.0
 var _flame: MeshInstance3D
 var _mark_left := 0.0
@@ -266,10 +268,10 @@ func _exit_tree() -> void:
 	_bubble_carriers.erase(self)
 
 
-## What a tower of `tower_level` does to it, as a share of its full damage. 0:
-## it isn't a tower that hurts it, so its level doesn't matter.
-func level_factor(tower_level: int) -> float:
-	return Damage.level_factor(tower_level, level) if tower_level > 0 else 1.0
+## What the tower `source` belongs to does to it, as a share of its full
+## damage. Null: it isn't a tower that hurts it, so its level doesn't matter.
+func level_factor(source: TowerTally) -> float:
+	return Damage.level_factor(source.level, level) if source != null else 1.0
 
 
 ## Makes it `factor` times as tough (a later wave): health, shield, bubble
@@ -558,11 +560,12 @@ func _is_marking(node: Node) -> bool:
 ## replaces a weaker one; the time is topped up. If `spreads`, every half
 ## second it sets the other enemies on its cell alight too, with what's left of
 ## its fire.
-func ignite(dps: float, seconds: float, spreads: bool = false) -> void:
+func ignite(dps: float, seconds: float, spreads: bool = false, source: TowerTally = null) -> void:
 	if _done:
 		return
 	if _burn_left <= 0.0 or dps > _burn_dps:
 		_burn_dps = dps
+		_burn_source = source
 	var caught := _burn_left <= 0.0
 	_burn_left = maxf(_burn_left, seconds)
 	_burn_spreads = _burn_spreads or spreads
@@ -584,11 +587,11 @@ func _burn(delta: float) -> void:
 			for node in get_tree().get_nodes_in_group(GROUP):
 				var other := node as Enemy
 				if other != null and other != self and other.cell == cell and not other.is_burning():
-					other.ignite(_burn_dps, _burn_left, true)
+					other.ignite(_burn_dps, _burn_left, true, _burn_source)
 	if _burn_left <= 0.0:
 		_burn_spreads = false
 		_show_flame(false)
-	take_damage(_burn_dps * delta, Damage.Type.FIRE, false)
+	take_damage(_burn_dps * delta, Damage.Type.FIRE, false, _burn_source, false)
 
 
 ## Makes it take `factor` times the damage from everything for `seconds`
@@ -794,18 +797,19 @@ func _region_effect(which: int) -> float:
 
 ## Takes `amount` of `type` damage, changed by its weakness and resistance,
 ## climbing and exposure, and its armour if it is a `hit` (a single blow, not
-## damage over time). `tower_level` is that of the tower it comes from, 0 if it
-## doesn't come from one (see level_factor()).
+## damage over time). `source` is the tally of the tower it comes from, if it
+## comes from one: it gets the credit, and its level counts (level_factor())
+## unless `by_level` is off, for what takes a share of health.
 func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool = true,
-		tower_level: int = 0) -> void:
+		source: TowerTally = null, by_level: bool = true) -> void:
 	if _done:
 		return
-	amount *= Damage.factor(type, weakness, resistance) * level_factor(tower_level)
+	amount *= Damage.factor(type, weakness, resistance) * (level_factor(source) if by_level else 1.0)
 	if coating != null:
 		amount *= coating.damage_factor(type)
 		if type == Damage.Type.FIRE and coating.burns() and not is_burning():
-			ignite(coating.spray.burn_dps * level_factor(coating.spray.tower_level),
-					coating.liquid.burn_seconds, true)
+			ignite(coating.spray.burn_dps * level_factor(coating.spray.source),
+					coating.liquid.burn_seconds, true, coating.spray.source)
 			# Others going up in flames may have killed it.
 			if _done:
 				return
@@ -820,7 +824,10 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 		# A burst may have killed it.
 		if _done or amount <= 0.0:
 			return
-	hurt.emit(self, minf(amount, health + _shield), type)
+	var real := minf(amount, health + _shield)
+	if source != null:
+		source.record(real)
+	hurt.emit(self, real, type)
 	if _done:
 		return
 	if shield > 0.0:
@@ -832,6 +839,8 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 	health -= amount
 	if health <= 0.0:
 		killed_by = type
+		if source != null:
+			source.kills += 1
 		_die()
 
 
@@ -863,8 +872,11 @@ func _soak(amount: float) -> float:
 
 
 ## Kills it outright, whatever its health and defences (dragged under).
-func kill() -> void:
+func kill(source: TowerTally = null) -> void:
 	if not _done:
+		if source != null:
+			source.record(health)
+			source.kills += 1
 		health = 0.0
 		# Dragged under: its cargo goes down with it.
 		_die(false)

@@ -49,6 +49,7 @@
 [ext_resource type="PackedScene" path="res://scenes/volcano/plume.tscn" id="37_plume"]
 [ext_resource type="Script" path="res://scripts/systems/events/island_events.gd" id="38_events"]
 [ext_resource type="Script" path="res://scripts/systems/enemy_readout.gd" id="enemy_readout"]
+[ext_resource type="Script" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -221,6 +222,10 @@ smoke = NodePath("../AshSmoke")
 [node name="EnemyReadout" type="CanvasLayer" parent="." node_paths=PackedStringArray("wave_spawner")]
 script = ExtResource("enemy_readout")
 wave_spawner = NodePath("../WaveSpawner")
+
+[node name="TowerPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("tower_builder")]
+script = ExtResource("tower_panel")
+tower_builder = NodePath("../TowerBuilder")
 
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")

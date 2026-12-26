@@ -273,7 +273,7 @@ func _strike(enemy: Enemy, amount: float) -> void:
 		enemy.slow(0.0, stun_seconds)
 		if continuous:
 			_stun_waits[enemy.get_instance_id()] = ARC_STUN_PAUSE
-	enemy.take_damage(amount, damage_type, true, level)
+	enemy.take_damage(amount, damage_type, true, tally)
 
 
 ## The enemies a strike on `start` hits, in order: from each, the nearest
@@ -330,10 +330,11 @@ func _draw_bolt(paths: Array, share: float) -> void:
 	_bolt.global_transform = Transform3D.IDENTITY
 
 
-func stat_summary() -> String:
+func stat_rows() -> Array[PackedStringArray]:
+	var rows := super()
 	if continuous:
 		var per_second := damage / fire_interval
-		return "steady arc, %s damage per second, up to %s on one target, %d jumps at %d%%" % [
-				_short(per_second), _short(per_second * (1.0 + arc_growth)), jumps,
-				roundi(damage_falloff * 100.0)]
-	return "%s, %d jumps at %d%%" % [super(), jumps, roundi(damage_falloff * 100.0)]
+		rows = [["Damage", "%s per second" % _short(per_second)],
+				["On one target, up to", _short(per_second * (1.0 + arc_growth))]]
+	rows.append(["Jumps", "%d, %d%% each" % [jumps, roundi(damage_falloff * 100.0)]])
+	return rows

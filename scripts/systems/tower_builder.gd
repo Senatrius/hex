@@ -15,6 +15,8 @@ signal tower_built(tower: Tower)
 signal tower_sold(tower: Tower)
 ## Emitted after a tower goes up a level (see level_up()).
 signal tower_levelled(tower: Tower)
+## Something shown may have changed: the selection, gold, a level...
+signal refreshed
 ## Started (true) or stopped placing a tower.
 signal placing_changed(is_placing: bool)
 
@@ -66,8 +68,8 @@ class Kind:
 
 ## Clear ground around a tower, as a part of hex_size.
 const TOWER_CLEARING := 0.5
-## The most upgrades a milestone can offer.
-const MOST_CHOICES := 4
+## Pixels the tower buttons leave free on the right, for the panels there.
+const PANEL_ROOM := 332.0
 
 @export var map: MapGenerator
 @export var selector: HexSelector
@@ -145,16 +147,7 @@ var _highlight_material: MarkMaterial
 var _right_click := RightClick.new()
 var _buttons: Array[Button] = []
 var _hint: Label
-var _sell_button: Button
-## What the selected tower goes for first.
-var _order_row: HBoxContainer
-var _order_choice: OptionButton
-var _order_all_button: Button
-## The selected tower's level and stats, and its level-up buttons.
-var _level_label: Label
-var _level_button: Button
 var _refresh_queued := false
-var _choice_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -207,6 +200,9 @@ func _ready() -> void:
 	selector.hex_hovered.connect(_on_hex_hovered)
 	selector.selection_cleared.connect(_refresh)
 	if wave_spawner != null:
+		wave_spawner.wave_starting.connect(func() -> void:
+			for tower in _all_towers():
+				tower.tally.begin_wave())
 		wave_spawner.wave_started.connect(func(_wave: int) -> void: _refresh())
 		wave_spawner.wave_finished.connect(func(_wave: int) -> void: _refresh())
 	road_builder.road_changed.connect(_refresh)
@@ -461,6 +457,17 @@ func add_note_source(source: StringName, note_at: Callable) -> void:
 	_note_sources[source] = note_at
 
 
+func is_wave_running() -> bool:
+	return wave_spawner != null and wave_spawner.running
+
+
+## What to say about `tower`: what it does besides its numbers, and whatever
+## changes it where it stands.
+func notes_on(tower: Tower) -> String:
+	return "\n".join([tower.stat_note(), tower.region_note, _level_note(tower).strip_edges(),
+			_notes_for(tower, tower.cell).strip_edges()].filter(func(note: String) -> bool: return note != ""))
+
+
 ## What being below the enemies' level costs `tower`, if anything.
 func _level_note(tower: Tower) -> String:
 	if wave_spawner == null or tower.damage <= 0.0:
@@ -647,65 +654,12 @@ func _refresh() -> void:
 				_hint.text += "\n" + note
 		if selector.hovered_hex != HexGrid.NO_HEX:
 			_hint.text += _notes_for(_template(placing), selector.hovered_hex)
-	var tower := selected_tower()
-	_sell_button.visible = tower != null and not is_placing()
-	if tower != null:
-		_sell_button.text = "Sell %s (+%d gold)" % [tower.display_name, refund_for(tower)]
-		if tower.formation != null:
-			_sell_button.text += ", breaks %s" % tower.formation.recipe.display_name
-	_update_level_ui()
 	_update_highlight(cells)
-
-
-## The selected tower's level line, and its level-up button or the two upgrade
-## choices at a milestone.
-func _update_level_ui() -> void:
-	var tower := selected_tower()
-	var shown := tower != null and not is_placing()
-	_level_label.visible = shown
-	_order_row.visible = shown and tower.chooses_targets()
-	var choices: Array[TowerPerk] = []
-	var can_level := shown and not tower.dormant and tower.can_level_up()
-	if can_level:
-		choices = tower.next_choices()
-	# Never hidden and shown again: a button under the mouse would blink and
-	# drop its press on every level.
-	_level_button.visible = can_level and choices.is_empty()
-	for index in _choice_buttons.size():
-		_choice_buttons[index].visible = index < choices.size()
-	if not shown:
-		return
-	var text := "%s, level %d" % [tower.display_name, tower.level]
-	if tower.levels != null:
-		text += "/%d" % tower.levels.max_level
-	text += ": " + tower.stat_summary()
-	if not tower.perks.is_empty():
-		text += ". Upgrades: " + ", ".join(tower.perks.map(func(perk: TowerPerk) -> String: return perk.display_name))
-	if tower.region_note != "":
-		text += "\n" + tower.region_note
-	text += _level_note(tower)
-	text += _notes_for(tower, tower.cell)
-	_level_label.text = text
-	_order_choice.select(tower.target_order)
-	_order_all_button.text = "Same for every %s" % tower.display_name.to_lower()
-	if not can_level:
-		return
-	var price := tower.level_up_cost()
-	var affordable := treasury.can_afford(price)
-	if choices.is_empty():
-		_level_button.disabled = not affordable
-		_level_button.text = "Level %d (%d gold) [%s]" % [tower.level + 1, price, _action_key_name(LEVEL_UP_ACTION)]
-		return
-	for index in mini(choices.size(), _choice_buttons.size()):
-		var perk := choices[index]
-		var button := _choice_buttons[index]
-		button.disabled = not affordable
-		button.text = "Level %d: %s (%d gold)" % [tower.level + 1, perk.display_name, price]
-		button.tooltip_text = perk.description
+	refreshed.emit()
 
 
 ## The key bound to `action` (its first key event), or "" if none.
-static func _action_key_name(action: StringName) -> String:
+static func action_key_name(action: StringName) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for event in InputMap.action_get_events(action):
@@ -807,7 +761,7 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	column.offset_left = 16
-	column.offset_right = -16
+	column.offset_right = -PANEL_ROOM
 	column.offset_top = 56
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(column)
@@ -827,61 +781,6 @@ func _build_ui() -> void:
 		_buttons.append(button)
 	_hint = Label.new()
 	column.add_child(_hint)
-	_level_label = Label.new()
-	_level_label.visible = false
-	column.add_child(_level_label)
-	var level_row := HBoxContainer.new()
-	level_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(level_row)
-	_level_button = Button.new()
-	_level_button.focus_mode = Control.FOCUS_NONE
-	_level_button.visible = false
-	_level_button.pressed.connect(func() -> void:
-		if selected_tower() != null:
-			level_up(selected_tower().cell))
-	level_row.add_child(_level_button)
-	for index in MOST_CHOICES:
-		var choice := Button.new()
-		choice.focus_mode = Control.FOCUS_NONE
-		choice.visible = false
-		choice.pressed.connect(func() -> void:
-			if selected_tower() == null:
-				return
-			var hex := selected_tower().cell
-			var choices := (towers[hex] as Tower).next_choices()
-			if index < choices.size():
-				level_up(hex, choices[index]))
-		level_row.add_child(choice)
-		_choice_buttons.append(choice)
-	_order_row = HBoxContainer.new()
-	_order_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_order_row.visible = false
-	column.add_child(_order_row)
-	var order_label := Label.new()
-	order_label.text = "Target first [%s]:" % _action_key_name(TARGET_ACTION)
-	_order_row.add_child(order_label)
-	_order_choice = OptionButton.new()
-	_order_choice.focus_mode = Control.FOCUS_NONE
-	for rule: TargetOrder.Rule in TargetOrder.Rule.values():
-		_order_choice.add_item(TargetOrder.name_of(rule), rule)
-	_order_choice.item_selected.connect(func(index: int) -> void:
-		if selected_tower() != null:
-			set_target_order(selected_tower().cell, index as TargetOrder.Rule))
-	_order_row.add_child(_order_choice)
-	_order_all_button = Button.new()
-	_order_all_button.focus_mode = Control.FOCUS_NONE
-	_order_all_button.pressed.connect(func() -> void:
-		if selected_tower() != null:
-			share_target_order(selected_tower().cell))
-	_order_row.add_child(_order_all_button)
-	_sell_button = Button.new()
-	_sell_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_sell_button.focus_mode = Control.FOCUS_NONE
-	_sell_button.visible = false
-	_sell_button.pressed.connect(func() -> void:
-		if selected_tower() != null:
-			sell(selected_tower().cell))
-	column.add_child(_sell_button)
 
 
 func save_state() -> Dictionary:

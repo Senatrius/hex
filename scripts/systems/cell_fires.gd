@@ -16,9 +16,10 @@ func _init(p_parent: Node, p_fire_scene: PackedScene) -> void:
 
 
 ## Sets `hex` alight at `at` (global position), or rekindles the fire already
-## there. Returns true if it wasn't burning.
+## there. Returns true if it wasn't burning. `source` is the tally of the tower
+## that lights it, if one does.
 func light(hex: Vector2i, at: Vector3, cell_length: float, seconds: float,
-		damage_per_second: float) -> bool:
+		damage_per_second: float, source: TowerTally = null) -> bool:
 	var fire := _fire_at(hex)
 	if fire != null:
 		fire.rekindle()
@@ -27,6 +28,7 @@ func light(hex: Vector2i, at: Vector3, cell_length: float, seconds: float,
 	fire.cell_length = cell_length
 	fire.duration = seconds
 	fire.damage_per_second = damage_per_second
+	fire.source = source
 	parent.add_child(fire)
 	fire.global_position = at
 	_fires[hex] = fire

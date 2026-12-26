@@ -25,6 +25,8 @@ extends Node3D
 ## Distance between neighbouring cell centres, in world units. Set by whoever
 ## spawns it, before it enters the tree.
 var cell_length := 1.0
+## The tally of the tower that lit it, or null. Its level doesn't matter.
+var source: TowerTally
 
 var _age := 0.0
 var _material: StandardMaterial3D
@@ -78,4 +80,4 @@ func _burn(amount: float) -> void:
 		var there := Vector2(enemy.global_position.x, enemy.global_position.z)
 		if centre.distance_to(there) <= radius \
 				and absf(enemy.global_position.y - global_position.y) <= reach_up_cells * cell_length:
-			enemy.take_damage(amount, Damage.Type.FIRE, false)
+			enemy.take_damage(amount, Damage.Type.FIRE, false, source, false)

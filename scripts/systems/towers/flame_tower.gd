@@ -101,11 +101,12 @@ func _attack() -> bool:
 	var afterburn_dps := damage / maxf(fire_interval, 0.01) * afterburn_share
 	for enemy in targets:
 		if afterburn_seconds > 0.0:
-			enemy.ignite(afterburn_dps * enemy.level_factor(level), afterburn_seconds, afterburn_spreads)
+			enemy.ignite(afterburn_dps * enemy.level_factor(tally), afterburn_seconds,
+					afterburn_spreads, tally)
 		if smoke_slow < 1.0:
 			enemy.slow(smoke_slow, fire_interval + 0.1)
 		# Many weak hits: armour all but stops it. The fire it leaves burns on.
-		enemy.take_damage(damage, damage_type, true, level)
+		enemy.take_damage(damage, damage_type, true, tally)
 	if scorch_seconds > 0.0:
 		_scorch_road()
 	_flame_left = flame_linger

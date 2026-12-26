@@ -117,7 +117,12 @@ var focus: Enemy
 var mods: Array[TowerMod] = []
 
 ## Its level, from 1. Raise with level_up().
-var level := 1
+var level := 1:
+	set(value):
+		level = value
+		tally.level = value
+## What it has done so far.
+var tally := TowerTally.new()
 ## The upgrades picked at milestone levels, in order.
 var perks: Array[TowerPerk] = []
 ## Stat changes from the region the tower stands in (see RegionEffects),
@@ -354,7 +359,9 @@ func _physics_process(delta: float) -> void:
 	if not dormant and not is_out() and _attack():
 		# Carry over the time the tick overshot by, so it fires at its real
 		# rate at any tick rate (at most once a tick).
-		_cooldown = maxf(_cooldown + fire_interval / (1.0 + spin_up * _spin), 0.0)
+		var reload := fire_interval / (1.0 + spin_up * _spin)
+		_cooldown = maxf(_cooldown + reload, 0.0)
+		tally.shot(reload)
 		fired.emit()
 	else:
 		# Nothing to shoot: ready at once when something comes, no burst.
@@ -552,20 +559,29 @@ func shot_damage(target: Enemy) -> float:
 	return amount
 
 
-## A short line on what it does now, for the selection panel.
-func stat_summary() -> String:
-	var parts: PackedStringArray = []
+## Its numbers now, for the panel: [name, value] each. Subclasses add theirs.
+func stat_rows() -> Array[PackedStringArray]:
+	var rows: Array[PackedStringArray] = []
 	if damage > 0.0:
-		parts.append("%s damage" % _short(damage))
-	parts.append("every %s s" % _short(fire_interval))
+		rows.append(["Damage", _short(damage)])
+	rows.append(["Fire rate", _per_second(fire_interval)])
 	if spin_up > 0.0:
-		parts.append("speeding up to every %s s" % _short(fire_interval / (1.0 + spin_up)))
+		rows.append(["At full speed", _per_second(fire_interval / (1.0 + spin_up))])
 	var shots := shots_per_volley()
 	if shots > 1:
-		parts.append("%d targets" % shots)
+		rows.append(["Targets at once", str(shots)])
 	if crit_chance > 0.0:
-		parts.append("%d%% crits ×%s" % [roundi(crit_chance * 100.0), _short(crit_multiplier)])
-	return ", ".join(parts)
+		rows.append(["Critical hits", "%d%%, ×%s damage" % [roundi(crit_chance * 100.0), _short(crit_multiplier)]])
+	return rows
+
+
+## A sentence on what it does that numbers can't say, or empty.
+func stat_note() -> String:
+	return ""
+
+
+static func _per_second(interval: float) -> String:
+	return "%s per second" % _short(1.0 / maxf(interval, 0.001))
 
 
 static func _short(value: float) -> String:
@@ -631,7 +647,7 @@ func _fire(target: Enemy) -> Projectile:
 	if not mods.is_empty():
 		projectile.landed.connect(_on_shot_landed)
 	projectile.damage_type = damage_type
-	projectile.tower_level = level
+	projectile.source = tally
 	projectile.hits_fliers = hits_fliers
 	projectile.launch(target, shot_damage(target), splash_cells * cell_length)
 	return projectile
@@ -651,6 +667,7 @@ func save_state() -> Dictionary:
 		"perks": perks.map(func(perk: TowerPerk) -> String: return perk.display_name),
 		"invested": invested,
 		"target_order": target_order,
+		"tally": tally.save_state(),
 	}
 
 
@@ -669,3 +686,6 @@ func load_state(state: Dictionary) -> void:
 		level_up(taken)
 	invested = state["invested"]
 	target_order = state["target_order"]
+	# Saves from before there were any have none.
+	if state.has("tally"):
+		tally.load_state(state["tally"])

@@ -61,7 +61,7 @@ func _attack() -> bool:
 				rope_width * cell_length, rope_time)
 		if executed:
 			# Dragged under: whatever health it has left.
-			enemy.kill()
+			enemy.kill(tally)
 			continue
 		if pull_cells > 0.0:
 			if drags_cell:
@@ -69,7 +69,7 @@ func _attack() -> bool:
 					if other != enemy:
 						other.slide_back(pull_cells)
 			enemy.slide_back(pull_cells)
-		enemy.take_damage(damage, damage_type, true, level)
+		enemy.take_damage(damage, damage_type, true, tally)
 	return true
 
 
@@ -94,7 +94,8 @@ func _rope(index: int) -> Beam:
 
 
 
-func stat_summary() -> String:
-	var rule := "%d%% health" % roundi(execute_share * 100.0) \
-			if execute_rule == ExecuteRule.SHARE_OF_HEALTH else "%s health" % _short(execute_health)
-	return "%s, drags under at %s" % [super(), rule]
+func stat_rows() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append(["Drags under at", "%d%% health" % roundi(execute_share * 100.0) \
+			if execute_rule == ExecuteRule.SHARE_OF_HEALTH else "%s health" % _short(execute_health)])
+	return rows

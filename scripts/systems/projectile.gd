@@ -29,8 +29,8 @@ const FLAMES := &"flames"
 var damage := 0.0
 ## Set by whoever fires it, before launch().
 var damage_type: Damage.Type = Damage.Type.PIERCE
-## Of the tower that shot it; 0 if none did (see Damage.level_factor()).
-var tower_level := 0
+## The tally of the tower it comes from, or null.
+var source: TowerTally
 ## Whether its splash hurts flying enemies (see Tower.hits_fliers).
 var hits_fliers := true
 ## Turns the model to point the way it flies (models face -Z, like Godot's
@@ -107,11 +107,11 @@ func _land(point: Vector3) -> void:
 			var there := Vector2(enemy.global_position.x, enemy.global_position.z)
 			if enemy.is_alive() and (hits_fliers or not enemy.flying) \
 					and centre.distance_to(there) <= splash_radius:
-				enemy.take_damage(damage, damage_type, true, tower_level)
+				enemy.take_damage(damage, damage_type, true, source)
 	elif _target_alive():
 		if _heat > 0.0:
 			_target.ignite(_heat, burn_seconds, true)
-		_target.take_damage(damage, damage_type, true, tower_level)
+		_target.take_damage(damage, damage_type, true, source)
 	if impact_scene != null:
 		var impact := impact_scene.instantiate()
 		if "radius" in impact:

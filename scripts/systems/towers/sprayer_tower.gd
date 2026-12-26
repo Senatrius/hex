@@ -151,7 +151,7 @@ func _update_spray() -> void:
 	_spray.flow = flow
 	_spray.wear_seconds = wear_seconds
 	_spray.burn_dps = burn_dps
-	_spray.tower_level = level
+	_spray.source = tally
 	_spray.stop_extra = stop_extra
 
 
@@ -173,7 +173,7 @@ func _on_covered(enemy: Enemy) -> void:
 	enemy.bring_down(maxf(grounded_seconds, stopped))
 	if finish_share > 0.0 and not enemy.boss and enemy.health <= enemy.max_health * finish_share:
 		_shatter(enemy)
-		enemy.take_damage(enemy.max_health * 100.0, Damage.Type.NONE, false)
+		enemy.take_damage(enemy.max_health * 100.0, Damage.Type.NONE, false, tally, false)
 		return
 	if stop_exposure > 1.0:
 		enemy.expose(stop_exposure, stopped)
@@ -212,7 +212,7 @@ func _on_stopped_hurt(enemy: Enemy, amount: float, _type: Damage.Type) -> void:
 	_sharing = true
 	for other in _near(enemy):
 		if other.is_alive() and _has_stopped(other):
-			other.take_damage(amount * shared_damage, Damage.Type.NONE, false)
+			other.take_damage(amount * shared_damage, Damage.Type.NONE, false, tally, false)
 	_sharing = false
 
 
@@ -227,7 +227,7 @@ func _shatter(enemy: Enemy) -> void:
 		return
 	for other in _near(enemy):
 		if other.is_alive():
-			other.take_damage(enemy.max_health * shatter_share, Damage.Type.CRUSH)
+			other.take_damage(enemy.max_health * shatter_share, Damage.Type.CRUSH, true, tally, false)
 
 
 func _on_caught_fire(enemy: Enemy) -> void:
@@ -237,8 +237,8 @@ func _on_caught_fire(enemy: Enemy) -> void:
 	for other in _near(enemy):
 		# Those already burning had theirs: a packed squad must not multiply it.
 		if other.is_alive() and not other.is_burning():
-			other.take_damage(burst, Damage.Type.FIRE, false, level)
-	enemy.take_damage(burst, Damage.Type.FIRE, false, level)
+			other.take_damage(burst, Damage.Type.FIRE, false, tally)
+	enemy.take_damage(burst, Damage.Type.FIRE, false, tally)
 
 
 func _tear(id: int) -> void:
@@ -246,7 +246,7 @@ func _tear(id: int) -> void:
 	var enemy := instance_from_id(id) as Enemy
 	if enemy != null and enemy.is_alive():
 		var share := tear_share * (0.2 if enemy.boss else 1.0)
-		enemy.take_damage(enemy.max_health * share, Damage.Type.NONE, false)
+		enemy.take_damage(enemy.max_health * share, Damage.Type.NONE, false, tally, false)
 
 
 ## Sets the road `enemy` stands on alight.
@@ -258,7 +258,7 @@ func _burn_puddle(enemy: Enemy) -> void:
 		return
 	if _fires == null:
 		_fires = CellFires.new(self, fire_scene)
-	_fires.light(enemy.cell, road_cell_position(spot), cell_length, puddle_fire_seconds, burn_dps)
+	_fires.light(enemy.cell, road_cell_position(spot), cell_length, puddle_fire_seconds, burn_dps, tally)
 
 
 ## Enemies dripping with its liquid leave puddles past its cells; puddles
@@ -334,9 +334,12 @@ func _draw_puddles(old: MultiMeshInstance3D, hexes: Array[Vector2i]) -> MultiMes
 	return puddles
 
 
-func stat_summary() -> String:
-	var text := "%s: %s, covers in %s s" % [liquid.display_name, liquid.summary(),
-			_short(liquid.fill_seconds / flow)]
+func stat_rows() -> Array[PackedStringArray]:
+	var rows: Array[PackedStringArray] = [["Covers in", "%s s" % _short(liquid.fill_seconds / flow)]]
 	if liquid.burn_seconds > 0.0:
-		text += ", burns for %s damage per second" % _short(burn_dps)
-	return text
+		rows.append(["Burns for", "%s per second" % _short(burn_dps)])
+	return rows
+
+
+func stat_note() -> String:
+	return "%s: %s" % [liquid.display_name, liquid.summary()]

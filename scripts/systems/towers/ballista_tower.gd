@@ -56,10 +56,12 @@ func bolt_reach() -> float:
 func _on_bolt_hit(enemy: Enemy, count: int) -> void:
 	var at := enemy.aim_point()
 	enemy.take_damage(shot_damage(enemy) * pow(pierce_falloff, count), damage_type,
-			true, level)
+			true, tally)
 	for mod in mods:
 		mod.on_shot_landed(self, at)
 
 
-func stat_summary() -> String:
-	return "%s, through everything in line at %d%% each" % [super(), roundi(pierce_falloff * 100.0)]
+func stat_rows() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append(["To each one behind", "%d%%" % roundi(pierce_falloff * 100.0)])
+	return rows

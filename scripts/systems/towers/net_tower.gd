@@ -63,7 +63,7 @@ func _catch(enemy: Enemy) -> void:
 		if crash_cells > 0.0:
 			hurt = _enemies_near(enemy.global_position, crash_cells)
 		for other in hurt:
-			other.take_damage(fall_damage, Damage.Type.NONE, false)
+			other.take_damage(fall_damage, Damage.Type.NONE, false, tally, false)
 
 
 func _enemies_near(point: Vector3, cells: float) -> Array[Enemy]:
@@ -77,5 +77,8 @@ func _enemies_near(point: Vector3, cells: float) -> Array[Enemy]:
 	return near
 
 
-func stat_summary() -> String:
-	return "%s, holds %s s, fliers grounded %s s" % [super(), _short(hold_seconds), _short(grounded_seconds)]
+func stat_rows() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append(["Holds for", "%s s" % _short(hold_seconds)])
+	rows.append(["Fliers down for", "%s s" % _short(grounded_seconds)])
+	return rows
