@@ -58,6 +58,10 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 ## What they mirror.
 @export var puddle_sky := Color(0.55, 0.65, 0.76)
 
+@export_group("Snow")
+## The level from which on mountains are white. 0: never.
+@export_range(0, 60) var snow_line := 0
+
 @export_group("Scenery")
 ## Snow on roofs, rocks and trees: 0 none, 1 thick.
 @export_range(0.0, 1.0, 0.01) var snow_cap := 0.0
@@ -89,7 +93,7 @@ func terrain_material() -> ShaderMaterial:
 			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
 			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
 			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_snow", &"map_lava", &"map_line", &"forest_icon",
-			&"rock_icon", &"wetness", &"puddle_sky"])
+			&"rock_icon", &"wetness", &"puddle_sky", &"snow_line"])
 
 
 func water_material() -> ShaderMaterial:

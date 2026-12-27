@@ -51,6 +51,8 @@ uniform vec3 map_snow : source_color;
 uniform vec3 map_lava : source_color;
 uniform vec3 map_line : source_color;
 uniform sampler2D forest_icon : repeat_disable, filter_linear_mipmap;
+// The level mountains turn white at (0: never).
+uniform float snow_line = 0.0;
 uniform sampler2D rock_icon : repeat_disable, filter_linear_mipmap;
 group_uniforms;
 
@@ -58,6 +60,11 @@ group_uniforms;
 varying vec3 mpos;
 varying vec3 wpos;
 varying vec3 wnormal;
+
+// How high `level` is: 0 low, 1 high. With a snow line, that is near it.
+float highness(float level) {
+	return (level - 3.0) / (snow_line > 0.0 ? snow_line - 5.0 : 5.0);
+}
 
 void vertex() {
 	mpos = VERTEX;
@@ -140,7 +147,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		float macro = fbm(p * 0.35);
 		float patches = smoothstep(0.42, 0.58, fbm(p * 1.1 + 11.0) + (rough - 0.5) * 0.25);
 		vec3 grass = mix(grass_a, grass_b, clamp(smoothstep(0.3, 0.7, macro) * 0.7 + patches * 0.3, 0.0, 1.0));
-		grass = mix(grass, grass_high, clamp((me.r - 3.0) / 5.0, 0.0, 0.85));
+		grass = mix(grass, grass_high, clamp(highness(me.r), 0.0, 0.85));
 		colour = tint(grass, grass_tex, uv * 0.55);
 		colour = mix(colour, tint(forest_floor, grass_tex, uv * 0.55), smoothstep(0.30, 0.52, w_forest + (rough - 0.5) * 0.25));
 		colour = mix(colour, rock * detail(rock_tex, uv * 0.4, texture_strength * 0.4), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
@@ -158,6 +165,10 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			colour = mix(colour, tint(field * mix(0.92, 1.08, hash2(vec2(h))), field_tex, turn * uv * 0.7), r2);
 		}
 		colour = mix(colour, tint(sand, dirt_tex, uv * 0.6), beach * 0.9);
+		if (snow_line > 0.0) {
+			float lying = smoothstep(-1.2, 0.8, me.r - snow_line + (fbm(p * 0.9 + 7.0) - 0.5) * 5.0);
+			colour = mix(colour, tint(vec3(0.70, 0.76, 0.85), grass_tex, uv * 0.4), lying);
+		}
 		colour *= shade;
 		colour = mix(colour, colour * 1.45 + 0.03, light * edge_light * (1.0 - line * 0.5));
 		// The grid fades as hexes get small on screen, so it never shimmers.
@@ -184,7 +195,14 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 				smoothstep(cliff_levels - 0.6, cliff_levels - 0.4, tall));
 		// Turf hanging over the top edge.
 		float turf = smoothstep(0.03, -0.03, down - 0.16 - rough * 0.34);
-		side = mix(side, tint(mix(grass_a, grass_high, clamp((mpos.y / level_height + down - 3.0) / 5.0, 0.0, 0.85)) * 0.9, grass_tex, uv), turf);
+		side = mix(side, tint(mix(grass_a, grass_high, clamp(highness(mpos.y / level_height + down), 0.0, 0.85)) * 0.9, grass_tex, uv), turf);
+		if (snow_line > 0.0) {
+			// Snow hangs over the edge, and lies on ledges further down.
+			float top = mpos.y / level_height + down;
+			float ledges = smoothstep(0.60, 0.68, fbm(uv * vec2(1.6, 5.0) + 3.0)) * step(0.5, tall);
+			float lying = max(smoothstep(0.03, -0.03, down - 0.35 - rough * 0.6), ledges * 0.8);
+			side = mix(side, vec3(0.68, 0.74, 0.84), lying * smoothstep(-0.8, 0.8, top - down * 0.7 - snow_line));
+		}
 		side *= mix(1.0, 0.68, smoothstep(0.0, 1.0, down / max(tall, 0.5)));
 		colour = side;
 		// Lava pours down between lava hexes, and lights the banks over it.
@@ -210,8 +228,8 @@ vec3 map_colour(vec2 p, vec2 screen_right) {
 	vec3 me = cell(h);
 	vec2 local = p - hex_centre(h);
 	float px = max(fwidth(p.x), fwidth(p.y));
-	vec3 colour = mix(map_low, map_high, clamp((me.r - 1.0) / 7.0, 0.0, 1.0));
-	if (me.g == GROUND_FOREST) { colour = map_forest * mix(0.92, 1.1, clamp((me.r - 1.0) / 7.0, 0.0, 1.0)); }
+	vec3 colour = mix(map_low, map_high, clamp((me.r - 1.0) / (snow_line > 0.0 ? snow_line - 3.0 : 7.0), 0.0, 1.0));
+	if (me.g == GROUND_FOREST) { colour = map_forest * mix(0.92, 1.1, clamp((me.r - 1.0) / (snow_line > 0.0 ? snow_line - 3.0 : 7.0), 0.0, 1.0)); }
 	else if (me.g == GROUND_ROCK) { colour = mix(colour, map_rock, 0.6); }
 	else if (me.g == GROUND_DIRT) { colour = map_town; }
 	else if (me.g == GROUND_FIELD) {

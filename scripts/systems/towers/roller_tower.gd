@@ -6,9 +6,15 @@ extends Tower
 ## at a fork it takes the longest branch. Every enemy it rolls over takes
 ## `damage` once. Rewards long unbranched roads, however they wind. Its target
 ## cells are the stretch it rolls, and follow the road as it grows.
+##
+## Slopes matter: downhill a boulder gets further and hits harder the lower it
+## has come, uphill the other way round (see RollingBoulder.force_at()).
 
-## How many road cells a boulder rolls.
+## How many road cells a boulder rolls on level ground.
 @export_range(2, 20) var roll_cells: int = 6
+## How much less far a cell takes it for every level it goes down, and more for
+## every level up, as a part of a cell.
+@export_range(0.0, 1.0, 0.05) var slope_help: float = 0.5
 ## The rolling boulder (a scene with a RollingBoulder root).
 @export var boulder_scene: PackedScene
 
@@ -62,8 +68,7 @@ func placement_hint() -> String:
 	return "a free land hex facing the road"
 
 
-## The hexes of up to roll_cells road cells from `start` away from the camp,
-## taking the longest branch at forks (see roll_cells_from()).
+## The hexes it rolls over from `start` away from the camp, taking the longest branch at forks (see roll_cells_from()).
 func roll_path(start: Vector2i) -> Array[Vector2i]:
 	var hexes: Array[Vector2i] = []
 	for cell in roll_cells_from(road.get_cell(start)):
@@ -71,11 +76,39 @@ func roll_path(start: Vector2i) -> Array[Vector2i]:
 	return hexes
 
 
-## Up to roll_cells road cells from `start` away from the camp, taking the
-## longest branch at forks. On a hex with road under a bridge too, it rolls on
+## The road cells it rolls over from `start` away from the camp, taking the
+## longest branch at forks: roll_cells of them on level ground, up to twice as
+## many downhill. On a hex with road under a bridge too, it rolls on
 ## the ground road (RoadNetwork.get_cell()).
 func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
-	return road.longest_way_up(start, roll_cells)
+	var way := road.longest_way_up(start, roll_cells * 2)
+	var left := roll_cells - 1.0
+	for i in range(1, way.size()):
+		var drop := _level_of(way[i - 1]) - _level_of(way[i])
+		left -= clampf(1.0 - drop * slope_help, 0.25, 3.0)
+		if left < -0.001:
+			return way.slice(0, i)
+	return way
+
+
+## Levels the end of its stretch lies below the start.
+func roll_drop() -> int:
+	var start := road.get_cell(cell + HexGrid.DIRECTIONS[posmod(facing, 6)]) if road != null else null
+	return _level_of(start) - _level_of(roll_cells_from(start)[-1]) if start != null else 0
+
+
+## A bridge is as good as level 0: it hangs over the water.
+func _level_of(road_cell: RoadNetwork.Cell) -> int:
+	return grid.get_height(road_cell.hex)
+
+
+func stat_rows() -> Array[PackedStringArray]:
+	var rows := super()
+	var drop := roll_drop()
+	if drop != 0:
+		rows.append(["Downhill" if drop > 0 else "Uphill", "%+d%% damage at the end" \
+				% roundi((RollingBoulder.force_after(drop) - 1.0) * 100.0)])
+	return rows
 
 
 func _physics_process(delta: float) -> void:
@@ -114,6 +147,7 @@ func _roll(curve: Curve3D) -> void:
 	boulder.map_transform = map_transform
 	boulder.cell_length = cell_length
 	boulder.damage = damage
+	boulder.level_height = grid.height_step
 	boulder.source = tally
 	boulder.stagger_seconds = stagger_seconds
 	boulder.knockback_cells = knockback_cells

@@ -105,6 +105,7 @@ func _on_landed(point: Vector3, spot: RoadNetwork.Cell) -> void:
 	boulder.route = core.road.route_along_cells(path).curve
 	boulder.map_transform = core.map_transform
 	boulder.cell_length = core.cell_length
+	boulder.level_height = core.grid.height_step
 	boulder.radius_cells = boulder_cells
 	boulder.speed = 3.5
 	boulder.damage = power * rolling_seconds

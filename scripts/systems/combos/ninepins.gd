@@ -110,6 +110,7 @@ func _roll() -> void:
 	boulder.route = road.route_along_cells(path).curve
 	boulder.map_transform = _roller.map_transform
 	boulder.cell_length = _roller.cell_length
+	boulder.level_height = _roller.grid.height_step
 	boulder.radius_cells = boulder_cells
 	boulder.speed = boulder_speed
 	boulder.damage = damage_per_second(formation.members()) * power_seconds
