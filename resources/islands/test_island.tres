@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="Island" format=3]
+[gd_resource type="Resource" script_class="Island" format=3 uid="uid://d4elqugybtpp2"]
 
-[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="1_island"]
-[ext_resource type="Script" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
-[ext_resource type="Script" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
-[ext_resource type="Script" path="res://scripts/systems/islands/settlements_goal.gd" id="settlements_goal"]
-[ext_resource type="Script" path="res://scripts/systems/islands/chests_goal.gd" id="chests_goal"]
-[ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
-[ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
-[ext_resource type="Resource" path="res://resources/maps/heightmap2.tres" id="map"]
+[ext_resource type="Script" uid="uid://bqgu42j0xbkqc" path="res://scripts/systems/settlements/building.gd" id="1_djygt"]
+[ext_resource type="Script" uid="uid://cblv1gsenja8c" path="res://scripts/systems/islands/island.gd" id="1_island"]
+[ext_resource type="Script" uid="uid://dmp1rs1nprsqs" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
+[ext_resource type="Script" uid="uid://53wkwvth1khw" path="res://scripts/systems/road_piece.gd" id="9_3gdxy"]
+[ext_resource type="Script" uid="uid://3wiu7paqjl1f" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
+[ext_resource type="Script" uid="uid://ck7u8dmsdv12k" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
+[ext_resource type="Script" uid="uid://d4jugr0s3sbrd" path="res://scripts/systems/islands/chests_goal.gd" id="chests_goal"]
+[ext_resource type="Script" uid="uid://dsdhbp4qn33xu" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
+[ext_resource type="Resource" uid="uid://d2rbxv3wn5v82" path="res://resources/maps/heightmap2.tres" id="map"]
+[ext_resource type="Script" uid="uid://ca1niruka5yub" path="res://scripts/systems/islands/settlements_goal.gd" id="settlements_goal"]
 [ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
@@ -33,8 +35,6 @@ renown = 2
 [sub_resource type="Resource" id="Goal_fast_goal"]
 script = ExtResource("fast_goal")
 id = &"fast"
-renown = 1
-by_wave = 25
 
 [resource]
 script = ExtResource("1_island")

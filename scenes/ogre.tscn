@@ -1,6 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://cbjpfk6pjixpj"]
 
-[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/boss.tres" id="zoom_scale"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
@@ -29,31 +29,31 @@ height = 0.8
 albedo_color = Color(0.45, 0.32, 0.2, 1)
 roughness = 0.9
 
-[node name="Ogre" type="Node3D"]
+[node name="Ogre" type="Node3D" unique_id=252608110]
 script = ExtResource("1_enemy")
-boss = true
-zoom_scale = ExtResource("zoom_scale")
 max_health = 120.0
-speed = 0.45
-coat_factor = 0.25
+speed = 0.35
 climb_speed = 0.2
 camp_damage = 6
 bounty = 30
-head_height = 1.6
+zoom_scale = ExtResource("zoom_scale")
 aim_height = 0.8
+head_height = 1.6
 armour = 2.0
+coat_factor = 0.25
+boss = true
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=236868029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 mesh = SubResource("CapsuleMesh_0")
 surface_material_override/0 = SubResource("Mat_0")
 
-[node name="Belt" type="MeshInstance3D" parent="."]
+[node name="Belt" type="MeshInstance3D" parent="." unique_id=903984224]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 mesh = SubResource("CylinderMesh_1")
 surface_material_override/0 = SubResource("Mat_1")
 
-[node name="Club" type="MeshInstance3D" parent="."]
+[node name="Club" type="MeshInstance3D" parent="." unique_id=752246226]
 transform = Transform3D(1, 0, 0, 0, 0.87, 0.5, 0, -0.5, 0.87, 0.55, 0.75, -0.1)
 mesh = SubResource("CylinderMesh_2")
 surface_material_override/0 = SubResource("Mat_2")

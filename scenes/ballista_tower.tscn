@@ -1,11 +1,11 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3 uid="uid://bprm2lhv1qxhw"]
 
-[ext_resource type="Script" path="res://scripts/systems/towers/ballista_tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://b5wmya63rxnr6" path="res://scripts/systems/towers/ballista_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/line_4.tres" id="2_pattern"]
 [ext_resource type="PackedScene" path="res://scenes/piercing_bolt.tscn" id="3_bolt"]
-[ext_resource type="Resource" path="res://resources/tower_levels/ballista_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" uid="uid://ctgbtdkeqc5jf" path="res://resources/tower_levels/ballista_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" uid="uid://d2gpwqbuv2v6p" path="res://assets/icons/map/ballista.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/ballista.svg" id="map_icon"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_base"]
 size = Vector3(0.6, 0.4, 0.6)
@@ -20,46 +20,46 @@ size = Vector3(0.12, 0.1, 0.7)
 [sub_resource type="BoxMesh" id="BoxMesh_bow"]
 size = Vector3(0.7, 0.06, 0.08)
 
-[sub_resource type="BoxMesh" id="BoxMesh_bolt"]
-size = Vector3(0.04, 0.04, 0.6)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
 albedo_color = Color(0.25, 0.25, 0.28, 1)
 metallic = 0.6
 roughness = 0.4
 
-[node name="BallistaTower" type="Node3D" node_paths=PackedStringArray("turret")]
+[sub_resource type="BoxMesh" id="BoxMesh_bolt"]
+size = Vector3(0.04, 0.04, 0.6)
+
+[node name="BallistaTower" type="Node3D" unique_id=2091736687 node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
-map_icon = ExtResource("map_icon")
-zoom_scale = ExtResource("zoom_scale")
+bolt_scene = ExtResource("3_bolt")
 display_name = "Ballista"
 cost = 20
+map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 14.0
-fire_interval = 2.2
+damage = 45.0
+fire_interval = 3.5
 muzzle_height = 0.55
 turret = NodePath("Turret")
+zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
-bolt_scene = ExtResource("3_bolt")
 
-[node name="Base" type="MeshInstance3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=2098182809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 mesh = SubResource("BoxMesh_base")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="Turret" type="Node3D" parent="."]
+[node name="Turret" type="Node3D" parent="." unique_id=2037096393]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
-[node name="Stock" type="MeshInstance3D" parent="Turret"]
+[node name="Stock" type="MeshInstance3D" parent="Turret" unique_id=977624683]
 mesh = SubResource("BoxMesh_stock")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="Bow" type="MeshInstance3D" parent="Turret"]
+[node name="Bow" type="MeshInstance3D" parent="Turret" unique_id=1906824068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.28)
 mesh = SubResource("BoxMesh_bow")
 surface_material_override/0 = SubResource("StandardMaterial3D_metal")
 
-[node name="Bolt" type="MeshInstance3D" parent="Turret"]
+[node name="Bolt" type="MeshInstance3D" parent="Turret" unique_id=592551410]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.05)
 mesh = SubResource("BoxMesh_bolt")
 surface_material_override/0 = SubResource("StandardMaterial3D_metal")

@@ -1,6 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cfg0acfygeki6"]
 
-[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 radius = 0.14
@@ -10,15 +10,15 @@ height = 0.6
 albedo_color = Color(0.92, 0.72, 0.18, 1)
 roughness = 0.7
 
-[node name="Runner" type="Node3D"]
+[node name="Runner" type="Node3D" unique_id=388185749]
 script = ExtResource("1_enemy")
-max_health = 5.0
-speed = 1.6
+max_health = 50.0
+climb_speed = 0.39999999999999997
+bounty = 4
 aim_height = 0.3
 momentum_per_cell = 0.12
-momentum_max = 1.0
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1127708337]
 transform = Transform3D(1, 0, 0, 0, 0.94, 0.342, 0, -0.342, 0.94, 0, 0.3, 0.05)
 mesh = SubResource("CapsuleMesh_body")
 surface_material_override/0 = SubResource("StandardMaterial3D_body")

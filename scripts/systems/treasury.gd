@@ -4,7 +4,7 @@ extends Node
 
 signal gold_changed(gold: int)
 
-@export var starting_gold: int = 20
+@export var starting_gold: int = 30
 
 var gold: int
 

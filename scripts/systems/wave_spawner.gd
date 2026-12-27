@@ -65,13 +65,13 @@ signal closed_ends_changed
 @export var wave_size_growth: int = 2
 ## Seconds per enemy of a wave, on average: a squad of 4 comes close together,
 ## and the next one 4 times this after it.
-@export var spawn_interval: float = 1.0
+@export var spawn_interval: float = 0.5
 ## The same for a garrison coming out of its settlement: it charges.
 @export var garrison_interval: float = 0.5
 ## Part of their bounty garrison troops pay: taking the settlement is the prize.
 @export_range(0.0, 1.0, 0.05) var garrison_bounty: float = 0.5
 ## Gap between the enemies of a squad, in cells.
-@export var squad_spacing_cells: float = 0.35
+@export var squad_spacing_cells: float = 0.28
 ## Squad size for garrisons, raiders and enemies without an EnemyKind (kinds
 ## have their own).
 @export_range(1, 12) var squad_size: int = 4

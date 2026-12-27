@@ -14,45 +14,45 @@
 [ext_resource type="Resource" uid="uid://dljbe6egk8cdu" path="res://resources/rewards/pools/forge.tres" id="13_jbj1t"]
 [ext_resource type="Resource" uid="uid://xqxh2pb0fx3f" path="res://resources/rewards/pools/workshop.tres" id="14_muem4"]
 [ext_resource type="Script" uid="uid://x3ynwwb87pa8" path="res://scripts/systems/regions/region_effects.gd" id="16_regions"]
-[ext_resource type="Script" path="res://scripts/systems/strategy_map.gd" id="17_strategy"]
-[ext_resource type="Script" path="res://scripts/systems/settlements/settlement_growth.gd" id="18_growth"]
-[ext_resource type="Script" path="res://scripts/systems/settlements/capital_defence.gd" id="19_capital"]
-[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_system.gd" id="20_landmarks"]
-[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_kind.gd" id="21_kind"]
-[ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
-[ext_resource type="Resource" path="res://resources/landmarks/grove.tres" id="lm_grove"]
-[ext_resource type="Resource" path="res://resources/landmarks/loose_cliff.tres" id="lm_loose_cliff"]
-[ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
-[ext_resource type="Resource" path="res://resources/landmarks/lightning_pylon.tres" id="lm_lightning_pylon"]
-[ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
-[ext_resource type="Resource" path="res://resources/landmarks/chest.tres" id="lm_chest"]
-[ext_resource type="Script" path="res://scripts/systems/road_works/road_works.gd" id="22_works"]
-[ext_resource type="Script" path="res://scripts/systems/road_works/road_work_kind.gd" id="23_work"]
-[ext_resource type="Resource" path="res://resources/road_works/drop_gate.tres" id="rw_drop_gate"]
-[ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
-[ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
-[ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
-[ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
-[ext_resource type="Script" path="res://scripts/systems/islands/island_run.gd" id="24_run"]
-[ext_resource type="Script" path="res://scripts/systems/islands/island_screen.gd" id="25_screen"]
-[ext_resource type="Resource" path="res://resources/islands/test_island.tres" id="26_island"]
-[ext_resource type="Script" path="res://scripts/systems/game_speed.gd" id="27_speed"]
-[ext_resource type="Script" path="res://scripts/systems/game_menu.gd" id="28_menu"]
-[ext_resource type="Script" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
-[ext_resource type="Script" path="res://scripts/debug/run_log.gd" id="run_log"]
-[ext_resource type="Script" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
-[ext_resource type="Script" path="res://scripts/systems/snow/deep_snow.gd" id="31_snow"]
+[ext_resource type="Script" uid="uid://b6wiya1saw1ay" path="res://scripts/systems/strategy_map.gd" id="17_strategy"]
+[ext_resource type="Script" uid="uid://cn2rgot7q1l6r" path="res://scripts/systems/settlements/settlement_growth.gd" id="18_growth"]
+[ext_resource type="Script" uid="uid://00v6olrqudps" path="res://scripts/systems/settlements/capital_defence.gd" id="19_capital"]
+[ext_resource type="Script" uid="uid://kwwcooacy7xb" path="res://scripts/systems/landmarks/landmark_system.gd" id="20_landmarks"]
+[ext_resource type="Script" uid="uid://gym4i6i6uxyy" path="res://scripts/systems/landmarks/landmark_kind.gd" id="21_kind"]
+[ext_resource type="Script" uid="uid://bixkynv8pevyx" path="res://scripts/systems/road_works/road_works.gd" id="22_works"]
+[ext_resource type="Script" uid="uid://cdlcfnx8duy0l" path="res://scripts/systems/road_works/road_work_kind.gd" id="23_work"]
+[ext_resource type="Script" uid="uid://ckqrkshy5fjvi" path="res://scripts/systems/islands/island_run.gd" id="24_run"]
+[ext_resource type="Script" uid="uid://densdm646x5b0" path="res://scripts/systems/islands/island_screen.gd" id="25_screen"]
+[ext_resource type="Resource" uid="uid://d4elqugybtpp2" path="res://resources/islands/test_island.tres" id="26_island"]
+[ext_resource type="Script" uid="uid://c6t0hourbvs81" path="res://scripts/systems/game_speed.gd" id="27_speed"]
+[ext_resource type="Script" uid="uid://c2217bptypt8c" path="res://scripts/systems/game_menu.gd" id="28_menu"]
+[ext_resource type="Script" uid="uid://cbo4dh1gvcs4k" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
+[ext_resource type="Script" uid="uid://diilof8rl0l5" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
+[ext_resource type="Script" uid="uid://c51jvyrsrwyto" path="res://scripts/systems/snow/deep_snow.gd" id="31_snow"]
 [ext_resource type="Material" path="res://resources/board/deep_snow_material.tres" id="32_snow"]
-[ext_resource type="Script" path="res://scripts/systems/smoke/ash_smoke.gd" id="33_smoke"]
+[ext_resource type="Script" uid="uid://c00morv2y8h3r" path="res://scripts/systems/smoke/ash_smoke.gd" id="33_smoke"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_body.tres" id="34_body"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_wisps.tres" id="35_wisps"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_on_map.tres" id="36_map"]
 [ext_resource type="PackedScene" path="res://scenes/volcano/plume.tscn" id="37_plume"]
-[ext_resource type="Script" path="res://scripts/systems/events/island_events.gd" id="38_events"]
-[ext_resource type="Script" path="res://scripts/systems/enemy_readout.gd" id="enemy_readout"]
-[ext_resource type="Script" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
-[ext_resource type="Script" path="res://scripts/systems/formation_panel.gd" id="formation_panel"]
-[ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
+[ext_resource type="Script" uid="uid://bmgqlmg3qi2fb" path="res://scripts/systems/events/island_events.gd" id="38_events"]
+[ext_resource type="Script" uid="uid://34ofxy0ofsg8" path="res://scripts/systems/enemy_readout.gd" id="enemy_readout"]
+[ext_resource type="Script" uid="uid://csiun735c061" path="res://scripts/systems/formation_panel.gd" id="formation_panel"]
+[ext_resource type="Resource" path="res://resources/landmarks/chest.tres" id="lm_chest"]
+[ext_resource type="Resource" path="res://resources/landmarks/grove.tres" id="lm_grove"]
+[ext_resource type="Resource" path="res://resources/landmarks/lightning_pylon.tres" id="lm_lightning_pylon"]
+[ext_resource type="Resource" path="res://resources/landmarks/loose_cliff.tres" id="lm_loose_cliff"]
+[ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
+[ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
+[ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
+[ext_resource type="Script" uid="uid://cx5o03vyjy03h" path="res://scripts/debug/run_log.gd" id="run_log"]
+[ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
+[ext_resource type="Resource" path="res://resources/road_works/drop_gate.tres" id="rw_drop_gate"]
+[ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
+[ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
+[ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
+[ext_resource type="Script" uid="uid://s0uvkpwp6wul" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
+[ext_resource type="Script" uid="uid://d31gyxq1iikxq" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -85,7 +85,7 @@ formation_system = NodePath("FormationSystem")
 road_works = NodePath("RoadWorks")
 tutorial_guide = NodePath("TutorialGuide")
 
-[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("save")]
+[node name="GameMenu" type="CanvasLayer" parent="." unique_id=1734255291 node_paths=PackedStringArray("save")]
 script = ExtResource("28_menu")
 save = NodePath("../IslandSave")
 
@@ -93,7 +93,7 @@ save = NodePath("../IslandSave")
 environment = SubResource("Environment_jyhfs")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1096487626]
-transform = Transform3D(0.615661, 0.585606, -0.527282, 0.000000, 0.669131, 0.743145, 0.788011, -0.457526, 0.411958, 0, 0, 0)
+transform = Transform3D(0.615661, 0.585606, -0.527282, 0, 0.669131, 0.743145, 0.788011, -0.457526, 0.411958, 0, 0, 0)
 light_color = Color(1, 0.95, 0.84, 1)
 shadow_enabled = true
 shadow_opacity = 0.75
@@ -126,6 +126,9 @@ road_lift = 0.05
 script = ExtResource("5_tbgi4")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
+squad_spacing_cells = 0.2
+squad_size = 7
+wave_bonus = 20
 raider_every = 2
 
 [node name="TowerBuilder" type="Node3D" parent="." unique_id=2021044421 node_paths=PackedStringArray("map", "selector", "road_builder", "treasury", "wave_spawner")]
@@ -138,45 +141,42 @@ wave_spawner = NodePath("../WaveSpawner")
 
 [node name="Treasury" type="Node3D" parent="." unique_id=1775767366]
 script = ExtResource("9_choun")
-starting_gold = 50
 
 [node name="FormationSystem" type="Node3D" parent="." unique_id=920418470 node_paths=PackedStringArray("tower_builder")]
 physics_interpolation_mode = 1
 script = ExtResource("11_ya4ey")
 tower_builder = NodePath("../TowerBuilder")
 
-[node name="RewardSystem" type="Node3D" parent="." unique_id=141065938 node_paths=PackedStringArray("wave_spawner", "tower_builder", "formation_system")]
+[node name="RewardSystem" type="Node3D" parent="." unique_id=141065938 node_paths=PackedStringArray("wave_spawner", "tower_builder")]
 physics_interpolation_mode = 1
 script = ExtResource("12_a8y0u")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
-formation_system = NodePath("../FormationSystem")
 settlement_pools = Array[ExtResource("11_a8y0u")]([ExtResource("12_jkv2x"), ExtResource("13_jbj1t"), ExtResource("14_muem4")])
 
-[node name="RegionEffects" type="Node" parent="." unique_id=74680156 node_paths=PackedStringArray("map", "tower_builder", "formation_system")]
+[node name="RegionEffects" type="Node" parent="." unique_id=74680156 node_paths=PackedStringArray("map", "tower_builder")]
 script = ExtResource("16_regions")
 map = NodePath("../Map")
 tower_builder = NodePath("../TowerBuilder")
-formation_system = NodePath("../FormationSystem")
 
-[node name="CapitalDefence" type="Node" parent="." node_paths=PackedStringArray("reward_system")]
+[node name="CapitalDefence" type="Node" parent="." unique_id=548492759 node_paths=PackedStringArray("reward_system")]
 script = ExtResource("19_capital")
 reward_system = NodePath("../RewardSystem")
 
-[node name="SettlementGrowth" type="Node3D" parent="." node_paths=PackedStringArray("reward_system", "treasury", "capital_defence")]
+[node name="SettlementGrowth" type="Node3D" parent="." unique_id=820585821 node_paths=PackedStringArray("reward_system", "treasury", "capital_defence")]
 script = ExtResource("18_growth")
 reward_system = NodePath("../RewardSystem")
 treasury = NodePath("../Treasury")
 capital_defence = NodePath("../CapitalDefence")
 
-[node name="LandmarkSystem" type="Node3D" parent="." node_paths=PackedStringArray("road_builder", "tower_builder", "wave_spawner")]
+[node name="LandmarkSystem" type="Node3D" parent="." unique_id=181436695 node_paths=PackedStringArray("road_builder", "tower_builder", "wave_spawner")]
 script = ExtResource("20_landmarks")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower"), ExtResource("lm_chest")])
 
-[node name="RoadWorks" type="Node3D" parent="." node_paths=PackedStringArray("landmark_system", "road_builder", "tower_builder", "wave_spawner", "settlement_growth")]
+[node name="RoadWorks" type="Node3D" parent="." unique_id=1895937090 node_paths=PackedStringArray("landmark_system", "road_builder", "tower_builder", "wave_spawner", "settlement_growth")]
 script = ExtResource("22_works")
 landmark_system = NodePath("../LandmarkSystem")
 road_builder = NodePath("../RoadBuilder")
@@ -185,27 +185,27 @@ wave_spawner = NodePath("../WaveSpawner")
 settlement_growth = NodePath("../SettlementGrowth")
 kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines")])
 
-[node name="GameSpeed" type="Node" parent="."]
+[node name="GameSpeed" type="Node" parent="." unique_id=718159281]
 script = ExtResource("27_speed")
 
-[node name="IslandRun" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "landmark_system")]
+[node name="IslandRun" type="Node" parent="." unique_id=1198477435 node_paths=PackedStringArray("wave_spawner", "landmark_system")]
 script = ExtResource("24_run")
 wave_spawner = NodePath("../WaveSpawner")
 landmark_system = NodePath("../LandmarkSystem")
 
-[node name="IslandScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("run", "save")]
+[node name="IslandScreen" type="CanvasLayer" parent="." unique_id=261832827 node_paths=PackedStringArray("run", "save")]
 script = ExtResource("25_screen")
 run = NodePath("../IslandRun")
 save = NodePath("../IslandSave")
 
-[node name="DeepSnow" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder")]
+[node name="DeepSnow" type="Node3D" parent="." unique_id=2066902411 node_paths=PackedStringArray("map", "road_builder", "tower_builder")]
 script = ExtResource("31_snow")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 material = ExtResource("32_snow")
 
-[node name="AshSmoke" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder", "landmark_system")]
+[node name="AshSmoke" type="Node3D" parent="." unique_id=1267988092 node_paths=PackedStringArray("map", "road_builder", "tower_builder", "landmark_system")]
 script = ExtResource("33_smoke")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
@@ -215,27 +215,27 @@ layer_materials = Array[ShaderMaterial]([ExtResource("34_body"), ExtResource("35
 map_material = ExtResource("36_map")
 plume_scene = ExtResource("37_plume")
 
-[node name="IslandEvents" type="Node" parent="." node_paths=PackedStringArray("wave_spawner", "tower_builder", "reward_system", "smoke")]
+[node name="IslandEvents" type="Node" parent="." unique_id=427434694 node_paths=PackedStringArray("wave_spawner", "tower_builder", "reward_system", "smoke")]
 script = ExtResource("38_events")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
 reward_system = NodePath("../RewardSystem")
 smoke = NodePath("../AshSmoke")
 
-[node name="EnemyReadout" type="CanvasLayer" parent="." node_paths=PackedStringArray("wave_spawner")]
+[node name="EnemyReadout" type="CanvasLayer" parent="." unique_id=205840743 node_paths=PackedStringArray("wave_spawner")]
 script = ExtResource("enemy_readout")
 wave_spawner = NodePath("../WaveSpawner")
 
-[node name="TowerPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("tower_builder")]
+[node name="TowerPanel" type="CanvasLayer" parent="." unique_id=1953389992 node_paths=PackedStringArray("tower_builder")]
 script = ExtResource("tower_panel")
 tower_builder = NodePath("../TowerBuilder")
 
-[node name="FormationPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("tower_builder", "formation_system")]
+[node name="FormationPanel" type="CanvasLayer" parent="." unique_id=615683215 node_paths=PackedStringArray("tower_builder", "formation_system")]
 script = ExtResource("formation_panel")
 tower_builder = NodePath("../TowerBuilder")
 formation_system = NodePath("../FormationSystem")
 
-[node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
+[node name="StrategyMap" type="Node3D" parent="." unique_id=1976524595 node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")
 camera = NodePath("../Camera3D")
 map = NodePath("../Map")
@@ -246,18 +246,18 @@ landmark_system = NodePath("../LandmarkSystem")
 road_works = NodePath("../RoadWorks")
 sun = NodePath("../DirectionalLight3D")
 
-[node name="TutorialGuide" type="CanvasLayer" parent="." node_paths=PackedStringArray("road_builder", "wave_spawner", "tower_builder", "camera", "landmark_system", "settlement_growth", "formation_system", "road_works")]
+[node name="TutorialGuide" type="CanvasLayer" parent="." unique_id=1254411304 node_paths=PackedStringArray("road_builder", "wave_spawner", "tower_builder", "camera", "landmark_system", "settlement_growth", "formation_system", "road_works")]
 script = ExtResource("tutorial_guide")
+road_builder = NodePath("../RoadBuilder")
+wave_spawner = NodePath("../WaveSpawner")
+tower_builder = NodePath("../TowerBuilder")
 camera = NodePath("../Camera3D")
 landmark_system = NodePath("../LandmarkSystem")
 settlement_growth = NodePath("../SettlementGrowth")
 formation_system = NodePath("../FormationSystem")
 road_works = NodePath("../RoadWorks")
-road_builder = NodePath("../RoadBuilder")
-wave_spawner = NodePath("../WaveSpawner")
-tower_builder = NodePath("../TowerBuilder")
 
-[node name="RunLog" type="Node" parent="." node_paths=PackedStringArray("run", "wave_spawner", "tower_builder", "treasury", "formation_system", "settlement_growth", "landmark_system")]
+[node name="RunLog" type="Node" parent="." unique_id=1347758818 node_paths=PackedStringArray("run", "wave_spawner", "tower_builder", "treasury", "formation_system", "settlement_growth", "landmark_system")]
 script = ExtResource("run_log")
 run = NodePath("../IslandRun")
 wave_spawner = NodePath("../WaveSpawner")
@@ -267,7 +267,7 @@ formation_system = NodePath("../FormationSystem")
 settlement_growth = NodePath("../SettlementGrowth")
 landmark_system = NodePath("../LandmarkSystem")
 
-[node name="IslandSave" type="Node" parent="." node_paths=PackedStringArray("run", "map", "road_builder", "wave_spawner", "systems")]
+[node name="IslandSave" type="Node" parent="." unique_id=273021267 node_paths=PackedStringArray("run", "map", "road_builder", "wave_spawner", "systems")]
 script = ExtResource("29_save")
 run = NodePath("../IslandRun")
 map = NodePath("../Map")

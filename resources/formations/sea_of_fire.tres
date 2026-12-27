@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://bqvtpi2f7vfk6"]
 
 [ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
 [ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/sea_of_fire.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_pontoon"]
 [ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="t_flame"]
+[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_pontoon"]
 [ext_resource type="PackedScene" path="res://scenes/sprayer_tower.tscn" id="t_sprayer"]
 
 [sub_resource type="Resource" id="Slot_0"]

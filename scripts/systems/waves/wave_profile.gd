@@ -34,12 +34,13 @@ extends Resource
 @export_range(0.0, 0.2, 0.005) var budget_growth: float = 0.0
 ## How steeply enemies' health climbs: wave w has 1 + health_growth x
 ## (w ^ health_power - 1) times the health in their scenes. Wave 1 is always 1.
-@export_range(0.0, 1.0, 0.005) var health_growth: float = 0.07
+@export_range(0.0, 1.0, 0.005) var health_growth: float = 0.32
 ## The bend of that climb. 1 is a straight line; above 1 it rises gently at
-## first and ever faster, without the wall that compounding runs into. In
-## scripted games the gold standing in towers grew as wave ^ 1.7, so with the
-## same bend enemies keep up with the player.
-@export_range(1.0, 2.0, 0.01) var health_power: float = 1.7
+## first and ever faster, without the wall that compounding runs into. Close to
+## a line on purpose: with a stronger bend (it was 0.07 and 1.7, about the same
+## from wave 25 on) waves 6 to 18 were so soft that towers bought and placed
+## at random held them.
+@export_range(1.0, 2.0, 0.01) var health_power: float = 1.25
 ## The whole island's health multiplier, from wave 1 on, for harder islands.
 @export_range(0.1, 10.0, 0.05) var difficulty: float = 1.0
 ## For games without an end: from this wave on, health also grows by late_growth

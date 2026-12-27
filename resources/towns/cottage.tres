@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="SceneryModel" format=3]
+[gd_resource type="Resource" script_class="SceneryModel" format=3 uid="uid://cct42s5kba0wq"]
 
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_6wvba"]
+[ext_resource type="Script" uid="uid://ch4q27nfn23kv" path="res://scripts/systems/board/scenery_lod.gd" id="1_6wvba"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/towns/cottage_far.res" id="2_elosk"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/towns/cottage.res" id="3_ixq2q"]
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_iqdwd"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="4_iqdwd"]
 
 [sub_resource type="Resource" id="Resource_l18r7"]
 script = ExtResource("1_6wvba")

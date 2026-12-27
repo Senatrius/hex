@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="TowerReward" format=3 uid="uid://dm5v4gid823i4"]
 
 [ext_resource type="Script" uid="uid://dspovn6bo8tqb" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
-[ext_resource type="Script" path="res://scripts/systems/rewards/long_flight_mod.gd" id="2_mod"]
+[ext_resource type="Script" uid="uid://b1eclbhagp2k" path="res://scripts/systems/rewards/long_flight_mod.gd" id="2_mod"]
 [ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="4_ballista"]
 
 [sub_resource type="Resource" id="Resource_far"]

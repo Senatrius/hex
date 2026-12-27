@@ -1,10 +1,10 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene format=3 uid="uid://dd1ifuh2i3r0m"]
 
-[ext_resource type="Script" path="res://scripts/systems/towers/flame_tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://dqymulo1buvy8" path="res://scripts/systems/towers/flame_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/cone_2.tres" id="2_pattern"]
-[ext_resource type="Resource" path="res://resources/tower_levels/flame_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" uid="uid://q4dhyl6omq8c" path="res://resources/tower_levels/flame_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" uid="uid://b0efini5cr6j3" path="res://assets/icons/map/flame.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/flame.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.26
@@ -50,50 +50,47 @@ fill_to = Vector2(1, 0.5)
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_puff"]
 transparency = 1
 shading_mode = 0
-albedo_texture = SubResource("GradientTexture2D_puff")
 vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_puff")
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_puff"]
 material = SubResource("StandardMaterial3D_puff")
-size = Vector2(1, 1)
 
 [sub_resource type="Gradient" id="Gradient_flame"]
 offsets = PackedFloat32Array(0, 0.3, 0.75, 1)
 colors = PackedColorArray(1, 0.85, 0.35, 0.95, 1, 0.45, 0.05, 0.9, 0.75, 0.15, 0.03, 0.55, 0.25, 0.08, 0.04, 0)
 
-[node name="FlameTower" type="Node3D" node_paths=PackedStringArray("flame")]
+[node name="FlameTower" type="Node3D" unique_id=1087477058 node_paths=PackedStringArray("flame")]
 script = ExtResource("1_tower")
-map_icon = ExtResource("map_icon")
-zoom_scale = ExtResource("zoom_scale")
 flame = NodePath("Flame")
 display_name = "Flamethrower"
-cost = 20
+cost = 35
+map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 1.25
+damage = 3.5
 fire_interval = 0.25
 muzzle_height = 0.6
+zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
+crit_multiplier = 1.0
 
-[node name="Base" type="MeshInstance3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1542183879]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 mesh = SubResource("CylinderMesh_base")
 surface_material_override/0 = SubResource("StandardMaterial3D_base")
 
-[node name="Tank" type="MeshInstance3D" parent="."]
+[node name="Tank" type="MeshInstance3D" parent="." unique_id=1844943919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0.06)
 mesh = SubResource("CylinderMesh_tank")
 surface_material_override/0 = SubResource("StandardMaterial3D_tank")
 
-[node name="Nozzle" type="MeshInstance3D" parent="."]
+[node name="Nozzle" type="MeshInstance3D" parent="." unique_id=1092895573]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.6, -0.28)
 mesh = SubResource("CylinderMesh_nozzle")
 surface_material_override/0 = SubResource("StandardMaterial3D_nozzle")
 
-[node name="Flame" type="CPUParticles3D" parent="."]
+[node name="Flame" type="CPUParticles3D" parent="." unique_id=2021092650]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.5)
 emitting = false
 amount = 64

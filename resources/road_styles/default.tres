@@ -15,10 +15,6 @@
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/bridge.res" id="13_bridge"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/ladder.res" id="14_ladder"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
-albedo_color = Color(0.72, 0.69, 0.63, 1)
-roughness = 1.0
-
 [sub_resource type="Resource" id="Resource_fence"]
 script = ExtResource("3_prop")
 layout = 1
@@ -29,6 +25,9 @@ clump_size = 2.5
 side_offset = 0.19
 min_scale = 1.0
 max_scale = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.72, 0.69, 0.63, 1)
 
 [sub_resource type="Resource" id="Resource_rocks"]
 script = ExtResource("3_prop")

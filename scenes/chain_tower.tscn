@@ -1,10 +1,10 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3 uid="uid://sswchv1se4ts"]
 
-[ext_resource type="Script" path="res://scripts/systems/towers/chain_tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://cnf2jwjnmvcrk" path="res://scripts/systems/towers/chain_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
-[ext_resource type="Resource" path="res://resources/tower_levels/chain_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" uid="uid://mfro4suxh38x" path="res://resources/tower_levels/chain_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" uid="uid://xbfjiih5a17k" path="res://assets/icons/map/lightning.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/lightning.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_base"]
 top_radius = 0.18
@@ -32,34 +32,37 @@ height = 0.26
 shading_mode = 0
 albedo_color = Color(0.6, 0.88, 1, 1)
 
-[node name="ChainTower" type="Node3D"]
+[node name="ChainTower" type="Node3D" unique_id=777584877]
 script = ExtResource("1_tower")
-map_icon = ExtResource("map_icon")
-zoom_scale = ExtResource("zoom_scale")
+jumps = 2
+damage_falloff = 0.7
 display_name = "Chain lightning"
-cost = 25
+cost = 35
+map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 6.0
-fire_interval = 1.6
+damage = 25.0
+fire_interval = 2.0
 muzzle_height = 1.0
+zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
+crit_multiplier = 1.0
 
-[node name="Base" type="MeshInstance3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=533164294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 mesh = SubResource("CylinderMesh_base")
 surface_material_override/0 = SubResource("StandardMaterial3D_base")
 
-[node name="Coil" type="MeshInstance3D" parent="."]
+[node name="Coil" type="MeshInstance3D" parent="." unique_id=375162909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 mesh = SubResource("TorusMesh_coil")
 surface_material_override/0 = SubResource("StandardMaterial3D_coil")
 
-[node name="Coil2" type="MeshInstance3D" parent="."]
+[node name="Coil2" type="MeshInstance3D" parent="." unique_id=221800628]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.76, 0)
 mesh = SubResource("TorusMesh_coil")
 surface_material_override/0 = SubResource("StandardMaterial3D_coil")
 
-[node name="Orb" type="MeshInstance3D" parent="."]
+[node name="Orb" type="MeshInstance3D" parent="." unique_id=140821291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 mesh = SubResource("SphereMesh_orb")
 surface_material_override/0 = SubResource("StandardMaterial3D_orb")

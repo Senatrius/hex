@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://cnw12yh3e4u42"]
 
 [ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
 [ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/citadel.tscn" id="3_combo"]
+[ext_resource type="PackedScene" uid="uid://d08c5ut5h42y1" path="res://scenes/tower.tscn" id="t_arrow"]
 [ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
-[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="t_arrow"]
 
 [sub_resource type="Resource" id="Slot_0"]
 script = ExtResource("2_slot")

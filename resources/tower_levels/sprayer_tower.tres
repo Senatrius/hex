@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="TowerLevels" format=3]
+[gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://kna7tuhhi5c7"]
 
 [ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
 [ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
 [ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
 [ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
 [ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="5_tower_levels"]
-[ext_resource type="Resource" path="res://resources/liquids/glue.tres" id="l_glue"]
+[ext_resource type="Resource" uid="uid://cmiu0xahnschp" path="res://resources/liquids/frost.tres" id="l_frost"]
+[ext_resource type="Resource" uid="uid://bugs4s4i1y1r6" path="res://resources/liquids/glue.tres" id="l_glue"]
 [ext_resource type="Resource" path="res://resources/liquids/oil.tres" id="l_oil"]
-[ext_resource type="Resource" path="res://resources/liquids/frost.tres" id="l_frost"]
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("1_level_growth")
@@ -69,7 +69,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_21")])
 script = ExtResource("2_stat_change")
 property = &"stop_extra"
 op = 1
-amount = 1.0
 
 [sub_resource type="Resource" id="Resource_24"]
 script = ExtResource("3_tower_perk")
@@ -130,6 +129,11 @@ description = "Enemies stay frozen for 1.5 s longer."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_31")])
 
+[sub_resource type="Resource" id="Resource_57"]
+script = ExtResource("4_tower_milestone")
+level = 10
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_24"), SubResource("Resource_26"), SubResource("Resource_28"), SubResource("Resource_30"), SubResource("Resource_32")])
+
 [sub_resource type="Resource" id="Resource_33"]
 script = ExtResource("2_stat_change")
 property = &"shared_damage"
@@ -146,7 +150,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_33")])
 [sub_resource type="Resource" id="Resource_35"]
 script = ExtResource("2_stat_change")
 property = &"wear_seconds"
-op = 0
 amount = 20.0
 
 [sub_resource type="Resource" id="Resource_36"]
@@ -159,7 +162,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_35")])
 [sub_resource type="Resource" id="Resource_37"]
 script = ExtResource("2_stat_change")
 property = &"burn_dps"
-op = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="Resource_38"]
@@ -208,6 +210,11 @@ description = "Frozen enemies take 50% more damage from everything."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_43")])
 
+[sub_resource type="Resource" id="Resource_58"]
+script = ExtResource("4_tower_milestone")
+level = 15
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_34"), SubResource("Resource_36"), SubResource("Resource_38"), SubResource("Resource_40"), SubResource("Resource_42"), SubResource("Resource_44")])
+
 [sub_resource type="Resource" id="Resource_45"]
 script = ExtResource("2_stat_change")
 property = &"tear_share"
@@ -225,7 +232,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_45")])
 script = ExtResource("2_stat_change")
 property = &"hits_fliers"
 op = 3
-amount = 1.0
 
 [sub_resource type="Resource" id="Resource_48"]
 script = ExtResource("3_tower_perk")
@@ -251,7 +257,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_49")])
 script = ExtResource("2_stat_change")
 property = &"extra_reach"
 op = 1
-amount = 1.0
 
 [sub_resource type="Resource" id="Resource_52"]
 script = ExtResource("3_tower_perk")
@@ -277,7 +282,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_53")])
 script = ExtResource("2_stat_change")
 property = &"extra_reach"
 op = 1
-amount = 1.0
 
 [sub_resource type="Resource" id="Resource_56"]
 script = ExtResource("3_tower_perk")
@@ -285,16 +289,6 @@ display_name = "Blizzard"
 description = "Sprays one cell further."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_55")])
-
-[sub_resource type="Resource" id="Resource_57"]
-script = ExtResource("4_tower_milestone")
-level = 10
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_24"), SubResource("Resource_26"), SubResource("Resource_28"), SubResource("Resource_30"), SubResource("Resource_32")])
-
-[sub_resource type="Resource" id="Resource_58"]
-script = ExtResource("4_tower_milestone")
-level = 15
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_34"), SubResource("Resource_36"), SubResource("Resource_38"), SubResource("Resource_40"), SubResource("Resource_42"), SubResource("Resource_44")])
 
 [sub_resource type="Resource" id="Resource_59"]
 script = ExtResource("4_tower_milestone")

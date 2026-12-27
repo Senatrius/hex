@@ -1,10 +1,10 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3 uid="uid://caew628x22dn6"]
 
-[ext_resource type="Script" path="res://scripts/systems/towers/pontoon_tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://b0jhiq5m8pdd7" path="res://scripts/systems/towers/pontoon_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
-[ext_resource type="Resource" path="res://resources/tower_levels/pontoon_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" uid="uid://b0ynvq3aircd7" path="res://resources/tower_levels/pontoon_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" uid="uid://dtug7m5s7s8an" path="res://assets/icons/map/pontoon.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/pontoon.svg" id="map_icon"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_raft"]
 size = Vector3(0.8, 0.12, 0.8)
@@ -23,29 +23,29 @@ albedo_color = Color(0.2, 0.2, 0.22, 1)
 metallic = 0.6
 roughness = 0.4
 
-[node name="PontoonTower" type="Node3D" node_paths=PackedStringArray("turret")]
+[node name="PontoonTower" type="Node3D" unique_id=890394238 node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
-map_icon = ExtResource("map_icon")
-zoom_scale = ExtResource("zoom_scale")
-ground = 1
 display_name = "Pontoon"
-cost = 25
+cost = 35
+map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 7.0
-fire_interval = 2.0
+damage = 20.0
+fire_interval = 5.0
 muzzle_height = 0.4
 turret = NodePath("Gun")
+zoom_scale = ExtResource("zoom_scale")
+ground = 1
 levels = ExtResource("lv_levels")
 
-[node name="Raft" type="MeshInstance3D" parent="."]
+[node name="Raft" type="MeshInstance3D" parent="." unique_id=778158652]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
 mesh = SubResource("BoxMesh_raft")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="Gun" type="Node3D" parent="."]
+[node name="Gun" type="Node3D" parent="." unique_id=1190931269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 
-[node name="Barrel" type="MeshInstance3D" parent="Gun"]
+[node name="Barrel" type="MeshInstance3D" parent="Gun" unique_id=988363594]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.05, -0.15)
 mesh = SubResource("CylinderMesh_gun")
 surface_material_override/0 = SubResource("StandardMaterial3D_iron")

@@ -1,6 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bhwwc10x3wn1d"]
 
-[ext_resource type="Script" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_0"]
 radius = 0.17
@@ -28,29 +28,28 @@ height = 0.22
 albedo_color = Color(0.1, 0.1, 0.1, 1)
 roughness = 0.5
 
-[node name="Sapper" type="Node3D"]
+[node name="Sapper" type="Node3D" unique_id=89768323]
 script = ExtResource("1_enemy")
-max_health = 12.0
-speed = 0.9
+max_health = 25.0
 camp_damage = 2
-bounty = 2
+bounty = 5
 aim_height = 0.34
 weakness = 3
 armour = 1.0
 siege_damage = 6.0
 cuts_nets = true
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1244337247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
 mesh = SubResource("CapsuleMesh_0")
 surface_material_override/0 = SubResource("Mat_0")
 
-[node name="Helmet" type="MeshInstance3D" parent="."]
+[node name="Helmet" type="MeshInstance3D" parent="." unique_id=59337265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 mesh = SubResource("SphereMesh_1")
 surface_material_override/0 = SubResource("Mat_1")
 
-[node name="Charge" type="MeshInstance3D" parent="."]
+[node name="Charge" type="MeshInstance3D" parent="." unique_id=987836281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.18)
 mesh = SubResource("SphereMesh_2")
 surface_material_override/0 = SubResource("Mat_2")

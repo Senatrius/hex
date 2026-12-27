@@ -1,10 +1,10 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3 uid="uid://bsvtu5agt373e"]
 
-[ext_resource type="Script" path="res://scripts/systems/towers/sniper_tower.gd" id="1_tower"]
+[ext_resource type="Script" uid="uid://bbsgyuakox583" path="res://scripts/systems/towers/sniper_tower.gd" id="1_tower"]
 [ext_resource type="Resource" path="res://resources/targeting/far_ring_4.tres" id="2_pattern"]
-[ext_resource type="Resource" path="res://resources/tower_levels/sniper_tower.tres" id="lv_levels"]
+[ext_resource type="Resource" uid="uid://cpuhcdm31xcgc" path="res://resources/tower_levels/sniper_tower.tres" id="lv_levels"]
+[ext_resource type="Texture2D" uid="uid://br8o8b435xu31" path="res://assets/icons/map/sniper.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/sniper.svg" id="map_icon"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_post"]
 top_radius = 0.1
@@ -37,33 +37,35 @@ albedo_color = Color(0.18, 0.18, 0.2, 1)
 metallic = 0.6
 roughness = 0.4
 
-[node name="SniperTower" type="Node3D" node_paths=PackedStringArray("turret")]
+[node name="SniperTower" type="Node3D" unique_id=693296973 node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
-map_icon = ExtResource("map_icon")
-zoom_scale = ExtResource("zoom_scale")
 display_name = "Sniper"
-cost = 30
+cost = 50
+map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 15.0
-fire_interval = 3.0
+damage = 250.0
+fire_interval = 10.0
 muzzle_height = 1.12
 turret = NodePath("Gun")
+zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
+crit_chance = 1.0
+crit_multiplier = 2.0
 
-[node name="Post" type="MeshInstance3D" parent="."]
+[node name="Post" type="MeshInstance3D" parent="." unique_id=981163480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("CylinderMesh_post")
 surface_material_override/0 = SubResource("StandardMaterial3D_stone")
 
-[node name="Nest" type="MeshInstance3D" parent="."]
+[node name="Nest" type="MeshInstance3D" parent="." unique_id=1981968195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, 0)
 mesh = SubResource("CylinderMesh_nest")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
 
-[node name="Gun" type="Node3D" parent="."]
+[node name="Gun" type="Node3D" parent="." unique_id=853786252]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
 
-[node name="Barrel" type="MeshInstance3D" parent="Gun"]
+[node name="Barrel" type="MeshInstance3D" parent="Gun" unique_id=1504943533]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.2)
 mesh = SubResource("CylinderMesh_barrel")
 surface_material_override/0 = SubResource("StandardMaterial3D_iron")

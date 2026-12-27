@@ -84,5 +84,6 @@ set_pieces = Array[ExtResource("2_piece")]([SubResource("w1"), SubResource("w2")
 budget_first = 6.0
 budget_per_wave = 0.4
 health_growth = 0.015
+health_power = 1.7
 difficulty = 0.75
 level_every = 0

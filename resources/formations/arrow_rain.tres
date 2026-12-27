@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://cj3p50hpvw582"]
 
 [ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
 [ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/arrow_rain.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="t_"]
+[ext_resource type="PackedScene" uid="uid://d08c5ut5h42y1" path="res://scenes/tower.tscn" id="t_"]
 
 [sub_resource type="Resource" id="Slot_0"]
 script = ExtResource("2_slot")
