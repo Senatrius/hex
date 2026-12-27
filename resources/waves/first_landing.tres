@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="WaveProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_set_piece.gd" id="2_piece"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="3_group"]
+[ext_resource type="Resource" path="res://resources/enemies/grunt.tres" id="grunt"]
+[ext_resource type="Resource" path="res://resources/enemies/runner.tres" id="runner"]
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="7_kind"]
+
+[sub_resource type="Resource" id="g1_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 5
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("2_piece")
+wave = 1
+groups = Array[ExtResource("3_group")]([SubResource("g1_0")])
+
+[sub_resource type="Resource" id="g2_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 6
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("2_piece")
+wave = 2
+groups = Array[ExtResource("3_group")]([SubResource("g2_0")])
+
+[sub_resource type="Resource" id="g3_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 8
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("2_piece")
+wave = 3
+groups = Array[ExtResource("3_group")]([SubResource("g3_0")])
+
+[sub_resource type="Resource" id="g4_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 6
+
+[sub_resource type="Resource" id="g4_1"]
+script = ExtResource("3_group")
+kind = ExtResource("runner")
+count = 3
+
+[sub_resource type="Resource" id="w4"]
+script = ExtResource("2_piece")
+wave = 4
+groups = Array[ExtResource("3_group")]([SubResource("g4_0"), SubResource("g4_1")])
+
+[sub_resource type="Resource" id="g5_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 10
+
+[sub_resource type="Resource" id="w5"]
+script = ExtResource("2_piece")
+wave = 5
+groups = Array[ExtResource("3_group")]([SubResource("g5_0")])
+
+[sub_resource type="Resource" id="g6_0"]
+script = ExtResource("3_group")
+kind = ExtResource("grunt")
+count = 8
+
+[sub_resource type="Resource" id="g6_1"]
+script = ExtResource("3_group")
+kind = ExtResource("runner")
+count = 5
+
+[sub_resource type="Resource" id="w6"]
+script = ExtResource("2_piece")
+wave = 6
+groups = Array[ExtResource("3_group")]([SubResource("g6_0"), SubResource("g6_1")])
+
+[resource]
+script = ExtResource("1_profile")
+kinds = Array[ExtResource("7_kind")]([ExtResource("grunt"), ExtResource("runner")])
+set_pieces = Array[ExtResource("2_piece")]([SubResource("w1"), SubResource("w2"), SubResource("w3"), SubResource("w4"), SubResource("w5"), SubResource("w6")])
+budget_first = 6.0
+budget_per_wave = 0.4
+health_growth = 0.015
+difficulty = 0.75
+level_every = 0

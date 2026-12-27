@@ -71,6 +71,13 @@ func play(index: int) -> RoadPiece:
 	return piece
 
 
+## Throws the card at `index` away and draws one in its place (none if the hand
+## is over its size).
+func discard(index: int) -> void:
+	cards.remove_at(index)
+	_deal(mini(1, size - cards.size()))
+
+
 ## Puts `piece` back into the hand, such as a piece torn back off the road.
 ## The hand may then hold more than `size` cards; playing doesn't draw again
 ## until it is back under `size`.

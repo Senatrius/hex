@@ -34,7 +34,10 @@ func _ready() -> void:
 	_build_ui()
 	var start := IslandScene.last_played
 	if not campaign.islands.has(start):
-		start = campaign.islands[0]
+		# The next one to play.
+		var ahead := campaign.islands.find_custom(func(island: Island) -> bool:
+			return Campaign.is_open(island) and not Progress.has_won(island))
+		start = campaign.islands[maxi(ahead, 0)]
 	_refresh()
 	choose(start)
 
@@ -48,9 +51,9 @@ func choose(island: Island) -> void:
 	var wave := IslandSave.saved_wave(island)
 	_title.text = island.display_name
 	_state.text = _state_of(island)
-	_towers.text = _towers_of(island)
+	_towers.text = island.summary if island.towers.is_empty() else _towers_of(island)
 	_towers.modulate = met_color if Progress.has_won(island) else Color.WHITE
-	_towers.visible = not island.towers.is_empty()
+	_towers.visible = not _towers.text.is_empty()
 	_sail.text = "Continue" if wave >= 0 else "Set sail"
 	_sail.disabled = not is_open
 	for row in _goals.get_children():
@@ -59,7 +62,9 @@ func choose(island: Island) -> void:
 	for goal in island.goals:
 		var row := Label.new()
 		var met := paid.has(goal.id)
-		row.text = "%s %s   %s" % ["✓" if met else "•", goal.summary(), "earned" if met else "+%d" % goal.renown]
+		row.text = "%s %s" % ["✓" if met else "•", goal.summary()]
+		if goal.renown > 0:
+			row.text += "   earned" if met else "   +%d" % goal.renown
 		row.modulate = met_color if met else Color.WHITE
 		_goals.add_child(row)
 
@@ -68,7 +73,10 @@ func choose(island: Island) -> void:
 func _state_of(island: Island) -> String:
 	if not Campaign.is_open(island):
 		return "Opens at %d %s" % [island.renown_needed, currency_name.to_lower()]
-	var text := "%s %d/%d" % [currency_name, Progress.renown_on(island), island.full_renown()]
+	# Nothing to earn there: only whether it is done.
+	var text := "Done" if Progress.has_won(island) else "Optional"
+	if island.full_renown() > 0:
+		text = "%s %d/%d" % [currency_name, Progress.renown_on(island), island.full_renown()]
 	var wave := IslandSave.saved_wave(island)
 	if wave >= 0:
 		text += "\nGame in progress, wave %d" % wave

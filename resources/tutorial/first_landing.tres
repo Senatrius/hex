@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="Tutorial" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial.gd" id="1_tutorial"]
+[ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("2_step")
+text = "Enemies will march on your camp. Keep it standing, and take the island's capital.
+
+Click the outlined hex to put the camp there."
+goal = 0
+amount = 1
+mark = 1
+cell = Vector2i(12, 6)
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("2_step")
+text = "You decide which way the enemies come, by building the road they walk.
+
+Start it: click the outlined hex next to the camp."
+goal = 1
+amount = 1
+mark = 2
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("2_step")
+text = "Click one of the cards at the bottom, then hover the outlined hex at the end of the road. The mouse wheel or R turns the piece, a click lays it.
+
+Lay three, towards the settlement."
+goal = 2
+amount = 3
+mark = 3
+
+[sub_resource type="Resource" id="step_4"]
+script = ExtResource("2_step")
+text = "Enemies come in at the road's open end, the red cone, and walk to the camp.
+
+Press 1 for an arrow tower, or click its button. The green hexes show where it can shoot: cover as much road as you can. Build two."
+goal = 3
+amount = 2
+mark = 0
+
+[sub_resource type="Resource" id="step_5"]
+script = ExtResource("2_step")
+text = "Press \"Start wave\", top left, when you are ready."
+goal = 4
+amount = 1
+mark = 0
+
+[sub_resource type="Resource" id="step_6"]
+script = ExtResource("2_step")
+text = "Every enemy pays gold. Spend it on more towers, or on better ones: click a tower and level it up."
+goal = 6
+amount = 2
+mark = 0
+
+[sub_resource type="Resource" id="step_7"]
+script = ExtResource("2_step")
+text = "Before each wave you lay at least one piece of road, and up to three.
+
+Point the end of the road into the outlined settlement to connect it."
+goal = 5
+amount = 1
+mark = 4
+
+[sub_resource type="Resource" id="step_8"]
+script = ExtResource("2_step")
+text = "It is still the enemy's, so they come out of it now.
+
+Click the settlement and press \"Besiege\", top left. Everyone inside comes out at once: beat them all and it is yours. If too many get through, try again with more towers."
+goal = 7
+amount = 1
+mark = 4
+
+[sub_resource type="Resource" id="step_9"]
+script = ExtResource("2_step")
+text = "Now it pays you gold after every wave, and it can have a building: click it to see which.
+
+It no longer helps the capital either. Take the road on to there. A new one can start from the settlement's walls too."
+goal = 8
+amount = 1
+mark = 5
+
+[sub_resource type="Resource" id="step_10"]
+script = ExtResource("2_step")
+text = "The last one. The capital has the most defenders, so get your towers ready first.
+
+Then click it and besiege it."
+goal = 9
+amount = 1
+mark = 5
+
+[resource]
+script = ExtResource("1_tutorial")
+steps = Array[ExtResource("2_step")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3"), SubResource("step_4"), SubResource("step_5"), SubResource("step_6"), SubResource("step_7"), SubResource("step_8"), SubResource("step_9"), SubResource("step_10")])

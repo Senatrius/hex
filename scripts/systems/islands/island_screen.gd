@@ -58,9 +58,10 @@ func _list_goals(box: VBoxContainer) -> void:
 		var row := Label.new()
 		var met := run.is_met(goal)
 		var progress := goal.progress(run)
-		row.text = "%s %s%s   %s" % ["✓" if met else ("✗" if run.is_missed(goal) else "•"),
-				goal.title(run), "" if met or progress.is_empty() else " (%s)" % progress,
-				"earned before" if run.has_paid_before(goal) else "+%d" % goal.renown]
+		row.text = "%s %s%s" % ["✓" if met else ("✗" if run.is_missed(goal) else "•"),
+				goal.title(run), "" if met or progress.is_empty() else " (%s)" % progress]
+		if goal.renown > 0:
+			row.text += "   earned before" if run.has_paid_before(goal) else "   +%d" % goal.renown
 		row.modulate = met_color if met else (missed_color if run.is_missed(goal) else Color.WHITE)
 		box.add_child(row)
 
@@ -82,6 +83,8 @@ func _show_results() -> void:
 		_earned.text = "Capitals taken %d of %d\n%s" % [run.wave_spawner.capitals_taken(),
 				run.wave_spawner.capital_count(),
 				"A new record!" if run.is_record else "Your best here is wave %d." % _best_wave()]
+	elif run.won and run.island.tutorial != null:
+		_earned.text = "Those are the basics. The other islands are waiting."
 	elif run.won:
 		_earned.text = "%s +%d   (%d of %d on this island)" % [currency_name, run.renown(),
 				Progress.renown_on(run.island), run.island.full_renown()]

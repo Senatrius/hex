@@ -20,6 +20,21 @@ signal card_held_changed(holding: bool)
 ## with R if the project does not define it. The mouse wheel turns it too
 ## (instead of zooming) while a card is held.
 const FLIP_ACTION := &"flip_piece"
+## Input action that swaps the held card for a new one. Added with X if the
+## project does not define it.
+const DISCARD_ACTION := &"discard_card"
+
+## How the road can go on from an open end.
+enum Outlook {
+	## With plain cards.
+	OPEN,
+	## Only with a bridge, only with a ladder, or with either.
+	BRIDGE,
+	LADDER,
+	BRIDGE_OR_LADDER,
+	## With no card there is.
+	DEAD,
+}
 
 ## Clear ground on each side of the road, as a part of hex_size.
 const ROAD_VERGE := 0.1
@@ -43,6 +58,8 @@ const MAP_WIDTH := 0.34
 @export var preview_color: Color = Color(1.0, 1.0, 1.0, 0.5)
 ## Outlines of the cells a held card would fill, when it fits.
 @export var valid_color: Color = Color(0.4, 1.0, 0.5, 0.8)
+## Outlines where a held card fits, but the road couldn't go on after it.
+@export var dead_end_color: Color = Color(1.0, 0.65, 0.2, 0.9)
 ## Outlines where a held card can't go.
 @export var invalid_color: Color = Color(1.0, 0.35, 0.3, 0.8)
 ## Outlines of the cells open ends point at, while a card is held.
@@ -64,6 +81,9 @@ const MAP_WIDTH := 0.34
 ## 0: as many as the player likes.
 @export_range(0, 20) var pieces_per_wave: int = 3
 @export_range(0, 20) var pieces_before_first_wave: int = 5
+## What swapping one card for a new one costs. Each more before the same wave
+## costs twice the one before.
+@export_range(0, 100) var discard_cost: int = 3
 ## The pieces cards are drawn from. Each piece's weight sets how often.
 @export var pieces: Array[RoadPiece] = [
 	preload("res://resources/road_pieces/straight.tres"),
@@ -132,6 +152,7 @@ var building_enabled := true:
 			# A new break between waves: a piece must be played in it.
 			_additions_at_break = network.addition_count()
 			_free_tear_backs_left = free_tear_backs
+			_discards = 0
 		building_enabled = value
 		if not value:
 			drop_card()
@@ -161,6 +182,7 @@ var _base_hint := ""
 var _card_row: HBoxContainer
 var _pieces_label: Label
 var _redraw_button: Button
+var _discard_button: Button
 var _tear_back_button: Button
 var _hint: Label
 ## Which of its ways (RoadPiece.variants()) the held card is played as.
@@ -173,6 +195,8 @@ var _additions_at_break := 0
 var _played: Array[RoadPiece] = []
 ## Free tear-backs left this break.
 var _free_tear_backs_left := 0
+## Cards swapped since the last wave.
+var _discards := 0
 ## The ribbon's material (vertex colours), for when there's no road style.
 var _ribbon_material: StandardMaterial3D
 var _right_click := RightClick.new()
@@ -212,12 +236,19 @@ func _ready() -> void:
 		add_child(scaler)
 	map.sites_changed.connect(_refresh)
 	if treasury != null:
-		treasury.gold_changed.connect(func(_gold: int) -> void: _update_tear_back_button())
+		treasury.gold_changed.connect(func(_gold: int) -> void:
+			_update_tear_back_button()
+			_update_discard_button())
 	if not InputMap.has_action(FLIP_ACTION):
 		InputMap.add_action(FLIP_ACTION)
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_R
 		InputMap.action_add_event(FLIP_ACTION, key)
+	if not InputMap.has_action(DISCARD_ACTION):
+		InputMap.add_action(DISCARD_ACTION)
+		var discard_key := InputEventKey.new()
+		discard_key.physical_keycode = KEY_X
+		InputMap.action_add_event(DISCARD_ACTION, discard_key)
 	# A copy: pieces added during the game don't belong in the setting.
 	hand = RoadHand.new(hand_size, draws_per_play, pieces.duplicate(), hand_seed, draw_mode, bag_copies_per_weight)
 	if nudge_enabled:
@@ -245,6 +276,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var turn := _turn_from(event)
 	if turn != 0:
 		_flip(turn)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(DISCARD_ACTION):
+		discard_held()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") or right_clicked:
 		drop_card()
@@ -430,6 +464,84 @@ func _redraw() -> void:
 	_refresh()
 
 
+## What swapping a card costs now.
+func discard_price() -> int:
+	return discard_cost * (1 << mini(_discards, 16))
+
+
+func can_discard() -> bool:
+	return building_enabled and is_holding() and (treasury == null or treasury.can_afford(discard_price()))
+
+
+## Throws the held card away for discard_price() gold and draws another.
+## Returns whether it did.
+func discard_held() -> bool:
+	if not can_discard() or (treasury != null and not treasury.spend(discard_price())):
+		return false
+	var index := held_card
+	_discards += 1
+	drop_card()
+	hand.discard(index)
+	_refresh()
+	return true
+
+
+## How the road can go on from `exit`, with any card there is.
+func outlook_of(exit: RoadNetwork.Exit) -> Outlook:
+	var by_bridge := false
+	var by_ladder := false
+	for piece in hand.pieces:
+		if _fits_at(piece, exit):
+			if not is_special(piece):
+				return Outlook.OPEN
+			by_bridge = by_bridge or piece.bridge
+			by_ladder = by_ladder or piece.crosses_cliffs
+	if by_bridge and by_ladder:
+		return Outlook.BRIDGE_OR_LADDER
+	if by_bridge:
+		return Outlook.BRIDGE
+	return Outlook.LADDER if by_ladder else Outlook.DEAD
+
+
+## The outlook of each open end the held piece would leave, laid onto `exit`.
+func _outlooks_after(exit: RoadNetwork.Exit, way: RoadPiece.Way) -> Array[Outlook]:
+	var road := _network()
+	var before := road.open_exits().size()
+	var outlooks: Array[Outlook] = []
+	if road.place(exit, way).is_empty():
+		return outlooks
+	# The piece's own ends come last, after those that were there already.
+	var laid := road.nodes()[-1]
+	for end in road.open_exits():
+		if end.node == laid:
+			outlooks.append(outlook_of(end))
+	road.undo()
+	assert(road.open_exits().size() == before)
+	return outlooks
+
+
+## What to tell the player about them, or empty if there is nothing to.
+func _describe_outlooks(outlooks: Array[Outlook]) -> String:
+	var from := "From there" if outlooks.size() == 1 else "From one of its ends"
+	if outlooks.has(Outlook.DEAD):
+		return "%s the road can't go on, with any card: a dead end." % from
+	for kind: Outlook in [Outlook.BRIDGE_OR_LADDER, Outlook.BRIDGE, Outlook.LADDER]:
+		if outlooks.has(kind):
+			var needed: String = {
+				Outlook.BRIDGE_OR_LADDER: "a bridge or a ladder",
+				Outlook.BRIDGE: "a bridge",
+				Outlook.LADDER: "a ladder",
+			}[kind]
+			return "%s the road can only go on with %s." % [from, needed]
+	return ""
+
+
+## Whether no card there is fits any open end, so a new hand wouldn't help.
+func _is_dead() -> bool:
+	return _network().attach_exits().all(func(exit: RoadNetwork.Exit) -> bool:
+		return outlook_of(exit) == Outlook.DEAD)
+
+
 ## The special pieces (bridges, ladders) that would help now, or
 ## none if no help is needed: more than nudge_share of the open ends need one
 ## (no plain piece fits there, but a special one does), and none of the
@@ -571,6 +683,7 @@ func _show_held() -> void:
 	var cells: Array[Vector2i] = [hex]
 	var outlined: Array[Vector2i] = [hex]
 	var fits := false
+	var is_dead_end := false
 	if exit != null:
 		var way := _held_way(exit)
 		cells = road.piece_cells(exit, way)
@@ -583,6 +696,11 @@ func _show_held() -> void:
 			_hint.text = "A bridge over a gap must reach the other side: its last cell has to land on the ground."
 		if fits:
 			planned_hexes.assign(cells)
+			var outlooks := _outlooks_after(exit, way)
+			is_dead_end = outlooks.has(Outlook.DEAD)
+			var warning := _describe_outlooks(outlooks)
+			if not warning.is_empty():
+				_hint.text = warning
 			var segments: Array = []
 			var previous: RoadSpot = exit.node
 			for cell in planned:
@@ -603,7 +721,7 @@ func _show_held() -> void:
 			_preview.global_transform = map.global_transform
 		_preview.visible = fits
 	(_outlines.material_override as MarkMaterial).color = \
-			valid_color if fits else invalid_color
+			invalid_color if not fits else (dead_end_color if is_dead_end else valid_color)
 	_outlines.mesh = _outline_mesh(outlined)
 	_outlines.global_transform = map.global_transform
 	_outlines.visible = true
@@ -701,7 +819,8 @@ func _refresh() -> void:
 	elif not may_lay_more():
 		_base_hint = "That is all the road for this wave. Tear a piece back to lay another one instead."
 	elif _is_stuck():
-		_base_hint = "No card fits at any open end. Redraw the hand, or tear back the last piece."
+		_base_hint = "The road can't go on from any open end, with any card. Tear back the last piece, or start the wave." \
+				if _is_dead() else "No card fits at any open end. Redraw the hand, or tear back the last piece."
 	elif is_holding():
 		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
@@ -912,6 +1031,11 @@ func _build_hand_ui() -> void:
 	_redraw_button.focus_mode = Control.FOCUS_NONE
 	_redraw_button.pressed.connect(_redraw)
 	row.add_child(_redraw_button)
+	_discard_button = Button.new()
+	_discard_button.focus_mode = Control.FOCUS_NONE
+	_discard_button.tooltip_text = "Throw the held card away and draw another. Each more before the same wave costs twice as much."
+	_discard_button.pressed.connect(discard_held)
+	row.add_child(_discard_button)
 	_tear_back_button = Button.new()
 	_tear_back_button.focus_mode = Control.FOCUS_NONE
 	_tear_back_button.pressed.connect(tear_back)
@@ -942,6 +1066,14 @@ func _refresh_hand_ui() -> void:
 	_pieces_label.text = "Road\n%d of %d" % [pieces_laid(), pieces_allowed()] if building_enabled \
 			else "Road\nlocked"
 	_update_tear_back_button()
+	_update_discard_button()
+
+
+func _update_discard_button() -> void:
+	if _discard_button == null:
+		return
+	_discard_button.text = "Swap card\n%d gold [X]" % discard_price()
+	_discard_button.disabled = not can_discard()
 
 
 func _update_tear_back_button() -> void:
@@ -1006,6 +1138,7 @@ func save_state() -> Dictionary:
 		"played": SaveFile.paths_of(_played),
 		"additions_at_break": _additions_at_break,
 		"free_tear_backs_used": free_tear_backs - _free_tear_backs_left,
+		"discards": _discards,
 	}
 
 
@@ -1018,6 +1151,8 @@ func load_state(state: Dictionary) -> void:
 	for path: String in state["played"]:
 		_played.append(load(path))
 	_additions_at_break = state["additions_at_break"]
+	# Saves from before cards could be swapped have none.
+	_discards = state.get("discards", 0)
 	# Below zero until the rewards that give them load, after this.
 	_free_tear_backs_left = free_tear_backs - int(state["free_tear_backs_used"])
 	_refresh()

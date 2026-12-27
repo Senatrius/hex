@@ -23,6 +23,7 @@ static var last_played: Island
 @export var tower_builder: TowerBuilder
 @export var formation_system: FormationSystem
 @export var road_works: RoadWorks
+@export var tutorial_guide: TutorialGuide
 
 
 ## Leaves the current scene for `chosen`.
@@ -45,6 +46,9 @@ func _enter_tree() -> void:
 	island.set_up(map)
 	if island.waves != null:
 		wave_spawner.profile = island.waves
+	if not island.road_pieces.is_empty():
+		road_builder.pieces = island.road_pieces
+	tutorial_guide.tutorial = island.tutorial
 	smoke.is_on = island.has_smoke
 	events.event_scene = island.event
 	reward_system.island_buildings = island.buildings

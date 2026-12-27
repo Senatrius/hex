@@ -6,6 +6,8 @@ extends Resource
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
 @export var display_name: String = "Island"
+## A line about it on the sea map, or empty.
+@export var summary: String = ""
 @export var map_data: HexMapData
 ## The highest level on it, for islands with real mountains. 0: the Map's
 ## (level_count).
@@ -14,6 +16,12 @@ extends Resource
 @export var waves: WaveProfile
 ## None: plain and green, as the scenes are.
 @export var look: IslandLook
+## Its capital, where that isn't the Map's usual one (an easier one, say).
+@export var capital: HexFeature
+## The road cards there are on it. None: the usual ones.
+@export var road_pieces: Array[RoadPiece] = []
+## Walks the player through it.
+@export var tutorial: Tutorial
 ## Volcanic smoke lies over it (see AshSmoke).
 @export var has_smoke: bool = false
 ## What comes over it every few waves: a scene whose root extends IslandEvent.
@@ -36,6 +44,11 @@ extends Resource
 func set_up(map: MapGenerator) -> void:
 	if map_data != null:
 		map.map_data = map_data
+	if capital != null:
+		# A copy: the scene's own list is shared.
+		map.features = map.features.duplicate()
+		var usual := map.features.find_custom(func(feature: HexFeature) -> bool: return feature.capital)
+		map.features[usual] = capital
 	if top_level > 0:
 		map.level_count = top_level
 	if look != null:

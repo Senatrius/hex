@@ -198,6 +198,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Moves over to `point` (global), as if the player had. Not on the strategy map.
+func glide_to(point: Vector3) -> void:
+	if not map_view:
+		_target_focus = _clamp_to_map(point)
+
+
 ## Opens the strategy map on the whole island, or goes back to the board where
 ## it was opened from (or where the player has moved to on the map).
 func toggle_map() -> void:

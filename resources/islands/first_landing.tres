@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="Island" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="1_island"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
+[ext_resource type="Script" path="res://scripts/systems/road_piece.gd" id="3_piece"]
+[ext_resource type="Resource" path="res://resources/maps/00_first_landing.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/waves/first_landing.tres" id="waves"]
+[ext_resource type="Resource" path="res://resources/features/small_capital.tres" id="capital"]
+[ext_resource type="Resource" path="res://resources/tutorial/first_landing.tres" id="tutorial"]
+[ext_resource type="Resource" path="res://resources/road_pieces/straight.tres" id="p_straight"]
+[ext_resource type="Resource" path="res://resources/road_pieces/gentle_turn.tres" id="p_gentle_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/sharp_turn.tres" id="p_sharp_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/long_straight.tres" id="p_long_straight"]
+[ext_resource type="Resource" path="res://resources/road_pieces/s_bend.tres" id="p_s_bend"]
+[ext_resource type="Resource" path="res://resources/road_pieces/curve.tres" id="p_curve"]
+
+[sub_resource type="Resource" id="Goal_capital"]
+script = ExtResource("capital_goal")
+id = &"capital"
+renown = 0
+
+[resource]
+script = ExtResource("1_island")
+id = &"first_landing"
+display_name = "First Landing"
+summary = "Learn the basics. You can skip this one."
+map_data = ExtResource("map")
+waves = ExtResource("waves")
+capital = ExtResource("capital")
+road_pieces = Array[ExtResource("3_piece")]([ExtResource("p_straight"), ExtResource("p_gentle_turn"), ExtResource("p_sharp_turn"), ExtResource("p_long_straight"), ExtResource("p_s_bend"), ExtResource("p_curve")])
+tutorial = ExtResource("tutorial")
+sea_position = Vector2(0.62, 0.87)
+goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital")])
