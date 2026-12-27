@@ -29,6 +29,8 @@ const ARMOUR_FLOOR := 0.05
 ## it hurts (see Enemy.level), but never more than MOST_LEVEL_LOSS.
 const LEVEL_LOSS := 0.05
 const MOST_LEVEL_LOSS := 0.5
+## The level of what enemy levels are no defence against.
+const ANY_LEVEL := 1_000_000
 
 
 ## How a hit from a tower of `tower_level` is multiplied against an enemy of

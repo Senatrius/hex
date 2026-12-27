@@ -83,7 +83,7 @@ func _show_results() -> void:
 		_earned.text = "Capitals taken %d of %d\n%s" % [run.wave_spawner.capitals_taken(),
 				run.wave_spawner.capital_count(),
 				"A new record!" if run.is_record else "Your best here is wave %d." % _best_wave()]
-	elif run.won and run.island.tutorial != null:
+	elif run.won and run.island.full_renown() == 0:
 		_earned.text = "Those are the basics. The other islands are waiting."
 	elif run.won:
 		_earned.text = "%s +%d   (%d of %d on this island)" % [currency_name, run.renown(),

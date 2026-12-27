@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
 [ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
 [ext_resource type="Resource" path="res://resources/maps/01_greenveil_lowlands.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/tutorial/greenveil.tres" id="tutorial"]
 [ext_resource type="PackedScene" path="res://scenes/sprayer_tower.tscn" id="t_sprayer"]
 [ext_resource type="Resource" path="res://resources/waves/greenveil.tres" id="waves"]
 
@@ -43,6 +44,7 @@ id = &"greenveil"
 display_name = "Greenveil Lowlands"
 map_data = ExtResource("map")
 waves = ExtResource("waves")
+tutorial = ExtResource("tutorial")
 towers = Array[PackedScene]([ExtResource("t_sprayer")])
 renown_needed = 0
 sea_position = Vector2(0.15, 0.74)

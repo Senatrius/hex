@@ -36,6 +36,16 @@ func _ready() -> void:
 	_show_charge(0.0)
 
 
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Damage", "%d to each" % roundi(damage_per_second(formation.members_of(FlameTower)) * power_seconds)],
+		["Burns for", "%s s" % _short(burn_seconds)],
+		["Flies", "%d hexes" % flight_cells],
+	] as Array[PackedStringArray])
+	return rows
+
+
 ## The road cells it would fly over: straight ahead of the towers and on from
 ## there, away from the camp or towards it, whichever way that is.
 func flight() -> Array[RoadNetwork.Cell]:
@@ -79,6 +89,7 @@ func _let_go() -> void:
 	dragon.damage = damage_per_second(_flames) * power_seconds
 	dragon.burn_dps = _sprayer.burn_dps * burn_factor
 	dragon.burn_seconds = burn_seconds
+	dragon.source = formation.tally
 	dragon.passed.connect(_on_dragon_passed.bind(path))
 	add_child(dragon)
 
@@ -90,7 +101,7 @@ func _on_dragon_passed(point: Vector3, path: Array[RoadNetwork.Cell]) -> void:
 	for cell in path:
 		if cell.hex == hex and not _fires.is_burning(hex):
 			_fires.light(hex, core.road_cell_position(cell), core.cell_length, burn_seconds,
-					_sprayer.burn_dps)
+					_sprayer.burn_dps, formation.tally)
 
 
 func _show_charge(_delta: float) -> void:

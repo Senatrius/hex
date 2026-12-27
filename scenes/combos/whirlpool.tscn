@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/systems/combos/whirlpool.gd" id="1_combo"]
 [ext_resource type="Shader" path="res://assets/shaders/whirlpool.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://scripts/systems/combos/combo_structure.gd" id="s_structure"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="s_puff"]
 
 [sub_resource type="ShaderMaterial" id="Mat_whirl"]
 render_priority = 1
@@ -16,10 +18,205 @@ radial_segments = 40
 rings = 1
 cap_bottom = false
 
-[node name="Whirlpool" type="Node3D" node_paths=PackedStringArray("whirl")]
+[sub_resource type="StandardMaterial3D" id="SMat_wood"]
+albedo_color = Color(0.5, 0.38, 0.25, 1)
+roughness = 0.95
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="SMat_dark"]
+albedo_color = Color(0.27, 0.18, 0.11, 1)
+roughness = 0.95
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="SMat_rope"]
+albedo_color = Color(0.82, 0.74, 0.55, 1)
+roughness = 0.95
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="SMat_teal"]
+albedo_color = Color(0.2, 0.62, 0.66, 1)
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="SMesh_0"]
+material = SubResource("SMat_wood")
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.04
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="SMesh_1"]
+material = SubResource("SMat_dark")
+top_radius = 0.035
+bottom_radius = 0.04
+height = 0.44
+radial_segments = 6
+rings = 1
+
+[sub_resource type="TorusMesh" id="SMesh_2"]
+material = SubResource("SMat_rope")
+inner_radius = 0.355
+outer_radius = 0.385
+rings = 14
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="SMesh_3"]
+material = SubResource("SMat_wood")
+size = Vector3(0.24, 0.03, 0.075)
+
+[sub_resource type="BoxMesh" id="SMesh_4"]
+material = SubResource("SMat_dark")
+size = Vector3(0.03, 0.05, 0.6)
+
+[sub_resource type="CylinderMesh" id="SMesh_5"]
+material = SubResource("SMat_dark")
+top_radius = 0.028
+bottom_radius = 0.032
+height = 0.5
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SMesh_6"]
+material = SubResource("SMat_teal")
+radius = 0.035
+height = 0.07
+radial_segments = 10
+rings = 5
+
+[node name="Whirlpool" type="Node3D" node_paths=PackedStringArray("structure", "whirl")]
 script = ExtResource("1_combo")
+structure = NodePath("Structure")
 whirl = NodePath("Whirl")
 
 [node name="Whirl" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("Mesh_whirl")
+
+[node name="Structure" type="Node3D" parent="." node_paths=PackedStringArray("foot", "core_foot", "wall")]
+script = ExtResource("s_structure")
+foot = NodePath("Foot")
+core_foot = NodePath("CoreFoot")
+wall = NodePath("Wall")
+puff_scene = ExtResource("s_puff")
+
+[node name="Foot" type="Node3D" parent="Structure"]
+
+[node name="Part1" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0)
+mesh = SubResource("SMesh_0")
+
+[node name="Part2" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.05, 0)
+mesh = SubResource("SMesh_1")
+
+[node name="Part3" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.05, 0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part4" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.05, 0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part5" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.05, 4.409e-17)
+mesh = SubResource("SMesh_1")
+
+[node name="Part6" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.05, -0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part7" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.05, -0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part8" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+mesh = SubResource("SMesh_2")
+
+[node name="CoreFoot" type="Node3D" parent="Structure"]
+
+[node name="Part9" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0)
+mesh = SubResource("SMesh_0")
+
+[node name="Part10" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.05, 0)
+mesh = SubResource("SMesh_1")
+
+[node name="Part11" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.05, 0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part12" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.05, 0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part13" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.05, 4.409e-17)
+mesh = SubResource("SMesh_1")
+
+[node name="Part14" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.05, -0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part15" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.05, -0.3118)
+mesh = SubResource("SMesh_1")
+
+[node name="Part16" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+mesh = SubResource("SMesh_2")
+
+[node name="Wall" type="Node3D" parent="Structure"]
+
+[node name="Part17" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.27)
+mesh = SubResource("SMesh_3")
+
+[node name="Part18" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.18)
+mesh = SubResource("SMesh_3")
+
+[node name="Part19" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.09)
+mesh = SubResource("SMesh_3")
+
+[node name="Part20" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("SMesh_3")
+
+[node name="Part21" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.09)
+mesh = SubResource("SMesh_3")
+
+[node name="Part22" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.18)
+mesh = SubResource("SMesh_3")
+
+[node name="Part23" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.27)
+mesh = SubResource("SMesh_3")
+
+[node name="Part24" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.06, 0)
+mesh = SubResource("SMesh_4")
+
+[node name="Part25" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.06, 0)
+mesh = SubResource("SMesh_4")
+
+[node name="Part26" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.08, 0)
+mesh = SubResource("SMesh_5")
+
+[node name="Part27" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.35, 0)
+mesh = SubResource("SMesh_6")
+
+[node name="Part28" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.08, 0)
+mesh = SubResource("SMesh_5")
+
+[node name="Part29" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.35, 0)
+mesh = SubResource("SMesh_6")

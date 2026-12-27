@@ -74,6 +74,16 @@ func _physics_process(delta: float) -> void:
 			_bolt()
 
 
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Sooner", "%d%% per enemy" % roundi(charge_per_enemy * 100.0)],
+		["Damage", "%d to each" % roundi(damage_per_second(formation.members()) * power_seconds)],
+		["Stuns for", "%s s" % _short(stun_seconds)],
+	] as Array[PackedStringArray])
+	return rows
+
+
 func targets() -> Array[Enemy]:
 	return enemies_near(_middle, radius_cells, true)
 
@@ -96,7 +106,7 @@ func _bolt() -> void:
 				_shape.randf_range(-0.4, 0.4)) * _length
 		paths.append([start, enemy.aim_point()] as Array[Vector3])
 		enemy.slow(0.0, stun_seconds)
-		enemy.take_damage(_bolt_damage, Damage.Type.SHOCK)
+		enemy.take_damage(_bolt_damage, Damage.Type.SHOCK, true, formation.tally)
 	if paths.is_empty():
 		# Everyone is gone: it still comes down.
 		paths.append([from, _middle] as Array[Vector3])

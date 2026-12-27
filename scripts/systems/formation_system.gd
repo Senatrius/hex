@@ -1,18 +1,19 @@
 class_name FormationSystem
 extends Node3D
 ## Finds tower formations and runs them. Whenever a tower is built, sold or
-## levelled, or the road changes, it checks every recipe. A completed shape
-## starts the recipe's ComboEffect; its towers keep working, and ribbons join
-## them and pulse when the combo does something. Breaking the shape (selling one
-## of its towers, say) undoes all of that.
+## levelled, or the road changes, it looks for every recipe's shape. Those it
+## finds are only offers: nothing happens until the player forms one (see
+## form()). Then a structure rises round its towers, which keep working, and the
+## recipe's ComboEffect starts. Selling one of the towers, or breaking the road
+## it needs, undoes all of that, and so does take_apart().
 ##
-## A tower belongs to one formation at a time. When a new tower completes
-## several shapes, recipes earlier in the list win, and take towers from
-## formations further down it. The newest tower that can be a core becomes it,
-## so the player picks the core by placing it last.
+## A tower belongs to one formation at a time. An offer may include towers of a
+## formation further down the list of recipes, which it then replaces.
 
 signal formed(formation: Formation)
 signal broken(formation: Formation)
+## The offers or the formations may be different now.
+signal changed
 
 ## Rotations (0 to 5 steps clockwise) and mirroring a recipe is tried in.
 const ORIENTATIONS := 12
@@ -28,14 +29,10 @@ const ORIENTATIONS := 12
 	preload("res://resources/formations/ninepins.tres"),
 	preload("res://resources/formations/arrow_rain.tres"),
 ]
-## Height of the ribbons' arc, in cells.
-@export var ribbon_arc: float = 0.35
-## Width of the ribbons, in cells.
-@export var ribbon_width: float = 0.08
-
-## The zoom the ribbons were last laid at.
-var _ribbon_zoom := 0.0
 var formations: Array[Formation] = []
+## Every complete shape that could be formed now, better recipes first. They may
+## share towers.
+var offers: Array[Formation] = []
 var _hints: FormationHints
 ## Whether any formation has scenery cleared now.
 var _has_cleared := false
@@ -53,26 +50,54 @@ func _ready() -> void:
 	add_child(_hints)
 
 
-## Breaks formations that no longer hold, then forms any new ones.
+## Breaks formations that no longer hold, and looks for new offers.
 func update() -> void:
 	for formation in formations.duplicate():
 		if not _holds(formation):
 			_break(formation)
+	offers.clear()
 	for recipe in recipes:
-		var cores := _takeable_towers(recipe)
-		# Newest first, so the tower placed last becomes the core.
-		cores.reverse()
-		for core in cores:
-			# An earlier match this round may have taken it.
-			if not can_take(core, recipe) or not is_kind(core, recipe.core_scene) \
-					or core.level < recipe.min_member_level:
-				continue
-			var formation := _match(recipe, core)
-			if formation != null:
-				for member in formation.members():
-					if member.formation != null:
-						_break(member.formation)
-				_form(formation)
+		for core in _takeable_towers(recipe):
+			offers.append_array(_matches(recipe, core))
+	changed.emit()
+
+
+## What the player can form with `tower` in it, at most one per recipe. The
+## ones that replace nothing first.
+func offers_with(tower: Tower) -> Array[Formation]:
+	var best: Dictionary[FormationRecipe, Formation] = {}
+	for offer in offers:
+		if tower in offer.members() and (not best.has(offer.recipe)
+				or replaced_by(offer).size() < replaced_by(best[offer.recipe]).size()):
+			best[offer.recipe] = offer
+	return best.values()
+
+
+## The formations that forming `offer` would break.
+func replaced_by(offer: Formation) -> Array[Formation]:
+	var replaced: Array[Formation] = []
+	for tower in offer.members():
+		if tower.formation != null and not replaced.has(tower.formation):
+			replaced.append(tower.formation)
+	return replaced
+
+
+## Builds one of `offers`. Returns whether it could.
+func form(offer: Formation) -> bool:
+	if not offers.has(offer):
+		return false
+	for formation in replaced_by(offer):
+		_break(formation)
+	_form(offer)
+	update()
+	return true
+
+
+## Leaves the towers of `formation` as they were before it.
+func take_apart(formation: Formation) -> void:
+	if formations.has(formation):
+		_break(formation)
+		update()
 
 
 ## Towers `recipe` may use, in the order they were built.
@@ -91,22 +116,23 @@ func can_take(tower: Tower, recipe: FormationRecipe) -> bool:
 			or recipes.find(tower.formation.recipe) > recipes.find(recipe)
 
 
-## Tries `recipe` with its core on `core`, in every orientation. Returns the
-## formation (not yet formed) or null.
-func _match(recipe: FormationRecipe, core: Tower) -> Formation:
+## Every way to complete `recipe` with its core on `core`: a Formation (not yet
+## formed) for each set of towers.
+func _matches(recipe: FormationRecipe, core: Tower) -> Array[Formation]:
+	var found: Array[Formation] = []
+	if not is_kind(core, recipe.core_scene) or core.level < recipe.min_member_level:
+		return found
 	for orientation in ORIENTATIONS:
+		if not faces(core, recipe.core_facing, orientation):
+			continue
 		var formation := Formation.new()
 		formation.recipe = recipe
 		formation.core = core
-		var matched := faces(core, recipe.core_facing, orientation)
-		for slot in recipe.slots:
-			var hex := core.cell + orient(slot.offset, orientation)
-			if not matched or not _fits(slot, hex, formation, orientation):
-				matched = false
-				break
-		if matched:
-			return formation
-	return null
+		if recipe.slots.all(func(slot: FormationSlot) -> bool:
+				return _fits(slot, core.cell + orient(slot.offset, orientation), formation, orientation)) \
+				and not found.any(formation.is_same):
+			found.append(formation)
+	return found
 
 
 ## Whether `hex` satisfies `slot`, recording what it used in `formation`.
@@ -181,21 +207,17 @@ static func has_perk(tower: Tower, perk: String) -> bool:
 			func(taken: TowerPerk) -> bool: return taken.display_name == perk)
 
 
-## Starts a formation: every tower keeps working; the combo joins them.
-func _form(formation: Formation) -> void:
+## Starts a formation: its structure goes up (`at_once`, or rising) and the
+## combo begins.
+func _form(formation: Formation, at_once: bool = false) -> void:
 	for member in formation.members():
 		member.formation = formation
 	var effect := formation.recipe.link_scene.instantiate() as ComboEffect
 	effect.formation = formation
 	formation.effect = effect
 	add_child(effect)
-	if formation.recipe.show_ribbons:
-		for feeder in formation.feeders:
-			var ribbon := Ribbon.new()
-			add_child(ribbon)
-			effect.triggered.connect(ribbon.pulse)
-			formation.ribbons.append(ribbon)
-		_lay_ribbons(formation)
+	if effect.structure != null:
+		effect.structure.build(formation, at_once)
 	formations.append(formation)
 	_clear_scenery()
 	formed.emit(formation)
@@ -211,29 +233,9 @@ func _clear_scenery() -> void:
 	_has_cleared = not cleared.is_empty()
 
 
-## Runs a formation's ribbons from each feeder's muzzle to the core's.
-func _lay_ribbons(formation: Formation) -> void:
-	var core := formation.core
-	var length := formation.core.cell_length
-	for i in formation.ribbons.size():
-		formation.ribbons[i].build(formation.feeders[i].muzzle_position(), core.muzzle_position(),
-				ribbon_arc * length, ribbon_width * length)
-
-
-## Towers change size with the zoom, and the ribbons' ends with them.
-func _process(_delta: float) -> void:
-	if is_equal_approx(_ribbon_zoom, ZoomScale.view_distance):
-		return
-	_ribbon_zoom = ZoomScale.view_distance
-	for formation in formations:
-		_lay_ribbons(formation)
-
-
 func _break(formation: Formation) -> void:
 	formation.effect.stop()
 	formation.effect.queue_free()
-	for ribbon in formation.ribbons:
-		ribbon.queue_free()
 	for member in formation.members():
 		if is_instance_valid(member):
 			member.formation = null
@@ -262,6 +264,8 @@ func save_state() -> Dictionary:
 		saved.append({
 			"recipe": formation.recipe.resource_path,
 			"core": formation.core.cell,
+			"members": formation.member_cells(),
+			"tally": formation.tally.save_state(),
 			"charge": charged.charge if charged != null else 0.0,
 		})
 	return {"formations": saved}
@@ -274,11 +278,19 @@ func load_state(state: Dictionary) -> void:
 		var recipe: FormationRecipe = load(saved["recipe"])
 		var core: Tower = tower_builder.towers.get(saved["core"])
 		# It may not be unlocked, in a game from before it had to be.
-		var formation := _match(recipe, core) if recipes.has(recipe) and core != null \
-				and can_take(core, recipe) else null
-		if formation == null:
+		if core == null or not recipes.has(recipe) or not can_take(core, recipe):
 			continue
-		_form(formation)
+		var found := _matches(recipe, core)
+		if found.is_empty():
+			continue
+		var formation := found[0]
+		for other in found:
+			# Older saves don't say.
+			if saved.has("members") and other.has_cells(saved["members"]):
+				formation = other
+		_form(formation, true)
+		if saved.has("tally"):
+			formation.tally.load_state(saved["tally"])
 		if formation.effect is ChargedCombo:
 			(formation.effect as ChargedCombo).charge = saved["charge"]
 	update()

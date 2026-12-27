@@ -29,11 +29,18 @@ var _towers: Array[Tower] = []
 
 func _ready() -> void:
 	_towers = formation.members()
-	var middle := Vector3.ZERO
-	for tower in _towers:
-		middle += tower.global_position / _towers.size()
-	bundle.global_position = middle + Vector3.UP * bundle_height * formation.core.cell_length
+	bundle.global_position = formation.middle() + Vector3.UP * bundle_height * formation.core.cell_length
 	_show_charge(0.0)
+
+
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Damage", "%d to each" % roundi(damage_per_second(formation.members()) * power_seconds)],
+		["Falls on", "%s hexes wide" % _short(radius_cells * 2.0)],
+		["Reach", "%d hexes" % most_cells],
+	] as Array[PackedStringArray])
+	return rows
 
 
 ## The road cell to aim at: where most enemies will be half way through.
@@ -71,7 +78,7 @@ func _let_go() -> void:
 
 func _on_hit(point: Vector3, amount: float) -> void:
 	for enemy in enemies_near(point, radius_cells, true):
-		enemy.take_damage(amount, Damage.Type.PIERCE)
+		enemy.take_damage(amount, Damage.Type.PIERCE, true, formation.tally)
 
 
 func _show_charge(delta: float) -> void:

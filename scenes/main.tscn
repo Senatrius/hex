@@ -50,6 +50,7 @@
 [ext_resource type="Script" path="res://scripts/systems/events/island_events.gd" id="38_events"]
 [ext_resource type="Script" path="res://scripts/systems/enemy_readout.gd" id="enemy_readout"]
 [ext_resource type="Script" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
+[ext_resource type="Script" path="res://scripts/systems/formation_panel.gd" id="formation_panel"]
 [ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
@@ -142,7 +143,6 @@ starting_gold = 50
 physics_interpolation_mode = 1
 script = ExtResource("11_ya4ey")
 tower_builder = NodePath("../TowerBuilder")
-ribbon_arc = 0.1
 
 [node name="RewardSystem" type="Node3D" parent="." unique_id=141065938 node_paths=PackedStringArray("wave_spawner", "tower_builder", "formation_system")]
 physics_interpolation_mode = 1
@@ -229,6 +229,11 @@ wave_spawner = NodePath("../WaveSpawner")
 script = ExtResource("tower_panel")
 tower_builder = NodePath("../TowerBuilder")
 
+[node name="FormationPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("tower_builder", "formation_system")]
+script = ExtResource("formation_panel")
+tower_builder = NodePath("../TowerBuilder")
+formation_system = NodePath("../FormationSystem")
+
 [node name="StrategyMap" type="Node3D" parent="." node_paths=PackedStringArray("camera", "map", "road_builder", "tower_builder", "settlement_growth", "landmark_system", "road_works", "sun")]
 script = ExtResource("17_strategy")
 camera = NodePath("../Camera3D")
@@ -240,9 +245,13 @@ landmark_system = NodePath("../LandmarkSystem")
 road_works = NodePath("../RoadWorks")
 sun = NodePath("../DirectionalLight3D")
 
-[node name="TutorialGuide" type="CanvasLayer" parent="." node_paths=PackedStringArray("road_builder", "wave_spawner", "tower_builder", "camera")]
+[node name="TutorialGuide" type="CanvasLayer" parent="." node_paths=PackedStringArray("road_builder", "wave_spawner", "tower_builder", "camera", "landmark_system", "settlement_growth", "formation_system", "road_works")]
 script = ExtResource("tutorial_guide")
 camera = NodePath("../Camera3D")
+landmark_system = NodePath("../LandmarkSystem")
+settlement_growth = NodePath("../SettlementGrowth")
+formation_system = NodePath("../FormationSystem")
+road_works = NodePath("../RoadWorks")
 road_builder = NodePath("../RoadBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")

@@ -1,15 +1,17 @@
 class_name FormationHints
 extends Node3D
-## While the player is building (placing a tower, holding a card, or with a
-## tower selected), shows where a recipe that is at least half there still needs
-## something: the missing hexes glow, with the recipe's name. If only levels or
-## an upgrade are missing, it says so.
+## Marks the formations that can be formed (see FormationSystem.offers), so the
+## player sees them without looking. And while the player is building (placing a
+## tower, holding a card, or with a tower selected), shows where a recipe that is
+## at least half there still needs something: the missing hexes glow, with the
+## recipe's name. If only levels or an upgrade are missing, it says so.
 
 const REFRESH_SECONDS := 0.2
 ## The share of a recipe's towers that must stand before it hints.
 const NEAR := 0.5
 const TOWER_COLOR := Color(0.66, 0.4, 1.0, 0.75)
 const ROAD_COLOR := Color(1.0, 0.8, 0.3, 0.75)
+const READY_COLOR := Color(0.45, 1.0, 0.55, 0.7)
 const LIFT := 0.06
 
 
@@ -22,6 +24,10 @@ class Hint:
 	var missing_road: Array[Vector2i] = []
 	## What the towers standing there still lack ("level 5", "Oil").
 	var lacks: PackedStringArray = []
+
+
+	func is_complete() -> bool:
+		return missing_towers.is_empty() and missing_road.is_empty() and lacks.is_empty()
 
 
 ## The system whose recipes it shows. Set before it enters the tree.
@@ -40,7 +46,7 @@ func _process(delta: float) -> void:
 		return
 	_wait = REFRESH_SECONDS
 	if not _is_building():
-		_show([])
+		_show([], _ready_ones())
 		return
 	var key := _key_of_board()
 	if key != _board_key:
@@ -50,7 +56,20 @@ func _process(delta: float) -> void:
 			var hint := best_hint(recipe)
 			if hint != null:
 				_hints.append(hint)
-	_show(_hints)
+	_show(_hints, _ready_ones())
+
+
+## The offers to mark: of those that share towers only the first, the best
+## recipe's.
+func _ready_ones() -> Array[Formation]:
+	var marked: Array[Formation] = []
+	var used: Array[Tower] = []
+	for offer in system.offers:
+		if offer.members().any(func(tower: Tower) -> bool: return used.has(tower)):
+			continue
+		marked.append(offer)
+		used.append_array(offer.members())
+	return marked
 
 
 ## Changes when a hint might: towers, their levels and facing, combos, road.
@@ -69,7 +88,8 @@ func _is_building() -> bool:
 
 
 ## The nearest `recipe` is to complete anywhere: the fewest towers missing. Null
-## if it is under half there, can't be finished, or stands already.
+## if it is under half there, can't be finished, stands already, or could be
+## formed now.
 func best_hint(recipe: FormationRecipe) -> Hint:
 	var count := 1
 	for slot in recipe.slots:
@@ -91,7 +111,7 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 				if best == null or hint.towers > best.towers or (hint.towers == best.towers
 						and hint.missing_road.size() < best.missing_road.size()):
 					best = hint
-	return best
+	return null if best != null and best.is_complete() else best
 
 
 ## The places in `recipe` a tower like `tower` can have.
@@ -152,15 +172,20 @@ func _look_at_tower(hint: Hint, hex: Vector2i, scene: PackedScene, facing: int, 
 	return true
 
 
-func _show(hints: Array[Hint]) -> void:
-	var key := hash(hints.map(func(hint: Hint) -> Array: return [hint.recipe.display_name, hint.core,
-			hint.missing_towers, hint.missing_road, hint.lacks]))
+func _show(hints: Array[Hint], ready_ones: Array[Formation]) -> void:
+	var key := hash([ready_ones.map(func(offer: Formation) -> Array:
+			return [offer.recipe.display_name, offer.member_cells()]), hints.map(func(hint: Hint) -> Array: return [hint.recipe.display_name, hint.core,
+			hint.missing_towers, hint.missing_road, hint.lacks])])
 	if key == _shown_key:
 		return
 	_shown_key = key
 	for child in get_children():
 		child.queue_free()
 	var grid := system.tower_builder.map.grid
+	for offer in ready_ones:
+		for hex in offer.member_cells():
+			_glow(grid, hex, READY_COLOR)
+		_label(grid, offer.core.cell, "%s: ready!" % offer.recipe.display_name, 1.1)
 	for hint in hints:
 		for hex in hint.missing_towers:
 			_glow(grid, hex, TOWER_COLOR)
@@ -171,7 +196,7 @@ func _show(hints: Array[Hint]) -> void:
 			words += ": needs " + ", ".join(hint.lacks)
 		else:
 			words += "?"
-		_label(grid, hint, words)
+		_label(grid, hint.core if hint.missing_towers.is_empty() else hint.missing_towers[0], words, 0.5)
 
 
 ## A see-through hexagon on the ground of `hex`.
@@ -196,7 +221,8 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	tween.tween_property(material, "color:a", color.a, 0.8).set_trans(Tween.TRANS_SINE)
 
 
-func _label(grid: HexGrid, hint: Hint, words: String) -> void:
+## `words` over `hex`, `height` hex sizes up.
+func _label(grid: HexGrid, hex: Vector2i, words: String, height: float) -> void:
 	var label := Label3D.new()
 	label.text = words
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -207,8 +233,7 @@ func _label(grid: HexGrid, hint: Hint, words: String) -> void:
 	label.pixel_size = 0.0012
 	label.modulate = Color(0.88, 0.8, 1.0)
 	add_child(label)
-	var at := hint.core if hint.missing_towers.is_empty() else hint.missing_towers[0]
-	label.global_position = _spot(grid, at) + Vector3.UP * 0.5 * grid.hex_size
+	label.global_position = _spot(grid, hex) + Vector3.UP * height * grid.hex_size
 
 
 func _spot(grid: HexGrid, hex: Vector2i) -> Vector3:

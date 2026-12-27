@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Shows the island's Tutorial: the step the player is at, with what it is about
 ## outlined on the map. Nothing is locked meanwhile, and steps done early are
 ## passed over. The player can put it away for the rest of the game.
+##
+## Where steps come by cue (Tutorial.by_cue), they are tips: each comes up once,
+## when what it is about does, until it is done or the player has read it.
 ## Placeholder until there is a proper HUD.
 ##
 ## Scene setup: a node with this script in the main scene.
@@ -12,6 +15,10 @@ extends CanvasLayer
 @export var tower_builder: TowerBuilder
 
 @export var camera: RtsCamera
+@export var landmark_system: LandmarkSystem
+@export var settlement_growth: SettlementGrowth
+@export var formation_system: FormationSystem
+@export var road_works: RoadWorks
 
 @export var mark_color := Color(0.35, 1.0, 1.0)
 ## Width of the marks, as a part of a hex.
@@ -19,19 +26,27 @@ extends CanvasLayer
 
 const WIDTH := 290.0
 const CHECK_SECONDS := 0.2
+## How many hexes from the road's end a chest or landmark is worth a tip.
+const NEAR := 3
+## Water wider than this many hexes is no crossing to tell about.
+const WIDEST_CROSSING := 4
 ## What the HUD covers at the screen's edges, in pixels: left, top, right, bottom.
 const COVERED := Vector4(330.0, 130.0, 40.0, 110.0)
 
 ## Set by IslandScene, before anything is ready. None: no tutorial here.
 var tutorial: Tutorial
-## The step the player is at.
+## The step the player is at. With tips, the one shown, or -1.
 var step := 0
 ## Put away by the player.
 var is_off := false
 
+## Tips done or read, by their number.
+var _done: Dictionary[int, bool] = {}
 var _panel: PanelContainer
 var _count: Label
 var _text: Label
+var _sketch: RecipeSketch
+var _read: Button
 var _marks: MeshInstance3D
 var _material: MarkMaterial
 var _marked: Array[Vector2i] = []
@@ -44,6 +59,8 @@ func _ready() -> void:
 	if tutorial == null:
 		set_process(false)
 		return
+	if tutorial.by_cue and _done.is_empty():
+		step = -1
 	_build_ui()
 	_marks = MeshInstance3D.new()
 	_marks.layers |= ZoomScale.MAP_LAYER
@@ -65,22 +82,145 @@ func _process(delta: float) -> void:
 
 
 func is_over() -> bool:
-	return tutorial == null or is_off or step >= tutorial.steps.size()
+	if tutorial == null or is_off:
+		return true
+	return _done.size() >= tutorial.steps.size() if tutorial.by_cue else step >= tutorial.steps.size()
 
 
 func _look() -> void:
-	while not is_over() and _is_done(tutorial.steps[step]):
-		step += 1
-	_panel.visible = not is_over()
-	if is_over():
+	if tutorial.by_cue:
+		_pick_tip()
+	else:
+		while not is_over() and _is_done(tutorial.steps[step]):
+			step += 1
+	var is_shown := not is_over() and step >= 0
+	_panel.visible = is_shown
+	if not is_shown:
+		_shown_step = -1
 		_mark([])
 		return
-	_count.text = "Step %d of %d" % [step + 1, tutorial.steps.size()]
-	_text.text = tutorial.steps[step].text
+	var now := tutorial.steps[step]
+	_count.text = "Tip" if tutorial.by_cue else "Step %d of %d" % [step + 1, tutorial.steps.size()]
+	_text.text = now.text
+	_read.visible = tutorial.by_cue
+	_sketch.visible = now.recipe != null
+	if _sketch.recipe != now.recipe:
+		_sketch.recipe = now.recipe
 	_mark(_hexes_of(tutorial.steps[step]))
 	if _shown_step != step:
 		_shown_step = step
 		_bring_into_view()
+
+
+## The tip shown stays until it is done; then the first whose time has come.
+func _pick_tip() -> void:
+	for i in tutorial.steps.size():
+		if not _done.has(i) and _is_done(tutorial.steps[i]):
+			_done[i] = true
+	if step >= 0 and not _done.has(step):
+		return
+	step = -1
+	for i in tutorial.steps.size():
+		if not _done.has(i) and _has_come(tutorial.steps[i]):
+			step = i
+			return
+
+
+func _on_read() -> void:
+	if tutorial.by_cue and step >= 0:
+		_done[step] = true
+		_look()
+
+
+func _has_come(tip: TutorialStep) -> bool:
+	var road := road_builder.network
+	if tip.cue == TutorialStep.Cue.ALWAYS:
+		return true
+	if road == null:
+		return false
+	var grid := road_builder.map.grid
+	match tip.cue:
+		TutorialStep.Cue.WAVE:
+			return wave_spawner.wave + 1 >= tip.cue_amount
+		TutorialStep.Cue.WATER_AHEAD:
+			return road.open_exits().any(_is_at_crossing)
+		TutorialStep.Cue.CLIFF_AHEAD:
+			return road.open_exits().any(func(exit: RoadNetwork.Exit) -> bool:
+				var next := exit.target + HexGrid.DIRECTIONS[exit.direction]
+				return grid.get_height(exit.target) > 0 and (grid.is_cliff(exit.cell, exit.target)
+						or (grid.get_height(next) > 0 and grid.is_cliff(exit.target, next))))
+		TutorialStep.Cue.FOREST_AHEAD:
+			return _ahead().any(_is_dense_forest)
+		TutorialStep.Cue.CHEST_NEAR:
+			return _nearest_landmark(true, NEAR) != null
+		TutorialStep.Cue.LANDMARK_NEAR:
+			return _nearest_landmark(false, NEAR) != null
+		TutorialStep.Cue.HOLDS_SETTLEMENT:
+			return not road.captured.is_empty()
+		TutorialStep.Cue.CHEST_OPENED:
+			return landmark_system.chests().any(func(chest: Chest) -> bool: return chest.opened)
+		TutorialStep.Cue.TOWER_LEVEL:
+			return _has_tower_of(tip.cue_amount)
+	return false
+
+
+## Whether water lies ahead of `exit` with land not far behind it, rather than
+## the open sea.
+func _is_at_crossing(exit: RoadNetwork.Exit) -> bool:
+	var grid := road_builder.map.grid
+	var step := HexGrid.DIRECTIONS[exit.direction]
+	var is_wet := false
+	for i in WIDEST_CROSSING + 2:
+		var hex := exit.target + step * i
+		if not grid.has_hex(hex):
+			return false
+		if grid.get_height(hex) <= 0:
+			is_wet = true
+		elif is_wet:
+			return true
+		elif i >= 1:
+			# Not ahead yet.
+			return false
+	return false
+
+
+## The hexes the road's open ends point at, and the ones after those.
+func _ahead() -> Array[Vector2i]:
+	var hexes: Array[Vector2i] = []
+	for exit in road_builder.network.open_exits():
+		hexes.append(exit.target)
+		hexes.append(exit.target + HexGrid.DIRECTIONS[exit.direction])
+	return hexes
+
+
+## Where towers see less far.
+func _is_dense_forest(hex: Vector2i) -> bool:
+	var map := road_builder.map
+	if not map.region_cells.has(hex):
+		return false
+	var region := map.map_regions[map.region_cells[hex]]
+	return region.definition.ground == HexFeature.Ground.FOREST and region.size() >= 6
+
+
+## The closed chest, or the sleeping landmark, nearest to where the road ends
+## and at most `reach` hexes from there. Null if there is none.
+func _nearest_landmark(is_chest: bool, reach: int) -> Landmark:
+	var nearest: Landmark = null
+	var least := reach + 1
+	for hex in landmark_system.landmarks:
+		var landmark := landmark_system.landmarks[hex]
+		if (landmark is Chest) != is_chest or landmark.awake:
+			continue
+		for exit in road_builder.network.open_exits():
+			var away := HexGrid.distance(hex, exit.cell)
+			if away < least:
+				least = away
+				nearest = landmark
+	return nearest
+
+
+func _has_tower_of(level: int) -> bool:
+	return tower_builder.towers.values().any(func(tower: Tower) -> bool: return tower.level >= level)
 
 
 func _is_done(at: TutorialStep) -> bool:
@@ -101,13 +241,30 @@ func _is_done(at: TutorialStep) -> bool:
 		TutorialStep.Goal.CONNECT_SETTLEMENT:
 			return _sites(false).any(func(site: MapSite) -> bool: return _is_connected(site))
 		TutorialStep.Goal.LEVEL_TOWER:
-			return tower_builder.towers.values().any(func(tower: Tower) -> bool: return tower.level >= at.amount)
+			return _has_tower_of(at.amount)
 		TutorialStep.Goal.CAPTURE_SETTLEMENT:
 			return _sites(false).any(func(site: MapSite) -> bool: return road.captured.has(site.index))
 		TutorialStep.Goal.CONNECT_CAPITAL:
 			return _sites(true).any(func(site: MapSite) -> bool: return _is_connected(site))
 		TutorialStep.Goal.CAPTURE_CAPITAL:
 			return _sites(true).any(func(site: MapSite) -> bool: return road.captured.has(site.index))
+		TutorialStep.Goal.LAY_BRIDGE:
+			return road.nodes().any(func(cell: RoadNetwork.Cell) -> bool: return cell.deck)
+		TutorialStep.Goal.LAY_LADDER:
+			return road.nodes().any(func(cell: RoadNetwork.Cell) -> bool:
+				return cell.previous != null and not cell.deck and not cell.previous.deck \
+						and road_builder.map.grid.is_cliff(cell.previous.hex, cell.hex))
+		TutorialStep.Goal.OPEN_CHEST:
+			return landmark_system.chests().any(func(chest: Chest) -> bool: return chest.opened)
+		TutorialStep.Goal.PLACE_ROAD_WORK:
+			return not road_works.placed.is_empty()
+		TutorialStep.Goal.BUILD_BUILDING:
+			return not settlement_growth.all_placed().is_empty()
+		TutorialStep.Goal.WAKE_LANDMARK:
+			return landmark_system.landmarks.values().any(func(landmark: Landmark) -> bool:
+				return landmark.awake and not landmark is Chest)
+		TutorialStep.Goal.FORM_RECIPE:
+			return not formation_system.formations.is_empty()
 	return false
 
 
@@ -135,6 +292,11 @@ func _hexes_of(at: TutorialStep) -> Array[Vector2i]:
 		TutorialStep.Mark.SETTLEMENT, TutorialStep.Mark.CAPITAL:
 			for site in _sites(at.mark == TutorialStep.Mark.CAPITAL):
 				hexes.append_array(site.cells)
+		TutorialStep.Mark.CHEST, TutorialStep.Mark.LANDMARK:
+			# Wherever the road went since.
+			var landmark := _nearest_landmark(at.mark == TutorialStep.Mark.CHEST, 1000)
+			if landmark != null:
+				hexes.append(landmark.hex)
 	return hexes
 
 
@@ -185,12 +347,14 @@ func _put_away() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"step": step, "is_off": is_off}
+	return {"step": step, "is_off": is_off, "done": _done.keys()}
 
 
 func load_state(state: Dictionary) -> void:
 	step = state["step"]
 	is_off = state["is_off"]
+	for tip: int in state.get("done", []):
+		_done[tip] = true
 
 
 func _build_ui() -> void:
@@ -223,9 +387,19 @@ func _build_ui() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = WIDTH
 	box.add_child(_text)
-	var skip := Button.new()
-	skip.text = "I know this already"
-	skip.focus_mode = Control.FOCUS_NONE
-	skip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	skip.pressed.connect(_put_away)
-	box.add_child(skip)
+	_sketch = RecipeSketch.new()
+	_sketch.visible = false
+	box.add_child(_sketch)
+	var buttons := HBoxContainer.new()
+	box.add_child(buttons)
+	_read = _add_button(buttons, "Got it", _on_read)
+	_add_button(buttons, "No more tips" if tutorial.by_cue else "I know this already", _put_away)
+
+
+func _add_button(box: Container, text: String, pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(pressed)
+	box.add_child(button)
+	return button

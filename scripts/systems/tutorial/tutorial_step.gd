@@ -18,6 +18,33 @@ enum Goal {
 	CAPTURE_SETTLEMENT,
 	CONNECT_CAPITAL,
 	CAPTURE_CAPITAL,
+	## Only to be read.
+	READ,
+	LAY_BRIDGE,
+	LAY_LADDER,
+	OPEN_CHEST,
+	PLACE_ROAD_WORK,
+	BUILD_BUILDING,
+	WAKE_LANDMARK,
+	FORM_RECIPE,
+}
+
+## When a tip comes up (Tutorial.by_cue).
+enum Cue {
+	ALWAYS,
+	## Before wave `cue_amount`, or later.
+	WAVE,
+	## The road is about to run into water, up against a cliff, into dense
+	## forest, or close by a chest or a sleeping landmark.
+	WATER_AHEAD,
+	CLIFF_AHEAD,
+	FOREST_AHEAD,
+	CHEST_NEAR,
+	LANDMARK_NEAR,
+	HOLDS_SETTLEMENT,
+	CHEST_OPENED,
+	## A tower of level `cue_amount` stands.
+	TOWER_LEVEL,
 }
 
 enum Mark {
@@ -30,6 +57,9 @@ enum Mark {
 	OPEN_ENDS,
 	SETTLEMENT,
 	CAPITAL,
+	## The one nearest to the road.
+	CHEST,
+	LANDMARK,
 }
 
 @export_multiline var text: String = ""
@@ -38,3 +68,7 @@ enum Mark {
 @export var mark: Mark = Mark.NONE
 ## For Mark.HEX, in the map's columns and rows, as the painter shows them.
 @export var cell := Vector2i.ZERO
+@export var cue: Cue = Cue.ALWAYS
+@export_range(1, 100) var cue_amount: int = 1
+## Its layout is drawn under the text.
+@export var recipe: FormationRecipe

@@ -59,7 +59,7 @@ const OUT_OVERLAY: Material = preload("res://resources/towers/knocked_out.tres")
 ## tower in its scene (particles are only moved), never the tower itself, so
 ## effects that show its reach keep their size.
 @export var zoom_scale: ZoomScale = preload("res://resources/zoom_scales/tower.tres")
-## Where shots, ropes, tracers and combo ribbons start: a Marker3D on the
+## Where shots, ropes and tracers start: a Marker3D on the
 ## model, usually under the turret so it swings with it. None: muzzle_height
 ## above the tower's base.
 @export var muzzle: Node3D

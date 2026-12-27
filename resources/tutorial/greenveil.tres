@@ -1,0 +1,135 @@
+[gd_resource type="Resource" script_class="Tutorial" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial.gd" id="1_tutorial"]
+[ext_resource type="Script" path="res://scripts/systems/tutorial/tutorial_step.gd" id="2_step"]
+[ext_resource type="Resource" path="res://resources/formations/arrow_rain.tres" id="arrow_rain"]
+
+[sub_resource type="Resource" id="tip_1"]
+script = ExtResource("2_step")
+text = "This one is a real island: the capital holds 81 defenders.
+
+Its three settlements help it, with more troops, armour and shields. Every one you take makes the last siege easier, so go for them first."
+goal = 10
+amount = 1
+mark = 4
+cue = 0
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_2"]
+script = ExtResource("2_step")
+text = "Greenveil brings a new tower, the Sprayer. It hurts nobody, but whoever it wets walks slower and stays in range longer. Put it next to towers that shoot.
+
+Win here and you can build it on every island."
+goal = 10
+amount = 1
+mark = 0
+cue = 1
+cue_amount = 3
+
+[sub_resource type="Resource" id="tip_3"]
+script = ExtResource("2_step")
+text = "Water ahead. Only a bridge card gets the road across, and towers can't stand in it.
+
+No bridge in hand? Swap a card, follow the bank, or look for a ford."
+goal = 11
+amount = 1
+mark = 3
+cue = 2
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_4"]
+script = ExtResource("2_step")
+text = "Forest ahead. Towers standing in a dense forest see one hex less far. The road doesn't mind it.
+
+Build at the forest's edge, or take the road round it."
+goal = 10
+amount = 1
+mark = 0
+cue = 4
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_5"]
+script = ExtResource("2_step")
+text = "A chest! Run the road past it, on any hex next to it, and it opens."
+goal = 13
+amount = 1
+mark = 6
+cue = 5
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_6"]
+script = ExtResource("2_step")
+text = "What you picked goes onto road you have laid already. Put it where your towers shoot. Between waves you can move it for free."
+goal = 14
+amount = 1
+mark = 0
+cue = 8
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_7"]
+script = ExtResource("2_step")
+text = "This settlement can have a building, and what it does counts on the whole island.
+
+Click the settlement, pick one, and place it on a hex next to it. After three quiet waves it can have a second."
+goal = 15
+amount = 1
+mark = 0
+cue = 7
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_8"]
+script = ExtResource("2_step")
+text = "A cliff ahead. Only a ladder card takes the road up or down it.
+
+Enemies are slow on ladders, so it is a great spot for towers."
+goal = 12
+amount = 1
+mark = 3
+cue = 3
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_9"]
+script = ExtResource("2_step")
+text = "A landmark. It sleeps until the road runs past it, then it works for you. Its label says what it does."
+goal = 16
+amount = 1
+mark = 7
+cue = 6
+cue_amount = 1
+
+[sub_resource type="Resource" id="tip_10"]
+script = ExtResource("2_step")
+text = "Level 5 is special: you pick one of two upgrades, and the tower keeps it. The same at levels 10, 15 and 20."
+goal = 6
+amount = 5
+mark = 0
+cue = 9
+cue_amount = 4
+
+[sub_resource type="Resource" id="tip_11"]
+script = ExtResource("2_step")
+text = "Towers can work together. Five arrow towers of level 5, laid out like this beside a straight bit of road, make Arrow rain.
+
+Turned or mirrored is fine. Once three of them stand, the missing hexes light up. When it says ready, click one of the towers and form it."
+goal = 17
+amount = 1
+mark = 0
+cue = 1
+cue_amount = 9
+recipe = ExtResource("arrow_rain")
+
+[sub_resource type="Resource" id="tip_12"]
+script = ExtResource("2_step")
+text = "Enemies have levels from now on. A tower below their level does less damage to them, so don't leave your best ones behind.
+
+The top line shows the level of the next wave."
+goal = 10
+amount = 1
+mark = 0
+cue = 1
+cue_amount = 14
+
+[resource]
+script = ExtResource("1_tutorial")
+by_cue = true
+steps = Array[ExtResource("2_step")]([SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_3"), SubResource("tip_4"), SubResource("tip_5"), SubResource("tip_6"), SubResource("tip_7"), SubResource("tip_8"), SubResource("tip_9"), SubResource("tip_10"), SubResource("tip_11"), SubResource("tip_12")])

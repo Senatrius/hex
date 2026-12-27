@@ -27,13 +27,20 @@ func _physics_process(delta: float) -> void:
 			if count >= wanted_targets or (count > 0 and _waited >= patience):
 				charge = 0.0
 				_waited = 0.0
-				triggered.emit()
 				_let_go()
 	_show_charge(delta)
 
 
 func _stop() -> void:
 	set_physics_process(false)
+
+
+func facts() -> Array[PackedStringArray]:
+	return [["Every", "%s s" % _short(charge_seconds)]]
+
+
+static func _short(value: float) -> String:
+	return str(snappedf(value, 0.1)).trim_suffix(".0")
 
 
 ## What the towers of `towers` do together in a second, going by their stats.

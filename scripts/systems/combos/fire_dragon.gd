@@ -33,6 +33,8 @@ var cell_length := 1.0
 var damage := 0.0
 var burn_dps := 0.0
 var burn_seconds := 4.0
+## The tally of what sent it, or null.
+var source: TowerTally
 
 var _flown := 0.0
 var _body: Array[Node3D] = []
@@ -99,5 +101,5 @@ func _burn() -> void:
 		var at := enemy.global_position
 		if Vector2(here.x, here.z).distance_to(Vector2(at.x, at.z)) <= radius_cells * cell_length:
 			_hit[enemy.get_instance_id()] = true
-			enemy.ignite(burn_dps, burn_seconds, true)
-			enemy.take_damage(damage, Damage.Type.FIRE, false)
+			enemy.ignite(burn_dps, burn_seconds, true, source)
+			enemy.take_damage(damage, Damage.Type.FIRE, false, source)

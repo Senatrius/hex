@@ -56,6 +56,15 @@ func _physics_process(delta: float) -> void:
 			_roll()
 
 
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Holds for", "%s s" % _short(hold_seconds)],
+		["Damage", "%d to each" % roundi(damage_per_second(formation.members()) * power_seconds)],
+	] as Array[PackedStringArray])
+	return rows
+
+
 func targets() -> Array[Enemy]:
 	var found: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
@@ -105,6 +114,7 @@ func _roll() -> void:
 	boulder.speed = boulder_speed
 	boulder.damage = damage_per_second(formation.members()) * power_seconds
 	boulder.stagger_seconds = 0.4
+	boulder.source = formation.tally
 	boulder.tree_exiting.connect(_call_it)
 	add_child(boulder)
 

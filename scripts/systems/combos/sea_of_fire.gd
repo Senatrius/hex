@@ -58,6 +58,16 @@ func _physics_process(delta: float) -> void:
 			_next_ring = _next_ring + 1 if _next_ring + 1 < rings.size() else -1
 
 
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Damage", "%d to each" % roundi(damage_per_second([formation.member(FlameTower)] as Array[Tower]) * power_seconds)],
+		["Burns for", "%s s" % _short(burn_seconds)],
+		["Spreads", "%d hexes" % spread_cells],
+	] as Array[PackedStringArray])
+	return rows
+
+
 ## Everyone on the oil or on road next to it.
 func targets() -> Array[Enemy]:
 	var found: Array[Enemy] = []
@@ -79,14 +89,15 @@ func _light(index: int) -> void:
 		# Up to the deck of a bridge over it, so it burns whoever is crossing.
 		var deck := _core.road.get_deck(hex) if _core.road != null else null
 		var at := _core.road_cell_position(deck) if deck != null else _core.cell_position(hex, true)
-		_fires.light(hex, at + up, _core.cell_length, burn_seconds, _sprayer.burn_dps * burn_factor)
+		_fires.light(hex, at + up, _core.cell_length, burn_seconds, _sprayer.burn_dps * burn_factor,
+				formation.tally)
 	var hurt := damage_per_second([_flame] as Array[Tower]) * power_seconds
 	for enemy in _enemies_by(rings[index], []):
 		if _burnt.has(enemy.get_instance_id()):
 			continue
 		_burnt[enemy.get_instance_id()] = true
-		enemy.ignite(_sprayer.burn_dps * burn_factor, burn_seconds, true)
-		enemy.take_damage(hurt, Damage.Type.FIRE, false)
+		enemy.ignite(_sprayer.burn_dps * burn_factor, burn_seconds, true, formation.tally)
+		enemy.take_damage(hurt, Damage.Type.FIRE, false, formation.tally)
 
 
 ## Enemies on the ground on `hexes` or a cell next to one, but `known`.

@@ -40,6 +40,7 @@ joined = true
 script = ExtResource("1_recipe")
 display_name = "Whirlpool"
 description = "Four pontoons in a horseshoe round open water, with the road passing the open side. The water opens up and swallows whoever is near."
+effect_text = "A sluice. The water in the middle opens up, holds everyone near it and swallows those who are weak enough. Not fliers."
 core_scene = ExtResource("t_pontoon")
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_0"), SubResource("Slot_1"), SubResource("Slot_2"), SubResource("Slot_3"), SubResource("Slot_4"), SubResource("Slot_5")])

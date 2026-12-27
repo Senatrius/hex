@@ -10,6 +10,9 @@ extends CanvasLayer
 
 const WIDTH := 280.0
 const TOP := 44
+const MARGIN := 16
+## With its padding.
+const OUTER_WIDTH := WIDTH + 20.0
 ## Most upgrades a milestone can offer.
 const MOST_CHOICES := 4
 ## How often what it has done is brought up to date.
@@ -144,7 +147,7 @@ func _build_ui() -> void:
 	# at the top of the right side.
 	var screen := MarginContainer.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen.add_theme_constant_override("margin_right", 16)
+	screen.add_theme_constant_override("margin_right", MARGIN)
 	# Below the gold, which is what levels are paid with.
 	screen.add_theme_constant_override("margin_top", TOP)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE

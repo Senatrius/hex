@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/combos/great_boulder.tscn" id="2_shot"]
 [ext_resource type="PackedScene" path="res://scenes/rolling_boulder.tscn" id="3_rolling"]
 [ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="4_puff"]
+[ext_resource type="Script" path="res://scripts/systems/combos/combo_structure.gd" id="s_structure"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_rock"]
 albedo_color = Color(0.5, 0.46, 0.41, 1)
@@ -16,8 +17,91 @@ height = 1.85
 radial_segments = 9
 rings = 5
 
-[node name="GreatBombard" type="Node3D" node_paths=PackedStringArray("loaded")]
+[sub_resource type="StandardMaterial3D" id="SMat_iron"]
+albedo_color = Color(0.23, 0.24, 0.27, 1)
+roughness = 0.5
+metallic = 0.5
+
+[sub_resource type="StandardMaterial3D" id="SMat_wood"]
+albedo_color = Color(0.45, 0.3, 0.17, 1)
+roughness = 0.95
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="SMat_brass"]
+albedo_color = Color(0.8, 0.62, 0.28, 1)
+roughness = 0.4
+metallic = 0.5
+
+[sub_resource type="StandardMaterial3D" id="SMat_soot"]
+albedo_color = Color(0.04, 0.04, 0.04, 1)
+roughness = 0.95
+metallic = 0
+
+[sub_resource type="CylinderMesh" id="SMesh_0"]
+material = SubResource("SMat_iron")
+top_radius = 0.3
+bottom_radius = 0.33
+height = 0.07
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="SMesh_1"]
+material = SubResource("SMat_wood")
+top_radius = 0.27
+bottom_radius = 0.27
+height = 0.03
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="SMesh_2"]
+material = SubResource("SMat_wood")
+size = Vector3(0.07, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="SMesh_3"]
+material = SubResource("SMat_iron")
+size = Vector3(0.23, 0.12, 0.05)
+
+[sub_resource type="CylinderMesh" id="SMesh_4"]
+material = SubResource("SMat_iron")
+top_radius = 0.29
+bottom_radius = 0.2
+height = 0.42
+radial_segments = 14
+rings = 1
+
+[sub_resource type="TorusMesh" id="SMesh_5"]
+material = SubResource("SMat_brass")
+inner_radius = 0.25
+outer_radius = 0.33
+rings = 14
+ring_segments = 6
+
+[sub_resource type="TorusMesh" id="SMesh_6"]
+material = SubResource("SMat_brass")
+inner_radius = 0.21
+outer_radius = 0.28
+rings = 14
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="SMesh_7"]
+material = SubResource("SMat_soot")
+top_radius = 0.255
+bottom_radius = 0.255
+height = 0.01
+radial_segments = 14
+rings = 1
+
+[sub_resource type="CylinderMesh" id="SMesh_8"]
+material = SubResource("SMat_wood")
+top_radius = 0.3
+bottom_radius = 0.34
+height = 0.08
+radial_segments = 8
+rings = 1
+
+[node name="GreatBombard" type="Node3D" node_paths=PackedStringArray("structure", "loaded")]
 script = ExtResource("1_combo")
+structure = NodePath("Structure")
 charge_seconds = 22.0
 shot_scene = ExtResource("2_shot")
 rolling_scene = ExtResource("3_rolling")
@@ -26,3 +110,71 @@ loaded = NodePath("Loaded")
 
 [node name="Loaded" type="MeshInstance3D" parent="."]
 mesh = SubResource("Mesh_rock")
+
+[node name="Structure" type="Node3D" parent="." node_paths=PackedStringArray("foot", "core_foot", "wall", "middle")]
+script = ExtResource("s_structure")
+foot = NodePath("Foot")
+core_foot = NodePath("CoreFoot")
+wall = NodePath("Wall")
+middle = NodePath("Mortar")
+puff_scene = ExtResource("4_puff")
+
+[node name="Foot" type="Node3D" parent="Structure"]
+
+[node name="Part1" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0)
+mesh = SubResource("SMesh_0")
+
+[node name="Part2" type="MeshInstance3D" parent="Structure/Foot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, 0)
+mesh = SubResource("SMesh_1")
+
+[node name="CoreFoot" type="Node3D" parent="Structure"]
+
+[node name="Part3" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0)
+mesh = SubResource("SMesh_0")
+
+[node name="Part4" type="MeshInstance3D" parent="Structure/CoreFoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, 0)
+mesh = SubResource("SMesh_1")
+
+[node name="Wall" type="Node3D" parent="Structure"]
+
+[node name="Part5" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.05, 0)
+mesh = SubResource("SMesh_2")
+
+[node name="Part6" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.05, 0)
+mesh = SubResource("SMesh_2")
+
+[node name="Part7" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.18)
+mesh = SubResource("SMesh_3")
+
+[node name="Part8" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.18)
+mesh = SubResource("SMesh_3")
+
+[node name="Mortar" type="Node3D" parent="Structure"]
+
+[node name="Part9" type="MeshInstance3D" parent="Structure/Mortar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("SMesh_4")
+
+[node name="Part10" type="MeshInstance3D" parent="Structure/Mortar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+mesh = SubResource("SMesh_5")
+
+[node name="Part11" type="MeshInstance3D" parent="Structure/Mortar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("SMesh_6")
+
+[node name="Part12" type="MeshInstance3D" parent="Structure/Mortar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.465, 0)
+mesh = SubResource("SMesh_7")
+
+[node name="Part13" type="MeshInstance3D" parent="Structure/Mortar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("SMesh_8")

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/combos/citadel.gd" id="1_combo"]
+[ext_resource type="Script" path="res://scripts/systems/combos/combo_structure.gd" id="s_structure"]
 [ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="2_puff"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
@@ -112,183 +113,192 @@ height = 0.012
 radial_segments = 6
 rings = 1
 
-[node name="Citadel" type="Node3D" node_paths=PackedStringArray("wall", "bastion", "keep", "courtyard", "flags")]
+[node name="Citadel" type="Node3D" node_paths=PackedStringArray("structure")]
 script = ExtResource("1_combo")
+structure = NodePath("Structure")
+
+[node name="Structure" type="Node3D" parent="." node_paths=PackedStringArray("foot", "core_foot", "wall", "middle", "flags")]
+script = ExtResource("s_structure")
+foot = NodePath("Bastion")
+core_foot = NodePath("Keep")
 wall = NodePath("Wall")
-bastion = NodePath("Bastion")
-keep = NodePath("Keep")
-courtyard = NodePath("Courtyard")
-flags = [NodePath("Keep/Flag0"), NodePath("Keep/Flag1"), NodePath("Keep/Flag2"), NodePath("Keep/Flag3")]
+middle = NodePath("Courtyard")
+middle_needs_level = true
+core_linked = false
+core_lift = 0.45
+clear_width = 0.6
+rise_seconds = 2.4
 puff_scene = ExtResource("2_puff")
+flags = [NodePath("Keep/Flag0"), NodePath("Keep/Flag1"), NodePath("Keep/Flag2"), NodePath("Keep/Flag3")]
 
-[node name="Wall" type="Node3D" parent="."]
+[node name="Wall" type="Node3D" parent="Structure"]
 
-[node name="Body" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.4000, 0.0000)
+[node name="Body" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0, 0.096, 0)
 mesh = SubResource("Mesh_wall")
 
-[node name="Walk" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.9200, 0.0000)
+[node name="Walk" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0, 0.2208, 0)
 mesh = SubResource("Mesh_walk")
 
-[node name="Merlon0" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, -0.3000)
+[node name="Merlon0" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, -0.3)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Merlon1" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, -0.1800)
+[node name="Merlon1" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, -0.18)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Merlon2" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, -0.0600)
+[node name="Merlon2" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, -0.06)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Merlon3" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, 0.0600)
+[node name="Merlon3" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, 0.06)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Merlon4" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, 0.1800)
+[node name="Merlon4" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, 0.18)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Merlon5" type="MeshInstance3D" parent="Wall"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4500, 1.1000, 0.3000)
+[node name="Merlon5" type="MeshInstance3D" parent="Structure/Wall"]
+transform = Transform3D(0.1, 0, 0, 0, 0.24, 0, 0, 0, 1, 0.045, 0.264, 0.3)
 mesh = SubResource("Mesh_merlon")
 
-[node name="Bastion" type="Node3D" parent="."]
+[node name="Bastion" type="Node3D" parent="Structure"]
 
-[node name="Body" type="MeshInstance3D" parent="Bastion"]
+[node name="Body" type="MeshInstance3D" parent="Structure/Bastion"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.1500, 0.0000)
 mesh = SubResource("Mesh_bastion")
 
-[node name="Top" type="MeshInstance3D" parent="Bastion"]
+[node name="Top" type="MeshInstance3D" parent="Structure/Bastion"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.3300, 0.0000)
 mesh = SubResource("Mesh_bastion_top")
 
-[node name="Keep" type="Node3D" parent="."]
+[node name="Keep" type="Node3D" parent="Structure"]
 
-[node name="Plinth" type="MeshInstance3D" parent="Keep"]
+[node name="Plinth" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.0300, 0.0000)
 mesh = SubResource("Mesh_plinth")
 
-[node name="Body" type="MeshInstance3D" parent="Keep"]
+[node name="Body" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.2250, 0.0000)
 mesh = SubResource("Mesh_keep")
 
-[node name="Ledge" type="MeshInstance3D" parent="Keep"]
+[node name="Ledge" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.4400, 0.0000)
 mesh = SubResource("Mesh_ledge")
 
-[node name="Tooth0" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth0" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, 0.9239, 0.1091, 0.4950, 0.2633)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth1" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth1" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.3827, 0, 0.9239, 0, 1, 0, -0.9239, 0, 0.3827, 0.2633, 0.4950, 0.1091)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth2" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth2" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.3827, 0, 0.9239, 0, 1, 0, -0.9239, 0, -0.3827, 0.2633, 0.4950, -0.1091)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth3" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth3" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, -0.9239, 0.1091, 0.4950, -0.2633)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth4" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth4" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, -0.9239, -0.1091, 0.4950, -0.2633)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth5" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth5" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.3827, 0, -0.9239, 0, 1, 0, 0.9239, 0, -0.3827, -0.2633, 0.4950, -0.1091)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth6" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth6" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.3827, 0, -0.9239, 0, 1, 0, 0.9239, 0, 0.3827, -0.2633, 0.4950, 0.1091)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Tooth7" type="MeshInstance3D" parent="Keep"]
+[node name="Tooth7" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, 0.9239, -0.1091, 0.4950, 0.2633)
 mesh = SubResource("Mesh_tooth")
 
-[node name="Window1" type="MeshInstance3D" parent="Keep"]
+[node name="Window1" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.3827, 0, 0.9239, 0, 1, 0, -0.9239, 0, 0.3827, 0.2513, 0.2900, 0.1041)
 mesh = SubResource("Mesh_window")
 
-[node name="Window2" type="MeshInstance3D" parent="Keep"]
+[node name="Window2" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.3827, 0, 0.9239, 0, 1, 0, -0.9239, 0, -0.3827, 0.2513, 0.2900, -0.1041)
 mesh = SubResource("Mesh_window")
 
-[node name="Window3" type="MeshInstance3D" parent="Keep"]
+[node name="Window3" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, -0.9239, 0.1041, 0.2900, -0.2513)
 mesh = SubResource("Mesh_window")
 
-[node name="Window4" type="MeshInstance3D" parent="Keep"]
+[node name="Window4" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, -0.9239, -0.1041, 0.2900, -0.2513)
 mesh = SubResource("Mesh_window")
 
-[node name="Window5" type="MeshInstance3D" parent="Keep"]
+[node name="Window5" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(-0.3827, 0, -0.9239, 0, 1, 0, 0.9239, 0, -0.3827, -0.2513, 0.2900, -0.1041)
 mesh = SubResource("Mesh_window")
 
-[node name="Window6" type="MeshInstance3D" parent="Keep"]
+[node name="Window6" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.3827, 0, -0.9239, 0, 1, 0, 0.9239, 0, 0.3827, -0.2513, 0.2900, 0.1041)
 mesh = SubResource("Mesh_window")
 
-[node name="Window7" type="MeshInstance3D" parent="Keep"]
+[node name="Window7" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, 0.9239, -0.1041, 0.2900, 0.2513)
 mesh = SubResource("Mesh_window")
 
-[node name="Door" type="MeshInstance3D" parent="Keep"]
+[node name="Door" type="MeshInstance3D" parent="Structure/Keep"]
 transform = Transform3D(0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, 0.9239, 0.1117, 0.1300, 0.2698)
 mesh = SubResource("Mesh_door")
 
-[node name="Flag0" type="Node3D" parent="Keep"]
+[node name="Flag0" type="Node3D" parent="Structure/Keep"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.45, 0.3000)
 
-[node name="Pole" type="MeshInstance3D" parent="Keep/Flag0"]
+[node name="Pole" type="MeshInstance3D" parent="Structure/Keep/Flag0"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.2000, 0.0000)
 mesh = SubResource("Mesh_pole")
 
-[node name="Cloth" type="MeshInstance3D" parent="Keep/Flag0"]
+[node name="Cloth" type="MeshInstance3D" parent="Structure/Keep/Flag0"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1150, 0.3600, 0.0000)
 mesh = SubResource("Mesh_cloth")
 
-[node name="Flag1" type="Node3D" parent="Keep"]
+[node name="Flag1" type="Node3D" parent="Structure/Keep"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3000, 0.45, 0.0000)
 
-[node name="Pole" type="MeshInstance3D" parent="Keep/Flag1"]
+[node name="Pole" type="MeshInstance3D" parent="Structure/Keep/Flag1"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.2000, 0.0000)
 mesh = SubResource("Mesh_pole")
 
-[node name="Cloth" type="MeshInstance3D" parent="Keep/Flag1"]
+[node name="Cloth" type="MeshInstance3D" parent="Structure/Keep/Flag1"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1150, 0.3600, 0.0000)
 mesh = SubResource("Mesh_cloth")
 
-[node name="Flag2" type="Node3D" parent="Keep"]
+[node name="Flag2" type="Node3D" parent="Structure/Keep"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.45, -0.3000)
 
-[node name="Pole" type="MeshInstance3D" parent="Keep/Flag2"]
+[node name="Pole" type="MeshInstance3D" parent="Structure/Keep/Flag2"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.2000, 0.0000)
 mesh = SubResource("Mesh_pole")
 
-[node name="Cloth" type="MeshInstance3D" parent="Keep/Flag2"]
+[node name="Cloth" type="MeshInstance3D" parent="Structure/Keep/Flag2"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1150, 0.3600, 0.0000)
 mesh = SubResource("Mesh_cloth")
 
-[node name="Flag3" type="Node3D" parent="Keep"]
+[node name="Flag3" type="Node3D" parent="Structure/Keep"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3000, 0.45, -0.0000)
 
-[node name="Pole" type="MeshInstance3D" parent="Keep/Flag3"]
+[node name="Pole" type="MeshInstance3D" parent="Structure/Keep/Flag3"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.2000, 0.0000)
 mesh = SubResource("Mesh_pole")
 
-[node name="Cloth" type="MeshInstance3D" parent="Keep/Flag3"]
+[node name="Cloth" type="MeshInstance3D" parent="Structure/Keep/Flag3"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1150, 0.3600, 0.0000)
 mesh = SubResource("Mesh_cloth")
 
-[node name="Courtyard" type="Node3D" parent="."]
+[node name="Courtyard" type="Node3D" parent="Structure"]
 
-[node name="Paving" type="MeshInstance3D" parent="Courtyard"]
+[node name="Paving" type="MeshInstance3D" parent="Structure/Courtyard"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0000, 0.0080, 0.0000)
 mesh = SubResource("Mesh_courtyard")

@@ -37,10 +37,20 @@ var _middle := Vector3.ZERO
 
 func _ready() -> void:
 	_towers = formation.members()
-	for tower in _towers:
-		_middle += tower.global_position / _towers.size()
+	_middle = formation.middle()
 	loaded.global_position = _middle + Vector3.UP * loaded_height * formation.core.cell_length
 	_show_charge(0.0)
+
+
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Damage", "%d where it lands" % roundi(damage_per_second(formation.members()) * landing_seconds)],
+		["Rolling", "%d to each" % roundi(damage_per_second(formation.members()) * rolling_seconds)],
+		["Rolls back", "%d hexes" % roll_cells],
+		["Reach", "%d to %d hexes" % [least_cells, most_cells]],
+	] as Array[PackedStringArray])
+	return rows
 
 
 func targets() -> Array[Enemy]:
@@ -82,7 +92,7 @@ func _on_landed(point: Vector3, spot: RoadNetwork.Cell) -> void:
 	var power := damage_per_second(_towers)
 	for enemy in enemies_near(point, blast_cells, false):
 		enemy.knock_back(knock_cells)
-		enemy.take_damage(power * landing_seconds, Damage.Type.CRUSH)
+		enemy.take_damage(power * landing_seconds, Damage.Type.CRUSH, true, formation.tally)
 	# And back down the road.
 	var core := formation.core
 	var path: Array[RoadNetwork.Cell] = []
@@ -99,6 +109,7 @@ func _on_landed(point: Vector3, spot: RoadNetwork.Cell) -> void:
 	boulder.speed = 3.5
 	boulder.damage = power * rolling_seconds
 	boulder.stagger_seconds = 0.5
+	boulder.source = formation.tally
 	add_child(boulder)
 
 

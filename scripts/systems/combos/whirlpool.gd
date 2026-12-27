@@ -56,6 +56,16 @@ func _physics_process(delta: float) -> void:
 			_pull()
 
 
+func facts() -> Array[PackedStringArray]:
+	var rows := super()
+	rows.append_array([
+		["Open for", "%s s" % _short(open_seconds)],
+		["Damage", "%d to each" % roundi(damage_per_second(formation.members()) * power_seconds)],
+		["Reach", "%s hexes" % _short(reach_cells)],
+	] as Array[PackedStringArray])
+	return rows
+
+
 func targets() -> Array[Enemy]:
 	return enemies_near(_middle, reach_cells, false)
 
@@ -73,9 +83,11 @@ func _pull() -> void:
 		enemy.slow(0.0, TICK * 1.5)
 		if not enemy.boss and _towers.any(
 				func(tower: PontoonTower) -> bool: return tower.can_execute(enemy)):
+			formation.tally.record(enemy.health)
+			formation.tally.kills += 1
 			enemy.swallow(_middle, swallow_seconds)
 		else:
-			enemy.take_damage(hurt, Damage.Type.NONE, false)
+			enemy.take_damage(hurt, Damage.Type.NONE, false, formation.tally)
 
 
 func _show_charge(delta: float) -> void:

@@ -30,6 +30,7 @@ tower_scene = ExtResource("t_cannon")
 script = ExtResource("1_recipe")
 display_name = "Great bombard"
 description = "A roller facing the road, two cannons behind it and one more behind those: a diamond. They shoot a huge boulder far up the road, and it rolls all the way back."
+effect_text = "One giant gun. It shoots a huge boulder at the busiest spot up the road, which then rolls all the way back."
 core_scene = ExtResource("t_roller")
 core_facing = 4
 link_scene = ExtResource("3_combo")
