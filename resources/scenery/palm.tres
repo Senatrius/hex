@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_jw122"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/reef/palm_far.res" id="2_apcx7"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/reef/palm.res" id="3_i6gg6"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_xpcvn"]
+
+[sub_resource type="Resource" id="Resource_57u0l"]
+script = ExtResource("1_jw122")
+mesh = ExtResource("2_apcx7")
+from_distance = 10.0
+
+[resource]
+script = ExtResource("4_xpcvn")
+mesh = ExtResource("3_i6gg6")
+lods = Array[ExtResource("1_jw122")]([SubResource("Resource_57u0l")])
+tints = Array[Color]([Color(0.45, 0.66, 0.3, 1), Color(0.52, 0.7, 0.32, 1), Color(0.4, 0.6, 0.3, 1), Color(0.6, 0.72, 0.34, 1)])

@@ -8,7 +8,25 @@
 [ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
 [ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
 [ext_resource type="Resource" path="res://resources/maps/03_shattered_reach.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/looks/reef/reef_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/high_tide.tscn" id="event"]
 [ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_pontoon"]
+[ext_resource type="Script" path="res://scripts/systems/road_piece.gd" id="piece"]
+[ext_resource type="Resource" path="res://resources/road_pieces/straight.tres" id="p_straight"]
+[ext_resource type="Resource" path="res://resources/road_pieces/gentle_turn.tres" id="p_gentle_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/sharp_turn.tres" id="p_sharp_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/long_straight.tres" id="p_long_straight"]
+[ext_resource type="Resource" path="res://resources/road_pieces/s_bend.tres" id="p_s_bend"]
+[ext_resource type="Resource" path="res://resources/road_pieces/curve.tres" id="p_curve"]
+[ext_resource type="Resource" path="res://resources/road_pieces/zigzag.tres" id="p_zigzag"]
+[ext_resource type="Resource" path="res://resources/road_pieces/u_turn.tres" id="p_u_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/ladder.tres" id="p_ladder"]
+[ext_resource type="Resource" path="res://resources/road_pieces/fork.tres" id="p_fork"]
+[ext_resource type="Resource" path="res://resources/road_pieces/side_branch.tres" id="p_side_branch"]
+[ext_resource type="Resource" path="res://resources/road_pieces/bridge.tres" id="p_bridge"]
+[ext_resource type="Resource" path="res://resources/road_pieces/long_bridge.tres" id="p_long_bridge"]
+[ext_resource type="Resource" path="res://resources/road_pieces/bridge_turn.tres" id="p_bridge_turn"]
+[ext_resource type="Resource" path="res://resources/road_pieces/curved_bridge.tres" id="p_curved_bridge"]
 
 [sub_resource type="Resource" id="Goal_capital_goal"]
 script = ExtResource("capital_goal")
@@ -40,8 +58,12 @@ by_wave = 25
 script = ExtResource("1_island")
 id = &"shattered_reach"
 display_name = "Shattered Reach"
+summary = "Islands, bridges and sandbanks. Mind the tide."
 map_data = ExtResource("map")
+look = ExtResource("look")
+event = ExtResource("event")
+road_pieces = Array[ExtResource("piece")]([ExtResource("p_straight"), ExtResource("p_gentle_turn"), ExtResource("p_sharp_turn"), ExtResource("p_long_straight"), ExtResource("p_s_bend"), ExtResource("p_curve"), ExtResource("p_zigzag"), ExtResource("p_u_turn"), ExtResource("p_ladder"), ExtResource("p_fork"), ExtResource("p_side_branch"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge")])
 towers = Array[PackedScene]([ExtResource("t_pontoon")])
-renown_needed = 15
+renown_needed = 6
 sea_position = Vector2(0.82, 0.74)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

@@ -3,7 +3,8 @@ extends Tower
 ## Pontoon: built only on water. Its harpoon hits the best enemy in its cells:
 ## one weak enough (see execute_rule) is dragged into the water and killed
 ## outright, a finisher for tanky enemies; any other takes `damage` and is
-## pulled back `pull_cells` along the road.
+## pulled back `pull_cells` along the road. On a bridge, or wading, enemies are
+## easier to drag under.
 
 enum ExecuteRule {
 	## At or below `execute_share` of its full health.
@@ -15,6 +16,9 @@ enum ExecuteRule {
 @export var execute_rule: ExecuteRule = ExecuteRule.SHARE_OF_HEALTH
 @export_range(0.05, 1.0, 0.05) var execute_share: float = 0.35
 @export var execute_health: float = 10.0
+## How much more health an enemy with water under it may have left (see
+## Enemy.is_over_water()): this many times as much.
+@export_range(1.0, 3.0, 0.05) var over_water_factor: float = 1.5
 ## Cells a harpooned enemy that isn't killed is pulled back.
 @export var pull_cells: float = 1.5
 @export var rope_color: Color = Color(0.3, 0.22, 0.14)
@@ -41,9 +45,10 @@ func _ready() -> void:
 
 ## Whether the harpoon would drag `enemy` under.
 func can_execute(enemy: Enemy) -> bool:
+	var factor := over_water_factor if enemy.is_over_water() else 1.0
 	if execute_rule == ExecuteRule.FLAT_HEALTH:
-		return enemy.health <= execute_health
-	return enemy.health <= execute_share * enemy.max_health
+		return enemy.health <= execute_health * factor
+	return enemy.health <= minf(execute_share * factor, 1.0) * enemy.max_health
 
 
 func _attack() -> bool:
@@ -96,6 +101,12 @@ func _rope(index: int) -> Beam:
 
 func stat_rows() -> Array[PackedStringArray]:
 	var rows := super()
-	rows.append(["Drags under at", "%d%% health" % roundi(execute_share * 100.0) \
-			if execute_rule == ExecuteRule.SHARE_OF_HEALTH else "%s health" % _short(execute_health)])
+	rows.append(["Drags under at", _limit_text(1.0)])
+	rows.append(["On a bridge", _limit_text(over_water_factor)])
 	return rows
+
+
+func _limit_text(factor: float) -> String:
+	if execute_rule == ExecuteRule.FLAT_HEALTH:
+		return "%s health" % _short(execute_health * factor)
+	return "%d%% health" % roundi(minf(execute_share * factor, 1.0) * 100.0)

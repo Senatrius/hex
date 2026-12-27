@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="IslandLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/campaign/island_look.gd" id="look"]
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="feature"]
+[ext_resource type="Resource" path="res://resources/looks/reef/reef_board.tres" id="board"]
+[ext_resource type="Resource" path="res://resources/looks/reef/reef_forest.tres" id="forest"]
+[ext_resource type="Resource" path="res://resources/looks/alpine/alpine_rocks.tres" id="rocks"]
+[ext_resource type="Resource" path="res://resources/features/farmland.tres" id="farm"]
+[ext_resource type="Resource" path="res://resources/features/deep_snow.tres" id="deep"]
+[ext_resource type="Resource" path="res://resources/features/lava.tres" id="lava"]
+[ext_resource type="Resource" path="res://resources/looks/reef/sandbank.tres" id="sandbank"]
+[ext_resource type="Resource" path="res://resources/looks/reef/reef_open_ground.tres" id="open"]
+
+[resource]
+script = ExtResource("look")
+board = ExtResource("board")
+open_ground = ExtResource("open")
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sandbank")])
+sun_color = Color(1, 0.95, 0.83, 1)
+sun_energy = 1.1
+ambient_color = Color(0.70, 0.80, 0.96, 1)
+ambient_energy = 0.58

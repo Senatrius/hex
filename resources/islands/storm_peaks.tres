@@ -51,6 +51,6 @@ top_level = 24
 event = ExtResource("event")
 buildings = Array[ExtResource("building")]([ExtResource("b_storm_mast"), ExtResource("b_coil_works")])
 towers = Array[PackedScene]([ExtResource("t_chain")])
-renown_needed = 12
+renown_needed = 15
 sea_position = Vector2(0.32, 0.42)
 goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

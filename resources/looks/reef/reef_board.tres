@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BoardStyle" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/images/board/dirt.png" id="1_ush5t"]
+[ext_resource type="Texture2D" path="res://assets/images/board/field.png" id="2_kmn3h"]
+[ext_resource type="Texture2D" path="res://assets/images/board/grass.png" id="3_2vm7f"]
+[ext_resource type="Texture2D" path="res://assets/images/board/rock.png" id="4_u6v7i"]
+[ext_resource type="Script" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="9_noise"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/forest.svg" id="10_forest"]
+[ext_resource type="Texture2D" path="res://assets/icons/map/rock.svg" id="11_rock"]
+
+[resource]
+script = ExtResource("5_xapco")
+grass_tex = ExtResource("3_2vm7f")
+dirt_tex = ExtResource("1_ush5t")
+rock_tex = ExtResource("4_u6v7i")
+field_tex = ExtResource("2_kmn3h")
+noise_tex = ExtResource("9_noise")
+forest_icon = ExtResource("10_forest")
+rock_icon = ExtResource("11_rock")
+texture_strength = 0.8
+grass_a = Color(0.38, 0.60, 0.24, 1)
+grass_b = Color(0.56, 0.70, 0.30, 1)
+grass_high = Color(0.62, 0.70, 0.36, 1)
+forest_floor = Color(0.40, 0.50, 0.24, 1)
+dirt = Color(0.74, 0.62, 0.42, 1)
+rock = Color(0.60, 0.55, 0.48, 1)
+sand = Color(0.80, 0.69, 0.47, 1)
+earth_side = Color(0.72, 0.58, 0.40, 1)
+cliff_side = Color(0.62, 0.55, 0.46, 1)
+deep = Color(0.02, 0.33, 0.50, 1)
+mid = Color(0.05, 0.47, 0.58, 1)
+shallow = Color(0.27, 0.72, 0.69, 1)
+map_low = Color(0.70, 0.80, 0.50, 1)
+map_high = Color(0.84, 0.82, 0.58, 1)

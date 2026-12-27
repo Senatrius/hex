@@ -113,7 +113,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		// Soft weights of this hex and its neighbours: ground types blend over
 		// the borders with a ragged, hand-painted outline.
 		float w_sum = 0.0;
-		float w_forest = 0.0; float w_rock = 0.0; float w_dirt = 0.0;
+		float w_forest = 0.0; float w_rock = 0.0; float w_dirt = 0.0; float w_sand = 0.0;
 		float by_lava = 0.0; bool molten = me.g == GROUND_LAVA; float bank = 9.0;
 		float shade = 1.0; float light = 0.0; float line = 0.0; float beach = 0.0;
 		float px = max(fwidth(p.x), fwidth(p.y));
@@ -127,6 +127,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			if (c.g == GROUND_FOREST) { w_forest += w; }
 			else if (c.g == GROUND_ROCK) { w_rock += w; }
 			else if (c.g == GROUND_DIRT) { w_dirt += w; }
+			else if (c.g == GROUND_SAND) { w_sand += w; }
 			if (k < 0) { continue; }
 			vec2 dir = centre / SQ3;
 			float edge = SQ3 * 0.5 - dot(local, dir);
@@ -142,6 +143,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			if (c.r < 0.5 && me.r < cliff_levels) { beach = max(beach, smoothstep(0.30, 0.16, edge + (rough - 0.5) * 0.3)); }
 			line = max(line, 1.0 - smoothstep(line_width, line_width + max(px * 1.2, 0.006), edge));
 		}
+		w_sand /= w_sum;
 		w_forest /= w_sum; w_rock /= w_sum; w_dirt /= w_sum;
 		vec2 uv = mpos.xz / hex_size;
 		float macro = fbm(p * 0.35);
@@ -165,6 +167,13 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			colour = mix(colour, tint(field * mix(0.92, 1.08, hash2(vec2(h))), field_tex, turn * uv * 0.7), r2);
 		}
 		colour = mix(colour, tint(sand, dirt_tex, uv * 0.6), beach * 0.9);
+		if (w_sand > 0.0) {
+			// Sandbanks: ripples left by the tide, darker where it is still wet.
+			float ripple = sin((p.x + p.y * 0.35 + fbm(p * 1.3) * 1.6) * 21.0);
+			float wet = smoothstep(0.42, 0.62, fbm(p * 0.8 + 31.0));
+			vec3 bank = tint(sand, dirt_tex, uv * 0.6) * (1.0 + 0.05 * ripple) * mix(1.0, 0.80, wet);
+			colour = mix(colour, bank, smoothstep(0.35, 0.6, w_sand + (rough - 0.5) * 0.3));
+		}
 		if (snow_line > 0.0) {
 			float lying = smoothstep(-1.2, 0.8, me.r - snow_line + (fbm(p * 0.9 + 7.0) - 0.5) * 5.0);
 			colour = mix(colour, tint(vec3(0.70, 0.76, 0.85), grass_tex, uv * 0.4), lying);
@@ -196,6 +205,8 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		// Turf hanging over the top edge.
 		float turf = smoothstep(0.03, -0.03, down - 0.16 - rough * 0.34);
 		side = mix(side, tint(mix(grass_a, grass_high, clamp(highness(mpos.y / level_height + down), 0.0, 0.85)) * 0.9, grass_tex, uv), turf);
+		// The hex it belongs to is a little way in.
+		if (cell(hex_at(p - normalize(wnormal.xz) * 0.2)).g == GROUND_SAND) { side = tint(sand, dirt_tex, uv * 0.6) * mix(1.0, 0.78, smoothstep(0.0, 0.8, down)); }
 		if (snow_line > 0.0) {
 			// Snow hangs over the edge, and lies on ledges further down.
 			float top = mpos.y / level_height + down;
@@ -234,6 +245,11 @@ vec3 map_colour(vec2 p, vec2 screen_right) {
 	else if (me.g == GROUND_DIRT) { colour = map_town; }
 	else if (me.g == GROUND_FIELD) {
 		colour = map_field * mix(0.94, 1.0, step(0.5, fract(local.x * 3.5 + local.y * 2.0)));
+	}
+	else if (me.g == GROUND_SAND) {
+		// Sandbanks, with waves over them.
+		float wave = abs(fract(local.y * 2.2 + 0.09 * sin(local.x * 9.0)) - 0.5);
+		colour = mix(vec3(0.96, 0.89, 0.68), vec3(0.45, 0.68, 0.80), 0.7 * (1.0 - smoothstep(0.07, 0.07 + px * 2.2, wave)) * smoothstep(0.12, 0.04, px));
 	}
 	else if (me.g == GROUND_LAVA) { return map_lava; }
 	else if (me.g == GROUND_SNOW) {

@@ -105,6 +105,8 @@ var _site_walls: Node3D
 ## The cell texture the shaders read, and the sea.
 var _board_cells: BoardCells
 var _board_water: MeshInstance3D
+var _tide_material: ShaderMaterial
+var _calm_material: ShaderMaterial
 var _map_blend := 0.0
 ## Every scattered item by hex: [MultiMeshes it is in, index in them,
 ## transform], for clearings.
@@ -293,6 +295,8 @@ func _make_board() -> void:
 	var sea := board.water_material()
 	sea.set_shader_parameter(&"map_blend", _map_blend)
 	_board_cells.apply(sea, grid)
+	_calm_material = sea
+	_tide_material = null
 	_board_water = MeshInstance3D.new()
 	_board_water.name = "Water"
 	_board_water.mesh = BoardTerrain.water_mesh(grid, SEA_MARGIN)
@@ -365,6 +369,26 @@ func _build_chunks(chunks: Array[Vector2i]) -> void:
 ## Height of the water surface in map space.
 func water_surface_y() -> float:
 	return lerpf(-sea_depth * height_step, height_step, water_height)
+
+
+## Raises the sea by `share` of the way to `depth` (a part of a level) over
+## ground of `level`, which then shows through it. 0 is back to normal. Only the
+## look: what being under water means is up to the caller. Returns how far it
+## rose.
+func set_tide(share: float, level: int, depth: float) -> float:
+	if _board_water == null:
+		return 0.0
+	var rise := (grid.level_to_y(level) + depth * height_step - water_surface_y()) * share
+	_board_water.position.y = water_surface_y() + rise
+	if share > 0.0 and _tide_material == null:
+		_tide_material = _calm_material.duplicate()
+		_tide_material.shader = preload("res://assets/shaders/board/board_tide.gdshader")
+		_tide_material.set_shader_parameter(&"flooded", float(level))
+	var material := _tide_material if share > 0.0 else _calm_material
+	if _board_water.material_override != material:
+		material.set_shader_parameter(&"map_blend", _map_blend)
+		_board_water.material_override = material
+	return rise
 
 
 func _queue_update() -> void:

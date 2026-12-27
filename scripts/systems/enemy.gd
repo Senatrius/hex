@@ -226,6 +226,8 @@ var _grid: HexGrid
 var _climbs := PackedVector2Array()
 ## Stretches of its route on bridge decks (see RoadNetwork.Route.decks).
 var _decks := PackedVector2Array()
+## Seconds it still counts as wading (see wade()).
+var _wading_left := 0.0
 ## A slow from traps and the like (see slow()): its speed factor and seconds left.
 var _slow_factor := 1.0
 var _slow_left := 0.0
@@ -428,6 +430,7 @@ func _physics_process(delta: float) -> void:
 	if route == null:
 		return
 	_slow_left = maxf(_slow_left - delta, 0.0)
+	_wading_left = maxf(_wading_left - delta, 0.0)
 	if _held_left <= 0.0 and (coating == null or not coating.is_stopping()):
 		_footing = maxf(_footing - FOOTING_LOSS * delta, 0.0)
 	_held_left = maxf(_held_left - delta, 0.0)
@@ -510,6 +513,19 @@ func _hover(delta: float) -> void:
 	_sunk = move_toward(_sunk, wanted, flying_height * delta * (1.5 if flying else 5.0))
 	for part in _parts:
 		part.position.y = _parts[part] - _sunk
+
+
+## Goes through deep water for `seconds`, at `factor` of its speed.
+func wade(factor: float, seconds: float) -> void:
+	if flying:
+		return
+	_wading_left = seconds
+	slow(factor, seconds)
+
+
+## Whether there is water under it: on a bridge, or wading.
+func is_over_water() -> bool:
+	return not flying and (_wading_left > 0.0 or on_deck())
 
 
 func is_slowed() -> bool:
