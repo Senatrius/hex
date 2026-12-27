@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TownStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="1_xdvwi"]
+[ext_resource type="Resource" path="res://resources/towns/cottage.tres" id="2_53duv"]
+[ext_resource type="Resource" path="res://resources/towns/thatched_cottage.tres" id="3_t6foc"]
+[ext_resource type="Resource" path="res://resources/towns/longhouse.tres" id="4_g7ful"]
+[ext_resource type="Resource" path="res://resources/towns/townhouse.tres" id="5_8w1eh"]
+[ext_resource type="Resource" path="res://resources/towns/barn.tres" id="6_lxoep"]
+[ext_resource type="Resource" path="res://resources/towns/paving.tres" id="7_46u2h"]
+[ext_resource type="Resource" path="res://resources/towns/garden_tree.tres" id="8_lxwb5"]
+[ext_resource type="Resource" path="res://resources/towns/vegetable_patch.tres" id="9_vp0ce"]
+[ext_resource type="Resource" path="res://resources/towns/crates.tres" id="10_bu76e"]
+[ext_resource type="Resource" path="res://resources/towns/haystack.tres" id="11_p787r"]
+[ext_resource type="Resource" path="res://resources/towns/cart.tres" id="12_dooop"]
+[ext_resource type="Resource" path="res://resources/towns/logs.tres" id="13_2y6r1"]
+[ext_resource type="Resource" path="res://resources/towns/well.tres" id="14_jt17k"]
+[ext_resource type="Script" path="res://scripts/systems/towns/town_style.gd" id="15_do7ul"]
+[ext_resource type="Resource" path="res://resources/towns/chapel.tres" id="16_raxdf"]
+[ext_resource type="Resource" path="res://resources/towns/street.tres" id="17_87dqw"]
+[ext_resource type="Resource" path="res://resources/towns/palisade.tres" id="18_40huh"]
+
+[resource]
+script = ExtResource("15_do7ul")
+houses = Array[ExtResource("1_xdvwi")]([ExtResource("2_53duv"), ExtResource("3_t6foc"), ExtResource("4_g7ful"), ExtResource("5_8w1eh"), ExtResource("6_lxoep")])
+sights = Array[ExtResource("1_xdvwi")]([ExtResource("16_raxdf")])
+props = Array[ExtResource("1_xdvwi")]([ExtResource("8_lxwb5"), ExtResource("9_vp0ce"), ExtResource("10_bu76e"), ExtResource("11_p787r"), ExtResource("12_dooop"), ExtResource("13_2y6r1"), ExtResource("14_jt17k")])
+street = ExtResource("17_87dqw")
+paving = ExtResource("7_46u2h")
+wall = ExtResource("18_40huh")
+props_per_hex = 10

@@ -68,18 +68,6 @@ var import_heightmap = _import_heightmap
 	preload("res://resources/features/lightning_pylon.tres"),
 	preload("res://resources/features/watchtower.tres")
 ]
-## Settlement walls (see HexFeature.Site).
-@export var wall_mesh: Mesh
-@export var post_mesh: Mesh
-## Wall height, as a part of hex_size.
-@export_range(0.02, 1.0, 0.01) var site_wall_height: float = 0.18
-## Wall thickness, as a part of hex_size.
-@export_range(0.01, 0.3, 0.005) var site_wall_thickness: float = 0.05
-## Simple wall used from wall_detail_distance (in hexes) on. Same axes as
-## wall_mesh, any size: it's fitted.
-@export var wall_far_mesh: Mesh
-@export_range(0.0, 100.0, 0.5) var wall_detail_distance: float = 8.0
-
 @export_category("Regions")
 @export var regions: Array[HexFeature] = [
 	preload("res://resources/features/forest.tres"),
@@ -123,9 +111,17 @@ var _map_blend := 0.0
 var _scenery_items: Dictionary[Vector2i, Array] = {}
 ## The same for settlement walls.
 var _wall_items: Dictionary[Vector2i, Array] = {}
-## Hexes with fields laid out round settlements, and where landmarks stand.
+## Hexes with fields laid out round settlements.
 var _farm_cells: Dictionary[Vector2i, bool] = {}
-var _landmark_cells: Dictionary[Vector2i, bool] = {}
+## What stands where in the settlements, by hex (TownPlan.Item each).
+var _town_items: Dictionary[Vector2i, Array] = {}
+## The plans those come from, by what decides them, so painting elsewhere
+## doesn't work them out again.
+var _town_plans: Dictionary[int, TownPlan] = {}
+var _town_landmarks: Node3D
+## Where roads come into settlements (see set_gates()).
+var _gate_ways: Array[Array] = []
+var _gates: Node3D
 ## Hexes settlements grew into during the game, with the feature they have as
 ## part of them (index into features, plus one). map_data stays as painted.
 var _grown_cells: Dictionary[Vector2i, int] = {}
@@ -190,6 +186,7 @@ func _show_scenery() -> void:
 		_feature_nodes[chunk].visible = _map_blend < 1.0
 	if _site_walls != null:
 		_site_walls.visible = _map_blend < 0.5
+		_town_landmarks.visible = _map_blend < 1.0
 
 
 ## The materials of the scattered scenery that can sink into the ground.
@@ -260,6 +257,9 @@ func _build_terrain() -> void:
 	_site_walls = Node3D.new()
 	_site_walls.name = "SiteWalls"
 	_terrain.add_child(_site_walls)
+	_town_landmarks = Node3D.new()
+	_town_landmarks.name = "TownLandmarks"
+	_terrain.add_child(_town_landmarks)
 	_update_sites()
 	_update_regions()
 	_update_farmland()
@@ -458,8 +458,14 @@ func _update_sites() -> void:
 						site_cells[next] = site.index
 						open.append(next)
 			sites.append(site)
+	_town_items.clear()
+	var before := _town_plans
+	_town_plans = {}
+	for site in sites:
+		_plan_town(site, before)
 	_build_walls()
 	sites_changed.emit()
+	show_landmarks()
 
 
 ## Makes `hex` part of `site` for the rest of the game, without touching
@@ -473,6 +479,7 @@ func grow_site(site: MapSite, hex: Vector2i) -> void:
 	site.grown.append(hex)
 	site_cells[hex] = site.index
 	_farm_cells.erase(hex)
+	_plan_town(site)
 	_build_walls()
 	# Region scenery and hedges next to it change too.
 	var chunks: Array[Vector2i] = [_chunk_of(hex)]
@@ -483,52 +490,86 @@ func grow_site(site: MapSite, hex: Vector2i) -> void:
 	_board_cells.update(grid, ground_at)
 
 
+func _plan_town(site: MapSite, known: Dictionary[int, TownPlan] = {}) -> void:
+	if site.feature.town == null:
+		return
+	var levels := site.cells.map(grid.get_height)
+	var key := hash([site.feature, site.cells, site.grown, levels, hex_size])
+	_town_plans[key] = known[key] if known.has(key) else TownPlan.new(grid, site)
+	_town_items.merge(_town_plans[key].items, true)
+
+
+## Puts each settlement's landmark on its square: its kind's own (see
+## MapSite.landmark), or its style's. Again whenever those change.
+func show_landmarks() -> void:
+	for child in _town_landmarks.get_children():
+		_town_landmarks.remove_child(child)
+		child.free()
+	for site in sites:
+		var scene := site.landmark
+		if scene == null and site.feature.town != null:
+			scene = site.feature.town.landmark
+		if scene == null:
+			continue
+		var heart := site.heart(grid)
+		var at := grid.axial_to_world(heart)
+		at.y = grid.surface_y(Vector2(at.x, at.z), grid.get_height(heart))
+		# Down the street that runs most towards the camera, at first.
+		var ahead := Vector3.ZERO
+		for direction in HexGrid.DIRECTIONS:
+			var way := grid.axial_to_world(heart + direction) - grid.axial_to_world(heart)
+			if site.cells.has(heart + direction) and not site.grown.has(heart + direction) \
+					and (ahead == Vector3.ZERO or way.z > ahead.z):
+				ahead = way
+		var landmark := scene.instantiate() as Node3D
+		landmark.transform = Transform3D(Basis.looking_at(ahead if ahead != Vector3.ZERO else Vector3.BACK), at)
+		_town_landmarks.add_child(landmark)
+
+
 func _build_walls() -> void:
-	if _site_walls != null:
-		for child in _site_walls.get_children():
-			_site_walls.remove_child(child)
-			child.free()
-
-		_wall_items.clear()
-		var generated_walls := SiteWalls.build(
-			grid,
-			sites,
-			wall_mesh,
-			post_mesh,
-			site_wall_height * hex_size,
-			site_wall_thickness * hex_size,
-			wall_far_mesh,
-			wall_detail_distance * hex_size,
-			_wall_items
-		)
-		_site_walls.add_child(generated_walls)
-		for layer: StringName in _clearings:
-			for hex: Vector2i in _clearings[layer]:
-				_apply_clearings(hex)
+	if _site_walls == null:
+		return
+	for child in _site_walls.get_children():
+		_site_walls.remove_child(child)
+		child.free()
+	_gates = null
+	_wall_items.clear()
+	_site_walls.add_child(SiteWalls.build(grid, sites, _wall_items))
+	_build_gates()
+	for layer: StringName in _clearings:
+		for hex: Vector2i in _clearings[layer]:
+			_apply_clearings(hex)
 
 
-## Lays out the fields and landmarks of the settlements. Returns the hexes
+## Gates in settlements' walls: `ways` has a [hex outside, hex of the
+## settlement] for each road that comes in. Replaces those before.
+func set_gates(ways: Array[Array]) -> void:
+	if ways == _gate_ways:
+		return
+	_gate_ways = ways
+	_build_gates()
+
+
+func _build_gates() -> void:
+	if _gates != null:
+		_gates.free()
+	var cleared := {}
+	_gates = SiteWalls.build_gates(grid, _gate_ways,
+			func(hex: Vector2i) -> MapSite: return sites[site_cells[hex]] if site_cells.has(hex) else null, cleared)
+	_site_walls.add_child(_gates)
+	set_clearings(&"gates", cleared)
+
+
+## Lays out the fields round the settlements. Returns the hexes
 ## whose fields came or went. Fields keep to level, unpainted land, in strips
 ## of a few hexes; where they go only depends on the land round the site.
 func _update_farmland() -> Array[Vector2i]:
 	var before := _farm_cells
 	_farm_cells = {}
-	_landmark_cells = {}
 	for site in sites:
-		if not site.is_settlement():
+		if not site.is_settlement() or farmland == null or site.feature.fields <= 0:
 			continue
-		var middle := Vector3.ZERO
-		for cell in site.cells:
-			middle += grid.axial_to_world(cell) / site.cells.size()
-		var best: Vector2i = site.cells[0]
-		for cell in site.cells:
-			if grid.axial_to_world(cell).distance_squared_to(middle) \
-					< grid.axial_to_world(best).distance_squared_to(middle) - 0.001:
-				best = cell
-		_landmark_cells[best] = true
-		if farmland == null or site.feature.fields <= 0:
-			continue
-		var level := grid.get_height(best)
+		var level := grid.get_height(site.heart(grid))
 		# Free land within reach, nearest first.
 		var near: Array[Vector2i] = []
 		var seen: Dictionary[Vector2i, bool] = {}
@@ -761,8 +802,6 @@ class SceneryKind:
 	## How far the lowest point of each model is below its origin.
 	var feet := PackedFloat32Array()
 	var total_weight := 0.0
-	## Index of the landmark among the models (-1 for none).
-	var landmark := -1
 
 	func add(model: SceneryModel) -> void:
 		models.append(model)
@@ -773,6 +812,11 @@ class SceneryKind:
 var _scenery_kinds: Array[SceneryKind] = []
 
 
+## Whether a feature is scattered like a region, not just its plain mesh.
+static func _is_scenery(feature: HexFeature) -> bool:
+	return feature.town != null or not feature.models.is_empty()
+
+
 func _find_scenery_kinds() -> Array[SceneryKind]:
 	var kinds: Array[SceneryKind] = []
 	var definitions: Array[HexFeature] = regions.duplicate()
@@ -780,7 +824,7 @@ func _find_scenery_kinds() -> Array[SceneryKind]:
 	definitions.append(farmland)
 	# Features with a plain mesh are placed by _place_features().
 	for feature in features:
-		definitions.append(feature if feature != null and not feature.models.is_empty() else null)
+		definitions.append(feature if feature != null and _is_scenery(feature) else null)
 	for definition in definitions:
 		var kind := SceneryKind.new()
 		kind.definition = definition
@@ -790,9 +834,6 @@ func _find_scenery_kinds() -> Array[SceneryKind]:
 					continue
 				kind.add(model)
 				kind.total_weight += model.weight
-			if definition.landmark != null and definition.landmark.mesh != null:
-				kind.landmark = kind.models.size()
-				kind.add(definition.landmark)
 		kinds.append(kind)
 	return kinds
 
@@ -899,7 +940,7 @@ func _place_features(hexes: Array) -> Array:
 		if kind < 0 or kind >= features.size() or level <= 0:
 			continue
 		var feature := features[kind]
-		if feature == null or feature.mesh == null or not feature.models.is_empty():
+		if feature == null or feature.mesh == null or _is_scenery(feature):
 			continue
 		# In the game LandmarkSystem puts the real thing there.
 		if feature.site == HexFeature.Site.LANDMARK and not Engine.is_editor_hint():
@@ -967,8 +1008,8 @@ func _place_regions(hexes: Array) -> Array:
 		var region := scenery.definition
 		if scenery.models.is_empty():
 			continue
-		if region.layout == HexFeature.Layout.BUILDINGS:
-			_place_buildings(hex, kind, level, items[kind])
+		if region.town != null:
+			_place_town(hex, kind, level, items[kind])
 			continue
 		if region.layout == HexFeature.Layout.EDGES:
 			_place_edges(hex, kind, level, items[kind])
@@ -1066,43 +1107,12 @@ func _place_item(placed: Array, scenery: SceneryKind, m: int, hex: Vector2i, poi
 	placed[m][2].append(hex)
 
 
-## Buildings on one hex: each a random spot at least `spacing` from the
-## others, square to one of the hex's sides, inside `spread` of the hex. The
-## landmark stands towards a corner, clear of any road through the middles of
-## the sides.
-func _place_buildings(hex: Vector2i, kind: int, level: int, placed: Array) -> void:
-	var scenery := _scenery_kinds[kind]
-	var definition := scenery.definition
+## What the settlement's plan has on this hex.
+func _place_town(hex: Vector2i, kind: int, level: int, placed: Array) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector3i(hex.x, hex.y, kind))
-	var world := grid.axial_to_world(hex)
-	var centre := Vector2(world.x, world.z)
-	var gap := definition.spacing * hex_size
-	var spots: Array[Vector2] = []
-	var landmark_at := Vector2.INF
-	if scenery.landmark >= 0 and _landmark_cells.has(hex):
-		var corner := rng.randi() % 6
-		landmark_at = centre + Vector2.from_angle(corner * TAU / 6.0) * 0.48 * hex_size
-		_place_item(placed, scenery, scenery.landmark, hex, landmark_at, level,
-				definition.landmark_scale * hex_size, (corner + 0.5) * TAU / 6.0, rng)
-	var outline := grid.corners_2d(hex)
-	for i in outline.size():
-		outline[i] = centre.lerp(outline[i], definition.spread)
-	var count := rng.randi_range(definition.min_count, maxi(definition.min_count, definition.max_count))
-	for attempt in count * 12:
-		if spots.size() == count:
-			break
-		var point := centre + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * hex_size
-		if not Geometry2D.is_point_in_polygon(point, outline) \
-				or point.distance_to(landmark_at) < gap * 1.7 \
-				or spots.any(func(other: Vector2) -> bool: return other.distance_to(point) < gap):
-			continue
-		spots.append(point)
-		var turn := (rng.randi() % 6) * TAU / 6.0
-		if definition.random_turn:
-			turn += rng.randf_range(-0.2, 0.2)
-		_place_item(placed, scenery, _model_at(scenery, rng.randf()), hex, point, level,
-				rng.randf_range(definition.min_scale, definition.max_scale) * hex_size, turn, rng)
+	for item: TownPlan.Item in _town_items.get(hex, []):
+		rng.seed = hash(item.point)
+		_place_item(placed, _scenery_kinds[kind], item.model, hex, item.point, level, item.scale, item.turn, rng)
 
 
 ## Rows along the edges of a hex where its ground ends (hedges round fields).
@@ -1134,12 +1144,10 @@ func _place_edges(hex: Vector2i, kind: int, level: int, placed: Array) -> void:
 static func _model_at(scenery: SceneryKind, share: float) -> int:
 	var left := share * scenery.total_weight
 	for m in scenery.models.size():
-		if m == scenery.landmark:
-			break
 		left -= scenery.models[m].weight
 		if left < 0.0:
 			return m
-	return maxi((scenery.landmark if scenery.landmark >= 0 else scenery.models.size()) - 1, 0)
+	return maxi(scenery.models.size() - 1, 0)
 
 
 func _import_heightmap() -> void:

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/smithy.res" id="1_mesh"]
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(0.5, 0.48, 0.46, 0, 0.5, 0.48, 0.46, 0.55, 0.62, 0.6, 0.58, 0)
+
+[sub_resource type="Curve" id="Grow"]
+_data = [Vector2(0, 0.35), 0.0, 1.0, 0, 0, Vector2(1, 1), 0.3, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="Smoke"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="Puff"]
+material = SubResource("Smoke")
+radius = 0.5
+height = 1.0
+radial_segments = 8
+rings = 4
+
+[node name="Smithy" type="Node3D"]
+
+[node name="Model" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_mesh")
+
+[node name="Smoke" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 4.6, 0.7)
+cast_shadow = 0
+amount = 10
+lifetime = 4.0
+preprocess = 4.0
+mesh = SubResource("Puff")
+direction = Vector3(0.25, 1, 0)
+spread = 9.0
+gravity = Vector3(0.12, 0, 0)
+initial_velocity_min = 0.7
+initial_velocity_max = 1.0
+scale_amount_min = 0.8
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("Grow")
+color_ramp = SubResource("Fade")

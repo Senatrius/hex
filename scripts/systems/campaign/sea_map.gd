@@ -165,14 +165,22 @@ func _build_ui() -> void:
 	add_child(quit)
 	_build_panel()
 	if OS.is_debug_build():
+		var debug := HBoxContainer.new()
+		debug.add_theme_constant_override("separation", 12)
+		debug.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+		debug.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		add_child(debug)
+		var logs := Button.new()
+		logs.text = "Run logs (debug)"
+		logs.focus_mode = Control.FOCUS_NONE
+		logs.pressed.connect(RunLog.open_folder)
+		debug.add_child(logs)
 		var everything := CheckButton.new()
 		everything.text = "Try everything (debug)"
 		everything.focus_mode = Control.FOCUS_NONE
 		everything.button_pressed = Settings.tries_everything()
-		everything.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
-		everything.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		everything.toggled.connect(_on_try_everything)
-		add_child(everything)
+		debug.add_child(everything)
 	# Over everything else.
 	_unlocks = UnlockScreen.new(campaign, currency_name)
 	add_child(_unlocks)

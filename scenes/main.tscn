@@ -39,6 +39,7 @@
 [ext_resource type="Script" path="res://scripts/systems/game_speed.gd" id="27_speed"]
 [ext_resource type="Script" path="res://scripts/systems/game_menu.gd" id="28_menu"]
 [ext_resource type="Script" path="res://scripts/systems/saving/island_save.gd" id="29_save"]
+[ext_resource type="Script" path="res://scripts/debug/run_log.gd" id="run_log"]
 [ext_resource type="Script" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
 [ext_resource type="Script" path="res://scripts/systems/snow/deep_snow.gd" id="31_snow"]
 [ext_resource type="Material" path="res://resources/board/deep_snow_material.tres" id="32_snow"]
@@ -256,10 +257,20 @@ road_builder = NodePath("../RoadBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
 
+[node name="RunLog" type="Node" parent="." node_paths=PackedStringArray("run", "wave_spawner", "tower_builder", "treasury", "formation_system", "settlement_growth", "landmark_system")]
+script = ExtResource("run_log")
+run = NodePath("../IslandRun")
+wave_spawner = NodePath("../WaveSpawner")
+tower_builder = NodePath("../TowerBuilder")
+treasury = NodePath("../Treasury")
+formation_system = NodePath("../FormationSystem")
+settlement_growth = NodePath("../SettlementGrowth")
+landmark_system = NodePath("../LandmarkSystem")
+
 [node name="IslandSave" type="Node" parent="." node_paths=PackedStringArray("run", "map", "road_builder", "wave_spawner", "systems")]
 script = ExtResource("29_save")
 run = NodePath("../IslandRun")
 map = NodePath("../Map")
 road_builder = NodePath("../RoadBuilder")
 wave_spawner = NodePath("../WaveSpawner")
-systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../TutorialGuide"), NodePath("../Camera3D")]
+systems = [NodePath("../Treasury"), NodePath("../LandmarkSystem"), NodePath("../RoadBuilder"), NodePath("../WaveSpawner"), NodePath("../SettlementGrowth"), NodePath("../TowerBuilder"), NodePath("../FormationSystem"), NodePath("../RoadWorks"), NodePath("../IslandRun"), NodePath("../TutorialGuide"), NodePath("../Camera3D"), NodePath("../RunLog")]

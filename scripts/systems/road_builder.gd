@@ -798,11 +798,9 @@ func _refresh() -> void:
 		if connected.has(site.index):
 			var ours := not site.is_settlement() or road.captured.has(site.index)
 			var flag := _make_mesh_instance("Flag", camp_color if ours else spawn_color, _site_flags)
-			flag.mesh = _marker_mesh(0.04, 0.04, 1.0)
-			var spot := _marker_transform(site.cells[0])
-			spot.origin.y += 0.2 * map.grid.hex_size
-			flag.global_transform = map.global_transform * spot
-			_marker_scaler.track(flag, _foot_of(flag, 0.5))
+			flag.mesh = _flag_mesh()
+			flag.global_transform = map.global_transform * Transform3D(Basis(), _flag_spot(site))
+			_marker_scaler.track(flag, flag.position)
 		if site.is_settlement():
 			_add_site_label(site, road.captured.has(site.index))
 
@@ -831,6 +829,30 @@ func _refresh() -> void:
 		_base_hint = "Click a card to pick it up, then lay it on an open end of the road. Point an end into a settlement to connect it, and run it past chests and landmarks."
 	_update_preview()
 	road_changed.emit()
+
+
+## On the edge of the settlement's square, where no house stands.
+func _flag_spot(site: MapSite) -> Vector3:
+	var heart := site.heart(map.grid)
+	var spot := map.grid.axial_to_world(heart)
+	if site.feature.town != null:
+		var out := Vector2.from_angle(PI / 3.0) * site.feature.town.square_radius * map.grid.hex_size
+		spot += Vector3(out.x, 0.0, out.y)
+	spot.y = map.grid.surface_y(Vector2(spot.x, spot.z), map.grid.get_height(heart))
+	return spot
+
+
+## A pennant on a pole, standing on y = 0.
+func _flag_mesh() -> Mesh:
+	var size := map.grid.hex_size
+	var pole := BoxMesh.new()
+	pole.size = Vector3(0.03, 1.5, 0.03) * size
+	var st := SurfaceTool.new()
+	st.append_from(pole, 0, Transform3D(Basis(), Vector3.UP * 0.75 * size))
+	var cloth := PrismMesh.new()
+	cloth.size = Vector3(0.34, 0.54, 0.012) * size
+	st.append_from(cloth, 0, Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.28, 1.31, 0.0) * size))
+	return st.commit()
 
 
 ## A label floating over a settlement: what kind it is (a capital says so),
@@ -920,6 +942,7 @@ func _on_terrain_changed(_indices: PackedInt32Array) -> void:
 ## Keeps trees and rocks off the road and the camp.
 func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void:
 	var cleared := {}
+	var gates: Array[Array] = []
 	var radius := _width() * 0.5 + ROAD_VERGE * map.grid.hex_size
 	for entry in cells:
 		if not cleared.has(entry.spot.hex):
@@ -929,18 +952,21 @@ func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void
 			for point: RoadMesh.PathPoint in path:
 				line.append(Vector2(point.position.x, point.position.z))
 			cleared[entry.spot.hex].append([line, radius])
-			# Where it crosses into the next cell, that one too: the way into a
-			# settlement opens its wall.
+			# Where it crosses into the next cell, that one too. The way into a
+			# settlement gets a gate.
 			var centre := map.grid.axial_to_world(entry.spot.hex)
 			var over := line[-1] + (line[-1] - Vector2(centre.x, centre.z)) * 0.1
 			var next := map.grid.world_to_axial(Vector3(over.x, 0.0, over.y))
 			if next != entry.spot.hex:
 				cleared.get_or_add(next, []).append([PackedVector2Array([line[-1]]), radius])
+				if map.site_cells.has(next) and not gates.has([entry.spot.hex, next]):
+					gates.append([entry.spot.hex, next])
 	if road.has_camp():
 		var camp := map.grid.axial_to_world(road.camp)
 		cleared.get_or_add(road.camp, []).append(
 				[PackedVector2Array([Vector2(camp.x, camp.z)]), 0.6 * map.grid.hex_size])
 	map.set_clearings(&"road", cleared)
+	map.set_gates(gates)
 
 
 ## Props stay out of settlements and from under bridges.

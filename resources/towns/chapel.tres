@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_jonsc"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/chapel_far.res" id="2_hsy4m"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/chapel.res" id="3_53wwi"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_llfl0"]
+
+[sub_resource type="Resource" id="Resource_820qk"]
+script = ExtResource("1_jonsc")
+mesh = ExtResource("2_hsy4m")
+from_distance = 11.0
+
+[resource]
+script = ExtResource("4_llfl0")
+mesh = ExtResource("3_53wwi")
+lods = Array[ExtResource("1_jonsc")]([SubResource("Resource_820qk")])
+tints = Array[Color]([Color(0.5294118, 0.5764706, 0.6509804, 1)])

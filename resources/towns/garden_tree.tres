@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_aivxb"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/garden_tree.res" id="2_yu842"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_1lhb4"]
+
+[resource]
+script = ExtResource("3_1lhb4")
+mesh = ExtResource("2_yu842")
+tints = Array[Color]([Color(0.43529412, 0.6039216, 0.29803923, 1), Color(0.50980395, 0.65882355, 0.34117648, 1), Color(0.37254903, 0.5411765, 0.28235295, 1), Color(0.5764706, 0.6784314, 0.3529412, 1)])
+weight = 4.0

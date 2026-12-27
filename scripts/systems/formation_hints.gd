@@ -1,7 +1,7 @@
 class_name FormationHints
 extends Node3D
-## Marks the formations that can be formed (see FormationSystem.offers), so the
-## player sees them without looking. And while the player is building (placing a
+## A bright border runs round towers that can be formed (see
+## FormationSystem.offers): click one to see into what. And while the player is building (placing a
 ## tower, holding a card, or with a tower selected), shows where a recipe that is
 ## at least half there still needs something: the missing hexes glow, with the
 ## recipe's name. If only levels or an upgrade are missing, it says so.
@@ -11,7 +11,9 @@ const REFRESH_SECONDS := 0.2
 const NEAR := 0.5
 const TOWER_COLOR := Color(0.66, 0.4, 1.0, 0.75)
 const ROAD_COLOR := Color(1.0, 0.8, 0.3, 0.75)
-const READY_COLOR := Color(0.45, 1.0, 0.55, 0.7)
+const READY_COLOR := Color(1.0, 0.95, 0.6)
+## Width of the border round towers that can be formed, as a part of a hex.
+const READY_WIDTH := 0.09
 const LIFT := 0.06
 
 
@@ -183,9 +185,7 @@ func _show(hints: Array[Hint], ready_ones: Array[Formation]) -> void:
 		child.queue_free()
 	var grid := system.tower_builder.map.grid
 	for offer in ready_ones:
-		for hex in offer.member_cells():
-			_glow(grid, hex, READY_COLOR)
-		_label(grid, offer.core.cell, "%s: ready!" % offer.recipe.display_name, 1.1)
+		_border(grid, offer.member_cells())
 	for hint in hints:
 		for hex in hint.missing_towers:
 			_glow(grid, hex, TOWER_COLOR)
@@ -196,7 +196,21 @@ func _show(hints: Array[Hint], ready_ones: Array[Formation]) -> void:
 			words += ": needs " + ", ".join(hint.lacks)
 		else:
 			words += "?"
-		_label(grid, hint.core if hint.missing_towers.is_empty() else hint.missing_towers[0], words, 0.5)
+		_label(grid, hint.core if hint.missing_towers.is_empty() else hint.missing_towers[0], words)
+
+
+## A line round all of `hexes` together.
+func _border(grid: HexGrid, hexes: Array[Vector2i]) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(READY_COLOR)
+	HexBand.add_outline(st, grid, hexes, READY_WIDTH, LIFT * grid.hex_size)
+	var border := MeshInstance3D.new()
+	border.mesh = st.commit()
+	border.material_override = HexBand.material()
+	border.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(border)
+	border.global_transform = system.tower_builder.map.global_transform
 
 
 ## A see-through hexagon on the ground of `hex`.
@@ -221,8 +235,7 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	tween.tween_property(material, "color:a", color.a, 0.8).set_trans(Tween.TRANS_SINE)
 
 
-## `words` over `hex`, `height` hex sizes up.
-func _label(grid: HexGrid, hex: Vector2i, words: String, height: float) -> void:
+func _label(grid: HexGrid, hex: Vector2i, words: String) -> void:
 	var label := Label3D.new()
 	label.text = words
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -233,7 +246,7 @@ func _label(grid: HexGrid, hex: Vector2i, words: String, height: float) -> void:
 	label.pixel_size = 0.0012
 	label.modulate = Color(0.88, 0.8, 1.0)
 	add_child(label)
-	label.global_position = _spot(grid, hex) + Vector3.UP * height * grid.hex_size
+	label.global_position = _spot(grid, hex) + Vector3.UP * 0.5 * grid.hex_size
 
 
 func _spot(grid: HexGrid, hex: Vector2i) -> Vector3:

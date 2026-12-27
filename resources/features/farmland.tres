@@ -25,7 +25,6 @@ rules = Array[ExtResource("3_ak8l0")]([])
 models = Array[ExtResource("1_2f1vx")]([ExtResource("2_xqxvi")])
 layout = 2
 spacing = 0.13
-landmark_scale = 0.2
 fields = 0
 clump_size = 2.0
 patchiness = 1.0

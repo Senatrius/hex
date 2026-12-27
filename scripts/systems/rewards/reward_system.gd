@@ -117,6 +117,7 @@ func _assign_pools() -> void:
 	pools.clear()
 	for site in builder.map.sites:
 		site.kind_name = ""
+		site.landmark = null
 		if site.is_settlement() and not site.is_capital():
 			towns.append(site)
 	towns.sort_custom(func(a: MapSite, b: MapSite) -> bool:
@@ -130,6 +131,8 @@ func _assign_pools() -> void:
 			var pool := settlement_pools[(first + i) % settlement_pools.size()]
 			pools[towns[i].index] = pool
 			towns[i].kind_name = pool.display_name if pool != null else ""
+			towns[i].landmark = pool.landmark if pool != null else null
+	builder.map.show_landmarks()
 	pools_assigned.emit()
 	if builder.is_node_ready():
 		builder.refresh()

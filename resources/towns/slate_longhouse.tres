@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_xvsa0"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/longhouse_far.res" id="2_6i4m0"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/longhouse.res" id="3_v7n0l"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_8xl55"]
+
+[sub_resource type="Resource" id="Resource_4pv8y"]
+script = ExtResource("1_xvsa0")
+mesh = ExtResource("2_6i4m0")
+from_distance = 11.0
+
+[resource]
+script = ExtResource("4_8xl55")
+mesh = ExtResource("3_v7n0l")
+lods = Array[ExtResource("1_xvsa0")]([SubResource("Resource_4pv8y")])
+tints = Array[Color]([Color(0.44313726, 0.5372549, 0.6784314, 1), Color(0.49803922, 0.5921569, 0.72156864, 1), Color(0.40784314, 0.49803922, 0.6392157, 1)])
+weight = 2.0

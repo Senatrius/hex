@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_lr582"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/barn_far.res" id="2_iiuey"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/barn.res" id="3_1xesd"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_mtwks"]
+
+[sub_resource type="Resource" id="Resource_g0s3k"]
+script = ExtResource("1_lr582")
+mesh = ExtResource("2_iiuey")
+from_distance = 11.0
+
+[resource]
+script = ExtResource("4_mtwks")
+mesh = ExtResource("3_1xesd")
+lods = Array[ExtResource("1_lr582")]([SubResource("Resource_g0s3k")])
+tints = Array[Color]([Color(0.8039216, 0.69803923, 0.52156866, 1), Color(0.7607843, 0.6509804, 0.4862745, 1), Color(0.72156864, 0.6039216, 0.45490196, 1)])
+weight = 1.2

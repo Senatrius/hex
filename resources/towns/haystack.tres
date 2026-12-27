@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_wge1r"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/haystack.res" id="2_n1u3e"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_q3vxp"]
+
+[resource]
+script = ExtResource("3_q3vxp")
+mesh = ExtResource("2_n1u3e")
+tints = Array[Color]([Color(1, 1, 1, 1)])
+weight = 1.2

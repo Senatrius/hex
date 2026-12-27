@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_cil72"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/vegetable_patch.res" id="2_72gv6"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_sj5u7"]
+
+[resource]
+script = ExtResource("3_sj5u7")
+mesh = ExtResource("2_72gv6")
+tints = Array[Color]([Color(1, 1, 1, 1)])
+weight = 1.6

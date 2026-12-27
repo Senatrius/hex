@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WallStyle" format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/palisade_far.res" id="1_onssc"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/palisade_gate.res" id="2_q48r0"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/palisade.res" id="3_dean2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/palisade_post.res" id="4_j0i4r"]
+[ext_resource type="Script" path="res://scripts/systems/towns/wall_style.gd" id="5_k1nnq"]
+
+[resource]
+script = ExtResource("5_k1nnq")
+piece = ExtResource("3_dean2")
+far_piece = ExtResource("1_onssc")
+post = ExtResource("4_j0i4r")
+gate = ExtResource("2_q48r0")

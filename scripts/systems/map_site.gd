@@ -13,6 +13,9 @@ var grown: Array[Vector2i] = []
 ## Set by RewardSystem, which keeps what each kind offers. (Only a name: map
 ## data must not refer to gameplay scripts, or loading them goes in a circle.)
 var kind_name := ""
+## What stands on its square, by its kind; none for its TownStyle's. Set by
+## RewardSystem too.
+var landmark: PackedScene
 ## Waves a raided settlement still pays no gold for, nor do its buildings work
 ## (see WaveSpawner raids).
 var raided_waves := 0
@@ -63,6 +66,20 @@ func anchor() -> Vector2i:
 		if hex.x < lowest.x or (hex.x == lowest.x and hex.y < lowest.y):
 			lowest = hex
 	return lowest
+
+
+## The hex nearest its middle, not counting what it grew into.
+func heart(grid: HexGrid) -> Vector2i:
+	var first := cells.filter(func(hex: Vector2i) -> bool: return not grown.has(hex))
+	var middle := Vector3.ZERO
+	for hex: Vector2i in first:
+		middle += grid.axial_to_world(hex) / first.size()
+	var best: Vector2i = first[0]
+	for hex: Vector2i in first:
+		if grid.axial_to_world(hex).distance_squared_to(middle) \
+				< grid.axial_to_world(best).distance_squared_to(middle) - 0.001:
+			best = hex
+	return best
 
 
 ## A spot in the middle of it, in map-space X/Z.

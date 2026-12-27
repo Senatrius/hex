@@ -42,10 +42,8 @@ enum Ground {
 enum Layout {
 	## Spread over the whole region.
 	SCATTER,
-	## Like buildings: evenly apart in each hex, square to the hex's sides.
-	BUILDINGS,
 	## In rows along the edges where its ground ends (hedges).
-	EDGES
+	EDGES = 2
 }
 
 @export var display_name: String = "Feature"
@@ -90,12 +88,10 @@ enum Layout {
 ## further away (see SceneryModel). Used instead of `mesh` when not empty.
 @export var models: Array[SceneryModel] = []
 @export var layout: Layout = Layout.SCATTER
-## BUILDINGS: gap between the middles of two items. EDGES: between two in a
-## row. Parts of hex_size.
+## EDGES: gap between two in a row, as a part of hex_size.
 @export_range(0.05, 1.0, 0.01) var spacing: float = 0.3
-## One of these stands near the middle of each site (a keep, a chapel).
-@export var landmark: SceneryModel
-@export_range(0.01, 2.0, 0.01) var landmark_scale: float = 0.2
+## A settlement's houses, streets and wall. Used instead of `models`.
+@export var town: TownStyle
 ## Fields laid out by themselves on open land round each site, in hexes (see
 ## MapGenerator.farmland).
 @export_range(0, 40) var fields: int = 0
@@ -122,6 +118,8 @@ enum Layout {
 
 ## What to place: `models`, or `mesh` as a model of its own.
 func scenery_models() -> Array[SceneryModel]:
+	if town != null:
+		return town.models()
 	if not models.is_empty():
 		return models
 	if mesh == null:

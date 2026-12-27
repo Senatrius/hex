@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_cbmy8"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/well.res" id="2_dmln6"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="3_rpw1f"]
+
+[resource]
+script = ExtResource("3_rpw1f")
+mesh = ExtResource("2_dmln6")
+tints = Array[Color]([Color(0.8039216, 0.69803923, 0.52156866, 1), Color(0.7607843, 0.6509804, 0.4862745, 1), Color(0.72156864, 0.6039216, 0.45490196, 1)])
+weight = 0.6

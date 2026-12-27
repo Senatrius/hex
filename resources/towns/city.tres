@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="TownStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="1_vtkfo"]
+[ext_resource type="Resource" path="res://resources/towns/slate_townhouse.tres" id="2_5d637"]
+[ext_resource type="Resource" path="res://resources/towns/slate_longhouse.tres" id="3_8dsdt"]
+[ext_resource type="Resource" path="res://resources/towns/slate_cottage.tres" id="4_nvy5x"]
+[ext_resource type="Resource" path="res://resources/towns/paving.tres" id="5_emyja"]
+[ext_resource type="Resource" path="res://resources/towns/garden_tree.tres" id="6_vynu2"]
+[ext_resource type="Resource" path="res://resources/towns/red_stall.tres" id="7_jqrcq"]
+[ext_resource type="Resource" path="res://resources/towns/blue_stall.tres" id="8_vn8yv"]
+[ext_resource type="Resource" path="res://resources/towns/crates.tres" id="9_cy018"]
+[ext_resource type="Resource" path="res://resources/towns/cart.tres" id="10_0nll3"]
+[ext_resource type="Resource" path="res://resources/towns/well.tres" id="11_q00yt"]
+[ext_resource type="Script" path="res://scripts/systems/towns/town_style.gd" id="12_h0r6c"]
+[ext_resource type="Resource" path="res://resources/towns/chapel.tres" id="13_m20ir"]
+[ext_resource type="Resource" path="res://resources/towns/street.tres" id="14_fqfy1"]
+[ext_resource type="Resource" path="res://resources/towns/stone_wall.tres" id="15_jnbix"]
+[ext_resource type="PackedScene" path="res://scenes/towns/castle.tscn" id="castle"]
+
+[resource]
+script = ExtResource("12_h0r6c")
+houses = Array[ExtResource("1_vtkfo")]([ExtResource("2_5d637"), ExtResource("3_8dsdt"), ExtResource("4_nvy5x")])
+sights = Array[ExtResource("1_vtkfo")]([ExtResource("13_m20ir")])
+props = Array[ExtResource("1_vtkfo")]([ExtResource("6_vynu2"), ExtResource("7_jqrcq"), ExtResource("8_vn8yv"), ExtResource("9_cy018"), ExtResource("10_0nll3"), ExtResource("11_q00yt")])
+street = ExtResource("14_fqfy1")
+paving = ExtResource("5_emyja")
+wall = ExtResource("15_jnbix")
+landmark = ExtResource("castle")
+square_radius = 0.84
+street_width = 0.2
+wall_gap = 0.17
+houses_per_hex = 9
+props_per_hex = 10

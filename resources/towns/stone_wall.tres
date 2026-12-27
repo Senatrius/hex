@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WallStyle" format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/stone_wall_far.res" id="1_duhsn"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/stone_wall_gate.res" id="2_nc8sm"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/stone_wall.res" id="3_jeh37"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/towns/stone_wall_post.res" id="4_qidqt"]
+[ext_resource type="Script" path="res://scripts/systems/towns/wall_style.gd" id="5_m4x2o"]
+
+[resource]
+script = ExtResource("5_m4x2o")
+piece = ExtResource("3_jeh37")
+far_piece = ExtResource("1_duhsn")
+post = ExtResource("4_qidqt")
+gate = ExtResource("2_nc8sm")
+height = 0.34
