@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_cloth"]
+albedo_color = Color(0.72, 0.14, 0.16, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.93, 0.74, 0.28, 1)
+metallic = 0.4
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_steel"]
+albedo_color = Color(0.5, 0.53, 0.6, 1)
+metallic = 0.5
+roughness = 0.45
+
+[sub_resource type="CapsuleMesh" id="Body"]
+material = SubResource("Mat_steel")
+radius = 0.23
+height = 0.86
+
+[sub_resource type="CylinderMesh" id="Rim"]
+material = SubResource("Mat_gold")
+top_radius = 0.31
+bottom_radius = 0.31
+height = 0.05
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Face"]
+material = SubResource("Mat_cloth")
+top_radius = 0.25
+bottom_radius = 0.25
+height = 0.07
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Eye"]
+material = SubResource("Mat_gold")
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.09
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Pole"]
+material = SubResource("Mat_gold")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 1.3
+
+[sub_resource type="BoxMesh" id="Flag"]
+material = SubResource("Mat_cloth")
+size = Vector3(0.03, 0.34, 0.42)
+
+[node name="Bodyguard" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 90.0
+speed = 0.5
+camp_damage = 2
+bounty = 8
+aim_height = 0.45
+head_height = 1.45
+armour = 1.0
+draws_fire = true
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.43, 0)
+mesh = SubResource("Body")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.44, -0.27)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Rim")
+
+[node name="Face" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.44, -0.275)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Face")
+
+[node name="Eye" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.44, -0.28)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Eye")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0.12, 0.75, 0.2)
+mesh = SubResource("Pole")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+position = Vector3(0.12, 1.2, 0.42)
+mesh = SubResource("Flag")

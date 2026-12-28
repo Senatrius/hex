@@ -7,6 +7,8 @@ extends Resource
 
 @export var display_name: String = "Grunt"
 @export var scene: PackedScene
+## White, for the waves shown ahead (see WaveMeter).
+@export var icon: Texture2D
 ## What one costs out of a wave's threat budget: about how much trouble it is
 ## next to a grunt (1).
 @export var threat: float = 1.0
@@ -23,6 +25,10 @@ extends Resource
 ## Walks inside another kind's squad instead of one of its own, for kinds that
 ## look after others.
 @export var escort: bool = false
+## An escort that keeps to the bosses: it walks round them, on the same road,
+## and like them it doesn't get more numerous with more open ends. Without a
+## boss in the wave it is an escort like any other.
+@export var guards_bosses: bool = false
 ## An escort walks as fast as the squad it is in, slower or faster than on its
 ## own, but never faster than this (in cells per second; a grunt does 1): it
 ## keeps up with grunts, and runners leave it behind.
@@ -74,6 +80,8 @@ func defences(balance: GameBalance) -> String:
 		parts.append("speeds up on straight road")
 	if stat.call(&"heal_per_second") > 0.0:
 		parts.append("heals others")
+	if stat.call(&"draws_fire"):
+		parts.append("draws the fire of every tower in reach")
 	if stat.call(&"cargo_count") > 0:
 		parts.append("drops %d when killed" % stat.call(&"cargo_count"))
 	if stat.call(&"siege_damage") > 1.0:

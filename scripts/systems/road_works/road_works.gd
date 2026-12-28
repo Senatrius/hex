@@ -1,6 +1,7 @@
 class_name RoadWorks
 extends Node3D
 ## What chests give: opening one offers a few road works (RoadWorkKind), and
+## one of them for a tower the player has built if there is such a work, and
 ## the one picked can be put on any plain road cell already laid, one per
 ## cell. Between waves they can be picked up and put elsewhere. When the road
 ## under one is torn back it returns to the player's hand.
@@ -125,12 +126,34 @@ func _touching(tower: Tower, hex: Vector2i) -> Array[RoadWork]:
 
 func _on_chest_opened(_chest: Chest) -> void:
 	if not kinds.is_empty():
-		var left := kinds.duplicate()
+		var left := kinds.filter(func(kind: RoadWorkKind) -> bool:
+			return kind.towers.is_empty() or kind.towers.any(tower_builder.is_available))
 		var offer: Array[RoadWorkKind] = []
+		var fitting := _fitting(left)
+		if fitting != null:
+			left.erase(fitting)
+			offer.append(fitting)
 		while offer.size() < offer_size and not left.is_empty():
 			offer.append(left.pop_at(_rng.randi() % left.size()))
 		offers.append(offer)
 	_refresh()
+
+
+## The work in `from` that is for the tower the player has most of (and that
+## isn't in the hand or on the road yet), or null.
+func _fitting(from: Array[RoadWorkKind]) -> RoadWorkKind:
+	var best: RoadWorkKind = null
+	var most := 0
+	for kind in from:
+		if hand.has(kind) or placed.values().any(func(work: RoadWork) -> bool: return work.kind == kind):
+			continue
+		var count := tower_builder.towers.values().filter(func(tower: Tower) -> bool:
+			return kind.towers.any(func(scene: PackedScene) -> bool:
+				return scene.resource_path == tower.scene_file_path)).size()
+		if count > most:
+			most = count
+			best = kind
+	return best
 
 
 ## Takes the `index`th work of the first offer into the hand.
@@ -381,12 +404,19 @@ func _update_hand() -> void:
 		_pick_up.text = "Pick up " + selected.kind.display_name.to_lower()
 
 
+## How far below the middle of the screen the list starts, under WaveMeter.
+const TOP := 70.0
+
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "RoadWorksUI"
 	add_child(layer)
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	column.grow_vertical = Control.GROW_DIRECTION_END
+	column.offset_top = TOP
+	column.offset_bottom = TOP
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(column)
 	_count = Label.new()

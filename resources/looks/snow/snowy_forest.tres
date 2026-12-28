@@ -19,3 +19,4 @@ rules = Array[ExtResource("rule")]([ExtResource("cover")])
 models = Array[ExtResource("model")]([ExtResource("pine")])
 clump_size = 5.0
 edge_fade = 0.1
+thin_edges = 1.0

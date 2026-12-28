@@ -113,7 +113,7 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		// Soft weights of this hex and its neighbours: ground types blend over
 		// the borders with a ragged, hand-painted outline.
 		float w_sum = 0.0;
-		float w_forest = 0.0; float w_rock = 0.0; float w_dirt = 0.0; float w_sand = 0.0;
+		float w_forest = 0.0; float wide_forest = 0.0; float wide_sum = 0.0; float w_rock = 0.0; float w_dirt = 0.0; float w_sand = 0.0;
 		float by_lava = 0.0; bool molten = me.g == GROUND_LAVA; float bank = 9.0;
 		float shade = 1.0; float light = 0.0; float line = 0.0; float beach = 0.0;
 		float px = max(fwidth(p.x), fwidth(p.y));
@@ -124,6 +124,10 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			vec2 centre = hex_centre(d);
 			float w = smoothstep(1.55, 0.15, distance(q, centre));
 			w_sum += w;
+			// Further round, for how deep in the forest it is.
+			float wide = smoothstep(2.2, 0.0, distance(q, centre));
+			wide_sum += wide;
+			wide_forest += c.g == GROUND_FOREST ? wide : 0.0;
 			if (c.g == GROUND_FOREST) { w_forest += w; }
 			else if (c.g == GROUND_ROCK) { w_rock += w; }
 			else if (c.g == GROUND_DIRT) { w_dirt += w; }
@@ -151,7 +155,11 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		vec3 grass = mix(grass_a, grass_b, clamp(smoothstep(0.3, 0.7, macro) * 0.7 + patches * 0.3, 0.0, 1.0));
 		grass = mix(grass, grass_high, clamp(highness(me.r), 0.0, 0.85));
 		colour = tint(grass, grass_tex, uv * 0.55);
-		colour = mix(colour, tint(forest_floor, grass_tex, uv * 0.55), smoothstep(0.30, 0.52, w_forest + (rough - 0.5) * 0.25));
+		// The forest's floor fades towards its edge as its trees do (see
+		// HexFeature.thin_edges), but never so far that the hex can't be told.
+		float deep_in = smoothstep(0.68, 1.0, wide_forest / wide_sum + (fbm(p * 1.4 + 23.0) - 0.5) * 0.3);
+		colour = mix(colour, tint(forest_floor, grass_tex, uv * 0.55),
+				smoothstep(0.30, 0.52, w_forest + (rough - 0.5) * 0.25) * mix(0.45, 1.0, deep_in));
 		colour = mix(colour, rock * detail(rock_tex, uv * 0.4, texture_strength * 0.4), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
 		colour = mix(colour, tint(dirt, dirt_tex, uv * 0.6), 0.9 * smoothstep(0.36, 0.54, w_dirt + (rough - 0.5) * 0.35));
 		if (me.g == GROUND_FIELD) {

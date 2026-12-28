@@ -21,6 +21,10 @@ extends Resource
 @export_range(1, 100) var boss_every: int = 10
 ## A boss wave adds one more boss every this many boss waves (1, 1, 1, 2...).
 @export_range(1, 20) var bosses_grow_every: int = 3
+## Walk round the bosses of generated waves, this many for each, paid for out
+## of the wave's budget. Not before the kind's first_wave. None: no guards.
+@export var guard_kind: EnemyKind
+@export_range(0, 20) var guards_per_boss: int = 3
 ## Share of the wave's budget still spent on the rest of a boss wave.
 @export_range(0.0, 1.0, 0.05) var boss_escort: float = 0.6
 
@@ -95,6 +99,11 @@ func bosses(wave: int) -> int:
 	if boss_kind == null or wave % boss_every != 0:
 		return 0
 	return 1 + (wave / boss_every - 1) / bosses_grow_every
+
+
+## Bodyguards in wave `wave` if it's generated (0 if none).
+func guards(wave: int) -> int:
+	return 0 if guard_kind == null or wave < guard_kind.first_wave else bosses(wave) * guards_per_boss
 
 
 ## The hand-made wave `wave`, or null.

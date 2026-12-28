@@ -137,8 +137,8 @@ func _build_ui() -> void:
 
 	var fresh := _column(columns, "Empty")
 	fresh.add_child(_text("Nothing but sea to start on."))
-	_width = _number(fresh, "Hexes wide")
-	_height = _number(fresh, "Hexes high")
+	_width = _number(fresh, "Width in hexes")
+	_height = _number(fresh, "Height in hexes")
 	fresh.add_child(_button("Start", _start_blank))
 
 	var random := _column(columns, "Random")
@@ -196,8 +196,8 @@ func _number(column: Container, text: String) -> SpinBox:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var number := SpinBox.new()
-	number.min_value = 16
-	number.max_value = 128
+	number.min_value = MapDraft.LEAST_HEXES
+	number.max_value = MapDraft.MOST_HEXES
 	number.value = 64
 	row.add_child(number)
 	return number

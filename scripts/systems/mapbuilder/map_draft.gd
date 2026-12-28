@@ -9,8 +9,9 @@ const FOLDER := "user://maps"
 const EXTENSION := "map"
 const VERSION := 1
 const EXPORT_FOLDER := "res://resources/maps"
-## The largest map a file may hold, in hexes on a side.
-const MOST_HEXES := 256
+## The smallest map to make and the largest, in hexes on a side.
+const LEAST_HEXES := 16
+const MOST_HEXES := 512
 
 var title := "New map"
 ## The id of what kind of land it is (see MapBuilderSettings.lands).

@@ -49,8 +49,14 @@
 [ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
 [ext_resource type="Resource" path="res://resources/road_works/drop_gate.tres" id="rw_drop_gate"]
 [ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
+[ext_resource type="Resource" path="res://resources/road_works/rebound.tres" id="rw_rebound"]
+[ext_resource type="Resource" path="res://resources/road_works/storm_rod.tres" id="rw_storm_rod"]
+[ext_resource type="Resource" path="res://resources/road_works/lookout_post.tres" id="rw_lookout_post"]
+[ext_resource type="Resource" path="res://resources/road_works/alarm_bell.tres" id="rw_alarm_bell"]
+[ext_resource type="Resource" path="res://resources/road_works/sluice.tres" id="rw_sluice"]
 [ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
 [ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
+[ext_resource type="Script" path="res://scripts/systems/wave_meter.gd" id="wave_meter"]
 [ext_resource type="Script" uid="uid://s0uvkpwp6wul" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
 [ext_resource type="Script" uid="uid://d31gyxq1iikxq" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
 
@@ -183,7 +189,7 @@ road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 settlement_growth = NodePath("../SettlementGrowth")
-kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines")])
+kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines"), ExtResource("rw_rebound"), ExtResource("rw_storm_rod"), ExtResource("rw_lookout_post"), ExtResource("rw_alarm_bell"), ExtResource("rw_sluice")])
 
 [node name="GameSpeed" type="Node" parent="." unique_id=718159281]
 script = ExtResource("27_speed")
@@ -221,6 +227,11 @@ wave_spawner = NodePath("../WaveSpawner")
 tower_builder = NodePath("../TowerBuilder")
 reward_system = NodePath("../RewardSystem")
 smoke = NodePath("../AshSmoke")
+
+[node name="WaveMeter" type="CanvasLayer" parent="." node_paths=PackedStringArray("wave_spawner", "island_events")]
+script = ExtResource("wave_meter")
+wave_spawner = NodePath("../WaveSpawner")
+island_events = NodePath("../IslandEvents")
 
 [node name="EnemyReadout" type="CanvasLayer" parent="." unique_id=205840743 node_paths=PackedStringArray("wave_spawner")]
 script = ExtResource("enemy_readout")

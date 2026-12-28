@@ -16,6 +16,11 @@ func is_available(_system: RewardSystem) -> bool:
 	return true
 
 
+## The towers it is for, to show the player. Empty: none in particular.
+func helped_towers() -> Array[PackedScene]:
+	return []
+
+
 ## Called when it is switched on. `system` gives access to the game (towers,
 ## road, waves).
 func on_started(_system: RewardSystem) -> void:

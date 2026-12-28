@@ -10,6 +10,11 @@ extends Node3D
 const FORCE_PER_LEVEL := 0.1
 const LEAST_FORCE := 0.5
 const MOST_FORCE := 2.0
+## The most it can gain from enemies it rolled over, as a part of its damage.
+const MOST_GAIN := 2.0
+## How much bigger it looks for the same.
+const GROWTH := 0.2
+const GROUP := &"boulders"
 
 ## Cells per second on level ground.
 @export var speed: float = 5.0
@@ -34,9 +39,16 @@ var knockback_cells := 0.0
 ## Speed of enemies hit, as a share of normal (1 = no slow), for slow_seconds.
 var slow_factor := 1.0
 var slow_seconds := 0.0
+## How much harder it hits after every enemy it rolls over.
+var gain_per_enemy := 0.0
 
 var _travelled := 0.0
 var _hit: Dictionary[Enemy, bool] = {}
+## Everyone it rolled over, both ways.
+var _rolled_over := 0
+## On its way back to where it started (see turn_back()).
+var _is_returning := false
+var _ball_scale := Vector3.ONE
 var _sinking := 0.0
 
 
@@ -44,6 +56,8 @@ func _ready() -> void:
 	if ball != null:
 		# Built one unit across its radius; its scene scale multiplies on top.
 		ball.scale *= radius_cells * cell_length
+		_ball_scale = ball.scale
+	add_to_group(GROUP)
 	_place()
 
 
@@ -52,7 +66,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var length := route.get_baked_length()
-	if _travelled >= length:
+	if _travelled <= 0.0 if _is_returning else _travelled >= length:
 		# Sinks into the ground at the end, then goes.
 		_sinking += delta
 		global_position.y -= radius_cells * cell_length * delta * 2.0
@@ -60,12 +74,32 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	var step := speed * sqrt(force_at(_travelled)) * cell_length * delta
-	_travelled = minf(_travelled + step, length)
+	_travelled = clampf(_travelled + (-step if _is_returning else step), 0.0, length)
 	_place()
 	if ball != null:
 		# Rolls forward (-Z) about its own sideways axis.
 		ball.rotate(Vector3.RIGHT, -step / maxf(radius_cells * cell_length, 0.001))
 	_hit_enemies()
+
+
+## Sends it back the way it came, over everyone again. Once only. Returns
+## whether it did.
+func turn_back() -> bool:
+	if _is_returning or _sinking > 0.0:
+		return false
+	_is_returning = true
+	_hit.clear()
+	return true
+
+
+## How much bigger than at the start it looks.
+func look_size() -> float:
+	return 1.0 + (gained() - 1.0) * GROWTH
+
+
+## What enemies it rolled over have added, as a factor.
+func gained() -> float:
+	return 1.0 + minf(gain_per_enemy * _rolled_over, MOST_GAIN)
 
 
 ## What its damage is multiplied by after coming `drop` levels down.
@@ -82,9 +116,9 @@ func force_at(travelled: float) -> float:
 
 func _place() -> void:
 	var here := route.sample_baked(_travelled)
-	var ahead := route.sample_baked(minf(_travelled + 0.1, route.get_baked_length()))
+	var ahead := route.sample_baked(clampf(_travelled + (-0.1 if _is_returning else 0.1), 0.0, route.get_baked_length()))
 	var up := map_transform.basis.y.normalized()
-	global_position = map_transform * here + up * radius_cells * cell_length
+	global_position = map_transform * here + up * radius_cells * cell_length * look_size()
 	var heading := map_transform.basis * (ahead - here)
 	heading.y = 0.0
 	if heading.length_squared() > 0.000001:
@@ -107,4 +141,7 @@ func _hit_enemies() -> void:
 				enemy.slow(0.0, stagger_seconds)
 			if slow_factor < 1.0:
 				enemy.slow(slow_factor, slow_seconds)
-			enemy.take_damage(damage * force_at(_travelled), Damage.Type.CRUSH, true, source)
+			enemy.take_damage(damage * force_at(_travelled) * gained(), Damage.Type.CRUSH, true, source)
+			_rolled_over += 1
+			if gain_per_enemy > 0.0 and ball != null:
+				ball.basis = ball.basis.orthonormalized().scaled(_ball_scale * look_size())

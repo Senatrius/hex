@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://scenes/bodyguard.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/bodyguard.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "Bodyguard"
+scene = ExtResource("2_scene")
+icon = ExtResource("icon")
+threat = 4.0
+first_wave = 20
+stickiness = 0.0
+start_chance = 0.0
+escort = true
+guards_bosses = true

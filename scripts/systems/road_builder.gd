@@ -19,6 +19,8 @@ signal card_held_changed(holding: bool)
 ## Input action that turns the held card to its next way of fitting. Added
 ## with R if the project does not define it. The mouse wheel turns it too
 ## (instead of zooming) while a card is held.
+## Size of the icons over a settlement next to its text.
+const HELPS_SIZE := 0.9
 const FLIP_ACTION := &"flip_piece"
 ## Input action that swaps the held card for a new one. Added with X if the
 ## project does not define it.
@@ -856,7 +858,8 @@ func _flag_mesh() -> Mesh:
 
 
 ## A label floating over a settlement: what kind it is (a capital says so),
-## and its garrison, or the gold it pays once captured.
+## and its garrison, or the gold it pays once captured. Above it, until then,
+## the towers its buildings help (MapSite.helps).
 func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	var label := Label3D.new()
 	label.name = "SiteLabel"
@@ -884,6 +887,21 @@ func _add_site_label(site: MapSite, is_captured: bool) -> void:
 	_site_flags.add_child(label)
 	label.global_transform = map.global_transform * Transform3D(Basis(), centre)
 	_label_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)
+	if is_captured or site.helps.is_empty():
+		return
+	var icons := Sprite3D.new()
+	icons.name = "SiteHelps"
+	icons.texture = IconRow.of(site.helps)
+	icons.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icons.no_depth_test = true
+	icons.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icons.pixel_size = label.pixel_size * HELPS_SIZE
+	# In its own pixels, so it stays above the text at any size.
+	var text_height := text.count("\n") + 1.0
+	icons.offset.y = (text_height * label.font_size * 0.7 + IconRow.DISC * 0.5) / HELPS_SIZE
+	_site_flags.add_child(icons)
+	icons.global_transform = label.global_transform
+	_label_scaler.track(icons, Vector3.ZERO, ZoomScaler.Mode.LABEL)
 
 
 ## The ground under a marker whose middle is `height` hex sizes above it, in

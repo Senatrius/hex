@@ -105,6 +105,9 @@ enum Layout {
 ## Items thin out towards the region's edge over this distance (a part of
 ## hex_size), so it doesn't end on a hex edge. 0 = up to the edge.
 @export_range(0.0, 1.5, 0.01) var edge_fade: float = 0.4
+## How much sparser its items get over the last two hexes before the region
+## ends: a single row of forest has only a few trees. 0 = just as thick.
+@export_range(0.0, 1.0, 0.05) var thin_edges: float = 0.0
 
 @export_group("Rendering")
 ## Whether the items cast shadows. Small, numerous items (grass) cost far more

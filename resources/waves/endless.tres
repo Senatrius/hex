@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/sapper.tres" id="13_sapper"]
 [ext_resource type="Resource" path="res://resources/enemies/ogre.tres" id="14_ogre"]
 [ext_resource type="Resource" path="res://resources/enemies/warden.tres" id="15_warden"]
+[ext_resource type="Resource" path="res://resources/enemies/bodyguard.tres" id="16_bodyguard"]
 
 [sub_resource type="Resource" id="Resource_g1"]
 script = ExtResource("3_group")
@@ -124,6 +125,7 @@ script = ExtResource("1_profile")
 kinds = Array[ExtResource("7_kind")]([ExtResource("4_grunt"), ExtResource("5_runner"), ExtResource("6_brute"), ExtResource("8_flier"), ExtResource("9_shield_bearer"), ExtResource("10_healer"), ExtResource("11_supply_cart"), ExtResource("12_climber"), ExtResource("13_sapper"), ExtResource("15_warden")])
 set_pieces = Array[ExtResource("2_piece")]([SubResource("Resource_w1"), SubResource("Resource_w2"), SubResource("Resource_w3"), SubResource("Resource_w4"), SubResource("Resource_w5"), SubResource("Resource_w6"), SubResource("Resource_w7"), SubResource("Resource_w8")])
 boss_kind = ExtResource("14_ogre")
+guard_kind = ExtResource("16_bodyguard")
 late_growth = 0.04
 health_per_capital = 0.15
 pay_per_capital = 0.25

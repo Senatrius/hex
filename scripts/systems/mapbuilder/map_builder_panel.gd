@@ -30,6 +30,13 @@ var _steepness: SpinBox
 var _roughness: SpinBox
 var _title: LineEdit
 var _land: OptionButton
+var _width: SpinBox
+var _height: SpinBox
+var _resize: Button
+## What stays in place when the map gets another size (see MapResize).
+var _keep := Vector2i.ZERO
+var _cover: ColorRect
+var _cover_text: Label
 var _undo: Button
 var _redo: Button
 var _export: Button
@@ -50,9 +57,20 @@ func set_up(builder: MapBuilder) -> void:
 	_build_brush()
 	_open_screen = MapOpenScreen.new(builder)
 	add_child(_open_screen)
+	_build_cover()
 	builder.changed.connect(_refresh)
 	builder.map_shown.connect(_on_map_shown)
 	builder.checked.connect(_show_problems)
+
+
+## Hides everything behind `text` while something loads.
+func cover(text: String) -> void:
+	_cover_text.text = text
+	_cover.show()
+
+
+func uncover() -> void:
+	_cover.hide()
 
 
 func say(text: String) -> void:
@@ -70,7 +88,24 @@ func _on_map_shown() -> void:
 	_fill(_covers, _builder.map.regions, MapBrush.Mode.REGION)
 	_fill(_places, _builder.map.features, MapBrush.Mode.FEATURE)
 	_level.max_value = _builder.map.level_count
+	_width.value = _builder.draft.data.width
+	_height.value = _builder.draft.data.height
+	_update_resize()
 	say("")
+
+
+func _update_resize() -> void:
+	var data := _builder.draft.data
+	_resize.disabled = int(_width.value) == data.width and int(_height.value) == data.height
+
+
+func _on_resize() -> void:
+	let_go()
+	var lost := _builder.resize(int(_width.value), int(_height.value), _keep)
+	# Said once the map is there again, which clears what was said before.
+	if lost > 0:
+		await _builder.map_shown
+		say("%d hexes of land were cut off. Undo brings them back." % lost)
 
 
 func _refresh() -> void:
@@ -231,6 +266,7 @@ func _build_right() -> void:
 	_land.item_selected.connect(func(index: int) -> void:
 		_builder.set_land(_builder.settings.lands[index]))
 	column.add_child(_land)
+	_build_size(column)
 	var steps := HBoxContainer.new()
 	column.add_child(steps)
 	_undo = _button("Undo", _builder.undo)
@@ -254,6 +290,53 @@ func _build_right() -> void:
 	_heading(column, "Map check")
 	_problems = VBoxContainer.new()
 	column.add_child(_problems)
+
+
+## The map's width and height, and which part of it stays where it is.
+func _build_size(column: Container) -> void:
+	_heading(column, "Size in hexes")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	column.add_child(row)
+	var numbers := VBoxContainer.new()
+	numbers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(numbers)
+	var on_changed := func(_value: float) -> void: _update_resize()
+	_width = _number(numbers, "Width", MapDraft.LEAST_HEXES, MapDraft.MOST_HEXES, 1.0, on_changed)
+	_height = _number(numbers, "Height", MapDraft.LEAST_HEXES, MapDraft.MOST_HEXES, 1.0, on_changed)
+	for number: SpinBox in [_width, _height]:
+		(number.get_parent().get_child(0) as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sides := GridContainer.new()
+	sides.columns = 3
+	sides.add_theme_constant_override("h_separation", 2)
+	sides.add_theme_constant_override("v_separation", 2)
+	row.add_child(sides)
+	var group := ButtonGroup.new()
+	for y: int in [-1, 0, 1]:
+		for x: int in [-1, 0, 1]:
+			var side := _button("", func() -> void: _keep = Vector2i(x, y))
+			side.toggle_mode = true
+			side.button_group = group
+			side.button_pressed = _keep == Vector2i(x, y)
+			side.custom_minimum_size = Vector2(22.0, 22.0)
+			side.tooltip_text = "What stays in place: the map grows and shrinks on the other sides."
+			sides.add_child(side)
+	_resize = _button("Resize", _on_resize)
+	column.add_child(_resize)
+
+
+func _build_cover() -> void:
+	_cover = ColorRect.new()
+	_cover.color = Color(0.1, 0.2, 0.28)
+	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_cover)
+	_cover_text = Label.new()
+	_cover_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cover_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cover_text.add_theme_font_size_override("font_size", 24)
+	_cover.add_child(_cover_text)
+	_cover.hide()
 
 
 ## Buttons for painting each of `painted`, and for clearing them.

@@ -51,6 +51,8 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 ## Ice along the shores and floes beyond: 0 none, 1 far out to sea.
 @export_range(0.0, 1.0, 0.01) var ice := 0.0
 @export var ice_color := Color(0.82, 0.91, 0.96)
+## How far floes stick out of the water up close, as a part of hex_size.
+@export_range(0.0, 0.3, 0.01) var ice_height := 0.09
 
 @export_group("Rain")
 ## Puddles on open, level ground: 0 none, 1 many.
@@ -98,7 +100,7 @@ func terrain_material() -> ShaderMaterial:
 
 func water_material() -> ShaderMaterial:
 	return _material(WATER_SHADER, [&"noise_tex", &"deep", &"mid", &"shallow", &"foam",
-			&"ice", &"ice_color", &"map_sea", &"map_shallow"])
+			&"ice", &"ice_color", &"ice_height", &"map_sea", &"map_shallow"])
 
 
 func _material(shader: Shader, settings: Array[StringName]) -> ShaderMaterial:

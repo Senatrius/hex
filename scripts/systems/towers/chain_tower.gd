@@ -10,6 +10,9 @@ extends Tower
 ## arc: it strikes every fire_interval (short), stays on its target until that
 ## dies or leaves, and hits harder the longer it does.
 ##
+## A lightning rod on the road near it (LightningRod) is always struck first,
+## as long as an enemy is close to the rod, and the lightning jumps on from there.
+##
 ## In a Thunderstorm it catches lightning that comes down near it and stores it
 ## (store_bolt()). A stored bolt goes off with one of its next strikes and runs
 ## through everyone it can jump to, however many there are.
@@ -52,6 +55,9 @@ extends Tower
 
 ## Seconds a stored bolt stays on screen, and how much wider it is.
 const BURST_SECONDS := 0.4
+## The most a jump can do, as a multiple of the first strike (see
+## TowerMod.jump_gain()).
+const MOST_JUMP_POWER := 3.0
 const BURST_WIDTH := 2.2
 ## Seconds the sparks round a tower with a stored bolt keep one shape.
 const SPARK_FLICKER := 0.07
@@ -168,14 +174,21 @@ func _attack() -> bool:
 	if stored > 0:
 		_consider_release()
 	var starts := find_targets(chains)
+	var rod := _rod()
+	if rod != null:
+		var first := rod.nearest_enemy()
+		starts.erase(first)
+		starts.push_front(first)
+		starts.resize(mini(starts.size(), chains))
 	if starts.is_empty():
 		_held = null
 		_held_seconds = 0.0
 		return false
 	if continuous:
-		_hold(starts)
+		_hold(starts, rod)
 	# Turn first, so a muzzle on the turret is where the bolt starts.
-	_aim_at(starts[0])
+	if rod == null:
+		_aim_at(starts[0])
 	var from := muzzle_position()
 	var paths: Array = []
 	_links.clear()
@@ -184,11 +197,16 @@ func _attack() -> bool:
 	for start in starts:
 		if struck.has(start):
 			continue
-		var chain := chain_from(start, struck)
+		var by_rod := rod != null and start == starts[0]
+		var chain := chain_from(start, struck, false, rod.more_jumps if by_rod else 0)
 		for enemy in chain:
 			struck[enemy] = true
 		var points: Array[Vector3] = [from]
-		var before: Enemy = null
+		var before: Node3D = null
+		if by_rod:
+			points.append(rod.global_position)
+			_links.append([null, rod])
+			before = rod
 		for enemy in chain:
 			points.append(enemy.aim_point())
 			_links.append([before, enemy])
@@ -197,14 +215,24 @@ func _attack() -> bool:
 		strikes.append(chain)
 	# Damage after working out the chains: a kill frees the enemy.
 	var power := damage * _arc_factor()
+	var gain := _jump_gain()
 	for chain in strikes:
 		var hit := power
 		for i in chain.size():
 			# Worked out before the strike: that may free the enemy.
 			var enemy: Enemy = chain[i]
-			if i > 0 and not enemy.conducts():
+			if i > 0 and gain > 0.0:
+				hit = minf(hit * (damage_falloff + gain), power * MOST_JUMP_POWER)
+			elif i > 0 and not enemy.conducts():
 				hit *= damage_falloff
 			_strike(enemy, hit)
+	var hit_too: Array[Enemy] = []
+	for mod in mods:
+		hit_too.append_array(mod.on_lightning(self, struck.keys(), power))
+	for enemy in hit_too:
+		# A spark coming down on each.
+		if not continuous:
+			paths.append([enemy.aim_point() + Vector3.UP * 0.8 * cell_length, enemy.aim_point()] as Array[Vector3])
 	if continuous:
 		# Until the next strike and a little over, so it never blinks.
 		_links_left = fire_interval * 1.5
@@ -216,9 +244,12 @@ func _attack() -> bool:
 
 
 ## Keeps the steady arc on the enemy it is on for as long as it can reach it:
-## puts it first in `starts`, and counts the time.
-func _hold(starts: Array[Enemy]) -> void:
-	if is_instance_valid(_held) and _held.is_alive() and _targets.has(_held.cell):
+## puts it first in `starts`, and counts the time. Only one that draws fire
+## pulls it away.
+func _hold(starts: Array[Enemy], rod: LightningRod) -> void:
+	if is_instance_valid(_held) and _held.is_alive() \
+			and (rod.is_close(_held) if rod != null else _targets.has(_held.cell)) \
+			and (_held.draws_fire or not starts[0].draws_fire):
 		_held_seconds += fire_interval
 		if starts[0] != _held:
 			starts.erase(_held)
@@ -255,8 +286,8 @@ func _show_arc(delta: float) -> void:
 			var from: Variant = link[0]
 			if not is_instance_valid(to) or (from != null and not is_instance_valid(from)):
 				continue
-			paths.append([muzzle_position() if from == null else (from as Enemy).aim_point(),
-					(to as Enemy).aim_point()] as Array[Vector3])
+			paths.append([muzzle_position() if from == null else _point_of(from),
+					_point_of(to)] as Array[Vector3])
 	if paths.is_empty():
 		_bolt.mesh = null
 		return
@@ -276,11 +307,36 @@ func _strike(enemy: Enemy, amount: float) -> void:
 	enemy.take_damage(amount, damage_type, true, tally)
 
 
+## Where lightning meets `node`, an enemy or a rod.
+static func _point_of(node: Node3D) -> Vector3:
+	return node.global_position if node is LightningRod else (node as Enemy).aim_point()
+
+
+## The nearest rod it strikes first: one in its reach with an enemy close to it.
+func _rod() -> LightningRod:
+	var best: LightningRod = null
+	for node in get_tree().get_nodes_in_group(LightningRod.GROUP):
+		var rod := node as LightningRod
+		if rod == null or rod.is_queued_for_deletion() or not rod.draws_from(cell) or rod.nearest_enemy() == null:
+			continue
+		if best == null or HexGrid.distance(rod.hex, cell) < HexGrid.distance(best.hex, cell):
+			best = rod
+	return best
+
+
+func _jump_gain() -> float:
+	var gain := 0.0
+	for mod in mods:
+		gain += mod.jump_gain()
+	return gain
+
+
 ## The enemies a strike on `start` hits, in order: from each, the nearest
 ## enemy not hit yet within jump_reach (further for a wet one). Enemies in
 ## `skip` (struck by another chain) are never jumped to. `without_end`: for as
-## long as there is one near enough, not just `jumps` times.
-func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}, without_end := false) -> Array[Enemy]:
+## long as there is one near enough, not just `jumps` times (and `more_jumps`).
+func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}, without_end := false,
+		more_jumps := 0) -> Array[Enemy]:
 	var chain: Array[Enemy] = [start]
 	var hit: Dictionary[Enemy, bool] = skip.duplicate()
 	hit[start] = true
@@ -290,7 +346,7 @@ func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}, without_end :=
 		if enemy != null and enemy.is_alive():
 			enemies.append(enemy)
 	var current := start
-	var jumps_left := jumps
+	var jumps_left := jumps + more_jumps
 	while true:
 		var best: Enemy = null
 		var best_distance := INF
@@ -336,5 +392,5 @@ func stat_rows() -> Array[PackedStringArray]:
 		var per_second := damage / fire_interval
 		rows = [["Damage", "%s per second" % _short(per_second)],
 				["On one target, up to", _short(per_second * (1.0 + arc_growth))]]
-	rows.append(["Jumps", "%d, %d%% each" % [jumps, roundi(damage_falloff * 100.0)]])
+	rows.append(["Jumps", "%d, %d%% each" % [jumps, roundi((damage_falloff + _jump_gain()) * 100.0)]])
 	return rows

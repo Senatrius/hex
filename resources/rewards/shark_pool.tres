@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TowerReward" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
+[ext_resource type="Script" path="res://scripts/systems/rewards/pontoon_mod.gd" id="2_mod"]
+[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_tower"]
+
+[sub_resource type="Resource" id="Resource_mod"]
+script = ExtResource("2_mod")
+kills_per_percent = 4
+
+[resource]
+script = ExtResource("1_reward")
+mod = SubResource("Resource_mod")
+towers = Array[PackedScene]([ExtResource("t_tower")])
+display_name = "Shark pool"
+description = "Every pontoon learns: it drags enemies under from 1% more health for every 4 it has killed, up to 25% more."

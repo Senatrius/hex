@@ -65,6 +65,13 @@ var _outline: MeshInstance3D
 var _outline_material: MarkMaterial
 var _hovered := HexGrid.NO_HEX
 var _until_check := -1.0
+## The check on its way on another thread, or null, and that thread's task.
+var _check: MapCheck
+var _check_task := -1
+## The map is being built: nothing can be painted yet.
+var _is_loading := false
+## Counts the times a map was shown, so one that is overtaken stops.
+var _shown := 0
 ## The light as the scene has it, for lands without a look of their own.
 var _usual_light: Dictionary = {}
 
@@ -87,6 +94,13 @@ func _ready() -> void:
 	_show_map()
 
 
+func _exit_tree() -> void:
+	# A worker must be waited for before it is forgotten.
+	if _check != null:
+		WorkerThreadPool.wait_for_task_completion(_check_task)
+		_check = null
+
+
 func _notification(what: int) -> void:
 	# The window is being closed (Alt+F4 too).
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -94,10 +108,19 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _until_check >= 0.0 and not brush.is_painting():
-		_until_check -= delta
+	if _check != null and WorkerThreadPool.is_task_completed(_check_task):
+		WorkerThreadPool.wait_for_task_completion(_check_task)
+		var done := _check
+		_check = null
+		# Painted on meanwhile: the next one has the last word.
 		if _until_check < 0.0:
-			checked.emit(MapCheck.run(map, land().flooded_level))
+			checked.emit(done.problems)
+	if _is_loading or _check != null or _until_check < 0.0 or brush.is_painting():
+		return
+	_until_check -= delta
+	if _until_check < 0.0:
+		_check = MapCheck.new(map, land().flooded_level)
+		_check_task = WorkerThreadPool.add_task(_check.run)
 
 
 # Before the panels: a stroke may end over one of them.
@@ -108,6 +131,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_loading:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_hover(_pick(motion.position))
@@ -131,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if not key.pressed:
+	if not key.pressed or _is_loading:
 		return
 	if key.keycode == KEY_BRACKETLEFT or key.keycode == KEY_BRACKETRIGHT:
 		set_brush_size(brush.size + (1 if key.keycode == KEY_BRACKETRIGHT else -1))
@@ -179,10 +204,43 @@ func redo() -> void:
 
 
 func _go_back_and_forth(step: Callable) -> void:
-	if brush.is_painting():
+	if brush.is_painting() or _is_loading:
 		return
-	step.call()
-	_on_painted()
+	map.settle()
+	var edit: MapEdit = step.call()
+	if edit is MapResize:
+		draft.is_changed = true
+		var shift := (edit as MapResize).shift
+		_show_resized(shift if history.did_last(edit) else -shift)
+	else:
+		_on_painted()
+
+
+## Gives the map another width and height. `keep` is what stays in place (see
+## MapResize). Returns how many hexes of land were cut off.
+func resize(width: int, height: int, keep: Vector2i) -> int:
+	_end_stroke()
+	if _is_loading or (width == draft.data.width and height == draft.data.height):
+		return 0
+	var edit := MapResize.new(draft.data, width, height, keep)
+	map.settle()
+	edit.redo()
+	history.add(edit)
+	draft.is_changed = true
+	_show_resized(edit.shift)
+	return edit.lost_land()
+
+
+## Shows the map again after everything on it moved by `shift` columns and
+## rows, with the camera still over the same land.
+func _show_resized(shift: Vector2i) -> void:
+	var view := camera.save_state()
+	# Maps lie with their middle at zero, so that moves things too.
+	var moved := Vector3(1.5 * shift.y, 0.0, HexGrid.SQRT3 * shift.x) * map.hex_size + map.grid.origin \
+			- HexGrid.origin_of(draft.data.width, draft.data.height, map.hex_size)
+	view["focus"] += map.global_transform.basis * moved
+	_session.view = view
+	_show_map()
 
 
 func set_brush_size(size: int) -> void:
@@ -230,8 +288,47 @@ func _keep() -> bool:
 	return error == OK
 
 
-## Builds the terrain from the draft, as its kind of land.
+## Loads the draft's map behind a cover, and all that can be painted on it, so
+## that painting never has to wait for something.
 func _show_map() -> void:
+	_shown += 1
+	var this_one := _shown
+	_is_loading = true
+	panel.cover("Loading the map...")
+	# The cover has to be on screen before the work begins.
+	await _frames(2)
+	if this_one != _shown or not is_inside_tree():
+		return
+	_build_map()
+	var first := FirstDraw.of(camera, map.meshes(), _models())
+	await _frames(FirstDraw.FRAMES)
+	first.queue_free()
+	if this_one != _shown:
+		return
+	_is_loading = false
+	panel.uncover()
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		if is_inside_tree():
+			await get_tree().process_frame
+
+
+## One of every model and name that can be put on the map.
+func _models() -> Array[Node3D]:
+	var models: Array[Node3D] = []
+	for kind in settings.landmarks:
+		models.append(_landmark_model(kind))
+	for feature in map.features:
+		models.append(_name_tag(feature.display_name))
+		if feature.town != null and feature.town.landmark != null:
+			models.append(feature.town.landmark.instantiate())
+	return models
+
+
+## Builds the terrain from the draft, as its kind of land.
+func _build_map() -> void:
 	if map != null:
 		remove_child(map)
 		map.queue_free()
@@ -352,14 +449,25 @@ func _show_places() -> void:
 				func(each: LandmarkKind) -> bool: return each.feature == feature)
 		if kind.is_empty():
 			continue
-		var model := (kind[0] as LandmarkKind).scene.instantiate() as Node3D
-		# Only its looks: there is no game here for it to work in.
-		model.set_script(null)
+		var model := _landmark_model(kind[0])
 		model.transform = Transform3D(Basis.from_scale(Vector3.ONE * map.grid.hex_size), _spot(hex))
 		_places.add_child(model)
 
 
+func _landmark_model(kind: LandmarkKind) -> Node3D:
+	var model := kind.scene.instantiate() as Node3D
+	# Only its looks: there is no game here for it to work in.
+	model.set_script(null)
+	return model
+
+
 func _name_place(hex: Vector2i, text: String) -> void:
+	var label := _name_tag(text)
+	label.position = _spot(hex) + Vector3.UP * map.grid.hex_size * 2.2
+	_places.add_child(label)
+
+
+func _name_tag(text: String) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -367,8 +475,7 @@ func _name_place(hex: Vector2i, text: String) -> void:
 	label.no_depth_test = true
 	label.pixel_size = 0.0007
 	label.outline_size = 10
-	label.position = _spot(hex) + Vector3.UP * map.grid.hex_size * 2.2
-	_places.add_child(label)
+	return label
 
 
 func _spot(hex: Vector2i) -> Vector3:

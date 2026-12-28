@@ -2,7 +2,8 @@ class_name WaveSquads
 extends RefCounted
 ## Turns a spawn point's enemies into squads: each a few of one kind, close
 ## together, so area damage has something to hit. Kinds that support others
-## (EnemyKind.escort) join another kind's squad instead of making their own.
+## (EnemyKind.escort) join another kind's squad instead of making their own, and
+## bodyguards (EnemyKind.guards_bosses) those of the bosses.
 ## Every kind still comes through the whole wave, as in the order given.
 
 
@@ -11,7 +12,12 @@ extends RefCounted
 static func form(orders: Array[SpawnOrder], default_size: int) -> Array[Array]:
 	var groups: Array[Array] = []  # places in `orders`, per kind
 	var escorts: Array[int] = []
+	var guards: Array[int] = []
+	var has_boss := orders.any(is_boss)
 	for i in orders.size():
+		if has_boss and is_guard(orders[i]):
+			guards.append(i)
+			continue
 		if _is_escort(orders[i]):
 			escorts.append(i)
 			continue
@@ -46,10 +52,26 @@ static func form(orders: Array[SpawnOrder], default_size: int) -> Array[Array]:
 					squads.size() - 1)]
 			@warning_ignore("integer_division")
 			squad.insert(squad.size() / 2, escorts[n])
+	if not guards.is_empty():
+		var led := squads.filter(func(squad: Array) -> bool:
+			return squad.any(func(i: int) -> bool: return is_boss(orders[i])))
+		for n in guards.size():
+			# In turn ahead of their boss and behind it.
+			var squad: Array = led[n % led.size()]
+			@warning_ignore("integer_division")
+			squad.insert(0 if n / led.size() % 2 == 0 else squad.size(), guards[n])
 	var result: Array[Array] = []
 	for squad in squads:
 		result.append(squad.map(func(i: int) -> SpawnOrder: return orders[i]))
 	return result
+
+
+static func is_boss(order: SpawnOrder) -> bool:
+	return not order.raider and order.kind != null and order.kind.stat(&"boss")
+
+
+static func is_guard(order: SpawnOrder) -> bool:
+	return not order.raider and order.kind != null and order.kind.guards_bosses
 
 
 static func _is_escort(order: SpawnOrder) -> bool:

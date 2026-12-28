@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/alarm_bell.gd" id="1_work"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_brass"]
+albedo_color = Color(0.88, 0.68, 0.25, 1)
+metallic = 0.3
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="Post"]
+material = SubResource("Mat_wood")
+size = Vector3(0.07, 1.0, 0.07)
+
+[sub_resource type="BoxMesh" id="Beam"]
+material = SubResource("Mat_wood")
+size = Vector3(1.05, 0.08, 0.09)
+
+[sub_resource type="CylinderMesh" id="Cup"]
+material = SubResource("Mat_brass")
+top_radius = 0.07
+bottom_radius = 0.17
+height = 0.26
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="Clapper"]
+material = SubResource("Mat_wood")
+radius = 0.05
+height = 0.1
+radial_segments = 6
+rings = 3
+
+[node name="AlarmBell" type="Node3D" node_paths=PackedStringArray("bell")]
+script = ExtResource("1_work")
+bell = NodePath("Bell")
+
+[node name="PostL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.5, 0)
+mesh = SubResource("Post")
+
+[node name="PostR" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.5, 0)
+mesh = SubResource("Post")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.0, 0)
+mesh = SubResource("Beam")
+
+[node name="Bell" type="Node3D" parent="."]
+position = Vector3(0, 0.96, 0)
+
+[node name="Cup" type="MeshInstance3D" parent="Bell"]
+position = Vector3(0, -0.17, 0)
+mesh = SubResource("Cup")
+
+[node name="Clapper" type="MeshInstance3D" parent="Bell"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Clapper")
+

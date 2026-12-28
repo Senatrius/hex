@@ -18,4 +18,5 @@ min_scale = 0.04
 max_scale = 0.22
 models = Array[ExtResource("11_model")]([ExtResource("14_rock1"), ExtResource("15_rock2"), ExtResource("16_rock3")])
 clump_size = 1.0
+thin_edges = 0.4
 metadata/_custom_type_script = "uid://dy4g67dly36d8"

@@ -279,6 +279,12 @@ func placement_hint() -> String:
 	return "a free water hex" if ground == Ground.WATER else "a free land hex"
 
 
+## Has every tower work out its cells again (a LookoutPoint was put up, say).
+static func refresh_all(tree: SceneTree) -> void:
+	for node in tree.get_nodes_in_group(GROUP):
+		(node as Tower)._refresh_targets()
+
+
 ## Works out the covered cells again (towers whose cells follow the road call
 ## this when it changes).
 func _refresh_targets() -> void:
@@ -359,13 +365,18 @@ func _physics_process(delta: float) -> void:
 	if not dormant and not is_out() and _attack():
 		# Carry over the time the tick overshot by, so it fires at its real
 		# rate at any tick rate (at most once a tick).
-		var reload := fire_interval / (1.0 + spin_up * _spin)
+		var reload := _reload_seconds()
 		_cooldown = maxf(_cooldown + reload, 0.0)
 		tally.shot(reload)
 		fired.emit()
 	else:
 		# Nothing to shoot: ready at once when something comes, no burst.
 		_cooldown = 0.0
+
+
+## Seconds until its next shot, asked right after it has shot.
+func _reload_seconds() -> float:
+	return fire_interval / (1.0 + spin_up * _spin)
 
 
 ## Makes one attack if there is anything to attack, and returns whether it
@@ -588,12 +599,15 @@ static func _short(value: float) -> String:
 	return str(snappedf(value, 0.01 if absf(value) < 10.0 else 0.1))
 
 
-## Up to `count` living enemies in its target cells, by its target_order.
+## Up to `count` living enemies in its target cells: those that draw fire
+## first, then by its target_order.
 func find_targets(count: int) -> Array[Enemy]:
 	var in_range := enemies_in_range()
 	if in_range.size() < 2:
 		return in_range.slice(0, count)
 	in_range.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		if a.draws_fire != b.draws_fire:
+			return a.draws_fire
 		return TargetOrder.comes_first(target_order, a, b, global_position))
 	if is_instance_valid(focus) and in_range.has(focus):
 		in_range.erase(focus)

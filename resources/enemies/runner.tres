@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
 [ext_resource type="PackedScene" path="res://scenes/runner.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/runner.svg" id="icon"]
 
 [resource]
 script = ExtResource("1_kind")
 display_name = "Runner"
 scene = ExtResource("2_scene")
+icon = ExtResource("icon")
 threat = 0.8
 first_wave = 3
 stickiness = 0.6

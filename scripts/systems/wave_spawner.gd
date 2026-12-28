@@ -48,6 +48,8 @@ enum RaiderSources {
 signal enemy_spawned(enemy: Enemy)
 ## Open ends were closed or opened again (see close_end()).
 signal closed_ends_changed
+## What later waves bring has changed (see extra_groups).
+signal waves_changed
 
 @export var road_builder: RoadBuilder
 ## Pays out bounties and wave bonuses. Optional.
@@ -146,9 +148,6 @@ var _next_route := 0
 var _enemies: Node3D
 var _status: Label
 ## The next wave's enemies; the tooltip has the few after it.
-var _preview: Label
-## How many waves after the next the preview's tooltip lists.
-const PREVIEW_AHEAD := 4
 var _start_button: Button
 ## The settlement being besieged, or null.
 var _siege: MapSite
@@ -240,8 +239,8 @@ func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
 	for group in plan().wave(number):
 		var grown := WaveGroup.new()
 		grown.kind = group.kind
-		# Bosses come alone however many ends the road has.
-		var share := 1.0 if group.kind.stat(&"boss") else factor
+		# As many bosses and bodyguards however many ends the road has.
+		var share := 1.0 if group.kind.guards_bosses or group.kind.stat(&"boss") else factor
 		grown.count = maxi(roundi(group.count * share), 1)
 		groups.append(grown)
 	for more in extra_groups:
@@ -256,7 +255,7 @@ func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
 
 ## Call after extra_groups changes.
 func refresh_preview() -> void:
-	_refresh_ui()
+	waves_changed.emit()
 
 
 ## What tells an open end apart from the others while the road stays as it is.
@@ -382,29 +381,48 @@ func wave_queue(number: int, ends: int) -> Array[EnemyKind]:
 	return queue
 
 
-## Deals `queue` out to the routes in turn, so each gets an equal share (the
-## one forecast() shows), picks the raiders, and forms each route's squads.
+## Deals `queue` out to `ends` spawn points in turn, so each gets an equal
+## share. Bodyguards go where the bosses go.
+func _deal(queue: Array[EnemyKind], ends: int) -> Array[Array]:
+	var shares: Array[Array] = []
+	for end in ends:
+		shares.append([])
+	var with_bosses: Array[Array] = []
+	var guards: Array[EnemyKind] = []
+	var next := 0
+	for kind in queue:
+		if kind != null and kind.guards_bosses:
+			guards.append(kind)
+			continue
+		shares[next].append(kind)
+		if kind != null and kind.stat(&"boss"):
+			with_bosses.append(shares[next])
+		next = (next + 1) % ends
+	for i in guards.size():
+		var share: Array = shares[(next + i) % ends] if with_bosses.is_empty() \
+				else with_bosses[i % with_bosses.size()]
+		share.append(guards[i])
+	return shares
+
+
+## Deals `queue` out to the routes (the shares forecast() shows), picks the
+## raiders, and forms each route's squads.
 func _form_squads(queue: Array[EnemyKind]) -> void:
 	_route_squads.clear()
+	var shares := _deal(queue, _routes.size())
 	for route in _routes.size():
 		var orders: Array[SpawnOrder] = []
 		var raids := not _raid_routes.is_empty() and _raid_routes[route] != null
-		for i in range(route, queue.size(), _routes.size()):
-			orders.append(SpawnOrder.new(queue[i], raids and is_raider(orders.size())))
+		for kind: EnemyKind in shares[route]:
+			# Bosses and their guards don't go raiding.
+			var may_raid: bool = raids and (kind == null or not (kind.guards_bosses or kind.stat(&"boss")))
+			orders.append(SpawnOrder.new(kind, may_raid and is_raider(orders.size())))
 		_route_squads.append(WaveSquads.form(orders, squad_size))
 
 
-## "8 Grunts, 3 Runners" for wave `number` with the current spawn points, and
-## with `defences` each kind's weaknesses too.
-func wave_summary(number: int, defences: bool = false) -> String:
-	var parts: PackedStringArray = []
-	for group in wave_groups(number, maxi(_spawn_points().size(), 1)):
-		var name := group.kind.display_name if group.kind != null else "Enemy"
-		var part := "%d %s%s" % [group.count, name, "" if group.count == 1 else "s"]
-		if defences and group.kind != null and not group.kind.defences(balance).is_empty():
-			part += " (%s)" % group.kind.defences(balance)
-		parts.append(part)
-	return ", ".join(parts)
+## What wave `number` brings with the current spawn points.
+func coming_groups(number: int) -> Array[WaveGroup]:
+	return wave_groups(number, maxi(_spawn_points().size(), 1))
 
 
 func _branch_factor(ends: int) -> float:
@@ -419,11 +437,9 @@ func forecast() -> Dictionary[Vector2i, int]:
 	var points := _spawn_points()
 	if points.is_empty():
 		return counts
-	var total := wave_size(wave + 1, points.size())
+	var shares := _deal(wave_queue(wave + 1, points.size()), points.size())
 	for i in points.size():
-		@warning_ignore("integer_division")
-		var share := total / points.size() + (1 if i < total % points.size() else 0)
-		counts[points[i]] = counts.get(points[i], 0) + share
+		counts[points[i]] = counts.get(points[i], 0) + shares[i].size()
 	return counts
 
 
@@ -437,15 +453,14 @@ func forecast_raiders() -> Dictionary[Vector2i, int]:
 	if points.is_empty():
 		return raiders
 	var open_ends := spawning_ends().size()
-	var total := wave_size(wave + 1, points.size())
+	var shares := _deal(wave_queue(wave + 1, points.size()), points.size())
 	for i in points.size():
 		if not _sends_raiders(i >= open_ends):
 			continue
-		@warning_ignore("integer_division")
-		var share := total / points.size() + (1 if i < total % points.size() else 0)
 		var count := 0
-		for n in share:
-			if is_raider(n):
+		for n in shares[i].size():
+			var kind: EnemyKind = shares[i][n]
+			if is_raider(n) and (kind == null or not (kind.guards_bosses or kind.stat(&"boss"))):
 				count += 1
 		if count > 0:
 			raiders[points[i]] = raiders.get(points[i], 0) + count
@@ -708,8 +723,7 @@ func _break_siege() -> void:
 	for node in _enemies.get_children():
 		var enemy := node as Enemy
 		if enemy != null and enemy.garrison and enemy.is_alive():
-			enemy.queue_free()
-			enemy.remove_from_group(Enemy.GROUP)
+			enemy.turn_back()
 			_alive -= 1
 	_garrison_alive = 0
 	_message = "The siege was broken."
@@ -827,10 +841,6 @@ func _build_ui() -> void:
 	box.add_child(_close_button)
 	_status = Label.new()
 	box.add_child(_status)
-	_preview = Label.new()
-	# Hover for the waves after it.
-	_preview.mouse_filter = Control.MOUSE_FILTER_STOP
-	box.add_child(_preview)
 
 
 func _refresh_ui() -> void:
@@ -862,17 +872,6 @@ func _refresh_ui() -> void:
 	if income > 0:
 		state += "  Settlements +%d gold per wave" % income
 	_status.text = "  Wave %d   Camp health %d%s" % [wave, camp_health, state]
-	_preview.visible = not running and camp_health > 0
-	if _preview.visible:
-		var level := enemy_level(wave + 1)
-		_preview.text = "  Next%s: %s" % [" (level %d)" % level if level > 1 else "", wave_summary(wave + 1)]
-		var later: PackedStringArray = ["Wave %d: %s" % [wave + 1, wave_summary(wave + 1, true)]]
-		for ahead in range(2, PREVIEW_AHEAD + 2):
-			later.append("Wave %d: %s" % [wave + ahead, wave_summary(wave + ahead)])
-		if level > 1:
-			later.append("Towers below level %d do %d%% less damage to them for every level missing (%d%% at most)."
-					% [level, roundi(Damage.LEVEL_LOSS * 100.0), roundi(Damage.MOST_LEVEL_LOSS * 100.0)])
-		_preview.tooltip_text = "\n".join(later)
 
 
 ## The state between waves.

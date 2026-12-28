@@ -8,7 +8,7 @@ enum Mode {
 	RESIZE,
 	## Only moves it (particles and labels, which have sizes of their own).
 	MOVE,
-	## Changes a Label3D's text size, where it is.
+	## Changes a Label3D's text size or a Sprite3D's size, where it is.
 	LABEL,
 }
 
@@ -47,7 +47,7 @@ func track(node: Node3D, pivot := Vector3.ZERO, mode := Mode.RESIZE) -> void:
 	entry.position = node.position
 	entry.scale = node.scale
 	if mode == Mode.LABEL:
-		entry.pixel_size = (node as Label3D).pixel_size
+		entry.pixel_size = node.get(&"pixel_size")
 	_entries = _entries.filter(func(other: Entry) -> bool:
 		return is_instance_valid(other.node) and other.node != node)
 	_entries.append(entry)
@@ -67,7 +67,7 @@ func _process(_delta: float) -> void:
 func _apply(entry: Entry, size: float) -> void:
 	match entry.mode:
 		Mode.LABEL:
-			(entry.node as Label3D).pixel_size = entry.pixel_size * size
+			entry.node.set(&"pixel_size", entry.pixel_size * size)
 			return
 		Mode.RESIZE:
 			entry.node.scale = entry.scale * size

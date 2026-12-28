@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
 [ext_resource type="PackedScene" path="res://scenes/sapper.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/sapper.svg" id="icon"]
 
 [resource]
 script = ExtResource("1_kind")
 display_name = "Sapper"
 scene = ExtResource("2_scene")
+icon = ExtResource("icon")
 threat = 2.0
 first_wave = 23
 stickiness = 0.3

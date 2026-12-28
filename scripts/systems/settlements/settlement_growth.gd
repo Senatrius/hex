@@ -440,6 +440,9 @@ func _update_panel() -> void:
 					"capital" if capital_defence.capitals().size() == 1 else "nearest capital",
 					gives, _status.text]
 	for building in reward_system.buildings_of(site):
+		# Nothing for towers the player doesn't have here.
+		if not building.reward.is_available(reward_system) and not is_built(building):
+			continue
 		var button := Button.new()
 		button.text = building.display_name
 		if is_built(building):

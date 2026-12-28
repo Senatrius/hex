@@ -1,10 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/icons/events/high_tide.svg" id="icon"]
 [ext_resource type="Script" path="res://scripts/systems/events/high_tide.gd" id="1_event"]
 
 [node name="HighTide" type="Node3D"]
 script = ExtResource("1_event")
 display_name = "High tide"
+icon = ExtResource("icon")
+color = Color(0.35, 0.8, 0.95, 1)
 description = "The sea covers the sandbanks for a wave. Towers there can't shoot, and enemies wade through at two thirds of their speed.
 Pontoons ride the tide: reach +1, and they drag wading enemies under more easily, like those on a bridge."
 warning = "The sea is rising: high tide comes after the next wave and covers the sandbanks."

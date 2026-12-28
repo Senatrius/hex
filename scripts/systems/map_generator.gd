@@ -12,6 +12,12 @@ signal regions_changed
 
 ## How far the sea reaches beyond the map, in hexes.
 const SEA_MARGIN := 200.0
+## Maps with more hexes than this only have scenery round the camera, up to
+## STREAM_REACH hexes from it.
+const STREAM_FROM := 16000
+const STREAM_REACH := 110
+const NOWHERE := Vector2i(1 << 30, 1 << 30)
+
 ## How far from a settlement its fields can be, in hexes.
 const FIELD_REACH := 3
 
@@ -97,8 +103,17 @@ var site_cells: Dictionary[Vector2i, int] = {}
 var landmarks: Dictionary[Vector2i, HexFeature] = {}
 ## Regions: touching hexes painted with the same region, and which one each
 ## painted hex is in (index into map_regions).
-var map_regions: Array[MapRegion] = []
-var region_cells: Dictionary[Vector2i, int] = {}
+var map_regions: Array[MapRegion] = []:
+	get:
+		_find_regions()
+		return map_regions
+var region_cells: Dictionary[Vector2i, int] = {}:
+	get:
+		_find_regions()
+		return region_cells
+## The regions have changed since they were last looked for: that takes a while
+## on a big map, so it waits until someone asks.
+var _are_regions_stale := true
 
 var _terrain: Node3D
 var _site_walls: Node3D
@@ -108,10 +123,11 @@ var _board_water: MeshInstance3D
 var _tide_material: ShaderMaterial
 var _calm_material: ShaderMaterial
 var _map_blend := 0.0
-## Every scattered item by hex: [MultiMeshes it is in, index in them,
-## transform], for clearings.
+## Every scattered item by hex, for clearings: [MultiMeshes they are in, first
+## index in them, how many, all of the MultiMeshes' transforms].
 var _scenery_items: Dictionary[Vector2i, Array] = {}
-## The same for settlement walls.
+## The same for settlement walls, one by one: [MultiMeshes it is in, index in
+## them, transform].
 var _wall_items: Dictionary[Vector2i, Array] = {}
 ## Hexes with fields laid out round settlements.
 var _farm_cells: Dictionary[Vector2i, bool] = {}
@@ -137,12 +153,40 @@ var _chunk_nodes: Dictionary[Vector2i, MeshInstance3D] = {}
 var _feature_nodes: Dictionary[Vector2i, Node3D] = {}
 ## Hexes waiting for update_cells() or update_features().
 var _pending_cells: Dictionary[Vector2i, bool] = {}
+## On a map of more than STREAM_FROM hexes scenery is only there round the
+## camera: chunks come nearest first, a few at a time on worker threads, and go
+## again far behind it.
+var _is_streaming := false
+## Chunks that have their scenery, which may be none.
+var _dressed: Dictionary[Vector2i, bool] = {}
+## Chunks still to dress round the camera, the nearest last.
+var _undressed: Array[Vector2i] = []
+## The chunk the camera was over when those were listed.
+var _streamed_round := NOWHERE
+## The chunks being placed by worker threads, and what they come up with.
+var _placing: Array[Vector2i] = []
+var _placed: Array = []
+var _placing_task := -1
+## Whether features, or levels, are among what waits: settlements may change.
+var _are_sites_stale := false
 var _pending_features: Dictionary[Vector2i, bool] = {}
 var _update_queued := false
 
 
 func _ready() -> void:
+	set_process(false)
 	regenerate()
+
+
+func _exit_tree() -> void:
+	# A worker must be waited for before it is forgotten.
+	if _placing_task >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(_placing_task)
+		_placing_task = -1
+
+
+func _process(_delta: float) -> void:
+	_stream_scenery()
 
 
 ## Builds the grid and the whole terrain from map_data (or the heightmap).
@@ -223,12 +267,14 @@ func update_cells(hexes: Array[Vector2i]) -> void:
 		return
 	for hex in hexes:
 		_pending_cells[hex] = true
+	_are_sites_stale = true
 	_queue_update()
 
 
 ## Rebuilds scenery in these cells after either the feature or region layer
 ## changed. Both layers share the same generated chunk nodes.
 func update_features(hexes: Array[Vector2i]) -> void:
+	_are_sites_stale = true
 	_queue_scenery_update(hexes)
 
 
@@ -246,11 +292,15 @@ func _queue_scenery_update(hexes: Array[Vector2i]) -> void:
 
 
 func _build_terrain() -> void:
+	_finish_placing()
 	if _terrain != null:
 		_terrain.queue_free()
 	_chunk_nodes.clear()
 	_feature_nodes.clear()
 	_scenery_items.clear()
+	_dressed.clear()
+	_undressed.clear()
+	_streamed_round = NOWHERE
 
 	_terrain = Node3D.new()
 	_terrain.name = "Terrain"
@@ -266,6 +316,9 @@ func _build_terrain() -> void:
 	_update_regions()
 	_update_farmland()
 	_make_board()
+	_scenery_kinds = _find_scenery_kinds()
+	for material in _scenery_materials():
+		material.set_shader_parameter(&"snow_cap", board.snow_cap)
 
 	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
 	_chunk_hexes.clear()
@@ -277,7 +330,10 @@ func _build_terrain() -> void:
 	var chunks: Array[Vector2i] = []
 	chunks.assign(_chunk_hexes.keys())
 	_build_chunks(chunks)
-	_build_features(chunks)
+	_is_streaming = grid.heights.size() > STREAM_FROM and not Engine.is_editor_hint()
+	set_process(_is_streaming)
+	if not _is_streaming:
+		_build_features(chunks)
 
 
 ## The cell texture, the terrain's material and the sea.
@@ -399,6 +455,7 @@ func _queue_update() -> void:
 
 func _apply_pending() -> void:
 	_update_queued = false
+	_finish_placing()
 	if grid == null or _terrain == null:
 		_pending_cells.clear()
 		_pending_features.clear()
@@ -408,12 +465,11 @@ func _apply_pending() -> void:
 	var touched: Array[Vector2i] = []
 	touched.assign(_pending_features.keys() + _pending_cells.keys())
 	for hex: Vector2i in _pending_features:
-		feature_chunks[_chunk_of(hex)] = true
-		# Region scenery thins out towards a region's edge, so neighbours
-		# change too.
-		for direction in HexGrid.DIRECTIONS:
-			if grid.has_hex(hex + direction):
-				feature_chunks[_chunk_of(hex + direction)] = true
+		# Region scenery thins out towards a region's edge, so it changes some
+		# way round it too.
+		for other in HexGrid.within(hex, EDGE_REACH):
+			if grid.has_hex(other):
+				feature_chunks[_chunk_of(other)] = true
 	_pending_features.clear()
 	for hex: Vector2i in _pending_cells:
 		if not grid.has_hex(hex):
@@ -426,6 +482,11 @@ func _apply_pending() -> void:
 		for direction in HexGrid.DIRECTIONS:
 			if grid.has_hex(hex + direction):
 				terrain_chunks[_chunk_of(hex + direction)] = true
+		# Land under water no longer counts as part of a region.
+		if _region_layer_id(hex) != 0:
+			for other in HexGrid.within(hex, EDGE_REACH):
+				if grid.has_hex(other):
+					feature_chunks[_chunk_of(other)] = true
 	_pending_cells.clear()
 	var chunks: Array[Vector2i] = []
 	chunks.assign(terrain_chunks.keys())
@@ -436,13 +497,16 @@ func _apply_pending() -> void:
 		feature_chunks[chunk] = true
 	if feature_chunks.is_empty():
 		return
-	_update_sites()
+	if _are_sites_stale:
+		_update_sites()
 	_update_regions()
 	for hex in _update_farmland():
 		feature_chunks[_chunk_of(hex)] = true
 		touched.append(hex)
 	var feature_list: Array[Vector2i] = []
 	feature_list.assign(feature_chunks.keys())
+	if _is_streaming:
+		feature_list = feature_list.filter(func(chunk: Vector2i) -> bool: return _dressed.has(chunk))
 	_build_features(feature_list)
 	_board_cells.change(grid, ground_at, touched)
 
@@ -450,6 +514,7 @@ func _apply_pending() -> void:
 ## Finds the settlements (hexes painted with a site feature that
 ## touch form one site) and the landmarks, redraws the walls and tells listeners.
 func _update_sites() -> void:
+	_are_sites_stale = false
 	sites.clear()
 	site_cells.clear()
 	landmarks.clear()
@@ -514,8 +579,9 @@ func grow_site(site: MapSite, hex: Vector2i) -> void:
 	for direction in HexGrid.DIRECTIONS:
 		if grid.has_hex(hex + direction) and not chunks.has(_chunk_of(hex + direction)):
 			chunks.append(_chunk_of(hex + direction))
+	_finish_placing()
 	_build_features(chunks)
-	_board_cells.update(grid, ground_at)
+	_board_cells.change(grid, ground_at, [hex])
 
 
 func _plan_town(site: MapSite, known: Dictionary[int, TownPlan] = {}) -> void:
@@ -589,8 +655,9 @@ func _build_gates() -> void:
 
 
 ## Lays out the fields round the settlements. Returns the hexes
-## whose fields came or went. Fields keep to level, unpainted land, in strips
-## of a few hexes; where they go only depends on the land round the site.
+## whose fields came or went. Fields keep to level land, in strips of a few
+## hexes. Where they go depends on the shape of the land alone: painting
+## something takes the place of the fields right there and leaves the others.
 func _update_farmland() -> Array[Vector2i]:
 	var before := _farm_cells
 	_farm_cells = {}
@@ -598,10 +665,11 @@ func _update_farmland() -> Array[Vector2i]:
 		if not site.is_settlement() or farmland == null or site.feature.fields <= 0:
 			continue
 		var level := grid.get_height(site.heart(grid))
-		# Free land within reach, nearest first.
-		var near: Array[Vector2i] = []
+		# Land within reach.
+		var near: Dictionary[Vector2i, bool] = {}
 		var seen: Dictionary[Vector2i, bool] = {}
-		var ring: Array[Vector2i] = site.cells.duplicate()
+		var ring: Array[Vector2i] = site.cells.filter(
+				func(hex: Vector2i) -> bool: return not site.grown.has(hex))
 		for cell in ring:
 			seen[cell] = true
 		for distance in FIELD_REACH:
@@ -615,22 +683,26 @@ func _update_farmland() -> Array[Vector2i]:
 					if absi(grid.get_height(other) - level) <= 1 and grid.get_height(other) > 0:
 						next.append(other)
 						# The nearest ring stays open, so the walls stand free.
-						if distance > 0 and _feature_id(other) == 0 and _region_id(other) == 0 \
-								and not _farm_cells.has(other):
-							near.append(other)
+						if distance > 0:
+							near[other] = true
 			ring = next
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(site.anchor())
+		# Every hex has a number of its own; the strips start on the lowest.
+		var starts := near.keys()
+		starts.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return hash(a) < hash(b))
 		var left := site.feature.fields
-		while left > 0 and not near.is_empty():
-			var cell := near[rng.randi() % near.size()]
-			for step in rng.randi_range(2, 4):
+		for start: Vector2i in starts:
+			var cell := start
+			for step in 2 + hash([start, 1]) % 3:
 				if left <= 0 or not near.has(cell):
 					break
 				near.erase(cell)
 				_farm_cells[cell] = true
 				left -= 1
-				cell += HexGrid.DIRECTIONS[rng.randi() % 6]
+				cell += HexGrid.DIRECTIONS[hash([cell, 2]) % 6]
+	for hex: Vector2i in _farm_cells.keys():
+		if _feature_id(hex) != 0 or _region_id(hex) != 0 or HexGrid.DIRECTIONS.any(
+				func(direction: Vector2i) -> bool: return site_cells.has(hex + direction)):
+			_farm_cells.erase(hex)
 	var changed: Array[Vector2i] = []
 	for hex in before:
 		if not _farm_cells.has(hex):
@@ -651,8 +723,11 @@ func _feature_id(hex: Vector2i) -> int:
 	return map_data.get_feature(offset.x, offset.y)
 
 func _region_id(hex: Vector2i) -> int:
-	if grid.get_height(hex) <= 0:
-		return 0
+	return 0 if grid.get_height(hex) <= 0 else _region_layer_id(hex)
+
+
+## The region painted on `hex`, under water or not.
+func _region_layer_id(hex: Vector2i) -> int:
 	var offset := HexGrid.axial_to_offset(hex)
 	return map_data.get_region(offset.x, offset.y)
 
@@ -681,9 +756,17 @@ func _site_feature(feature_id: int) -> HexFeature:
 	return feature
 
 
-## Finds the regions (touching hexes painted with the same region) and tells
-## listeners.
+## Tells listeners that the regions have changed.
 func _update_regions() -> void:
+	_are_regions_stale = true
+	regions_changed.emit()
+
+
+## Finds the regions: touching hexes painted with the same region.
+func _find_regions() -> void:
+	if not _are_regions_stale:
+		return
+	_are_regions_stale = false
 	map_regions.clear()
 	region_cells.clear()
 	if map_data != null:
@@ -708,7 +791,6 @@ func _update_regions() -> void:
 						region_cells[next] = region.index
 						open.append(next)
 			map_regions.append(region)
-	regions_changed.emit()
 
 
 ## The region painted on `hex` (0 for none, or on water) that shows its
@@ -733,12 +815,16 @@ func _region_definition(region_id: int) -> HexFeature:
 ## assets, but its region ID remains intact for region ground appearance.
 ## Placement is calculated on worker threads; scene nodes are made here.
 func _build_features(chunks: Array[Vector2i]) -> void:
+	_start_placing(chunks)
+	_finish_placing()
+
+
+## Has worker threads work out where the scenery of these chunks goes. They
+## read the grid and the map's data, so _finish_placing() has to come before
+## any change to those.
+func _start_placing(chunks: Array[Vector2i]) -> void:
 	if map_data == null or chunks.is_empty():
 		return
-	_scenery_kinds = _find_scenery_kinds()
-	for material in _scenery_materials():
-		material.set_shader_parameter(&"snow_cap", board.snow_cap)
-
 	var results: Array = []
 	results.resize(chunks.size())
 	var mutex := Mutex.new()
@@ -752,12 +838,25 @@ func _build_features(chunks: Array[Vector2i]) -> void:
 		results[index] = [placed_features, placed_regions]
 		mutex.unlock()
 
-	var task := WorkerThreadPool.add_group_task(place, chunks.size(), -1, false,
+	_placing = chunks
+	_placed = results
+	_placing_task = WorkerThreadPool.add_group_task(place, chunks.size(), -1, false,
 			"Scenery placement")
-	WorkerThreadPool.wait_for_group_task_completion(task)
 
+
+## Waits for the chunks being placed, if any, and puts their scenery on the map.
+func _finish_placing() -> void:
+	if _placing_task < 0:
+		return
+	WorkerThreadPool.wait_for_group_task_completion(_placing_task)
+	_placing_task = -1
+	var chunks := _placing
+	var results := _placed
+	_placing = []
+	_placed = []
 	for index in chunks.size():
 		var chunk := chunks[index]
+		_dressed[chunk] = true
 		var old: Node3D = _feature_nodes.get(chunk)
 		if old != null:
 			old.queue_free()
@@ -779,10 +878,87 @@ func _build_features(chunks: Array[Vector2i]) -> void:
 			_terrain.add_child(holder)
 			_feature_nodes[chunk] = holder
 			holder.visible = _map_blend < 1.0
-		for layer: StringName in _clearings:
-			for hex: Vector2i in _clearings[layer]:
-				if _chunk_of(hex) == chunk:
+		for hex: Vector2i in _chunk_hexes.get(chunk, []):
+			for layer: StringName in _clearings:
+				if _clearings[layer].has(hex):
 					_apply_clearings(hex)
+					break
+
+
+## Dresses the chunks round the camera, a few at a time (see _is_streaming).
+func _stream_scenery() -> void:
+	if _placing_task >= 0:
+		if not WorkerThreadPool.is_group_task_completed(_placing_task):
+			return
+		_finish_placing()
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or _terrain == null:
+		return
+	var round_chunk := _chunk_of(grid.world_to_axial(global_transform.affine_inverse() * camera.global_position))
+	if round_chunk != _streamed_round:
+		_streamed_round = round_chunk
+		_list_undressed()
+	if _undressed.is_empty():
+		return
+	var next: Array[Vector2i] = []
+	while next.size() < OS.get_processor_count() and not _undressed.is_empty():
+		next.append(_undressed.pop_back())
+	_start_placing(next)
+
+
+## Lists the chunks to dress round the camera, and undresses those far from it.
+func _list_undressed() -> void:
+	var reach := ceili(float(STREAM_REACH) / _chunk_hexes_wide)
+	for chunk: Vector2i in _dressed.keys():
+		if Vector2(chunk - _streamed_round).length() > reach + 3:
+			_undress(chunk)
+	_undressed.clear()
+	for x in range(-reach, reach + 1):
+		for y in range(-reach, reach + 1):
+			var chunk := _streamed_round + Vector2i(x, y)
+			if x * x + y * y <= reach * reach and _chunk_hexes.has(chunk) and not _dressed.has(chunk):
+				_undressed.append(chunk)
+	var middle := _streamed_round
+	_undressed.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return (a - middle).length_squared() > (b - middle).length_squared())
+
+
+func _undress(chunk: Vector2i) -> void:
+	_dressed.erase(chunk)
+	if _feature_nodes.has(chunk):
+		_feature_nodes[chunk].queue_free()
+		_feature_nodes.erase(chunk)
+	for hex: Vector2i in _chunk_hexes[chunk]:
+		_scenery_items.erase(hex)
+
+
+## Waits for whatever still reads map_data on another thread. Call it before
+## map_data gets another size.
+func settle() -> void:
+	_finish_placing()
+
+
+## Every mesh the map can show, for drawing each once ahead of time (see
+## FirstDraw).
+func meshes() -> Array[Mesh]:
+	var found: Dictionary[Mesh, bool] = {}
+	for kind in _scenery_kinds:
+		for m in kind.models.size():
+			found[kind.meshes[m]] = true
+			for lod in kind.models[m].lods:
+				if lod != null and lod.mesh != null:
+					found[lod.mesh] = true
+	for feature in features + regions:
+		if feature == null:
+			continue
+		if feature.mesh != null:
+			found[feature.mesh] = true
+		if feature.town != null and feature.town.wall != null:
+			var wall := feature.town.wall
+			for mesh: Mesh in [wall.piece, wall.post, wall.gate, wall.far_piece]:
+				if mesh != null:
+					found[mesh] = true
+	return found.keys()
 
 
 ## Appends one MultiMeshInstance3D per populated asset definition.
@@ -915,11 +1091,14 @@ func _append_scenery(holder: Node3D, placements: Array) -> Node3D:
 				instance.visibility_range_end = levels[n + 1][1] if n + 1 < levels.size() \
 						else kind.definition.draw_distance
 				holder.add_child(instance)
-			for i in transforms.size():
-				var hex: Vector2i = placed[2][i]
-				if not _scenery_items.has(hex):
-					_scenery_items[hex] = []
-				_scenery_items[hex].append([multimeshes, i, transforms[i]])
+			# Hexes were placed one after the other, so each has one stretch.
+			var hexes: Array = placed[2]
+			var first := 0
+			for i in range(1, hexes.size() + 1):
+				if i == hexes.size() or hexes[i] != hexes[first]:
+					_scenery_items.get_or_add(hexes[first], []).append(
+							[multimeshes, first, i - first, transforms])
+					first = i
 	return holder
 
 
@@ -943,16 +1122,22 @@ func _apply_clearings(hex: Vector2i) -> void:
 	var clearings: Array = []
 	for layer: StringName in _clearings:
 		clearings.append_array(_clearings[layer].get(hex, []))
-	for item: Array in _scenery_items.get(hex, []) + _wall_items.get(hex, []):
-		var transform: Transform3D = item[2]
-		var point := Vector2(transform.origin.x, transform.origin.z)
-		for clearing: Array in clearings:
-			if _is_near_line(point, clearing[0], clearing[1]):
-				# Nothing to draw at size 0.
-				transform = Transform3D(Basis.from_scale(Vector3.ZERO), transform.origin)
-				break
-		for multimesh: MultiMesh in item[0]:
-			multimesh.set_instance_transform(item[1], transform)
+	for items: Array in _scenery_items.get(hex, []):
+		for i in range(items[1], items[1] + items[2]):
+			_clear_item(items[0], i, items[3][i], clearings)
+	for item: Array in _wall_items.get(hex, []):
+		_clear_item(item[0], item[1], item[2], clearings)
+
+
+static func _clear_item(multimeshes: Array[MultiMesh], index: int, transform: Transform3D, clearings: Array) -> void:
+	var point := Vector2(transform.origin.x, transform.origin.z)
+	for clearing: Array in clearings:
+		if _is_near_line(point, clearing[0], clearing[1]):
+			# Nothing to draw at size 0.
+			transform = Transform3D(Basis.from_scale(Vector3.ZERO), transform.origin)
+			break
+	for multimesh in multimeshes:
+		multimesh.set_instance_transform(index, transform)
 
 
 static func _is_near_line(point: Vector2, line: PackedVector2Array, radius: float) -> bool:
@@ -1010,6 +1195,19 @@ func _place_features(hexes: Array) -> Array:
 
 ## Candidate spots per region item (see _place_regions()).
 const OVERSAMPLE := 1.5
+## How far from a region's edge its scenery can be thinner (see
+## HexFeature.thin_edges), in hexes.
+const EDGE_REACH := 3
+## The hexes whose region decides that: a hex, those next to it, and the ring
+## after them.
+const ROUND: Array[Vector2i] = [Vector2i(0, 0),
+	Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 1),
+	Vector2i(0, 2), Vector2i(1, 1), Vector2i(2, 0), Vector2i(2, -1), Vector2i(2, -2), Vector2i(1, -2),
+	Vector2i(0, -2), Vector2i(-1, -1), Vector2i(-2, 0), Vector2i(-2, 1), Vector2i(-2, 2), Vector2i(-1, 2)]
+## How much of the ground round a hex is its region where scenery is at its
+## thinnest, and how much is left of it there.
+const EDGE_THINNEST := 0.2
+const EDGE_LEAST := 0.04
 
 
 ## Where the scenery of these hexes goes: per scenery kind and model,
@@ -1018,7 +1216,7 @@ const OVERSAMPLE := 1.5
 ## map space (OVERSAMPLE spots per item at max_count per hex), and each spot is kept by its own
 ## hashed dice roll against a density that drifts between min_count and
 ## max_count in patches (clump_size, patchiness) and fades out near the region's edge
-## (edge_fade). Each spot belongs to the hex it falls in, so chunks are built
+## (edge_fade, thin_edges). Each spot belongs to the hex it falls in, so chunks are built
 ## separately, and repainting a hex only changes the items in and next to it.
 func _place_regions(hexes: Array) -> Array:
 	var items: Array = []
@@ -1037,6 +1235,8 @@ func _place_regions(hexes: Array) -> Array:
 		noises.append(noise)
 	var hex_area := 1.5 * HexGrid.SQRT3 * hex_size * hex_size
 	var rng := RandomNumberGenerator.new()
+	var painted: Dictionary[Vector2i, int] = {}
+	var shares: Dictionary[Vector3i, float] = {}
 	for hex: Vector2i in hexes:
 		var id := _scenery_region_id(hex)
 		var kind := _scenery_kind_at(hex, id)
@@ -1064,6 +1264,9 @@ func _place_regions(hexes: Array) -> Array:
 			if not grid.has_hex(other) or _scenery_region_id(other) != id:
 				ends.append(k)
 		var fade := region.edge_fade * hex_size
+		var thickness := _thickness(hex, id, painted, shares) if id != 0 and region.thin_edges > 0.0 \
+				else PackedFloat32Array()
+		var centre := grid.axial_to_world(hex)
 		var thin := float(region.min_count) / float(maxi(region.max_count, 1))
 		# More spots than items, each kept less often: random enough not to
 		# show rows, still never in a heap.
@@ -1082,12 +1285,8 @@ func _place_regions(hexes: Array) -> Array:
 				var point := Vector2((i + rng.randf_range(0.05, 0.95)) * spacing,
 						(j + rng.randf_range(0.05, 0.95)) * spacing)
 				var keep := rng.randf()
-				var scale := rng.randf_range(region.min_scale, region.max_scale) * hex_size
-				var turn := rng.randf() * TAU if region.random_turn else 0.0
-				var shade := 1.0 + rng.randf_range(-region.color_variation, region.color_variation)
-				var kind_roll := rng.randf()
-				var tint_roll := rng.randi()
-				if not Geometry2D.is_point_in_polygon(point, outline):
+				# Most spots end here, so the rest is only worked out after.
+				if keep * OVERSAMPLE >= 1.0 or not Geometry2D.is_point_in_polygon(point, outline):
 					continue
 				var patch := noises[kind].get_noise_2d(point.x, point.y) * 0.5 + 0.5
 				var density := lerpf(thin, 1.0, pow(patch, region.patchiness)) / OVERSAMPLE
@@ -1100,8 +1299,16 @@ func _place_regions(hexes: Array) -> Array:
 					# Wobbled, so the edge isn't a clean line either.
 					edge += (patch - 0.5) * fade
 					density *= smoothstep(0.0, fade, edge)
+				if not thickness.is_empty():
+					density *= lerpf(1.0, _thickness_at(point - Vector2(centre.x, centre.z), thickness),
+							region.thin_edges)
 				if keep >= density:
 					continue
+				var scale := rng.randf_range(region.min_scale, region.max_scale) * hex_size
+				var turn := rng.randf() * TAU if region.random_turn else 0.0
+				var shade := 1.0 + rng.randf_range(-region.color_variation, region.color_variation)
+				var kind_roll := rng.randf()
+				var tint_roll := rng.randi()
 				var ground := grid.surface_y(point, level)
 				# Models keep to patches of their own, a little mixed where
 				# they meet.
@@ -1118,6 +1325,68 @@ func _place_regions(hexes: Array) -> Array:
 				placed[1].append(Color(tint.r * shade, tint.g * shade, tint.b * shade))
 				placed[2].append(hex)
 	return items
+
+
+## How thick region `id` is on `hex`: in its middle, then at its corners. It
+## runs on without a step into the next hex. Empty where it is at its thickest
+## all over. `painted` and `shares` keep what is looked up on the way.
+func _thickness(hex: Vector2i, id: int, painted: Dictionary[Vector2i, int],
+		shares: Dictionary[Vector3i, float]) -> PackedFloat32Array:
+	var middle := _share_round(hex, id, painted, shares)
+	var sides := PackedFloat32Array()
+	var least := middle
+	for direction in HexGrid.DIRECTIONS:
+		sides.append(_share_round(hex + direction, id, painted, shares))
+		least = minf(least, sides[-1])
+	if least >= 1.0:
+		return PackedFloat32Array()
+	var thickness := PackedFloat32Array([middle])
+	for k in 6:
+		# Corner k is shared with the hexes over the two edges that meet there.
+		thickness.append((middle + sides[(k + 5) % 6] + sides[k]) / 3.0)
+	return thickness
+
+
+## How much of the land on `hex` and two hexes round it is region `id`, the
+## nearer the more it counts. Water doesn't count, so a forest runs down to the
+## shore.
+func _share_round(hex: Vector2i, id: int, painted: Dictionary[Vector2i, int],
+		shares: Dictionary[Vector3i, float]) -> float:
+	var key := Vector3i(hex.x, hex.y, id)
+	if shares.has(key):
+		return shares[key]
+	var land := 0.0
+	var same := 0.0
+	for i in ROUND.size():
+		var other := hex + ROUND[i]
+		# The region there, -1 for water.
+		var there: int = painted.get(other, -2)
+		if there == -2:
+			there = _scenery_region_id(other) if grid.get_height(other) > 0 else -1
+			painted[other] = there
+		if there == -1:
+			continue
+		# Itself and those next to it, then the ring after them.
+		var weight := 1.0 if i < 7 else 0.5
+		land += weight
+		if there == id:
+			same += weight
+	shares[key] = same / land if land > 0.0 else 1.0
+	return shares[key]
+
+
+## How much of its scenery a region has at `point`, measured from the hex's
+## middle.
+func _thickness_at(point: Vector2, thickness: PackedFloat32Array) -> float:
+	# The wedge it is in, and how far towards each of its two corners.
+	var k := posmod(floori(point.angle() / (PI / 3.0)), 6)
+	var a := Vector2.from_angle(k * PI / 3.0) * hex_size
+	var b := Vector2.from_angle((k + 1) * PI / 3.0) * hex_size
+	var along_a := point.cross(b) / a.cross(b)
+	var along_b := a.cross(point) / a.cross(b)
+	var share := thickness[0] * (1.0 - along_a - along_b) + thickness[k + 1] * along_a \
+			+ thickness[(k + 1) % 6 + 1] * along_b
+	return maxf(smoothstep(EDGE_THINNEST, 1.0, share), EDGE_LEAST)
 
 
 ## Which of _scenery_kinds a hex has: its feature's, the fields', its painted

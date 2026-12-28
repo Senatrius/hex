@@ -10,3 +10,6 @@ extends Resource
 @export var map_icon: Texture2D
 ## Its root is a RoadWork.
 @export var scene: PackedScene
+## The towers it is for. Chests only offer it when the player has one of them
+## to build. Empty: it helps every tower.
+@export var towers: Array[PackedScene] = []

@@ -21,4 +21,5 @@ rules = Array[ExtResource("10_region_rule")]([ExtResource("9_forest_rule")])
 models = Array[ExtResource("11_model")]([ExtResource("13_pine")])
 clump_size = 5.0
 edge_fade = 0.1
+thin_edges = 1.0
 metadata/_custom_type_script = "uid://dy4g67dly36d8"

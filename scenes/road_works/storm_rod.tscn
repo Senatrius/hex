@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/storm_rod.gd" id="1_work"]
+[ext_resource type="Script" path="res://scripts/systems/towers/lightning_rod.gd" id="2_rod"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.3, 0.32, 0.36, 1)
+metallic = 0.4
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_copper"]
+albedo_color = Color(0.82, 0.5, 0.28, 1)
+metallic = 0.4
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.65, 0.9, 1.0, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.6, 0.58, 0.54, 1)
+
+[sub_resource type="CylinderMesh" id="Foot"]
+material = SubResource("Mat_stone")
+top_radius = 0.13
+bottom_radius = 0.18
+height = 0.16
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Pole"]
+material = SubResource("Mat_iron")
+top_radius = 0.03
+bottom_radius = 0.05
+height = 1.5
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="Ring"]
+material = SubResource("Mat_copper")
+top_radius = 0.11
+bottom_radius = 0.11
+height = 0.05
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="Ball"]
+material = SubResource("Mat_glow")
+radius = 0.09
+height = 0.18
+radial_segments = 10
+rings = 5
+
+[node name="StormRod" type="Node3D" node_paths=PackedStringArray("rod")]
+script = ExtResource("1_work")
+rod = NodePath("Rod")
+
+[node name="Foot" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 0.08, 0)
+mesh = SubResource("Foot")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 0.85, 0)
+mesh = SubResource("Pole")
+
+[node name="Ring0" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 1.15, 0)
+mesh = SubResource("Ring")
+
+[node name="Ring1" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 1.27, 0)
+mesh = SubResource("Ring")
+
+[node name="Ring2" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 1.39, 0)
+mesh = SubResource("Ring")
+
+[node name="Rod" type="Node3D" parent="."]
+position = Vector3(0.42, 1.65, 0)
+script = ExtResource("2_rod")
+
+[node name="Ball" type="MeshInstance3D" parent="Rod"]
+mesh = SubResource("Ball")

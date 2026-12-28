@@ -115,6 +115,7 @@ func _roll() -> void:
 	boulder.speed = boulder_speed
 	boulder.damage = damage_per_second(formation.members()) * power_seconds
 	boulder.stagger_seconds = 0.4
+	boulder.gain_per_enemy = _roller.boulder_gain()
 	boulder.source = formation.tally
 	boulder.tree_exiting.connect(_call_it)
 	add_child(boulder)

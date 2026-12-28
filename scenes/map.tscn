@@ -33,6 +33,7 @@ rules = Array[ExtResource("10_region_rule")]([ExtResource("9_forest_rule")])
 models = Array[ExtResource("11_model")]([ExtResource("12_round"), ExtResource("13_pine")])
 clump_size = 5.0
 edge_fade = 0.1
+thin_edges = 1.0
 metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [sub_resource type="Resource" id="Resource_hybnu"]
@@ -46,6 +47,7 @@ min_scale = 0.04
 max_scale = 0.22
 models = Array[ExtResource("11_model")]([ExtResource("14_rock1"), ExtResource("15_rock2"), ExtResource("16_rock3")])
 clump_size = 1.0
+thin_edges = 0.4
 metadata/_custom_type_script = "uid://dy4g67dly36d8"
 
 [node name="Map" type="Node3D" unique_id=2017003438]

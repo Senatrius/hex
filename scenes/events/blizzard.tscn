@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/icons/events/blizzard.svg" id="icon"]
 [ext_resource type="Script" path="res://scripts/systems/events/blizzard.gd" id="1_event"]
 [ext_resource type="Shader" path="res://assets/shaders/whiteout.gdshader" id="2_shader"]
 [ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="3_noise"]
@@ -12,6 +13,8 @@ shader_parameter/noise_tex = ExtResource("3_noise")
 script = ExtResource("1_event")
 whiteout = NodePath("Screen/Whiteout")
 display_name = "Blizzard"
+icon = ExtResource("icon")
+color = Color(0.72, 0.9, 1, 1)
 description = "Towers that reach 3 hexes or more reach 1 less, and frost covers enemies 50% faster.
 Flamethrowers keep themselves and the towers next to them warm, and a settlement's Hearth the towers near it."
 warning = "A blizzard is coming after the next wave."

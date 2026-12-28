@@ -72,6 +72,9 @@ func _make(number: int) -> Array[WaveGroup]:
 	var bosses := profile.bosses(number)
 	if bosses > 0:
 		budget *= profile.boss_escort
+	var guards := profile.guards(number)
+	if guards > 0:
+		budget = maxf(budget - guards * profile.guard_kind.threat, 0.0)
 	# An equal share of the budget each; what's left buys the cheapest.
 	var share := budget / coming.size()
 	var spent := 0.0
@@ -93,6 +96,8 @@ func _make(number: int) -> Array[WaveGroup]:
 	if bosses > 0:
 		# Last, behind its escort.
 		groups.append(_group(profile.boss_kind, bosses))
+	if guards > 0:
+		groups.append(_group(profile.guard_kind, guards))
 	return groups
 
 

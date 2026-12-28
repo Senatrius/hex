@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://resources/buildings/militia_hall.tres" id="b_militia_hall"]
 [ext_resource type="Resource" path="res://resources/buildings/scout_post.tres" id="b_scout_post"]
 [ext_resource type="Resource" path="res://resources/buildings/signal_fire.tres" id="b_signal_fire"]
+[ext_resource type="Resource" path="res://resources/buildings/rifling_bench.tres" id="b_rifling_bench"]
+[ext_resource type="Resource" path="res://resources/buildings/trophy_hall.tres" id="b_trophy_hall"]
+[ext_resource type="Resource" path="res://resources/buildings/barb_smith.tres" id="b_barb_smith"]
+[ext_resource type="Resource" path="res://resources/buildings/trappers_lodge.tres" id="b_trappers_lodge"]
 [ext_resource type="PackedScene" path="res://scenes/towns/barracks.tscn" id="landmark"]
 
 [sub_resource type="Resource" id="Resource_supply"]
@@ -19,5 +23,5 @@ troops_share = 0.5
 script = ExtResource("1_pool")
 display_name = "Barracks"
 landmark = ExtResource("landmark")
-buildings = Array[ExtResource("2_building")]([ExtResource("b_archery_range"), ExtResource("b_scout_post"), ExtResource("b_militia_hall"), ExtResource("b_barricade_crew"), ExtResource("b_signal_fire"), ExtResource("b_bounty_board")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_archery_range"), ExtResource("b_scout_post"), ExtResource("b_militia_hall"), ExtResource("b_barricade_crew"), ExtResource("b_signal_fire"), ExtResource("b_bounty_board"), ExtResource("b_rifling_bench"), ExtResource("b_trophy_hall"), ExtResource("b_barb_smith"), ExtResource("b_trappers_lodge")])
 supply = SubResource("Resource_supply")

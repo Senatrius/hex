@@ -37,15 +37,55 @@ func _fire(target: Enemy) -> Projectile:
 	return net
 
 
+## Throws a net at `target` at once, whatever its reload and reach.
+func throw_at(target: Enemy) -> void:
+	if dormant or is_out():
+		return
+	_aim_at(target)
+	_fire(target)
+	fired.emit()
+
+
+## Catches `enemy` in a net already lying there.
+func catch_late(enemy: Enemy) -> void:
+	enemy.take_damage(damage, damage_type, true, tally)
+	_catch(enemy)
+
+
 func _on_net_landed(point: Vector3) -> void:
 	var caught := _enemies_near(point, splash_cells)
+	_leave_net(point, caught)
 	if caught.is_empty() or caught.any(func(enemy: Enemy) -> bool: return enemy.cuts_nets):
 		return
+	_hurt_crowd(caught)
 	for enemy in caught:
 		_catch(enemy)
 	caught = caught.filter(func(enemy: Enemy) -> bool: return enemy.is_alive())
 	if not caught.is_empty():
 		netted.emit(caught)
+
+
+## Leaves the net on the ground if a NetMod says so, for those not `caught` yet.
+func _leave_net(point: Vector3, caught: Array[Enemy]) -> void:
+	for mod in mods:
+		var lying := mod as NetMod
+		if lying == null or lying.lie_seconds <= 0.0:
+			continue
+		var net := lying.lying_scene.instantiate() as LyingNet
+		get_parent().add_child(net)
+		net.lie(self, point, lying.lie_seconds, caught)
+
+
+## The more there are in a net, the more it hurts each (see NetMod).
+func _hurt_crowd(caught: Array[Enemy]) -> void:
+	for mod in mods:
+		var barbed := mod as NetMod
+		if barbed == null or barbed.crowd_share <= 0.0:
+			continue
+		var others := mini(caught.size(), barbed.most_caught) - 1
+		for enemy in caught:
+			if others > 0 and enemy.is_alive():
+				enemy.take_damage(damage * barbed.crowd_share * others, damage_type, true, tally)
 
 
 func _catch(enemy: Enemy) -> void:

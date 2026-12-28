@@ -5,6 +5,12 @@ extends Reward
 
 ## A scene whose root extends RewardEffect.
 @export var effect: PackedScene
+## The towers it is for, to show the player. Empty: none in particular.
+@export var helps: Array[PackedScene] = []
+
+
+func helped_towers() -> Array[PackedScene]:
+	return helps
 
 
 func on_started(system: RewardSystem) -> void:

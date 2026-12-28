@@ -12,6 +12,8 @@ extends RefCounted
 ## (a part of hex_size) stays free.
 const BUILDING_ROOM := 0.45
 const PROP_TRIES := 5
+## Plots are kept by squares this wide (in hex sizes), to find those near by.
+const SQUARE := 1.5
 
 
 ## Something to place.
@@ -44,7 +46,8 @@ var _grid: HexGrid
 var _style: TownStyle
 var _models: Array[SceneryModel] = []
 var _cells: Dictionary[Vector2i, bool] = {}
-var _plots: Array[Plot] = []
+## Taken ground, by every square it may reach into.
+var _plots: Dictionary[Vector2i, Array] = {}
 var _houses_on: Dictionary[Vector2i, int] = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -105,7 +108,7 @@ func _lay_streets(heart: Vector2i) -> Array[Array]:
 			streets.append([from, to])
 			var along := (to - from).normalized()
 			var across := along.orthogonal() * width * 0.5
-			_plots.append(Plot.new([from + across, to + across, to - across, from - across]))
+			_take(Plot.new([from + across, to + across, to - across, from - across]))
 			var count := maxi(roundi(from.distance_to(to) / width), 1)
 			for i in count:
 				_pave(_style.street, from.lerp(to, (i + 0.5) / count), width, _turn_to(along))
@@ -226,11 +229,12 @@ func _place(model: int, point: Vector2, scale: float, turn: float, gap: float) -
 		if not _cells.has(hex) or _grid.get_height(hex) != level or _is_by_wall(corner, hex):
 			return false
 	var around := Plot.new(_footprint(_models[model].mesh.get_aabb(), point, scale, turn, gap * _grid.hex_size))
-	for plot in _plots:
-		if plot.middle.distance_to(around.middle) < plot.reach + around.reach \
-				and not Geometry2D.intersect_polygons(plot.outline, around.outline).is_empty():
-			return false
-	_plots.append(Plot.new(outline))
+	for square in _squares_of(around):
+		for plot: Plot in _plots.get(square, []):
+			if plot.middle.distance_to(around.middle) < plot.reach + around.reach \
+					and not Geometry2D.intersect_polygons(plot.outline, around.outline).is_empty():
+				return false
+	_take(Plot.new(outline))
 	_add(model, point, scale, turn)
 	return true
 
@@ -248,7 +252,23 @@ func _take_circle(middle: Vector2, radius: float) -> void:
 	var outline := PackedVector2Array()
 	for k in 12:
 		outline.append(middle + Vector2.from_angle(k * TAU / 12.0) * radius)
-	_plots.append(Plot.new(outline))
+	_take(Plot.new(outline))
+
+
+func _take(plot: Plot) -> void:
+	for square in _squares_of(plot):
+		_plots.get_or_add(square, []).append(plot)
+
+
+func _squares_of(plot: Plot) -> Array[Vector2i]:
+	var size := SQUARE * _grid.hex_size
+	var low := Vector2i(((plot.middle - Vector2.ONE * plot.reach) / size).floor())
+	var high := Vector2i(((plot.middle + Vector2.ONE * plot.reach) / size).floor())
+	var squares: Array[Vector2i] = []
+	for x in range(low.x, high.x + 1):
+		for y in range(low.y, high.y + 1):
+			squares.append(Vector2i(x, y))
+	return squares
 
 
 ## Whether `point`, on `hex`, is closer than wall_gap to the wall.

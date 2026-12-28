@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/sluice.gd" id="1_work"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_water"]
+albedo_color = Color(0.25, 0.6, 0.8, 1)
+roughness = 0.15
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.6, 0.58, 0.54, 1)
+
+[sub_resource type="CylinderMesh" id="Water"]
+material = SubResource("Mat_water")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.03
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="Post"]
+material = SubResource("Mat_stone")
+size = Vector3(0.14, 0.6, 0.18)
+
+[sub_resource type="BoxMesh" id="Gate"]
+material = SubResource("Mat_wood")
+size = Vector3(0.06, 0.34, 0.5)
+
+[sub_resource type="BoxMesh" id="Trough"]
+material = SubResource("Mat_wood")
+size = Vector3(0.4, 0.05, 0.3)
+
+[sub_resource type="BoxMesh" id="Flow"]
+material = SubResource("Mat_water")
+size = Vector3(0.42, 0.04, 0.2)
+
+[node name="Sluice" type="Node3D"]
+script = ExtResource("1_work")
+trigger_cells = 0.3
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Water")
+
+[node name="PostA" type="MeshInstance3D" parent="."]
+position = Vector3(0.55, 0.3, -0.28)
+mesh = SubResource("Post")
+
+[node name="PostB" type="MeshInstance3D" parent="."]
+position = Vector3(0.55, 0.3, 0.28)
+mesh = SubResource("Post")
+
+[node name="Gate" type="MeshInstance3D" parent="."]
+position = Vector3(0.58, 0.5, 0)
+mesh = SubResource("Gate")
+
+[node name="Trough" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 0.16, 0)
+rotation = Vector3(0, 0, 0.35)
+mesh = SubResource("Trough")
+
+[node name="Flow" type="MeshInstance3D" parent="."]
+position = Vector3(0.42, 0.20, 0)
+rotation = Vector3(0, 0, 0.35)
+mesh = SubResource("Flow")
+

@@ -161,6 +161,9 @@ var level := 0
 @export_range(0.05, 2.0, 0.05) var coat_factor: float = 1.0
 ## Too big for what kills ordinary enemies outright.
 @export var boss: bool = false
+## Towers that can reach it aim at it before anything else, whatever their
+## targeting order. What hits several enemies at once still hits the others.
+@export var draws_fire: bool = false
 @export_group("")
 
 var health: float
@@ -194,6 +197,9 @@ var _burn_source: TowerTally
 var _spread_in := 0.0
 var _flame: MeshInstance3D
 var _mark_left := 0.0
+## Seconds it stays charged by lightning (see StaticMod).
+var _charge_left := 0.0
+var _charge_sign: MeshInstance3D
 var _exposed_factor := 1.0
 ## Shield left, and seconds since it was last hurt.
 var _shield := 0.0
@@ -406,6 +412,10 @@ func _physics_process(delta: float) -> void:
 		_burn(delta)
 		if _done:
 			return
+	if _charge_left > 0.0:
+		_charge_left -= delta
+		if _charge_left <= 0.0:
+			_charge_sign.visible = false
 	if _mark_left > 0.0:
 		_mark_left -= delta
 		if _mark_left <= 0.0:
@@ -896,6 +906,45 @@ func kill(source: TowerTally = null) -> void:
 		health = 0.0
 		# Dragged under: its cargo goes down with it.
 		_die(false)
+
+
+## Lightning struck it: it stays charged for `seconds`.
+func charge(seconds: float) -> void:
+	if _done:
+		return
+	_charge_left = maxf(_charge_left, seconds)
+	if _charge_sign == null:
+		_charge_sign = MeshInstance3D.new()
+		_charge_sign.name = "Charge"
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.10
+		ring.outer_radius = 0.14
+		ring.rings = 10
+		ring.ring_segments = 4
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(0.55, 0.85, 1.0)
+		ring.material = material
+		_charge_sign.mesh = ring
+		_charge_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_charge_sign.position = Vector3(0.0, head_height + 0.12, 0.0)
+		add_child(_charge_sign)
+	_charge_sign.visible = true
+
+
+func is_charged() -> bool:
+	return _charge_left > 0.0
+
+
+## Takes it off the road for good, neither killed nor through. It is done at
+## once: what still reaches it this frame does nothing.
+func turn_back() -> void:
+	if _done:
+		return
+	_done = true
+	remove_from_group(GROUP)
+	set_physics_process(false)
+	queue_free()
 
 
 func _die(release_cargo: bool = true) -> void:

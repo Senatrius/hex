@@ -57,12 +57,32 @@ func buildings_of(site: MapSite) -> Array[Building]:
 			func(building: Building) -> bool: return not locked_buildings.has(building))
 
 
+## The towers `site` has something to build for, of those the player can build
+## here and whose building doesn't stand yet, in the order they are built in.
+func helped_towers(site: MapSite) -> Array[PackedScene]:
+	var helped: Array[PackedScene] = []
+	for building in buildings_of(site):
+		if not active.has(building.reward) and building.reward.is_available(self):
+			helped.append_array(building.reward.helped_towers())
+	return tower_builder.tower_scenes.filter(func(scene: PackedScene) -> bool:
+		return helped.has(scene) and tower_builder.is_available(scene))
+
+
+## Tells every settlement what to show it helps with.
+func _show_helped() -> void:
+	for site in road_builder().map.sites:
+		site.helps.clear()
+		for scene in helped_towers(site):
+			site.helps.append(EnemyKind.stat_of(scene, &"map_icon"))
+
+
 ## Switches `reward` on for the whole island.
 func start(reward: Reward) -> void:
 	if reward == null or active.has(reward):
 		return
 	active.append(reward)
 	reward.on_started(self)
+	_show_helped()
 	reward_started.emit(reward)
 
 
@@ -72,6 +92,7 @@ func stop(reward: Reward) -> void:
 		return
 	active.erase(reward)
 	reward.on_stopped(self)
+	_show_helped()
 	reward_stopped.emit(reward)
 
 
@@ -134,6 +155,7 @@ func _assign_pools() -> void:
 			pools[towns[i].index] = pool
 			towns[i].kind_name = pool.display_name if pool != null else ""
 			towns[i].landmark = pool.landmark if pool != null else null
+	_show_helped()
 	builder.map.show_landmarks()
 	pools_assigned.emit()
 	if builder.is_node_ready():

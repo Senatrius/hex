@@ -19,3 +19,4 @@ min_scale = 0.06
 max_scale = 0.24
 models = Array[ExtResource("model")]([ExtResource("rock1"), ExtResource("rock2"), ExtResource("rock3"), ExtResource("ice")])
 clump_size = 1.0
+thin_edges = 0.4

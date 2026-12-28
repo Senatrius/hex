@@ -31,3 +31,27 @@ func extra_flight_cells() -> float:
 ## its jumps.
 func is_free_jump(_tower: Tower, _enemy: Enemy) -> bool:
 	return false
+
+
+## What it adds to the share of its damage a ChainTower's lightning keeps with
+## every jump. Any of it also lets lightning get stronger than it started.
+func jump_gain() -> float:
+	return 0.0
+
+
+## `tower` (a ChainTower) struck `struck`, the first of them for `power`.
+## Returns the other enemies this hit too, for the tower to show it.
+func on_lightning(_tower: Tower, _struck: Array[Enemy], _power: float) -> Array[Enemy]:
+	return []
+
+
+## How much harder a RollerTower's boulder hits after every enemy it rolls
+## over, as a part of its damage.
+func boulder_gain() -> float:
+	return 0.0
+
+
+## Road cells a RollerTower's boulder may roll in all, as long as the road
+## doesn't go uphill (0: no further than usual).
+func rolls_on_cells() -> int:
+	return 0

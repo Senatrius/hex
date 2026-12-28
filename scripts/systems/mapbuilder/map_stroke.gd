@@ -1,6 +1,6 @@
 @tool
 class_name MapStroke
-extends RefCounted
+extends MapEdit
 ## What one stroke of a MapBrush changed, to undo it and do it again: for each
 ## layer of the map, cell index -> value, before and after.
 

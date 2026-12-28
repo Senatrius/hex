@@ -68,6 +68,33 @@ func placement_hint() -> String:
 	return "a free land hex facing the road"
 
 
+func add_mod(mod: TowerMod) -> void:
+	super(mod)
+	_stretch_key = -1
+
+
+func remove_mod(mod: TowerMod) -> void:
+	super(mod)
+	_stretch_key = -1
+
+
+## The most road cells a boulder may roll while the road doesn't go uphill, or
+## 0 if it stops as usual.
+func rolls_on_cells() -> int:
+	var most := 0
+	for mod in mods:
+		most = maxi(most, mod.rolls_on_cells())
+	return most
+
+
+## How much harder a boulder hits after every enemy it rolls over.
+func boulder_gain() -> float:
+	var gain := 0.0
+	for mod in mods:
+		gain += mod.boulder_gain()
+	return gain
+
+
 ## The hexes it rolls over from `start` away from the camp, taking the longest branch at forks (see roll_cells_from()).
 func roll_path(start: Vector2i) -> Array[Vector2i]:
 	var hexes: Array[Vector2i] = []
@@ -78,15 +105,16 @@ func roll_path(start: Vector2i) -> Array[Vector2i]:
 
 ## The road cells it rolls over from `start` away from the camp, taking the
 ## longest branch at forks: roll_cells of them on level ground, up to twice as
-## many downhill. On a hex with road under a bridge too, it rolls on
+## many downhill, and further with rolls_on_cells(). On a hex with road under a bridge too, it rolls on
 ## the ground road (RoadNetwork.get_cell()).
 func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
-	var way := road.longest_way_up(start, roll_cells * 2)
+	var on := rolls_on_cells()
+	var way := road.longest_way_up(start, maxi(roll_cells * 2, on))
 	var left := roll_cells - 1.0
 	for i in range(1, way.size()):
 		var drop := _level_of(way[i - 1]) - _level_of(way[i])
 		left -= clampf(1.0 - drop * slope_help, 0.25, 3.0)
-		if left < -0.001:
+		if left < -0.001 and (drop < 0 or i >= on):
 			return way.slice(0, i)
 	return way
 
@@ -108,6 +136,9 @@ func stat_rows() -> Array[PackedStringArray]:
 	if drop != 0:
 		rows.append(["Downhill" if drop > 0 else "Uphill", "%+d%% damage at the end" \
 				% roundi((RollingBoulder.force_after(drop) - 1.0) * 100.0)])
+	rows.append(["Rolls over", "%d hexes of road" % _targets.size()])
+	if boulder_gain() > 0.0:
+		rows.append(["Per enemy rolled over", "+%d%% damage" % roundi(boulder_gain() * 100.0)])
 	return rows
 
 
@@ -153,4 +184,5 @@ func _roll(curve: Curve3D) -> void:
 	boulder.knockback_cells = knockback_cells
 	boulder.slow_factor = hit_slow_factor
 	boulder.slow_seconds = hit_slow_seconds
+	boulder.gain_per_enemy = boulder_gain()
 	get_parent().add_child(boulder)

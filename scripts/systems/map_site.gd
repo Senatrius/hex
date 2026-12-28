@@ -13,6 +13,8 @@ var grown: Array[Vector2i] = []
 ## Set by RewardSystem, which keeps what each kind offers. (Only a name: map
 ## data must not refer to gameplay scripts, or loading them goes in a circle.)
 var kind_name := ""
+## Icons of the towers its buildings help. Set by RewardSystem too.
+var helps: Array[Texture2D] = []
 ## What stands on its square, by its kind; none for its TownStyle's. Set by
 ## RewardSystem too.
 var landmark: PackedScene

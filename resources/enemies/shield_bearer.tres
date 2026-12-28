@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
 [ext_resource type="PackedScene" path="res://scenes/shield_bearer.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/shield_bearer.svg" id="icon"]
 
 [resource]
 script = ExtResource("1_kind")
 display_name = "Shield bearer"
 scene = ExtResource("2_scene")
+icon = ExtResource("icon")
 threat = 2.5
 first_wave = 14
 stickiness = 0.5

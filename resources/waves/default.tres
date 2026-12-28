@@ -15,227 +15,886 @@
 [ext_resource type="Resource" path="res://resources/enemies/sapper.tres" id="13_sapper"]
 [ext_resource type="Resource" path="res://resources/enemies/ogre.tres" id="14_ogre"]
 [ext_resource type="Resource" path="res://resources/enemies/warden.tres" id="15_warden"]
+[ext_resource type="Resource" path="res://resources/enemies/bodyguard.tres" id="16_bodyguard"]
 
-[sub_resource type="Resource" id="Resource_g1"]
+[sub_resource type="Resource" id="Wave1_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 6
 
-[sub_resource type="Resource" id="Resource_w1"]
+[sub_resource type="Resource" id="Wave1"]
+resource_name = "1: First steps"
 script = ExtResource("2_piece")
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g1")])
+wave = 1
+groups = Array[ExtResource("3_group")]([SubResource("Wave1_grunt")])
 
-[sub_resource type="Resource" id="Resource_g2"]
+[sub_resource type="Resource" id="Wave2_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 8
 
-[sub_resource type="Resource" id="Resource_w2"]
+[sub_resource type="Resource" id="Wave2"]
+resource_name = "2: A few more"
 script = ExtResource("2_piece")
 wave = 2
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g2")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave2_grunt")])
 
-[sub_resource type="Resource" id="Resource_g3"]
+[sub_resource type="Resource" id="Wave3_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 8
 
-[sub_resource type="Resource" id="Resource_g4"]
+[sub_resource type="Resource" id="Wave3_runner"]
 script = ExtResource("3_group")
 kind = ExtResource("5_runner")
 count = 3
 
-[sub_resource type="Resource" id="Resource_w3"]
+[sub_resource type="Resource" id="Wave3"]
+resource_name = "3: First runners"
 script = ExtResource("2_piece")
 wave = 3
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g3"), SubResource("Resource_g4")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave3_grunt"), SubResource("Wave3_runner")])
 
-[sub_resource type="Resource" id="Resource_g5"]
+[sub_resource type="Resource" id="Wave4_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 12
 
-[sub_resource type="Resource" id="Resource_w4"]
+[sub_resource type="Resource" id="Wave4"]
+resource_name = "4: A crowd"
 script = ExtResource("2_piece")
 wave = 4
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g5")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave4_grunt")])
 
-[sub_resource type="Resource" id="Resource_g6"]
+[sub_resource type="Resource" id="Wave5_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 8
 
-[sub_resource type="Resource" id="Resource_g7"]
+[sub_resource type="Resource" id="Wave5_runner"]
 script = ExtResource("3_group")
 kind = ExtResource("5_runner")
 count = 8
 
-[sub_resource type="Resource" id="Resource_w5"]
+[sub_resource type="Resource" id="Wave5"]
+resource_name = "5: Runners in force"
 script = ExtResource("2_piece")
 wave = 5
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g6"), SubResource("Resource_g7")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave5_grunt"), SubResource("Wave5_runner")])
 
-[sub_resource type="Resource" id="Resource_g8"]
+[sub_resource type="Resource" id="Wave6_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 12
 
-[sub_resource type="Resource" id="Resource_g9"]
+[sub_resource type="Resource" id="Wave6_brute"]
 script = ExtResource("3_group")
 kind = ExtResource("6_brute")
+count = 1
 
-[sub_resource type="Resource" id="Resource_w6"]
+[sub_resource type="Resource" id="Wave6"]
+resource_name = "6: First brute"
 script = ExtResource("2_piece")
 wave = 6
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g8"), SubResource("Resource_g9")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave6_grunt"), SubResource("Wave6_brute")])
 
-[sub_resource type="Resource" id="Resource_g10"]
+[sub_resource type="Resource" id="Wave7_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 14
 
-[sub_resource type="Resource" id="Resource_g11"]
+[sub_resource type="Resource" id="Wave7_runner"]
 script = ExtResource("3_group")
 kind = ExtResource("5_runner")
 count = 5
 
-[sub_resource type="Resource" id="Resource_w7"]
+[sub_resource type="Resource" id="Wave7"]
+resource_name = "7: Crowd and runners"
 script = ExtResource("2_piece")
 wave = 7
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g10"), SubResource("Resource_g11")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave7_grunt"), SubResource("Wave7_runner")])
 
-[sub_resource type="Resource" id="Resource_g12"]
+[sub_resource type="Resource" id="Wave8_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 12
 
-[sub_resource type="Resource" id="Resource_g13"]
+[sub_resource type="Resource" id="Wave8_brute"]
 script = ExtResource("3_group")
 kind = ExtResource("6_brute")
 count = 2
 
-[sub_resource type="Resource" id="Resource_w8"]
+[sub_resource type="Resource" id="Wave8"]
+resource_name = "8: Two brutes"
 script = ExtResource("2_piece")
 wave = 8
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g12"), SubResource("Resource_g13")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave8_grunt"), SubResource("Wave8_brute")])
 
-[sub_resource type="Resource" id="Resource_g11_0"]
+[sub_resource type="Resource" id="Wave9_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 16
+
+[sub_resource type="Resource" id="Wave9"]
+resource_name = "9: A breather"
+script = ExtResource("2_piece")
+wave = 9
+groups = Array[ExtResource("3_group")]([SubResource("Wave9_grunt")])
+
+[sub_resource type="Resource" id="Wave10_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 14
+
+[sub_resource type="Resource" id="Wave10_ogre"]
+script = ExtResource("3_group")
+kind = ExtResource("14_ogre")
+count = 1
+
+[sub_resource type="Resource" id="Wave10"]
+resource_name = "10: The first ogre"
+script = ExtResource("2_piece")
+wave = 10
+groups = Array[ExtResource("3_group")]([SubResource("Wave10_grunt"), SubResource("Wave10_ogre")])
+
+[sub_resource type="Resource" id="Wave11_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 18
 
-[sub_resource type="Resource" id="Resource_g11_1"]
+[sub_resource type="Resource" id="Wave11_flier"]
 script = ExtResource("3_group")
 kind = ExtResource("8_flier")
 count = 7
 
-[sub_resource type="Resource" id="Resource_w11"]
+[sub_resource type="Resource" id="Wave11"]
+resource_name = "11: First fliers"
 script = ExtResource("2_piece")
 wave = 11
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g11_0"), SubResource("Resource_g11_1")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave11_grunt"), SubResource("Wave11_flier")])
 
-[sub_resource type="Resource" id="Resource_g14_0"]
+[sub_resource type="Resource" id="Wave12_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
-count = 20
+count = 10
 
-[sub_resource type="Resource" id="Resource_g14_1"]
+[sub_resource type="Resource" id="Wave12_runner"]
 script = ExtResource("3_group")
-kind = ExtResource("9_shield_bearer")
-count = 6
+kind = ExtResource("5_runner")
+count = 12
 
-[sub_resource type="Resource" id="Resource_w14"]
+[sub_resource type="Resource" id="Wave12"]
+resource_name = "12: Runner rush"
 script = ExtResource("2_piece")
-wave = 14
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g14_0"), SubResource("Resource_g14_1")])
+wave = 12
+groups = Array[ExtResource("3_group")]([SubResource("Wave12_grunt"), SubResource("Wave12_runner")])
 
-[sub_resource type="Resource" id="Resource_g16_0"]
+[sub_resource type="Resource" id="Wave13_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
-count = 25
+count = 8
 
-[sub_resource type="Resource" id="Resource_g16_1"]
+[sub_resource type="Resource" id="Wave13_brute"]
 script = ExtResource("3_group")
-kind = ExtResource("10_healer")
+kind = ExtResource("6_brute")
 count = 4
 
-[sub_resource type="Resource" id="Resource_g16_2"]
+[sub_resource type="Resource" id="Wave13"]
+resource_name = "13: Brutes up front"
+script = ExtResource("2_piece")
+wave = 13
+groups = Array[ExtResource("3_group")]([SubResource("Wave13_grunt"), SubResource("Wave13_brute")])
+
+[sub_resource type="Resource" id="Wave14_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 16
+
+[sub_resource type="Resource" id="Wave14_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 3
+
+[sub_resource type="Resource" id="Wave14"]
+resource_name = "14: First shield bearers"
+script = ExtResource("2_piece")
+wave = 14
+groups = Array[ExtResource("3_group")]([SubResource("Wave14_grunt"), SubResource("Wave14_shield_bearer")])
+
+[sub_resource type="Resource" id="Wave15_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 14
+
+[sub_resource type="Resource" id="Wave15_runner"]
 script = ExtResource("3_group")
 kind = ExtResource("5_runner")
 count = 5
 
-[sub_resource type="Resource" id="Resource_w16"]
+[sub_resource type="Resource" id="Wave15"]
+resource_name = "15: Fliers and runners"
 script = ExtResource("2_piece")
-wave = 16
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g16_0"), SubResource("Resource_g16_1"), SubResource("Resource_g16_2")])
+wave = 15
+groups = Array[ExtResource("3_group")]([SubResource("Wave15_flier"), SubResource("Wave15_runner")])
 
-[sub_resource type="Resource" id="Resource_g18_0"]
+[sub_resource type="Resource" id="Wave16_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 25
 
-[sub_resource type="Resource" id="Resource_g18_1"]
+[sub_resource type="Resource" id="Wave16_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 4
+
+[sub_resource type="Resource" id="Wave16_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 5
+
+[sub_resource type="Resource" id="Wave16"]
+resource_name = "16: First healers"
+script = ExtResource("2_piece")
+wave = 16
+groups = Array[ExtResource("3_group")]([SubResource("Wave16_grunt"), SubResource("Wave16_healer"), SubResource("Wave16_runner")])
+
+[sub_resource type="Resource" id="Wave17_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 5
+
+[sub_resource type="Resource" id="Wave17_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 2
+
+[sub_resource type="Resource" id="Wave17_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 6
+
+[sub_resource type="Resource" id="Wave17"]
+resource_name = "17: Healed brutes"
+script = ExtResource("2_piece")
+wave = 17
+groups = Array[ExtResource("3_group")]([SubResource("Wave17_brute"), SubResource("Wave17_healer"), SubResource("Wave17_grunt")])
+
+[sub_resource type="Resource" id="Wave18_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 20
+
+[sub_resource type="Resource" id="Wave18_supply_cart"]
 script = ExtResource("3_group")
 kind = ExtResource("11_supply_cart")
-count = 3
+count = 2
 
-[sub_resource type="Resource" id="Resource_w18"]
+[sub_resource type="Resource" id="Wave18"]
+resource_name = "18: First supply carts"
 script = ExtResource("2_piece")
 wave = 18
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g18_0"), SubResource("Resource_g18_1")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave18_grunt"), SubResource("Wave18_supply_cart")])
 
-[sub_resource type="Resource" id="Resource_g19_0"]
+[sub_resource type="Resource" id="Wave19_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 32
 
-[sub_resource type="Resource" id="Resource_g19_1"]
+[sub_resource type="Resource" id="Wave19_warden"]
 script = ExtResource("3_group")
 kind = ExtResource("15_warden")
 count = 3
 
-[sub_resource type="Resource" id="Resource_w19"]
+[sub_resource type="Resource" id="Wave19"]
+resource_name = "19: First wardens"
 script = ExtResource("2_piece")
 wave = 19
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g19_0"), SubResource("Resource_g19_1")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave19_grunt"), SubResource("Wave19_warden")])
 
-[sub_resource type="Resource" id="Resource_g21_0"]
+[sub_resource type="Resource" id="Wave20_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
-count = 36
+count = 16
 
-[sub_resource type="Resource" id="Resource_g21_1"]
+[sub_resource type="Resource" id="Wave20_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 2
+
+[sub_resource type="Resource" id="Wave20_ogre"]
+script = ExtResource("3_group")
+kind = ExtResource("14_ogre")
+count = 1
+
+[sub_resource type="Resource" id="Wave20_bodyguard"]
+script = ExtResource("3_group")
+kind = ExtResource("16_bodyguard")
+count = 3
+
+[sub_resource type="Resource" id="Wave20"]
+resource_name = "20: The ogre brings guards"
+script = ExtResource("2_piece")
+wave = 20
+groups = Array[ExtResource("3_group")]([SubResource("Wave20_grunt"), SubResource("Wave20_healer"), SubResource("Wave20_ogre"), SubResource("Wave20_bodyguard")])
+
+[sub_resource type="Resource" id="Wave21_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 24
+
+[sub_resource type="Resource" id="Wave21_climber"]
 script = ExtResource("3_group")
 kind = ExtResource("12_climber")
 count = 12
 
-[sub_resource type="Resource" id="Resource_w21"]
+[sub_resource type="Resource" id="Wave21"]
+resource_name = "21: First climbers, a breather"
 script = ExtResource("2_piece")
 wave = 21
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g21_0"), SubResource("Resource_g21_1")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave21_grunt"), SubResource("Wave21_climber")])
 
-[sub_resource type="Resource" id="Resource_g23_0"]
+[sub_resource type="Resource" id="Wave22_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 16
+
+[sub_resource type="Resource" id="Wave22_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 14
+
+[sub_resource type="Resource" id="Wave22"]
+resource_name = "22: Fast ones, high and low"
+script = ExtResource("2_piece")
+wave = 22
+groups = Array[ExtResource("3_group")]([SubResource("Wave22_runner"), SubResource("Wave22_flier")])
+
+[sub_resource type="Resource" id="Wave23_grunt"]
 script = ExtResource("3_group")
 kind = ExtResource("4_grunt")
 count = 30
 
-[sub_resource type="Resource" id="Resource_g23_1"]
+[sub_resource type="Resource" id="Wave23_sapper"]
 script = ExtResource("3_group")
 kind = ExtResource("13_sapper")
 count = 8
 
-[sub_resource type="Resource" id="Resource_g23_2"]
+[sub_resource type="Resource" id="Wave23_brute"]
 script = ExtResource("3_group")
 kind = ExtResource("6_brute")
 count = 3
 
-[sub_resource type="Resource" id="Resource_w23"]
+[sub_resource type="Resource" id="Wave23"]
+resource_name = "23: First sappers"
 script = ExtResource("2_piece")
 wave = 23
-groups = Array[ExtResource("3_group")]([SubResource("Resource_g23_0"), SubResource("Resource_g23_1"), SubResource("Resource_g23_2")])
+groups = Array[ExtResource("3_group")]([SubResource("Wave23_grunt"), SubResource("Wave23_sapper"), SubResource("Wave23_brute")])
+
+[sub_resource type="Resource" id="Wave24_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 40
+
+[sub_resource type="Resource" id="Wave24"]
+resource_name = "24: A breather"
+script = ExtResource("2_piece")
+wave = 24
+groups = Array[ExtResource("3_group")]([SubResource("Wave24_grunt")])
+
+[sub_resource type="Resource" id="Wave25_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 7
+
+[sub_resource type="Resource" id="Wave25_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 4
+
+[sub_resource type="Resource" id="Wave25"]
+resource_name = "25: A wall of brutes"
+script = ExtResource("2_piece")
+wave = 25
+groups = Array[ExtResource("3_group")]([SubResource("Wave25_brute"), SubResource("Wave25_healer")])
+
+[sub_resource type="Resource" id="Wave26_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 30
+
+[sub_resource type="Resource" id="Wave26_climber"]
+script = ExtResource("3_group")
+kind = ExtResource("12_climber")
+count = 10
+
+[sub_resource type="Resource" id="Wave26"]
+resource_name = "26: Runner rush"
+script = ExtResource("2_piece")
+wave = 26
+groups = Array[ExtResource("3_group")]([SubResource("Wave26_runner"), SubResource("Wave26_climber")])
+
+[sub_resource type="Resource" id="Wave27_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 8
+
+[sub_resource type="Resource" id="Wave27_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 2
+
+[sub_resource type="Resource" id="Wave27_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 12
+
+[sub_resource type="Resource" id="Wave27"]
+resource_name = "27: Shields under a bubble"
+script = ExtResource("2_piece")
+wave = 27
+groups = Array[ExtResource("3_group")]([SubResource("Wave27_shield_bearer"), SubResource("Wave27_warden"), SubResource("Wave27_grunt")])
+
+[sub_resource type="Resource" id="Wave28_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 34
+
+[sub_resource type="Resource" id="Wave28_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 10
+
+[sub_resource type="Resource" id="Wave28"]
+resource_name = "28: Air raid"
+script = ExtResource("2_piece")
+wave = 28
+groups = Array[ExtResource("3_group")]([SubResource("Wave28_flier"), SubResource("Wave28_grunt")])
+
+[sub_resource type="Resource" id="Wave29_supply_cart"]
+script = ExtResource("3_group")
+kind = ExtResource("11_supply_cart")
+count = 4
+
+[sub_resource type="Resource" id="Wave29_sapper"]
+script = ExtResource("3_group")
+kind = ExtResource("13_sapper")
+count = 8
+
+[sub_resource type="Resource" id="Wave29_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 12
+
+[sub_resource type="Resource" id="Wave29"]
+resource_name = "29: Supply train"
+script = ExtResource("2_piece")
+wave = 29
+groups = Array[ExtResource("3_group")]([SubResource("Wave29_supply_cart"), SubResource("Wave29_sapper"), SubResource("Wave29_grunt")])
+
+[sub_resource type="Resource" id="Wave30_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 4
+
+[sub_resource type="Resource" id="Wave30_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 4
+
+[sub_resource type="Resource" id="Wave30_ogre"]
+script = ExtResource("3_group")
+kind = ExtResource("14_ogre")
+count = 1
+
+[sub_resource type="Resource" id="Wave30_bodyguard"]
+script = ExtResource("3_group")
+kind = ExtResource("16_bodyguard")
+count = 5
+
+[sub_resource type="Resource" id="Wave30"]
+resource_name = "30: Ogre, guards and healers"
+script = ExtResource("2_piece")
+wave = 30
+groups = Array[ExtResource("3_group")]([SubResource("Wave30_brute"), SubResource("Wave30_healer"), SubResource("Wave30_ogre"), SubResource("Wave30_bodyguard")])
+
+[sub_resource type="Resource" id="Wave31_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 70
+
+[sub_resource type="Resource" id="Wave31"]
+resource_name = "31: A breather: a big crowd"
+script = ExtResource("2_piece")
+wave = 31
+groups = Array[ExtResource("3_group")]([SubResource("Wave31_grunt")])
+
+[sub_resource type="Resource" id="Wave32_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 8
+
+[sub_resource type="Resource" id="Wave32_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 28
+
+[sub_resource type="Resource" id="Wave32"]
+resource_name = "32: Runners past the shields"
+script = ExtResource("2_piece")
+wave = 32
+groups = Array[ExtResource("3_group")]([SubResource("Wave32_shield_bearer"), SubResource("Wave32_runner")])
+
+[sub_resource type="Resource" id="Wave33_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 16
+
+[sub_resource type="Resource" id="Wave33_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 4
+
+[sub_resource type="Resource" id="Wave33"]
+resource_name = "33: Brutes and wardens"
+script = ExtResource("2_piece")
+wave = 33
+groups = Array[ExtResource("3_group")]([SubResource("Wave33_brute"), SubResource("Wave33_warden")])
+
+[sub_resource type="Resource" id="Wave34_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 45
+
+[sub_resource type="Resource" id="Wave34_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 10
+
+[sub_resource type="Resource" id="Wave34"]
+resource_name = "34: Healed air raid"
+script = ExtResource("2_piece")
+wave = 34
+groups = Array[ExtResource("3_group")]([SubResource("Wave34_flier"), SubResource("Wave34_healer")])
+
+[sub_resource type="Resource" id="Wave35_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 50
+
+[sub_resource type="Resource" id="Wave35_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 7
+
+[sub_resource type="Resource" id="Wave35_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 5
+
+[sub_resource type="Resource" id="Wave35"]
+resource_name = "35: Everyone under bubbles"
+script = ExtResource("2_piece")
+wave = 35
+groups = Array[ExtResource("3_group")]([SubResource("Wave35_grunt"), SubResource("Wave35_shield_bearer"), SubResource("Wave35_warden")])
+
+[sub_resource type="Resource" id="Wave36_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 22
+
+[sub_resource type="Resource" id="Wave36_sapper"]
+script = ExtResource("3_group")
+kind = ExtResource("13_sapper")
+count = 12
+
+[sub_resource type="Resource" id="Wave36"]
+resource_name = "36: A breather"
+script = ExtResource("2_piece")
+wave = 36
+groups = Array[ExtResource("3_group")]([SubResource("Wave36_runner"), SubResource("Wave36_sapper")])
+
+[sub_resource type="Resource" id="Wave37_supply_cart"]
+script = ExtResource("3_group")
+kind = ExtResource("11_supply_cart")
+count = 8
+
+[sub_resource type="Resource" id="Wave37_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 6
+
+[sub_resource type="Resource" id="Wave37_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 16
+
+[sub_resource type="Resource" id="Wave37"]
+resource_name = "37: Supply train with healers"
+script = ExtResource("2_piece")
+wave = 37
+groups = Array[ExtResource("3_group")]([SubResource("Wave37_supply_cart"), SubResource("Wave37_healer"), SubResource("Wave37_grunt")])
+
+[sub_resource type="Resource" id="Wave38_climber"]
+script = ExtResource("3_group")
+kind = ExtResource("12_climber")
+count = 45
+
+[sub_resource type="Resource" id="Wave38_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 24
+
+[sub_resource type="Resource" id="Wave38"]
+resource_name = "38: Over the cliffs and above"
+script = ExtResource("2_piece")
+wave = 38
+groups = Array[ExtResource("3_group")]([SubResource("Wave38_climber"), SubResource("Wave38_flier")])
+
+[sub_resource type="Resource" id="Wave39_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 12
+
+[sub_resource type="Resource" id="Wave39_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 14
+
+[sub_resource type="Resource" id="Wave39"]
+resource_name = "39: Iron and shields"
+script = ExtResource("2_piece")
+wave = 39
+groups = Array[ExtResource("3_group")]([SubResource("Wave39_brute"), SubResource("Wave39_shield_bearer")])
+
+[sub_resource type="Resource" id="Wave40_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 26
+
+[sub_resource type="Resource" id="Wave40_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 8
+
+[sub_resource type="Resource" id="Wave40_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 2
+
+[sub_resource type="Resource" id="Wave40_ogre"]
+script = ExtResource("3_group")
+kind = ExtResource("14_ogre")
+count = 2
+
+[sub_resource type="Resource" id="Wave40_bodyguard"]
+script = ExtResource("3_group")
+kind = ExtResource("16_bodyguard")
+count = 6
+
+[sub_resource type="Resource" id="Wave40"]
+resource_name = "40: Two ogres"
+script = ExtResource("2_piece")
+wave = 40
+groups = Array[ExtResource("3_group")]([SubResource("Wave40_grunt"), SubResource("Wave40_shield_bearer"), SubResource("Wave40_warden"), SubResource("Wave40_ogre"), SubResource("Wave40_bodyguard")])
+
+[sub_resource type="Resource" id="Wave41_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 90
+
+[sub_resource type="Resource" id="Wave41"]
+resource_name = "41: A breather: a bigger crowd"
+script = ExtResource("2_piece")
+wave = 41
+groups = Array[ExtResource("3_group")]([SubResource("Wave41_grunt")])
+
+[sub_resource type="Resource" id="Wave42_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 45
+
+[sub_resource type="Resource" id="Wave42_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 45
+
+[sub_resource type="Resource" id="Wave42"]
+resource_name = "42: Fast ones, high and low"
+script = ExtResource("2_piece")
+wave = 42
+groups = Array[ExtResource("3_group")]([SubResource("Wave42_flier"), SubResource("Wave42_runner")])
+
+[sub_resource type="Resource" id="Wave43_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 18
+
+[sub_resource type="Resource" id="Wave43_supply_cart"]
+script = ExtResource("3_group")
+kind = ExtResource("11_supply_cart")
+count = 6
+
+[sub_resource type="Resource" id="Wave43_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 4
+
+[sub_resource type="Resource" id="Wave43"]
+resource_name = "43: Brutes round the carts"
+script = ExtResource("2_piece")
+wave = 43
+groups = Array[ExtResource("3_group")]([SubResource("Wave43_brute"), SubResource("Wave43_supply_cart"), SubResource("Wave43_warden")])
+
+[sub_resource type="Resource" id="Wave44_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 18
+
+[sub_resource type="Resource" id="Wave44_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 10
+
+[sub_resource type="Resource" id="Wave44_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 24
+
+[sub_resource type="Resource" id="Wave44"]
+resource_name = "44: Shields and healers"
+script = ExtResource("2_piece")
+wave = 44
+groups = Array[ExtResource("3_group")]([SubResource("Wave44_shield_bearer"), SubResource("Wave44_healer"), SubResource("Wave44_grunt")])
+
+[sub_resource type="Resource" id="Wave45_supply_cart"]
+script = ExtResource("3_group")
+kind = ExtResource("11_supply_cart")
+count = 13
+
+[sub_resource type="Resource" id="Wave45_sapper"]
+script = ExtResource("3_group")
+kind = ExtResource("13_sapper")
+count = 18
+
+[sub_resource type="Resource" id="Wave45"]
+resource_name = "45: The great supply train"
+script = ExtResource("2_piece")
+wave = 45
+groups = Array[ExtResource("3_group")]([SubResource("Wave45_supply_cart"), SubResource("Wave45_sapper")])
+
+[sub_resource type="Resource" id="Wave46_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 30
+
+[sub_resource type="Resource" id="Wave46_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 40
+
+[sub_resource type="Resource" id="Wave46"]
+resource_name = "46: A breather"
+script = ExtResource("2_piece")
+wave = 46
+groups = Array[ExtResource("3_group")]([SubResource("Wave46_runner"), SubResource("Wave46_grunt")])
+
+[sub_resource type="Resource" id="Wave47_climber"]
+script = ExtResource("3_group")
+kind = ExtResource("12_climber")
+count = 40
+
+[sub_resource type="Resource" id="Wave47_flier"]
+script = ExtResource("3_group")
+kind = ExtResource("8_flier")
+count = 48
+
+[sub_resource type="Resource" id="Wave47_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 8
+
+[sub_resource type="Resource" id="Wave47"]
+resource_name = "47: Over and above"
+script = ExtResource("2_piece")
+wave = 47
+groups = Array[ExtResource("3_group")]([SubResource("Wave47_climber"), SubResource("Wave47_flier"), SubResource("Wave47_healer")])
+
+[sub_resource type="Resource" id="Wave48_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 14
+
+[sub_resource type="Resource" id="Wave48_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 20
+
+[sub_resource type="Resource" id="Wave48_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 6
+
+[sub_resource type="Resource" id="Wave48"]
+resource_name = "48: Iron, shields and healers"
+script = ExtResource("2_piece")
+wave = 48
+groups = Array[ExtResource("3_group")]([SubResource("Wave48_brute"), SubResource("Wave48_shield_bearer"), SubResource("Wave48_healer")])
+
+[sub_resource type="Resource" id="Wave49_runner"]
+script = ExtResource("3_group")
+kind = ExtResource("5_runner")
+count = 80
+
+[sub_resource type="Resource" id="Wave49_warden"]
+script = ExtResource("3_group")
+kind = ExtResource("15_warden")
+count = 6
+
+[sub_resource type="Resource" id="Wave49_grunt"]
+script = ExtResource("3_group")
+kind = ExtResource("4_grunt")
+count = 20
+
+[sub_resource type="Resource" id="Wave49"]
+resource_name = "49: Before the storm"
+script = ExtResource("2_piece")
+wave = 49
+groups = Array[ExtResource("3_group")]([SubResource("Wave49_runner"), SubResource("Wave49_warden"), SubResource("Wave49_grunt")])
+
+[sub_resource type="Resource" id="Wave50_brute"]
+script = ExtResource("3_group")
+kind = ExtResource("6_brute")
+count = 10
+
+[sub_resource type="Resource" id="Wave50_shield_bearer"]
+script = ExtResource("3_group")
+kind = ExtResource("9_shield_bearer")
+count = 12
+
+[sub_resource type="Resource" id="Wave50_healer"]
+script = ExtResource("3_group")
+kind = ExtResource("10_healer")
+count = 8
+
+[sub_resource type="Resource" id="Wave50_ogre"]
+script = ExtResource("3_group")
+kind = ExtResource("14_ogre")
+count = 3
+
+[sub_resource type="Resource" id="Wave50_bodyguard"]
+script = ExtResource("3_group")
+kind = ExtResource("16_bodyguard")
+count = 9
+
+[sub_resource type="Resource" id="Wave50"]
+resource_name = "50: Three ogres"
+script = ExtResource("2_piece")
+wave = 50
+groups = Array[ExtResource("3_group")]([SubResource("Wave50_brute"), SubResource("Wave50_shield_bearer"), SubResource("Wave50_healer"), SubResource("Wave50_ogre"), SubResource("Wave50_bodyguard")])
 
 [resource]
 script = ExtResource("1_profile")
 kinds = Array[ExtResource("7_kind")]([ExtResource("4_grunt"), ExtResource("5_runner"), ExtResource("6_brute"), ExtResource("8_flier"), ExtResource("9_shield_bearer"), ExtResource("10_healer"), ExtResource("11_supply_cart"), ExtResource("12_climber"), ExtResource("13_sapper"), ExtResource("15_warden")])
-set_pieces = Array[ExtResource("2_piece")]([SubResource("Resource_w1"), SubResource("Resource_w2"), SubResource("Resource_w3"), SubResource("Resource_w4"), SubResource("Resource_w5"), SubResource("Resource_w6"), SubResource("Resource_w7"), SubResource("Resource_w8"), SubResource("Resource_w11"), SubResource("Resource_w14"), SubResource("Resource_w16"), SubResource("Resource_w18"), SubResource("Resource_w19"), SubResource("Resource_w21"), SubResource("Resource_w23")])
+set_pieces = Array[ExtResource("2_piece")]([SubResource("Wave1"), SubResource("Wave2"), SubResource("Wave3"), SubResource("Wave4"), SubResource("Wave5"), SubResource("Wave6"), SubResource("Wave7"), SubResource("Wave8"), SubResource("Wave9"), SubResource("Wave10"), SubResource("Wave11"), SubResource("Wave12"), SubResource("Wave13"), SubResource("Wave14"), SubResource("Wave15"), SubResource("Wave16"), SubResource("Wave17"), SubResource("Wave18"), SubResource("Wave19"), SubResource("Wave20"), SubResource("Wave21"), SubResource("Wave22"), SubResource("Wave23"), SubResource("Wave24"), SubResource("Wave25"), SubResource("Wave26"), SubResource("Wave27"), SubResource("Wave28"), SubResource("Wave29"), SubResource("Wave30"), SubResource("Wave31"), SubResource("Wave32"), SubResource("Wave33"), SubResource("Wave34"), SubResource("Wave35"), SubResource("Wave36"), SubResource("Wave37"), SubResource("Wave38"), SubResource("Wave39"), SubResource("Wave40"), SubResource("Wave41"), SubResource("Wave42"), SubResource("Wave43"), SubResource("Wave44"), SubResource("Wave45"), SubResource("Wave46"), SubResource("Wave47"), SubResource("Wave48"), SubResource("Wave49"), SubResource("Wave50")])
 boss_kind = ExtResource("14_ogre")
+guard_kind = ExtResource("16_bodyguard")

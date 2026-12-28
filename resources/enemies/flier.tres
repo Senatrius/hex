@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
 [ext_resource type="PackedScene" path="res://scenes/flier.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/flier.svg" id="icon"]
 
 [resource]
 script = ExtResource("1_kind")
 display_name = "Flier"
 scene = ExtResource("2_scene")
+icon = ExtResource("icon")
 threat = 1.5
 first_wave = 11
 stickiness = 0.15

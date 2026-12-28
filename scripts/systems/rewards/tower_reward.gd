@@ -17,13 +17,17 @@ func is_available(system: RewardSystem) -> bool:
 	return towers.any(system.tower_builder.is_available)
 
 
+func helped_towers() -> Array[PackedScene]:
+	return towers
+
+
 func on_started(system: RewardSystem) -> void:
-	for tower in system.all_towers():
+	for tower in _towers_of(system):
 		on_tower_added(tower)
 
 
 func on_stopped(system: RewardSystem) -> void:
-	for tower in system.all_towers():
+	for tower in _towers_of(system):
 		if applies_to(tower):
 			tower.remove_mod(mod)
 
@@ -31,6 +35,15 @@ func on_stopped(system: RewardSystem) -> void:
 func on_tower_added(tower: Tower) -> void:
 	if mod != null and applies_to(tower):
 		tower.add_mod(mod)
+
+
+## Those standing, and the ones the placing preview goes by.
+func _towers_of(system: RewardSystem) -> Array[Tower]:
+	var all := system.all_towers()
+	if system.tower_builder != null:
+		for kind in system.tower_builder.kinds:
+			all.append(kind.template)
+	return all
 
 
 func applies_to(tower: Tower) -> bool:

@@ -9,6 +9,10 @@ extends Node3D
 ## The board's own things are on render layer 1 and vanish by the camera not
 ## drawing that layer; the map's are on ZoomScale.MAP_LAYER.
 
+## The icons over a settlement: their height, and how high they are, in tokens.
+const HELPS_HEIGHT := 0.7
+const HELPS_AT := 0.9
+
 @export var camera: RtsCamera
 @export var map: MapGenerator
 @export var road_builder: RoadBuilder
@@ -260,7 +264,7 @@ func _draw_tokens() -> void:
 	for site in map.sites:
 		_want([&"site", site.index], [site.cells.size(), connected.has(site.index),
 				road.captured.has(site.index), site.raided_waves, site.kind_name,
-				site.garrison(), site.reward()],
+				site.garrison(), site.reward(), site.helps.duplicate()],
 				_make_site_token.bind(site, connected.has(site.index)))
 	if settlement_growth != null:
 		for placed in settlement_growth.all_placed():
@@ -321,7 +325,18 @@ func _make_site_token(site: MapSite, connected: bool) -> Token:
 	token.size = site_size * (1.3 if site.is_capital() else 1.0)
 	if not text.is_empty():
 		_add_name(token, text)
+	if not road_builder.network.captured.has(site.index) and not site.helps.is_empty():
+		_add_helps(token, site)
 	return token
+
+
+## The towers its buildings help, in a row above it.
+func _add_helps(token: Token, site: MapSite) -> void:
+	var row := IconRow.of(site.helps)
+	var share := HELPS_HEIGHT * row.get_width() / row.get_height()
+	# Over other places' names: it is what routes are planned by.
+	_add_sprite(token, row, Color.WHITE, Order.TEXT, share)
+	(token.parts[-1] as Sprite3D).offset.y = HELPS_AT * row.get_width() / share
 
 
 func _make_building_token(hex: Vector2i, building: Building, raided: bool) -> Token:

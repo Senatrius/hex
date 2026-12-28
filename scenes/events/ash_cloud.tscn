@@ -1,10 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/icons/events/ash_cloud.svg" id="icon"]
 [ext_resource type="Script" path="res://scripts/systems/events/ash_cloud.gd" id="1_event"]
 
 [node name="AshCloud" type="Node3D"]
 script = ExtResource("1_event")
 display_name = "Ash cloud"
+icon = ExtResource("icon")
+color = Color(0.85, 0.72, 0.62, 1)
 description = "Banks of ash drift over the island and hide the road. Towers under one only see the hexes next to them.
 They never cover everything at once, so guard the road in more than one place. Awake watchtowers see through the ash, and so do all towers once a settlement has a Beacon."
 warning = "The volcano rumbles: an ash cloud is coming after the next wave."

@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/lookout_post.gd" id="1_work"]
+[ext_resource type="Script" path="res://scripts/systems/towers/lookout_point.gd" id="2_point"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_flag"]
+albedo_color = Color(0.85, 0.25, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.3, 0.22, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="Leg"]
+material = SubResource("Mat_wood")
+size = Vector3(0.05, 1.1, 0.05)
+
+[sub_resource type="BoxMesh" id="Floor"]
+material = SubResource("Mat_dark")
+size = Vector3(0.42, 0.05, 0.42)
+
+[sub_resource type="BoxMesh" id="Rail"]
+material = SubResource("Mat_wood")
+size = Vector3(0.42, 0.04, 0.03)
+
+[sub_resource type="BoxMesh" id="Pole"]
+material = SubResource("Mat_dark")
+size = Vector3(0.03, 0.9, 0.03)
+
+[sub_resource type="BoxMesh" id="Flag"]
+material = SubResource("Mat_flag")
+size = Vector3(0.32, 0.2, 0.02)
+
+[node name="LookoutPost" type="Node3D" node_paths=PackedStringArray("point")]
+script = ExtResource("1_work")
+point = NodePath("Point")
+
+[node name="LegA" type="MeshInstance3D" parent="."]
+position = Vector3(0.32, 0.55, -0.14)
+mesh = SubResource("Leg")
+
+[node name="LegB" type="MeshInstance3D" parent="."]
+position = Vector3(0.60, 0.55, -0.14)
+mesh = SubResource("Leg")
+
+[node name="LegC" type="MeshInstance3D" parent="."]
+position = Vector3(0.32, 0.55, 0.14)
+mesh = SubResource("Leg")
+
+[node name="LegD" type="MeshInstance3D" parent="."]
+position = Vector3(0.60, 0.55, 0.14)
+mesh = SubResource("Leg")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+position = Vector3(0.46, 1.1, 0)
+mesh = SubResource("Floor")
+
+[node name="RailA" type="MeshInstance3D" parent="."]
+position = Vector3(0.46, 1.25, -0.2)
+mesh = SubResource("Rail")
+
+[node name="RailB" type="MeshInstance3D" parent="."]
+position = Vector3(0.46, 1.25, 0.2)
+mesh = SubResource("Rail")
+
+[node name="RailC" type="MeshInstance3D" parent="."]
+position = Vector3(0.26, 1.25, 0)
+rotation = Vector3(0, 1.5708, 0)
+mesh = SubResource("Rail")
+
+[node name="RailD" type="MeshInstance3D" parent="."]
+position = Vector3(0.66, 1.25, 0)
+rotation = Vector3(0, 1.5708, 0)
+mesh = SubResource("Rail")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0.60, 1.55, 0.14)
+mesh = SubResource("Pole")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+position = Vector3(0.76, 1.88, 0.14)
+mesh = SubResource("Flag")
+
+[node name="Point" type="Node3D" parent="."]
+script = ExtResource("2_point")

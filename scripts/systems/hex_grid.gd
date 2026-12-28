@@ -59,8 +59,13 @@ static func from_data(data: HexMapData, p_level_count: int, p_hex_size: float, p
 		for col in columns:
 			grid.heights[offset_to_axial(col, row)] = mini(data.get_level(col, row), p_level_count)
 
-	grid.origin = Vector3((rows - 1) * 1.5 * p_hex_size * 0.5, 0.0, (columns - 0.5) * SQRT3 * p_hex_size * 0.5)
+	grid.origin = origin_of(columns, rows, p_hex_size)
 	return grid
+
+
+## The origin that puts the middle of a map that size at zero.
+static func origin_of(columns: int, rows: int, p_hex_size: float) -> Vector3:
+	return Vector3((rows - 1) * 1.5 * p_hex_size * 0.5, 0.0, (columns - 0.5) * SQRT3 * p_hex_size * 0.5)
 
 static func offset_to_axial(col: int, row: int) -> Vector2i:
 	return Vector2i(col - floori(row / 2.0), row)

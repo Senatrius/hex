@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/icons/events/thunderstorm.svg" id="icon"]
 [ext_resource type="Script" path="res://scripts/systems/events/thunderstorm.gd" id="1_event"]
 [ext_resource type="Shader" path="res://assets/shaders/whiteout.gdshader" id="2_shader"]
 [ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="3_noise"]
@@ -22,6 +23,8 @@ rain = ExtResource("4_water")
 gloom = NodePath("Screen/Gloom")
 light = NodePath("Light")
 display_name = "Thunderstorm"
+icon = ExtResource("icon")
+color = Color(1, 0.9, 0.4, 1)
 description = "Rain soaks every enemy: lightning leaps further between them and loses nothing. Fires go out twice as fast and flamethrowers do 25% less.
 Lightning comes down near the road, mostly on high ground. Its hex glows first. It hurts and stuns enemies, and knocks out towers.
 Lightning towers catch bolts within 2 hexes, store them, and send each one through every enemy it can jump to."

@@ -10,6 +10,9 @@ extends Node3D
 @export_multiline var description: String = ""
 ## Said when it is one wave away.
 @export var warning: String = ""
+## White, for marking the waves it is there for.
+@export var icon: Texture2D
+@export var color: Color = Color.WHITE
 
 @export_category("When")
 ## The first wave it is there for. Bosses come every 10th wave, so mind those.
