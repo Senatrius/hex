@@ -43,6 +43,14 @@ func towers_owned() -> Array[PackedScene]:
 	return towers
 
 
+## Every tower there is in the game.
+func all_towers() -> Array[PackedScene]:
+	var towers := starting_towers.duplicate()
+	for island in islands:
+		towers.append_array(island.towers)
+	return towers
+
+
 ## The towers there are to build on `island`: its own can be tried there
 ## before it is won.
 func towers_on(island: Island) -> Array[PackedScene]:

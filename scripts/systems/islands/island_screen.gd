@@ -83,6 +83,8 @@ func _show_results() -> void:
 		_earned.text = "Capitals taken %d of %d\n%s" % [run.wave_spawner.capitals_taken(),
 				run.wave_spawner.capital_count(),
 				"A new record!" if run.is_record else "Your best here is wave %d." % _best_wave()]
+	elif run.won and run.island is BuiltIsland:
+		_earned.text = "This map can be won."
 	elif run.won and run.island.full_renown() == 0:
 		_earned.text = "Those are the basics. The other islands are waiting."
 	elif run.won:
@@ -173,6 +175,6 @@ func _build_ui() -> void:
 	again.pressed.connect(_start_over)
 	buttons.add_child(again)
 	var leave := Button.new()
-	leave.text = "To the sea map"
+	leave.text = "Back to the builder" if run.island is BuiltIsland else "To the sea map"
 	leave.pressed.connect(save.leave)
 	buttons.add_child(leave)

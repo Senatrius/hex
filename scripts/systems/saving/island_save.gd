@@ -51,11 +51,11 @@ func save() -> Error:
 	return error
 
 
-## Saves the game and goes to the sea map; stays if it couldn't be saved.
+## Saves the game and leaves the island; stays if it couldn't be saved.
 func leave() -> Error:
 	var error := save()
 	if error == OK:
-		IslandScene.back_to_sea(get_tree())
+		IslandScene.leave(get_tree())
 	return error
 
 

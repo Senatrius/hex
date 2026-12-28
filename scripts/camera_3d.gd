@@ -130,7 +130,7 @@ func _ready() -> void:
 			InputMap.action_add_event(action, key)
 	_start_from_current_view()
 	if start_over_island and _grid() != null:
-		_start_over_island()
+		go_over_island()
 
 
 ## Works out focus, yaw, pitch and distance from the transform set in the
@@ -154,7 +154,8 @@ func _start_from_current_view() -> void:
 	_apply()
 
 
-func _start_over_island() -> void:
+## Goes to where it sees the most, over the middle of the island.
+func go_over_island() -> void:
 	var grid := _grid()
 	var middle := Vector3.ZERO
 	var count := 0
@@ -162,7 +163,13 @@ func _start_over_island() -> void:
 		if grid.get_height(hex) > 0:
 			middle += grid.axial_to_world(hex)
 			count += 1
-	focus = _clamp_to_map(map.global_transform * (middle / maxi(count, 1)))
+	if count > 0:
+		middle /= count
+	else:
+		# Nothing but sea: the middle of that.
+		_clamp_to_map(focus)  # Finds _bounds.
+		middle = Vector3(_bounds.get_center().x, 0.0, _bounds.get_center().y)
+	focus = _clamp_to_map(map.global_transform * middle)
 	focus.y = _ground_height(focus)
 	distance = max_distance
 	_target_focus = focus

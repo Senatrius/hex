@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/mapbuilder/map_builder.gd" id="1_builder"]
+[ext_resource type="Script" path="res://scripts/systems/mapbuilder/map_builder_panel.gd" id="2_panel"]
+[ext_resource type="Script" path="res://scripts/camera_3d.gd" id="3_camera"]
+[ext_resource type="Resource" path="res://resources/map_builder/settings.tres" id="4_settings"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="5_map"]
+
+[sub_resource type="Environment" id="Environment_sea"]
+background_mode = 1
+background_color = Color(0.07, 0.24, 0.42, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.82, 0.95, 1)
+ambient_light_energy = 0.55
+
+[node name="MapBuilder" type="Node3D" node_paths=PackedStringArray("camera", "sun", "sky", "panel")]
+script = ExtResource("1_builder")
+settings = ExtResource("4_settings")
+map_scene = ExtResource("5_map")
+camera = NodePath("Camera3D")
+sun = NodePath("DirectionalLight3D")
+sky = NodePath("WorldEnvironment")
+panel = NodePath("Panel")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sea")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.615661, 0.585606, -0.527282, 0, 0.669131, 0.743145, 0.788011, -0.457526, 0.411958, 0, 0, 0)
+light_color = Color(1, 0.95, 0.84, 1)
+shadow_enabled = true
+shadow_opacity = 0.75
+directional_shadow_max_distance = 420.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
+fov = 39.8
+script = ExtResource("3_camera")
+edge_margin = 8
+max_distance = 480.0
+strategy_map = false
+
+[node name="Panel" type="CanvasLayer" parent="."]
+script = ExtResource("2_panel")

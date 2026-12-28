@@ -32,10 +32,14 @@ static func play(tree: SceneTree, chosen: Island) -> void:
 	tree.change_scene_to_file(PATH)
 
 
-## Leaves the current scene for the sea map.
-static func back_to_sea(tree: SceneTree) -> void:
+## Leaves the island for where the player came from: the map builder for a map
+## tried out there, otherwise the sea map.
+static func leave(tree: SceneTree) -> void:
 	tree.paused = false
-	tree.change_scene_to_file(SEA_MAP_PATH)
+	if last_played is BuiltIsland:
+		MapBuilder.enter(tree)
+	else:
+		tree.change_scene_to_file(SEA_MAP_PATH)
 
 
 # Parents enter the tree before their children are ready.

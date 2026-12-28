@@ -107,6 +107,23 @@ func set_levels(changes: Dictionary) -> void:
 		emit_changed()
 
 
+## Another map painted the same. (duplicate() would share the cells, so painting
+## one would paint both.)
+func copy() -> HexMapData:
+	var other := HexMapData.new()
+	other.become(self)
+	return other
+
+
+## Takes over everything painted on `other`.
+func become(other: HexMapData) -> void:
+	width = other.width
+	height = other.height
+	levels = other.levels.duplicate()
+	features = other.features.duplicate()
+	regions = other.regions.duplicate()
+
+
 ## A map sampled from a greyscale image the way heightmaps always were: each
 ## cell takes the pixel at its spot, black = 0 (water), white = level_count.
 static func from_image(image: Image, columns: int, rows: int, level_count: int) -> HexMapData:

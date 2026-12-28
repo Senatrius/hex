@@ -7,24 +7,6 @@ signal paint_mode_toggled(on: bool)
 signal build_requested
 signal live_toggled(on: bool)
 
-enum Mode { SET, RAISE, LOWER, FLATTEN, SMOOTH, MOUNTAIN, VALLEY, ERODE, FEATURE, REGION }
-
-## What each tool does, shown under the tool list.
-const MODE_HELP := {
-	Mode.SET: "Sets every hex under the brush to Level.",
-	Mode.RAISE: "Raises every hex under the brush by 1, once per stroke.",
-	Mode.LOWER: "Lowers every hex under the brush by 1, once per stroke.",
-	Mode.FLATTEN: "Sets hexes to the level of the hex the stroke started on.",
-	Mode.SMOOTH: "Evens out each hex towards its neighbours. Drag over an area to soften it.",
-	Mode.MOUNTAIN: "Raises the brush to Level with slopes all around it, never lowering anything. Drag for a ridge.",
-	Mode.VALLEY: "Lowers the brush to Level with slopes all around it, never raising anything. Drag for a valley or river bed.",
-	Mode.ERODE: "Wears cliffs down: each cliff top under the brush gives one level to the hex below it. Drag over an area again to keep eroding.",
-	Mode.FEATURE: "Paints the chosen feature (settlements, treasure, landmarks...) on hexes, or clears it with None. Leaves levels alone.",
-	Mode.REGION: "Paints the chosen feature (forest, desert, tundra...) on hexes, or clears it with None. Leaves levels alone."
-}
-
-const MAX_BRUSH_SIZE := 12
-
 var level: int:
 	get:
 		return int(_level.value)
@@ -35,10 +17,10 @@ var brush_size: int:
 	get:
 		return int(_size.value)
 	set(value):
-		_size.value = clampi(value, 1, MAX_BRUSH_SIZE)
-var mode: Mode:
+		_size.value = clampi(value, 1, MapBrush.MAX_SIZE)
+var mode: MapBrush.Mode:
 	get:
-		return _mode.get_selected_id() as Mode
+		return _mode.get_selected_id() as MapBrush.Mode
 	set(value):
 		_mode.select(_mode.get_item_index(value))
 		_on_mode_selected(_mode.selected)
@@ -100,16 +82,8 @@ func _init() -> void:
 	add_child(_live)
 
 	_mode = OptionButton.new()
-	_mode.add_item("Set level", Mode.SET)
-	_mode.add_item("Raise by 1", Mode.RAISE)
-	_mode.add_item("Lower by 1", Mode.LOWER)
-	_mode.add_item("Flatten", Mode.FLATTEN)
-	_mode.add_item("Smooth", Mode.SMOOTH)
-	_mode.add_item("Mountain", Mode.MOUNTAIN)
-	_mode.add_item("Valley", Mode.VALLEY)
-	_mode.add_item("Erode", Mode.ERODE)
-	_mode.add_item("Feature", Mode.FEATURE)
-	_mode.add_item("Region", Mode.REGION)
+	for any_mode in MapBrush.MODE_NAMES:
+		_mode.add_item(MapBrush.MODE_NAMES[any_mode], any_mode)
 	_mode.item_selected.connect(_on_mode_selected)
 	add_child(_mode)
 
@@ -119,7 +93,7 @@ func _init() -> void:
 	add_child(_mode_help)
 
 	_level = _spin_row("Level", 0, 1, "0 is water. Ctrl+click a hex to pick its level.")
-	_size = _spin_row("Brush size", 1, MAX_BRUSH_SIZE,
+	_size = _spin_row("Brush size", 1, MapBrush.MAX_SIZE,
 			"1 is a single hex. For Mountain and Valley, the size of the flat top or floor.\n[ and ] change it while painting.")
 	_size.value = 2
 	_feature = OptionButton.new()
@@ -179,7 +153,7 @@ func set_map(map: MapGenerator) -> void:
 			var item := map.regions[i]
 			_region.add_item(item.display_name if item != null else "(empty)", i + 1)
 
-		_region.select(maxi(_region.get_item_index(chosen_region), 0))
+		_feature.select(maxi(_feature.get_item_index(chosen_feature), 0))
 		_region.select(maxi(_region.get_item_index(chosen_region), 0))
 	_status.text = ""
 
@@ -194,12 +168,12 @@ func show_status(text: String) -> void:
 
 
 func _on_mode_selected(index: int) -> void:
-	var selected := _mode.get_item_id(index) as Mode
-	_mode_help.text = MODE_HELP[selected]
-	var sloped := selected == Mode.MOUNTAIN or selected == Mode.VALLEY
-	_level.get_parent().visible = selected == Mode.SET or sloped
-	_feature.visible = selected == Mode.FEATURE
-	_region.visible = selected == Mode.REGION
+	var selected := _mode.get_item_id(index) as MapBrush.Mode
+	_mode_help.text = MapBrush.MODE_HELP[selected]
+	var sloped := MapBrush.is_sloped(selected)
+	_level.get_parent().visible = MapBrush.uses_level(selected)
+	_feature.visible = selected == MapBrush.Mode.FEATURE
+	_region.visible = selected == MapBrush.Mode.REGION
 	_steepness.get_parent().visible = sloped
 	_roughness.get_parent().visible = sloped
 

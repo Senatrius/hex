@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="MapBuilderSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/mapbuilder/map_builder_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="2_biome"]
+[ext_resource type="Script" path="res://scripts/systems/endless/map_size.gd" id="3_size"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark_kind.gd" id="4_kind"]
+[ext_resource type="Resource" path="res://resources/endless/green.tres" id="green"]
+[ext_resource type="Resource" path="res://resources/map_builder/alpine.tres" id="alpine"]
+[ext_resource type="Resource" path="res://resources/map_builder/reef.tres" id="reef"]
+[ext_resource type="Resource" path="res://resources/endless/snow.tres" id="snow"]
+[ext_resource type="Resource" path="res://resources/endless/storm.tres" id="storm"]
+[ext_resource type="Resource" path="res://resources/endless/volcano.tres" id="volcano"]
+[ext_resource type="Resource" path="res://resources/landmarks/chest.tres" id="lm_chest"]
+[ext_resource type="Resource" path="res://resources/landmarks/grove.tres" id="lm_grove"]
+[ext_resource type="Resource" path="res://resources/landmarks/lightning_pylon.tres" id="lm_lightning_pylon"]
+[ext_resource type="Resource" path="res://resources/landmarks/loose_cliff.tres" id="lm_loose_cliff"]
+[ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
+[ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
+[ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
+[ext_resource type="Resource" path="res://resources/waves/default.tres" id="waves"]
+
+[sub_resource type="Resource" id="small"]
+script = ExtResource("3_size")
+id = &"small"
+display_name = "Small"
+hexes = 48
+capitals = 1
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("3_size")
+id = &"medium"
+display_name = "Medium"
+hexes = 64
+capitals = 1
+
+[sub_resource type="Resource" id="large"]
+script = ExtResource("3_size")
+id = &"large"
+display_name = "Large"
+hexes = 96
+capitals = 1
+
+[resource]
+script = ExtResource("1_settings")
+lands = Array[ExtResource("2_biome")]([ExtResource("green"), ExtResource("alpine"), ExtResource("reef"), ExtResource("snow"), ExtResource("storm"), ExtResource("volcano")])
+sizes = Array[ExtResource("3_size")]([SubResource("small"), SubResource("medium"), SubResource("large")])
+landmarks = Array[ExtResource("4_kind")]([ExtResource("lm_chest"), ExtResource("lm_grove"), ExtResource("lm_lightning_pylon"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_toll_booth"), ExtResource("lm_watchtower")])
+waves = ExtResource("waves")

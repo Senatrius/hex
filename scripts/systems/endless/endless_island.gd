@@ -21,11 +21,7 @@ func _init(p_biome: Biome = null, p_size: MapSize = null, p_seed := "", p_waves:
 	map_seed = p_seed
 	id = ID
 	display_name = "%s %s" % [biome.display_name, map_seed]
-	top_level = biome.top_level
-	look = biome.look
-	has_smoke = biome.has_smoke
-	event = biome.event
-	buildings = biome.buildings
+	biome.give_to(self)
 	# The same map always has the same waves, another one others.
 	waves = p_waves.duplicate()
 	waves.wave_seed = hash([biome.id, map_seed])

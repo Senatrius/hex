@@ -405,6 +405,8 @@ func _apply_pending() -> void:
 		return
 	var terrain_chunks := {}
 	var feature_chunks := {}
+	var touched: Array[Vector2i] = []
+	touched.assign(_pending_features.keys() + _pending_cells.keys())
 	for hex: Vector2i in _pending_features:
 		feature_chunks[_chunk_of(hex)] = true
 		# Region scenery thins out towards a region's edge, so neighbours
@@ -438,10 +440,11 @@ func _apply_pending() -> void:
 	_update_regions()
 	for hex in _update_farmland():
 		feature_chunks[_chunk_of(hex)] = true
+		touched.append(hex)
 	var feature_list: Array[Vector2i] = []
 	feature_list.assign(feature_chunks.keys())
 	_build_features(feature_list)
-	_board_cells.update(grid, ground_at)
+	_board_cells.change(grid, ground_at, touched)
 
 
 ## Finds the settlements (hexes painted with a site feature that
@@ -451,7 +454,7 @@ func _update_sites() -> void:
 	site_cells.clear()
 	landmarks.clear()
 	if map_data != null:
-		for hex: Vector2i in grid.heights:
+		for hex in _painted_hexes(map_data.features):
 			var painted := _feature(_feature_id(hex))
 			if painted != null and painted.site == HexFeature.Site.LANDMARK:
 				landmarks[hex] = painted
@@ -653,6 +656,17 @@ func _region_id(hex: Vector2i) -> int:
 	var offset := HexGrid.axial_to_offset(hex)
 	return map_data.get_region(offset.x, offset.y)
 
+## The hexes with anything on them in `layer` (map_data's features or regions),
+## row by row.
+func _painted_hexes(layer: PackedByteArray) -> Array[Vector2i]:
+	var hexes: Array[Vector2i] = []
+	for index in layer.size():
+		if layer[index] != 0:
+			@warning_ignore("integer_division")
+			hexes.append(HexGrid.offset_to_axial(index % map_data.width, index / map_data.width))
+	return hexes
+
+
 ## The feature with this id, or null for none.
 func _feature(feature_id: int) -> HexFeature:
 	return features[feature_id - 1] if feature_id > 0 and feature_id <= features.size() else null
@@ -673,7 +687,7 @@ func _update_regions() -> void:
 	map_regions.clear()
 	region_cells.clear()
 	if map_data != null:
-		for hex: Vector2i in grid.heights:
+		for hex in _painted_hexes(map_data.regions):
 			if region_cells.has(hex):
 				continue
 			var id := _region_id(hex)

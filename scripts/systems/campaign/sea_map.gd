@@ -204,6 +204,11 @@ func _build_ui() -> void:
 		logs.focus_mode = Control.FOCUS_NONE
 		logs.pressed.connect(RunLog.open_folder)
 		debug.add_child(logs)
+		var builder := Button.new()
+		builder.text = "Map builder"
+		builder.focus_mode = Control.FOCUS_NONE
+		builder.pressed.connect(func() -> void: MapBuilder.enter(get_tree()))
+		debug.add_child(builder)
 		var everything := CheckButton.new()
 		everything.text = "Try everything (debug)"
 		everything.focus_mode = Control.FOCUS_NONE
