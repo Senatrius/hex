@@ -13,6 +13,15 @@ var _flight_time := 0.0
 var _time := 0.0
 
 
+## Flies to `to` (global space), whoever is there by then.
+func lob(to: Vector3, p_damage: float, p_splash_radius: float) -> void:
+	damage = p_damage
+	splash_radius = p_splash_radius
+	_from = global_position
+	_to = to
+	_flight_time = maxf(_from.distance_to(_to) / (speed * cell_length), 0.05)
+
+
 func launch(target: Enemy, p_damage: float, p_splash_radius: float = 0.0) -> void:
 	_target = target
 	damage = p_damage

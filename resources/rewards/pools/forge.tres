@@ -12,6 +12,8 @@
 [ext_resource type="Resource" path="res://resources/buildings/powder_mill.tres" id="b_powder_mill"]
 [ext_resource type="Resource" path="res://resources/buildings/overcharge_coil.tres" id="b_overcharge_coil"]
 [ext_resource type="Resource" path="res://resources/buildings/static_works.tres" id="b_static_works"]
+[ext_resource type="Resource" path="res://resources/buildings/shot_foundry.tres" id="b_shot_foundry"]
+[ext_resource type="Resource" path="res://resources/buildings/bellows_house.tres" id="b_bellows_house"]
 [ext_resource type="PackedScene" path="res://scenes/towns/smithy.tscn" id="landmark"]
 
 [sub_resource type="Resource" id="Resource_supply"]
@@ -22,5 +24,5 @@ armour = 2.0
 script = ExtResource("1_pool")
 display_name = "Forge"
 landmark = ExtResource("landmark")
-buildings = Array[ExtResource("2_building")]([ExtResource("b_fletcher"), ExtResource("b_powder_mill"), ExtResource("b_grindstone"), ExtResource("b_chain_maker"), ExtResource("b_oil_press"), ExtResource("b_copper_works"), ExtResource("b_drill_yard"), ExtResource("b_overcharge_coil"), ExtResource("b_static_works")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_fletcher"), ExtResource("b_powder_mill"), ExtResource("b_grindstone"), ExtResource("b_chain_maker"), ExtResource("b_oil_press"), ExtResource("b_copper_works"), ExtResource("b_drill_yard"), ExtResource("b_overcharge_coil"), ExtResource("b_static_works"), ExtResource("b_shot_foundry"), ExtResource("b_bellows_house")])
 supply = SubResource("Resource_supply")

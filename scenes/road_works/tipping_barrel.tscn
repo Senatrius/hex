@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/tipping_barrel.gd" id="1_work"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.32, 0.34, 0.38, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wet"]
+albedo_color = Color(0.3, 0.6, 0.85, 1)
+
+[sub_resource type="BoxMesh" id="Post"]
+material = SubResource("Mat_wood")
+size = Vector3(0.09, 1.15, 0.09)
+
+[sub_resource type="BoxMesh" id="Axle"]
+material = SubResource("Mat_iron")
+size = Vector3(1.05, 0.05, 0.05)
+
+[sub_resource type="CylinderMesh" id="Tub"]
+material = SubResource("Mat_wood")
+top_radius = 0.27
+bottom_radius = 0.22
+height = 0.44
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Hoop"]
+material = SubResource("Mat_iron")
+top_radius = 0.27
+bottom_radius = 0.265
+height = 0.05
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Spill"]
+material = SubResource("Mat_wet")
+top_radius = 0.75
+bottom_radius = 0.75
+height = 0.02
+radial_segments = 14
+
+[node name="TippingBarrel" type="Node3D" node_paths=PackedStringArray("barrel", "liquid")]
+script = ExtResource("1_work")
+barrel = NodePath("Barrel")
+liquid = NodePath("Liquid")
+trigger_cells = 0.3
+
+[node name="PostL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.57, 0)
+mesh = SubResource("Post")
+
+[node name="PostR" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.57, 0)
+mesh = SubResource("Post")
+
+[node name="Axle" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.1, 0)
+mesh = SubResource("Axle")
+
+[node name="Barrel" type="Node3D" parent="."]
+position = Vector3(0, 1.1, 0)
+
+[node name="Tub" type="MeshInstance3D" parent="Barrel"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("Tub")
+
+[node name="Hoop" type="MeshInstance3D" parent="Barrel"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("Hoop")
+
+[node name="Liquid" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.03, 0)
+visible = false
+mesh = SubResource("Spill")
+

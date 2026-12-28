@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/turning_plate.gd" id="1_work"]
+[ext_resource type="Script" path="res://scripts/systems/towers/deflector.gd" id="2_part"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_steel"]
+albedo_color = Color(0.7, 0.73, 0.78, 1)
+metallic = 0.7
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.9, 0.7, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="Post"]
+material = SubResource("Mat_wood")
+size = Vector3(0.09, 0.95, 0.09)
+
+[sub_resource type="BoxMesh" id="Beam"]
+material = SubResource("Mat_wood")
+size = Vector3(1.05, 0.08, 0.1)
+
+[sub_resource type="BoxMesh" id="Plate"]
+material = SubResource("Mat_steel")
+size = Vector3(0.62, 0.3, 0.05)
+
+[sub_resource type="BoxMesh" id="Rim"]
+material = SubResource("Mat_gold")
+size = Vector3(0.66, 0.05, 0.08)
+
+[node name="TurningPlate" type="Node3D" node_paths=PackedStringArray("deflector")]
+script = ExtResource("1_work")
+deflector = NodePath("Deflector")
+
+[node name="PostL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.47, 0)
+mesh = SubResource("Post")
+
+[node name="PostR" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.47, 0)
+mesh = SubResource("Post")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.95, 0)
+mesh = SubResource("Beam")
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.75, 0)
+rotation = Vector3(0, 0.5236, 0)
+mesh = SubResource("Plate")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.59, 0)
+rotation = Vector3(0, 0.5236, 0)
+mesh = SubResource("Rim")
+
+[node name="Deflector" type="Node3D" parent="."]
+script = ExtResource("2_part")
+position = Vector3(0, 0, 0)
+

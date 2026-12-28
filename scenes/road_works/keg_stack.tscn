@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/keg_stack.gd" id="1_work"]
+[ext_resource type="Script" path="res://scripts/systems/towers/powder_keg.gd" id="2_part"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.32, 0.34, 0.38, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_red"]
+albedo_color = Color(0.75, 0.2, 0.15, 1)
+
+[sub_resource type="CylinderMesh" id="Barrel"]
+material = SubResource("Mat_wood")
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.3
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="Hoop"]
+material = SubResource("Mat_iron")
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.05
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="Mark"]
+material = SubResource("Mat_red")
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.32
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="Pallet"]
+material = SubResource("Mat_wood")
+size = Vector3(0.42, 0.05, 0.72)
+
+[node name="KegStack" type="Node3D" node_paths=PackedStringArray("keg")]
+script = ExtResource("1_work")
+keg = NodePath("Keg")
+
+[node name="Pallet" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.025, 0)
+mesh = SubResource("Pallet")
+
+[node name="Keg" type="Node3D" parent="."]
+script = ExtResource("2_part")
+position = Vector3(0.48, 0, 0)
+
+[node name="Barrel0" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, -0.2)
+mesh = SubResource("Barrel")
+
+[node name="Hoop0" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.25, -0.2)
+mesh = SubResource("Hoop")
+
+[node name="Mark0" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, -0.2)
+mesh = SubResource("Mark")
+
+[node name="Barrel1" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, 0.08)
+mesh = SubResource("Barrel")
+
+[node name="Hoop1" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.25, 0.08)
+mesh = SubResource("Hoop")
+
+[node name="Mark1" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, 0.08)
+mesh = SubResource("Mark")
+
+[node name="Barrel2" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, 0.33999999999999997)
+mesh = SubResource("Barrel")
+
+[node name="Hoop2" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.25, 0.33999999999999997)
+mesh = SubResource("Hoop")
+
+[node name="Mark2" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.2, 0.33999999999999997)
+mesh = SubResource("Mark")
+
+[node name="Barrel3" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.5, -0.06)
+mesh = SubResource("Barrel")
+
+[node name="Hoop3" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.55, -0.06)
+mesh = SubResource("Hoop")
+
+[node name="Mark3" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.5, -0.06)
+mesh = SubResource("Mark")
+
+[node name="Barrel4" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.5, 0.2)
+mesh = SubResource("Barrel")
+
+[node name="Hoop4" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.55, 0.2)
+mesh = SubResource("Hoop")
+
+[node name="Mark4" type="MeshInstance3D" parent="Keg"]
+position = Vector3(0.0, 0.5, 0.2)
+mesh = SubResource("Mark")
+

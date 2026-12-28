@@ -54,6 +54,11 @@
 [ext_resource type="Resource" path="res://resources/road_works/lookout_post.tres" id="rw_lookout_post"]
 [ext_resource type="Resource" path="res://resources/road_works/alarm_bell.tres" id="rw_alarm_bell"]
 [ext_resource type="Resource" path="res://resources/road_works/sluice.tres" id="rw_sluice"]
+[ext_resource type="Resource" path="res://resources/road_works/keg_stack.tres" id="rw_keg_stack"]
+[ext_resource type="Resource" path="res://resources/road_works/fire_arch.tres" id="rw_fire_arch"]
+[ext_resource type="Resource" path="res://resources/road_works/tipping_barrel.tres" id="rw_tipping_barrel"]
+[ext_resource type="Resource" path="res://resources/road_works/iron_post.tres" id="rw_iron_post"]
+[ext_resource type="Resource" path="res://resources/road_works/turning_plate.tres" id="rw_turning_plate"]
 [ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
 [ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
 [ext_resource type="Script" path="res://scripts/systems/wave_meter.gd" id="wave_meter"]
@@ -189,7 +194,7 @@ road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
 settlement_growth = NodePath("../SettlementGrowth")
-kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines"), ExtResource("rw_rebound"), ExtResource("rw_storm_rod"), ExtResource("rw_lookout_post"), ExtResource("rw_alarm_bell"), ExtResource("rw_sluice")])
+kinds = Array[ExtResource("23_work")]([ExtResource("rw_drop_gate"), ExtResource("rw_war_drum"), ExtResource("rw_branding_stones"), ExtResource("rw_trapdoor"), ExtResource("rw_snare_lines"), ExtResource("rw_rebound"), ExtResource("rw_storm_rod"), ExtResource("rw_lookout_post"), ExtResource("rw_alarm_bell"), ExtResource("rw_sluice"), ExtResource("rw_keg_stack"), ExtResource("rw_fire_arch"), ExtResource("rw_tipping_barrel"), ExtResource("rw_iron_post"), ExtResource("rw_turning_plate")])
 
 [node name="GameSpeed" type="Node" parent="." unique_id=718159281]
 script = ExtResource("27_speed")

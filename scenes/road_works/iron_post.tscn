@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/iron_post.gd" id="1_work"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.32, 0.34, 0.38, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.2, 0.2, 0.23, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.9, 0.7, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="Base"]
+material = SubResource("Mat_dark")
+top_radius = 0.15
+bottom_radius = 0.2
+height = 0.14
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Shaft"]
+material = SubResource("Mat_iron")
+top_radius = 0.08
+bottom_radius = 0.1
+height = 0.95
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Plate"]
+material = SubResource("Mat_iron")
+size = Vector3(0.05, 0.34, 0.3)
+
+[sub_resource type="SphereMesh" id="Knob"]
+material = SubResource("Mat_gold")
+radius = 0.1
+height = 0.2
+radial_segments = 8
+rings = 4
+
+[node name="IronPost" type="Node3D"]
+script = ExtResource("1_work")
+
+[node name="Base0" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.07, 0)
+mesh = SubResource("Base")
+
+[node name="Shaft0" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.55, 0)
+mesh = SubResource("Shaft")
+
+[node name="Plate0" type="MeshInstance3D" parent="."]
+position = Vector3(0.38, 0.72, 0)
+mesh = SubResource("Plate")
+
+[node name="Knob0" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 1.07, 0)
+mesh = SubResource("Knob")
+
+[node name="Base1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.07, 0)
+mesh = SubResource("Base")
+
+[node name="Shaft1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.55, 0)
+mesh = SubResource("Shaft")
+
+[node name="Plate1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.38, 0.72, 0)
+mesh = SubResource("Plate")
+
+[node name="Knob1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 1.07, 0)
+mesh = SubResource("Knob")
+

@@ -145,6 +145,12 @@ func _attack() -> bool:
 	return true
 
 
+## Covers `enemy` in its liquid at once, wherever it is.
+func douse(enemy: Enemy) -> void:
+	_update_spray()
+	_coat(enemy, 1.0)
+
+
 ## The spray as the tower's stats are now.
 func _update_spray() -> void:
 	_spray.liquid = liquid

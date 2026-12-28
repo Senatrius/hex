@@ -13,6 +13,8 @@
 [ext_resource type="Resource" path="res://resources/buildings/landslide_yard.tres" id="b_landslide_yard"]
 [ext_resource type="Resource" path="res://resources/buildings/dredgers_yard.tres" id="b_dredgers_yard"]
 [ext_resource type="Resource" path="res://resources/buildings/shark_pool.tres" id="b_shark_pool"]
+[ext_resource type="Resource" path="res://resources/buildings/pump_house.tres" id="b_pump_house"]
+[ext_resource type="Resource" path="res://resources/buildings/cooperage.tres" id="b_cooperage"]
 [ext_resource type="PackedScene" path="res://scenes/towns/workshop.tscn" id="landmark"]
 
 [sub_resource type="Resource" id="Resource_supply"]
@@ -23,5 +25,5 @@ shield = 8.0
 script = ExtResource("1_pool")
 display_name = "Workshop"
 landmark = ExtResource("landmark")
-buildings = Array[ExtResource("2_building")]([ExtResource("b_spike_maker"), ExtResource("b_quarry"), ExtResource("b_salvage_yard"), ExtResource("b_toll_gate"), ExtResource("b_bridge_rigging"), ExtResource("b_surveyor"), ExtResource("b_snowball_mill"), ExtResource("b_landslide_yard"), ExtResource("b_dredgers_yard"), ExtResource("b_shark_pool")])
+buildings = Array[ExtResource("2_building")]([ExtResource("b_spike_maker"), ExtResource("b_quarry"), ExtResource("b_salvage_yard"), ExtResource("b_toll_gate"), ExtResource("b_bridge_rigging"), ExtResource("b_surveyor"), ExtResource("b_snowball_mill"), ExtResource("b_landslide_yard"), ExtResource("b_dredgers_yard"), ExtResource("b_shark_pool"), ExtResource("b_pump_house"), ExtResource("b_cooperage")])
 supply = SubResource("Resource_supply")

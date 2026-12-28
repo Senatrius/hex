@@ -35,6 +35,9 @@ extends Tower
 @export_group("")
 
 var _flame_left := 0.0
+## Seconds each enemy in its flames has been there, by instance id (see
+## FlameMod).
+var _heated: Dictionary[int, float] = {}
 var _scorch: CellFires
 
 
@@ -96,6 +99,7 @@ func heat_at(point: Vector3) -> float:
 
 func _attack() -> bool:
 	var targets := find_targets(1 << 16)
+	_heat_up(targets)
 	if targets.is_empty():
 		return false
 	var afterburn_dps := damage / maxf(fire_interval, 0.01) * afterburn_share
@@ -106,11 +110,38 @@ func _attack() -> bool:
 		if smoke_slow < 1.0:
 			enemy.slow(smoke_slow, fire_interval + 0.1)
 		# Many weak hits: armour all but stops it. The fire it leaves burns on.
-		enemy.take_damage(damage, damage_type, true, tally)
+		enemy.take_damage(damage * _heat_factor(enemy), damage_type, true, tally)
 	if scorch_seconds > 0.0:
 		_scorch_road()
 	_flame_left = flame_linger
 	return true
+
+
+## Counts how long everyone has been in its flames; whoever got out has cooled
+## down.
+func _heat_up(targets: Array[Enemy]) -> void:
+	var heated: Dictionary[int, float] = {}
+	for enemy in targets:
+		var id := enemy.get_instance_id()
+		heated[id] = _heated.get(id, 0.0) + fire_interval
+	_heated = heated
+
+
+## What the flames' damage to `enemy` is multiplied by for the time it has been
+## in them.
+func _heat_factor(enemy: Enemy) -> float:
+	var factor := 1.0
+	for mod in mods:
+		var bellows := mod as FlameMod
+		if bellows != null:
+			factor = maxf(factor, minf(1.0 + bellows.heat_per_second
+					* _heated.get(enemy.get_instance_id(), 0.0), bellows.most_heat))
+	return factor
+
+
+## Damage per second it does to whoever stays in its flames.
+func flame_dps() -> float:
+	return damage / maxf(fire_interval, 0.01)
 
 
 ## Sets the road cells in its flames alight (or keeps them burning).

@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/road_works/fire_arch.gd" id="1_work"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.36, 0.33, 0.32, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_flame"]
+albedo_color = Color(1, 0.5, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.45, 0.1, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_hot"]
+albedo_color = Color(1, 0.82, 0.3, 1)
+emission_enabled = true
+emission = Color(1, 0.75, 0.25, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="BoxMesh" id="Pillar"]
+material = SubResource("Mat_stone")
+size = Vector3(0.18, 1.0, 0.2)
+
+[sub_resource type="BoxMesh" id="Lintel"]
+material = SubResource("Mat_stone")
+size = Vector3(1.16, 0.16, 0.24)
+
+[sub_resource type="CylinderMesh" id="Big"]
+material = SubResource("Mat_flame")
+top_radius = 0.0
+bottom_radius = 0.1
+height = 0.34
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="Small"]
+material = SubResource("Mat_hot")
+top_radius = 0.0
+bottom_radius = 0.06
+height = 0.2
+radial_segments = 6
+
+[node name="FireArch" type="Node3D" node_paths=PackedStringArray("fire")]
+script = ExtResource("1_work")
+fire = NodePath("Fire")
+trigger_cells = 0.3
+
+[node name="PillarL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.48, 0.5, 0)
+mesh = SubResource("Pillar")
+
+[node name="PillarR" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.5, 0)
+mesh = SubResource("Pillar")
+
+[node name="Lintel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.06, 0)
+mesh = SubResource("Lintel")
+
+[node name="Fire" type="Node3D" parent="."]
+position = Vector3(0, 1.12, 0)
+
+[node name="Up0" type="MeshInstance3D" parent="Fire"]
+position = Vector3(-0.45, 0.16, 0)
+mesh = SubResource("Big")
+
+[node name="Up1" type="MeshInstance3D" parent="Fire"]
+position = Vector3(-0.22, 0.21000000000000002, 0)
+mesh = SubResource("Big")
+
+[node name="Up2" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0.0, 0.16, 0)
+mesh = SubResource("Big")
+
+[node name="Up3" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0.22, 0.21000000000000002, 0)
+mesh = SubResource("Big")
+
+[node name="Up4" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0.45, 0.16, 0)
+mesh = SubResource("Big")
+
+[node name="Down0" type="MeshInstance3D" parent="Fire"]
+position = Vector3(-0.3, -0.24, 0)
+rotation = Vector3(3.14159, 0, 0)
+mesh = SubResource("Small")
+
+[node name="Down1" type="MeshInstance3D" parent="Fire"]
+position = Vector3(-0.1, -0.24, 0)
+rotation = Vector3(3.14159, 0, 0)
+mesh = SubResource("Small")
+
+[node name="Down2" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0.1, -0.24, 0)
+rotation = Vector3(3.14159, 0, 0)
+mesh = SubResource("Small")
+
+[node name="Down3" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0.3, -0.24, 0)
+rotation = Vector3(3.14159, 0, 0)
+mesh = SubResource("Small")
+
