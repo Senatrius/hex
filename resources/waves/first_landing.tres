@@ -83,6 +83,7 @@ kinds = Array[ExtResource("7_kind")]([ExtResource("grunt"), ExtResource("runner"
 set_pieces = Array[ExtResource("2_piece")]([SubResource("w1"), SubResource("w2"), SubResource("w3"), SubResource("w4"), SubResource("w5"), SubResource("w6")])
 budget_first = 6.0
 budget_per_wave = 0.4
+own_curve = true
 health_growth = 0.015
 health_power = 1.7
 difficulty = 0.75

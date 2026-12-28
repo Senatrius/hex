@@ -54,9 +54,9 @@ class Kind:
 	## What new towers of this kind go for first.
 	var target_order: TargetOrder.Rule
 
-	func _init(p_scene: PackedScene) -> void:
+	func _init(p_scene: PackedScene, balance: GameBalance) -> void:
 		scene = p_scene
-		template = scene.instantiate() as Tower
+		template = balance.make(scene) as Tower
 		display_name = template.display_name
 		cost = template.cost
 		pattern = template.pattern
@@ -128,6 +128,8 @@ var _changes_sources: Dictionary[StringName, Callable] = {}
 ## player, by source: (tower, hex) -> String (see add_note_source()).
 var _note_sources: Dictionary[StringName, Callable] = {}
 var kinds: Array[Kind] = []
+## The towers' numbers. Set by IslandScene, before anything is ready.
+var balance: GameBalance = GameBalance.usual()
 ## The index in `kinds` being placed, or -1 when not placing.
 var placing := -1:
 	set(value):
@@ -152,7 +154,7 @@ var _refresh_queued := false
 
 func _ready() -> void:
 	for index in tower_scenes.size():
-		kinds.append(Kind.new(tower_scenes[index]))
+		kinds.append(Kind.new(tower_scenes[index], balance))
 		var action := _place_action(index)
 		if not InputMap.has_action(action) and index < DEFAULT_KEYS.size():
 			InputMap.add_action(action)
@@ -359,7 +361,7 @@ func place(hex: Vector2i, kind: int, p_facing: int = facing) -> Tower:
 ## Puts a tower of `kind` on `hex`, whether or not it may go there.
 func _raise(hex: Vector2i, kind: int, p_facing: int) -> Tower:
 	var grid := map.grid
-	var tower := kinds[kind].scene.instantiate() as Tower
+	var tower := balance.make(kinds[kind].scene) as Tower
 	tower.name = "Tower_%d_%d" % [hex.x, hex.y]
 	var turned := p_facing if kinds[kind].is_directional() else 0
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size

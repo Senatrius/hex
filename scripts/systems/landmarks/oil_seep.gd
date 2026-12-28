@@ -9,7 +9,6 @@ extends Landmark
 ## How hot it burns: damage per second as a share of a grunt's health in that
 ## wave, so it counts as much in late waves.
 @export_range(0.0, 1.0, 0.01) var burn_share: float = 0.06
-@export var grunt_health: float = 10.0
 @export_range(0.0, 1.0, 0.05) var puddle_opacity: float = 0.6
 @export_range(0.3, 1.0, 0.05) var puddle_size: float = 0.75
 
@@ -23,8 +22,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_spray.liquid = liquid
 	_spray.wear_seconds = wear_seconds
-	_spray.burn_dps = burn_share * grunt_health \
-			* system.wave_spawner.health_factor(maxi(system.wave_spawner.wave, 1))
+	var spawner := system.wave_spawner
+	_spray.burn_dps = burn_share * spawner.balance.stat_of(spawner.enemy_scene, &"max_health") \
+			* spawner.health_factor(maxi(spawner.wave, 1))
 	for enemy in under:
 		enemy.coat(_spray, _spray.share_in(delta))
 

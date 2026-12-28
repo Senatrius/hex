@@ -32,6 +32,9 @@ extends Resource
 ## On top of that, the budget grows by this share every wave, compounding.
 ## Kept at 0 so waves get stronger rather than ever more crowded.
 @export_range(0.0, 0.2, 0.005) var budget_growth: float = 0.0
+## Its own climb in health and enemy levels, from the numbers here, instead of
+## the GameBalance's. For islands that need a very different one.
+@export var own_curve: bool = false
 ## How steeply enemies' health climbs: wave w has 1 + health_growth x
 ## (w ^ health_power - 1) times the health in their scenes. Wave 1 is always 1.
 @export_range(0.0, 1.0, 0.005) var health_growth: float = 0.32
@@ -69,17 +72,22 @@ func budget(wave: int) -> float:
 
 
 ## What enemies' health is multiplied by in wave `wave`.
-func health_factor(wave: int) -> float:
-	return difficulty * (1.0 + health_growth * (pow(wave, health_power) - 1.0)) \
+func health_factor(wave: int, balance: GameBalance) -> float:
+	var growth := health_growth if own_curve else balance.health_growth
+	var power := health_power if own_curve else balance.health_power
+	return difficulty * (1.0 + growth * (pow(wave, power) - 1.0)) \
 			* pow(1.0 + late_growth, maxi(wave - late_from, 0))
 
 
 ## The level of wave `wave`'s enemies; 1 is as weak as any tower.
-func enemy_level(wave: int) -> int:
-	if level_every == 0:
+func enemy_level(wave: int, balance: GameBalance) -> int:
+	var every := level_every if own_curve else balance.level_every
+	if every == 0:
 		return 1
+	var after := level_after if own_curve else balance.level_after
+	var top := top_enemy_level if own_curve else balance.top_enemy_level
 	@warning_ignore("integer_division")
-	return clampi((wave - level_after) / level_every, 1, top_enemy_level)
+	return clampi((wave - after) / every, 1, top)
 
 
 ## Bosses in wave `wave` if it's generated (0 if none).

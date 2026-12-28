@@ -22,6 +22,8 @@ signal camp_lost
 
 ## Set by IslandScene, before anything is ready.
 var island: Island
+## What the player chose. Set by IslandScene too.
+var difficulty: Difficulty
 ## The capital is taken.
 var won := false
 ## The camp has fallen.

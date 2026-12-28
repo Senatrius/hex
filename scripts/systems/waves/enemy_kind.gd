@@ -48,38 +48,40 @@ static func stat_of(packed: PackedScene, property: StringName) -> Variant:
 	return script.get_property_default_value(property) if script != null else null
 
 
-## "flies, weak to pierce, armour 2" or "" for its defences and gifts.
-func defences() -> String:
+## "flies, weak to pierce, armour 2" or "" for its defences and gifts, with the
+## numbers of `balance`.
+func defences(balance: GameBalance) -> String:
+	var stat := func(property: StringName) -> Variant: return balance.stat_of(scene, property)
 	var parts: PackedStringArray = []
-	if stat(&"flying"):
+	if stat.call(&"flying"):
 		parts.append("flies")
-	var weak := Damage.name_of(stat(&"weakness"))
+	var weak := Damage.name_of(stat.call(&"weakness"))
 	if not weak.is_empty():
 		parts.append("weak to " + weak)
-	var strong := Damage.name_of(stat(&"resistance"))
+	var strong := Damage.name_of(stat.call(&"resistance"))
 	if not strong.is_empty():
 		parts.append("resists " + strong)
-	var armour: float = stat(&"armour")
+	var armour: float = stat.call(&"armour")
 	if armour > 0.0:
 		parts.append("armour %s" % (str(roundi(armour)) if is_equal_approx(armour, roundf(armour))
 				else str(snappedf(armour, 0.1))))
-	var shield: float = stat(&"shield")
+	var shield: float = stat.call(&"shield")
 	if shield > 0.0:
 		parts.append("shield %d" % roundi(shield))
-	if stat(&"bubble") > 0.0:
-		parts.append("bubble %d covers others, lightning overloads it" % roundi(stat(&"bubble")))
-	if stat(&"momentum_per_cell") > 0.0:
+	if stat.call(&"bubble") > 0.0:
+		parts.append("bubble %d covers others, lightning overloads it" % roundi(stat.call(&"bubble")))
+	if stat.call(&"momentum_per_cell") > 0.0:
 		parts.append("speeds up on straight road")
-	if stat(&"heal_per_second") > 0.0:
+	if stat.call(&"heal_per_second") > 0.0:
 		parts.append("heals others")
-	if stat(&"cargo_count") > 0:
-		parts.append("drops %d when killed" % stat(&"cargo_count"))
-	if stat(&"siege_damage") > 1.0:
+	if stat.call(&"cargo_count") > 0:
+		parts.append("drops %d when killed" % stat.call(&"cargo_count"))
+	if stat.call(&"siege_damage") > 1.0:
 		parts.append("breaks barricades")
-	if stat(&"coat_factor") < 1.0:
+	if stat.call(&"coat_factor") < 1.0:
 		parts.append("hard to glue or freeze")
-	if stat(&"cuts_nets"):
+	if stat.call(&"cuts_nets"):
 		parts.append("cuts nets")
-	if stat(&"climb_speed") >= 0.99 and not stat(&"flying"):
+	if stat.call(&"climb_speed") >= 0.99 and not stat.call(&"flying"):
 		parts.append("climbs fast")
 	return ", ".join(parts)

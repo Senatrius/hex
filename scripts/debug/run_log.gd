@@ -89,6 +89,7 @@ func _begin() -> void:
 		"version": VERSION,
 		"island": run.island.display_name,
 		"origin": run.island.origin(),
+		"difficulty": run.difficulty.display_name,
 		"started": time,
 		"tried_everything": Settings.tries_everything(),
 		"result": "",

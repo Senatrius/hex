@@ -97,6 +97,10 @@ signal closed_ends_changed
 ## laid right next to a captured settlement would otherwise raid it at once.
 @export var raider_sources: RaiderSources = RaiderSources.HOSTILE_SETTLEMENTS
 
+## The numbers of enemies and how waves get harder. Set by IslandScene, with
+## the difficulty the player chose.
+var balance: GameBalance = GameBalance.usual()
+var difficulty := Difficulty.new()
 ## The current (or last finished) wave; 0 before the first.
 var wave := 0
 var running := false
@@ -331,18 +335,21 @@ func _drop_lost_ends() -> void:
 ## What enemies' health is multiplied by in wave `number`.
 func health_factor(number: int) -> float:
 	if profile == null:
-		return 1.0
-	return profile.health_factor(number) * (1.0 + profile.health_per_capital * capitals_taken())
+		return difficulty.enemy_health
+	return profile.health_factor(number, balance) * difficulty.enemy_health \
+			* (1.0 + profile.health_per_capital * capitals_taken())
 
 
 ## Towers below this do less damage to wave `number`'s enemies.
 func enemy_level(number: int) -> int:
-	return profile.enemy_level(number) if profile != null else 1
+	return profile.enemy_level(number, balance) if profile != null else 1
 
 
 ## What the gold enemies pay is multiplied by.
 func pay_factor() -> float:
-	return 1.0 if profile == null else 1.0 + profile.pay_per_capital * capitals_taken()
+	if profile == null:
+		return difficulty.kill_gold
+	return difficulty.kill_gold * (1.0 + profile.pay_per_capital * capitals_taken())
 
 
 func capital_count() -> int:
@@ -394,8 +401,8 @@ func wave_summary(number: int, defences: bool = false) -> String:
 	for group in wave_groups(number, maxi(_spawn_points().size(), 1)):
 		var name := group.kind.display_name if group.kind != null else "Enemy"
 		var part := "%d %s%s" % [group.count, name, "" if group.count == 1 else "s"]
-		if defences and group.kind != null and not group.kind.defences().is_empty():
-			part += " (%s)" % group.kind.defences()
+		if defences and group.kind != null and not group.kind.defences(balance).is_empty():
+			part += " (%s)" % group.kind.defences(balance)
 		parts.append(part)
 	return ", ".join(parts)
 
@@ -562,7 +569,7 @@ func _pace_of(squad: Array) -> float:
 		if order.kind != null and order.kind.escort:
 			continue
 		var packed := raider_scene if order.raider else (order.kind.scene if order.kind != null else enemy_scene)
-		pace = minf(pace, EnemyKind.stat_of(packed, &"speed"))
+		pace = minf(pace, balance.stat_of(packed, &"speed"))
 	return pace if pace < INF else 0.0
 
 
@@ -577,7 +584,7 @@ func _escort_pace(order: SpawnOrder) -> float:
 func _spawn(way: RoadNetwork.Route, garrison: bool, raider: bool = false,
 		scene: PackedScene = null, pace: float = 0.0) -> Enemy:
 	var packed := raider_scene if raider else (scene if scene != null else enemy_scene)
-	var enemy := packed.instantiate() as Enemy
+	var enemy := balance.make(packed) as Enemy
 	enemy.garrison = garrison
 	if pace > 0.0:
 		enemy.speed = pace
@@ -621,7 +628,7 @@ func _counted(enemy: Enemy) -> void:
 ## behind it. Called while the cart dies, so the wave never looks over.
 func _release_cargo(cart: Enemy) -> void:
 	for i in cart.cargo_count:
-		var enemy := cart.cargo_scene.instantiate() as Enemy
+		var enemy := balance.make(cart.cargo_scene) as Enemy
 		_add(enemy)
 		enemy.follow(cart, cargo_spacing_cells * i)
 		_counted(enemy)

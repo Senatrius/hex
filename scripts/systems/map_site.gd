@@ -16,6 +16,9 @@ var kind_name := ""
 ## What stands on its square, by its kind; none for its TownStyle's. Set by
 ## RewardSystem too.
 var landmark: PackedScene
+## Gold it pays after every wave once it is held (see GameBalance). Set by
+## IslandScene.
+var income := 0
 ## Waves a raided settlement still pays no gold for, nor do its buildings work
 ## (see WaveSpawner raids).
 var raided_waves := 0
@@ -30,7 +33,7 @@ func kind() -> HexFeature.Site:
 
 
 func reward() -> int:
-	return feature.reward
+	return income
 
 
 func is_settlement() -> bool:

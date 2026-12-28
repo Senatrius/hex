@@ -467,6 +467,7 @@ func _update_sites() -> void:
 			var site := MapSite.new()
 			site.index = sites.size()
 			site.feature = feature
+			site.income = feature.reward
 			# Flood fill over touching hexes with the same feature.
 			var open: Array[Vector2i] = [hex]
 			site_cells[hex] = site.index

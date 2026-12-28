@@ -26,6 +26,8 @@ var active: Array[Reward] = []
 ## What every settlement can build on this island besides its kind's own
 ## (Island.buildings). Set by IslandScene.
 var island_buildings: Array[Building] = []
+## The numbers of what buildings do. Set by IslandScene.
+var balance: GameBalance = GameBalance.usual()
 ## What the player hasn't unlocked yet (see Campaign). Set by IslandScene.
 var locked_buildings: Array = []
 ## Each settlement's kind, by site index (see _assign_pools()).

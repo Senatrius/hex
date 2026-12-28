@@ -14,6 +14,9 @@ extends Resource
 @export_range(0, 60) var top_level: int = 0
 ## Its waves and how tough they are. None: those of the scene.
 @export var waves: WaveProfile
+## All other numbers on it: gold, prices, towers, enemies. None: the usual ones
+## (GameBalance.PATH).
+@export var balance: GameBalance
 ## None: plain and green, as the scenes are.
 @export var look: IslandLook
 ## Its capital, where that isn't the Map's usual one (an easier one, say).

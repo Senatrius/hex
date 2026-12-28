@@ -36,6 +36,16 @@ static func set_damage_numbers(on: bool) -> void:
 	_file.save(PATH)
 
 
+## The id of the difficulty the player last chose for the islands.
+static func difficulty() -> StringName:
+	return _read().get_value("game", "difficulty", GameBalance.NORMAL)
+
+
+static func set_difficulty(id: StringName) -> void:
+	_read().set_value("game", "difficulty", id)
+	_file.save(PATH)
+
+
 ## For trying things out: every island is open and nothing has to be unlocked.
 ## Only in debug builds, so never in the released game.
 static func tries_everything() -> bool:

@@ -28,6 +28,9 @@ var _unlocks: UnlockScreen
 var _endless: EndlessScreen
 var _goals: VBoxContainer
 var _sail: Button
+## The choice of difficulty, and what the one chosen means.
+var _difficulties: HBoxContainer
+var _difficulty_summary: Label
 
 
 func _ready() -> void:
@@ -56,6 +59,7 @@ func choose(island: Island) -> void:
 	_towers.visible = not _towers.text.is_empty()
 	_sail.text = "Continue" if wave >= 0 else "Set sail"
 	_sail.disabled = not is_open
+	_show_difficulties()
 	for row in _goals.get_children():
 		row.queue_free()
 	var paid := Progress.goals_met(island)
@@ -81,6 +85,31 @@ func _state_of(island: Island) -> String:
 	if wave >= 0:
 		text += "\nGame in progress, wave %d" % wave
 	return text
+
+
+## The difficulties of the chosen island. One in progress keeps its own.
+func _show_difficulties() -> void:
+	for button in _difficulties.get_children():
+		button.queue_free()
+	var balance := _chosen.balance if _chosen.balance != null else GameBalance.usual()
+	var saved := IslandSave.saved_difficulty(_chosen)
+	var current := balance.difficulty(saved if not saved.is_empty() else Settings.difficulty())
+	for difficulty in balance.difficulties:
+		var button := Button.new()
+		button.text = difficulty.display_name
+		button.toggle_mode = true
+		button.button_pressed = difficulty == current
+		button.disabled = not saved.is_empty()
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_difficulty_chosen.bind(difficulty))
+		_difficulties.add_child(button)
+	_difficulty_summary.text = current.summary
+
+
+func _on_difficulty_chosen(difficulty: Difficulty) -> void:
+	Settings.set_difficulty(difficulty.id)
+	_show_difficulties()
 
 
 ## What `island` brings.
@@ -223,6 +252,12 @@ func _build_panel() -> void:
 	column.add_child(_towers)
 	_goals = VBoxContainer.new()
 	column.add_child(_goals)
+	_difficulties = HBoxContainer.new()
+	column.add_child(_difficulties)
+	_difficulty_summary = Label.new()
+	_difficulty_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_difficulty_summary.modulate = Color(1.0, 1.0, 1.0, 0.75)
+	column.add_child(_difficulty_summary)
 	_sail = Button.new()
 	_sail.focus_mode = Control.FOCUS_NONE
 	_sail.pressed.connect(_sail_there)

@@ -9,7 +9,7 @@ extends Reward
 
 func on_started(system: RewardSystem) -> void:
 	if effect != null:
-		system.start_effect(self, effect.instantiate() as RewardEffect)
+		system.start_effect(self, system.balance.make(effect) as RewardEffect)
 
 
 func on_stopped(system: RewardSystem) -> void:

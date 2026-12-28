@@ -1,0 +1,376 @@
+[gd_resource type="Resource" script_class="GameBalance" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/balance/difficulty.gd" id="1_difficulty"]
+[ext_resource type="Script" path="res://scripts/systems/balance/unit_balance.gd" id="1_f02w6"]
+[ext_resource type="Script" path="res://scripts/systems/balance/game_balance.gd" id="2_balance"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/road_spikes.tscn" id="2_g3a6s"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/wall_archers.tscn" id="3_t5a4o"]
+[ext_resource type="PackedScene" path="res://scenes/rewards/oil_press.tscn" id="4_fwbnl"]
+[ext_resource type="Script" path="res://scripts/systems/balance/enemy_balance.gd" id="6_ac7vx"]
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="7_o0dub"]
+[ext_resource type="PackedScene" path="res://scenes/runner.tscn" id="8_jp7sn"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="9_yas5u"]
+[ext_resource type="PackedScene" path="res://scenes/brute.tscn" id="10_onee3"]
+[ext_resource type="PackedScene" path="res://scenes/flier.tscn" id="11_mw0sw"]
+[ext_resource type="PackedScene" path="res://scenes/healer.tscn" id="12_1k7c4"]
+[ext_resource type="PackedScene" path="res://scenes/shield_bearer.tscn" id="13_7x4hv"]
+[ext_resource type="PackedScene" path="res://scenes/sapper.tscn" id="14_pwedw"]
+[ext_resource type="PackedScene" path="res://scenes/warden.tscn" id="15_y2e4c"]
+[ext_resource type="PackedScene" path="res://scenes/supply_cart.tscn" id="16_3qlgv"]
+[ext_resource type="PackedScene" path="res://scenes/raider.tscn" id="17_ipbok"]
+[ext_resource type="PackedScene" path="res://scenes/ogre.tscn" id="18_25m3r"]
+[ext_resource type="Script" path="res://scripts/systems/balance/tower_balance.gd" id="20_ky4o0"]
+[ext_resource type="PackedScene" path="res://scenes/tower.tscn" id="21_nudky"]
+[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="22_5ng5d"]
+[ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="23_xhskk"]
+[ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="24_t134n"]
+[ext_resource type="PackedScene" path="res://scenes/chain_tower.tscn" id="25_7uyqc"]
+[ext_resource type="PackedScene" path="res://scenes/sprayer_tower.tscn" id="26_f76iw"]
+[ext_resource type="PackedScene" path="res://scenes/net_tower.tscn" id="27_djsqq"]
+[ext_resource type="PackedScene" path="res://scenes/roller_tower.tscn" id="28_genhn"]
+[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="29_in0dc"]
+[ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="30_24ml5"]
+
+[sub_resource type="Resource" id="Resource_f02w6"]
+resource_name = "Road Spikes"
+script = ExtResource("1_f02w6")
+scene = ExtResource("2_g3a6s")
+other = Dictionary[StringName, float]({
+&"damage": 3.0,
+&"slow_factor": 0.5,
+&"slow_seconds": 1.5
+})
+
+[sub_resource type="Resource" id="Resource_g3a6s"]
+resource_name = "Wall Archers"
+script = ExtResource("1_f02w6")
+scene = ExtResource("3_t5a4o")
+other = Dictionary[StringName, float]({
+&"damage": 3.0,
+&"fire_interval": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_t5a4o"]
+resource_name = "Oil Press"
+script = ExtResource("1_f02w6")
+scene = ExtResource("4_fwbnl")
+other = Dictionary[StringName, float]({
+&"burn_dps": 2.0,
+&"burn_seconds": 2.0,
+&"health_share": 0.25
+})
+
+[sub_resource type="Resource" id="Difficulty_easy"]
+resource_name = "Easy"
+script = ExtResource("1_difficulty")
+id = &"easy"
+display_name = "Easy"
+summary = "Enemies have less health."
+enemy_health = 0.75
+
+[sub_resource type="Resource" id="Difficulty_normal"]
+resource_name = "Normal"
+script = ExtResource("1_difficulty")
+id = &"normal"
+summary = "The way it is meant to be played."
+
+[sub_resource type="Resource" id="Difficulty_hard"]
+resource_name = "Hard"
+script = ExtResource("1_difficulty")
+id = &"hard"
+display_name = "Hard"
+summary = "Enemies have more health."
+enemy_health = 1.3
+
+[sub_resource type="Resource" id="Resource_fwbnl"]
+resource_name = "Grunt"
+script = ExtResource("6_ac7vx")
+scene = ExtResource("7_o0dub")
+
+[sub_resource type="Resource" id="Resource_ac7vx"]
+resource_name = "Runner"
+script = ExtResource("6_ac7vx")
+health = 50.0
+bounty = 4
+scene = ExtResource("8_jp7sn")
+other = Dictionary[StringName, float]({
+&"momentum_max": 1.0,
+&"momentum_per_cell": 0.12
+})
+
+[sub_resource type="Resource" id="Resource_o0dub"]
+resource_name = "Climber"
+script = ExtResource("6_ac7vx")
+health = 8.0
+speed = 1.2
+bounty = 2
+scene = ExtResource("9_yas5u")
+other = Dictionary[StringName, float]({
+&"climb_speed": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_jp7sn"]
+resource_name = "Brute"
+script = ExtResource("6_ac7vx")
+health = 40.0
+speed = 0.5
+bounty = 4
+camp_damage = 2
+armour = 3.0
+scene = ExtResource("10_onee3")
+
+[sub_resource type="Resource" id="Resource_yas5u"]
+resource_name = "Flier"
+script = ExtResource("6_ac7vx")
+health = 35.0
+speed = 0.75
+bounty = 2
+scene = ExtResource("11_mw0sw")
+
+[sub_resource type="Resource" id="Resource_onee3"]
+resource_name = "Healer"
+script = ExtResource("6_ac7vx")
+health = 35.0
+speed = 0.5
+bounty = 5
+scene = ExtResource("12_1k7c4")
+other = Dictionary[StringName, float]({
+&"heal_per_second": 1.0,
+&"heal_radius_cells": 1.5
+})
+
+[sub_resource type="Resource" id="Resource_mw0sw"]
+resource_name = "Shield Bearer"
+script = ExtResource("6_ac7vx")
+health = 200.0
+speed = 0.4
+bounty = 20
+camp_damage = 2
+shield = 12.0
+scene = ExtResource("13_7x4hv")
+other = Dictionary[StringName, float]({
+&"shield_delay": 2.0,
+&"shield_regen": 6.0
+})
+
+[sub_resource type="Resource" id="Resource_1k7c4"]
+resource_name = "Sapper"
+script = ExtResource("6_ac7vx")
+health = 25.0
+bounty = 5
+camp_damage = 2
+armour = 1.0
+scene = ExtResource("14_pwedw")
+other = Dictionary[StringName, float]({
+&"siege_damage": 6.0
+})
+
+[sub_resource type="Resource" id="Resource_7x4hv"]
+resource_name = "Warden"
+script = ExtResource("6_ac7vx")
+health = 100.0
+bounty = 15
+camp_damage = 2
+scene = ExtResource("15_y2e4c")
+other = Dictionary[StringName, float]({
+&"bubble": 40.0
+})
+
+[sub_resource type="Resource" id="Resource_pwedw"]
+resource_name = "Supply Cart"
+script = ExtResource("6_ac7vx")
+health = 300.0
+speed = 0.4
+bounty = 15
+camp_damage = 3
+scene = ExtResource("16_3qlgv")
+other = Dictionary[StringName, float]({
+&"cargo_count": 4.0
+})
+
+[sub_resource type="Resource" id="Resource_y2e4c"]
+resource_name = "Raider"
+script = ExtResource("6_ac7vx")
+health = 125.0
+speed = 0.75
+bounty = 10
+scene = ExtResource("17_ipbok")
+
+[sub_resource type="Resource" id="Resource_3qlgv"]
+resource_name = "Ogre"
+script = ExtResource("6_ac7vx")
+health = 120.0
+speed = 0.35
+bounty = 30
+camp_damage = 6
+armour = 2.0
+scene = ExtResource("18_25m3r")
+
+[sub_resource type="Resource" id="Resource_ipbok"]
+resource_name = "Arrow tower"
+script = ExtResource("20_ky4o0")
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 7.0,
+&"fire_interval": 7.0
+})
+scene = ExtResource("21_nudky")
+other = Dictionary[StringName, float]({
+&"crit_chance": 0.05,
+&"crit_multiplier": 2.0
+})
+
+[sub_resource type="Resource" id="Resource_25m3r"]
+resource_name = "Cannon"
+script = ExtResource("20_ky4o0")
+cost = 25
+damage = 45.0
+fire_interval = 5.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 15.0,
+&"fire_interval": 2.0,
+&"splash_cells": 1.0
+})
+scene = ExtResource("22_5ng5d")
+other = Dictionary[StringName, float]({
+&"splash_cells": 0.7
+})
+
+[sub_resource type="Resource" id="Resource_ky4o0"]
+resource_name = "Ballista"
+script = ExtResource("20_ky4o0")
+cost = 20
+damage = 45.0
+fire_interval = 3.5
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 7.0,
+&"fire_interval": 2.0
+})
+scene = ExtResource("23_xhskk")
+other = Dictionary[StringName, float]({
+&"pierce_falloff": 0.65
+})
+
+[sub_resource type="Resource" id="Resource_nudky"]
+resource_name = "Flamethrower"
+script = ExtResource("20_ky4o0")
+cost = 35
+damage = 3.5
+fire_interval = 0.25
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 10.0,
+&"fire_interval": 2.0
+})
+scene = ExtResource("24_t134n")
+other = Dictionary[StringName, float]({
+&"afterburn_share": 0.25,
+&"scorch_dps": 2.0
+})
+
+[sub_resource type="Resource" id="Resource_5ng5d"]
+resource_name = "Chain lightning"
+script = ExtResource("20_ky4o0")
+cost = 35
+fire_interval = 2.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 10.0,
+&"fire_interval": 3.0
+})
+scene = ExtResource("25_7uyqc")
+other = Dictionary[StringName, float]({
+&"damage_falloff": 0.7,
+&"jumps": 2.0
+})
+
+[sub_resource type="Resource" id="Resource_xhskk"]
+resource_name = "Sprayer"
+script = ExtResource("20_ky4o0")
+cost = 45
+damage = 0.0
+fire_interval = 0.25
+percent_per_level = Dictionary[StringName, float]({
+&"burn_dps": 7.0,
+&"flow": 4.0,
+&"wear_seconds": 3.0
+})
+scene = ExtResource("26_f76iw")
+other = Dictionary[StringName, float]({
+&"burn_dps": 5.0,
+&"flow": 1.0,
+&"wear_seconds": 3.0
+})
+
+[sub_resource type="Resource" id="Resource_t134n"]
+resource_name = "Net thrower"
+script = ExtResource("20_ky4o0")
+cost = 25
+damage = 6.0
+fire_interval = 3.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 6.0,
+&"fall_damage": 6.0,
+&"fire_interval": 2.0,
+&"splash_cells": 1.0
+})
+scene = ExtResource("27_djsqq")
+other = Dictionary[StringName, float]({
+&"fall_damage": 5.0,
+&"hold_seconds": 1.0,
+&"splash_cells": 0.7
+})
+
+[sub_resource type="Resource" id="Resource_7uyqc"]
+resource_name = "Roller"
+script = ExtResource("20_ky4o0")
+cost = 35
+damage = 12.0
+fire_interval = 3.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 12.0,
+&"fire_interval": 2.0
+})
+scene = ExtResource("28_genhn")
+other = Dictionary[StringName, float]({
+&"roll_cells": 5.0,
+&"stagger_seconds": 0.2
+})
+
+[sub_resource type="Resource" id="Resource_f76iw"]
+resource_name = "Pontoon"
+script = ExtResource("20_ky4o0")
+cost = 35
+damage = 20.0
+fire_interval = 5.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 6.0,
+&"execute_share": 1.5,
+&"fire_interval": 2.0
+})
+scene = ExtResource("29_in0dc")
+other = Dictionary[StringName, float]({
+&"execute_share": 0.35,
+&"over_water_factor": 1.5,
+&"pull_cells": 1.5
+})
+
+[sub_resource type="Resource" id="Resource_djsqq"]
+resource_name = "Sniper"
+script = ExtResource("20_ky4o0")
+cost = 50
+damage = 250.0
+fire_interval = 10.0
+percent_per_level = Dictionary[StringName, float]({
+&"damage": 20.0,
+&"fire_interval": 3.0
+})
+scene = ExtResource("30_24ml5")
+other = Dictionary[StringName, float]({
+&"crit_chance": 1.0,
+&"crit_multiplier": 2.0
+})
+
+[resource]
+script = ExtResource("2_balance")
+difficulties = Array[ExtResource("1_difficulty")]([SubResource("Difficulty_easy"), SubResource("Difficulty_normal"), SubResource("Difficulty_hard")])
+towers = Array[ExtResource("20_ky4o0")]([SubResource("Resource_ipbok"), SubResource("Resource_25m3r"), SubResource("Resource_ky4o0"), SubResource("Resource_nudky"), SubResource("Resource_5ng5d"), SubResource("Resource_xhskk"), SubResource("Resource_t134n"), SubResource("Resource_7uyqc"), SubResource("Resource_f76iw"), SubResource("Resource_djsqq")])
+enemies = Array[ExtResource("6_ac7vx")]([SubResource("Resource_fwbnl"), SubResource("Resource_ac7vx"), SubResource("Resource_o0dub"), SubResource("Resource_jp7sn"), SubResource("Resource_yas5u"), SubResource("Resource_onee3"), SubResource("Resource_mw0sw"), SubResource("Resource_1k7c4"), SubResource("Resource_7x4hv"), SubResource("Resource_pwedw"), SubResource("Resource_y2e4c"), SubResource("Resource_3qlgv")])
+buildings = Array[ExtResource("1_f02w6")]([SubResource("Resource_f02w6"), SubResource("Resource_g3a6s"), SubResource("Resource_t5a4o")])

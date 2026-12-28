@@ -68,6 +68,16 @@ static func saved_wave(island: Island) -> int:
 	return data["systems"]["WaveSpawner"]["wave"]
 
 
+## The id of the difficulty the saved game on `island` is played on, or empty if
+## there is no game that can still be loaded.
+static func saved_difficulty(island: Island) -> StringName:
+	var data := SaveFile.read(_path_of(island))
+	if not _fits(data, island.map_data):
+		return &""
+	# Saves from before there was a choice.
+	return data.get("difficulty", GameBalance.NORMAL)
+
+
 ## The Island.origin() of the island with that id's saved game; empty if there
 ## is none.
 static func saved_origin(island_id: StringName) -> Dictionary:
@@ -118,7 +128,7 @@ func _gather() -> Dictionary:
 	for system in systems:
 		states[system.name] = system.save_state()
 	return {"version": VERSION, "map": _fingerprint(map.map_data), "origin": run.island.origin(),
-			"systems": states}
+			"difficulty": run.difficulty.id, "systems": states}
 
 
 func _load() -> void:
