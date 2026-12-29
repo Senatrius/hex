@@ -7,3 +7,4 @@ script = ExtResource("1_piece")
 display_name = "Fork"
 turns = Array[int]([-1])
 branches = Array[int]([1])
+weight = 1.5

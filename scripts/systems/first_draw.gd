@@ -15,6 +15,13 @@ const SIZE := 0.03
 var _count := 0
 
 
+func _ready() -> void:
+	# They need to be in the tree to start.
+	for particles in find_children("*", "CPUParticles3D", true, false) \
+			+ find_children("*", "GPUParticles3D", true, false):
+		particles.set(&"emitting", true)
+
+
 ## Draws `meshes`, scattered ones and single ones, and `models` in front of
 ## `camera`. Models are freed with it.
 static func of(camera: Camera3D, meshes: Array[Mesh], models: Array[Node3D]) -> FirstDraw:
@@ -40,6 +47,42 @@ static func of(camera: Camera3D, meshes: Array[Mesh], models: Array[Node3D]) -> 
 		all._stand(model, 1.0)
 	camera.add_child(all)
 	return all
+
+
+## One of each of `scenes` for of(), and of every scene they name in turn (a
+## tower's shot, what that leaves where it lands, a cart's cargo...). Only their
+## looks: no scripts, and everything in them showing.
+static func looks_of(scenes: Array[PackedScene]) -> Array[Node3D]:
+	var looks: Array[Node3D] = []
+	var seen: Dictionary[PackedScene, bool] = {}
+	var left := scenes.duplicate()
+	while not left.is_empty():
+		var scene: PackedScene = left.pop_back()
+		if scene == null or seen.has(scene):
+			continue
+		seen[scene] = true
+		var root := scene.instantiate()
+		var nodes := root.find_children("*", "", true, false)
+		nodes.append(root)
+		for node in nodes:
+			if node.get_script() == null:
+				continue
+			for property in node.get_property_list():
+				# Exported ones only: others may want the tree.
+				if property["type"] == TYPE_OBJECT and property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE \
+						and property["usage"] & PROPERTY_USAGE_EDITOR:
+					var named := node.get(property["name"]) as PackedScene
+					if named != null:
+						left.append(named)
+		if not root is Node3D:
+			root.free()
+			continue
+		for node in nodes:
+			node.set_script(null)
+			if node is Node3D:
+				(node as Node3D).visible = true
+		looks.append(root)
+	return looks
 
 
 func _stand(model: Node3D, size: float) -> void:

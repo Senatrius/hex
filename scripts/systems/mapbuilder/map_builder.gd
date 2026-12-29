@@ -19,6 +19,9 @@ signal checked(problems: Array[MapCheck.Problem])
 const PATH := "res://scenes/map_builder.tscn"
 ## Seconds without painting before the map is checked again.
 const CHECK_AFTER := 0.5
+## How far beside a landmark still points at it, when clearing (a part of
+## hex_size).
+const LANDMARK_REACH := 0.55
 
 @export var settings: MapBuilderSettings
 @export var map_scene: PackedScene
@@ -411,11 +414,38 @@ func _on_painted() -> void:
 	changed.emit()
 
 
+## The hex under `at` on the screen. To clear places, pointing at a landmark's
+## model or name counts as pointing at its hex: they stand up over the hexes
+## behind it.
 func _pick(at: Vector2) -> Vector2i:
+	if brush.clears_features():
+		var landmark := _landmark_at(at)
+		if landmark != HexGrid.NO_HEX:
+			return landmark
 	var to_map := map.global_transform.affine_inverse()
 	var hex := map.grid.pick(to_map * camera.project_ray_origin(at),
 			(to_map.basis * camera.project_ray_normal(at)).normalized())
 	return hex if map.grid.has_hex(hex) else HexGrid.NO_HEX
+
+
+## The landmark whose model or name is at `at` on the screen, or NO_HEX. The
+## one nearest the camera if there are more.
+func _landmark_at(at: Vector2) -> Vector2i:
+	var found := HexGrid.NO_HEX
+	var nearest := INF
+	var reach := camera.global_basis.x * map.grid.hex_size * LANDMARK_REACH
+	for hex in map.landmarks:
+		var foot := map.global_transform * _spot(hex)
+		var top := map.global_transform * (_spot(hex) + _name_offset())
+		var away := camera.global_position.distance_squared_to(foot)
+		if away >= nearest or camera.is_position_behind(foot) or camera.is_position_behind(top):
+			continue
+		var from := camera.unproject_position(foot)
+		var closest := Geometry2D.get_closest_point_to_segment(at, from, camera.unproject_position(top))
+		if closest.distance_to(at) <= from.distance_to(camera.unproject_position(foot + reach)):
+			nearest = away
+			found = hex
+	return found
 
 
 ## Outlines what the brush would paint round `hex`.
@@ -463,8 +493,13 @@ func _landmark_model(kind: LandmarkKind) -> Node3D:
 
 func _name_place(hex: Vector2i, text: String) -> void:
 	var label := _name_tag(text)
-	label.position = _spot(hex) + Vector3.UP * map.grid.hex_size * 2.2
+	label.position = _spot(hex) + _name_offset()
 	_places.add_child(label)
+
+
+## Where a place's name hangs, from its hex.
+func _name_offset() -> Vector3:
+	return Vector3.UP * map.grid.hex_size * 2.2
 
 
 func _name_tag(text: String) -> Label3D:

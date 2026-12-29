@@ -6,3 +6,4 @@
 script = ExtResource("1_piece")
 display_name = "Side branch"
 branches = Array[int]([1])
+weight = 1.5

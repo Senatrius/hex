@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dspovn6bo8tqb" path="res://scripts/systems/rewards/tower_reward.gd" id="1_reward"]
 [ext_resource type="Script" uid="uid://du4egpk7nsclb" path="res://scripts/systems/rewards/landing_slow_mod.gd" id="2_mod"]
-[ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="3_ballista"]
+[ext_resource type="PackedScene" uid="uid://bprm2lhv1qxhw" path="res://scenes/ballista_tower.tscn" id="3_ballista"]
 
 [sub_resource type="Resource" id="Resource_pin"]
 script = ExtResource("2_mod")

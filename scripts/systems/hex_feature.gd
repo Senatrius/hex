@@ -52,7 +52,7 @@ enum Layout {
 @export var region: Region = Region.NONE
 ## The ground on its hexes.
 @export var ground: Ground = Ground.GRASS
-## Nothing can be built on it or over it: no road, no bridge, no tower (lava).
+## Nothing can be built on it: no road, no tower. Only a bridge gets over it (lava).
 @export var is_barrier: bool = false
 ## Deep snow lies here, this deep (a part of hex_size; see DeepSnow).
 @export_range(0.0, 1.0, 0.01) var snow_depth: float = 0.0

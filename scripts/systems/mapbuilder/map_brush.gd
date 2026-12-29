@@ -85,6 +85,11 @@ func use(p_data: HexMapData, p_top: int) -> void:
 	_stroke = null
 
 
+## Whether it takes places (towns, landmarks) off the map.
+func clears_features() -> bool:
+	return mode == Mode.FEATURE and feature == 0
+
+
 func is_painting() -> bool:
 	return _stroke != null
 

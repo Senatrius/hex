@@ -85,8 +85,8 @@ func _find_ways() -> bool:
 		var region := _regions[painted - 1] if painted > 0 and painted <= _regions.size() else null
 		var is_barrier := _levels[cell] > 0 and region != null and region.is_barrier
 		land[cell] = int(_levels[cell] > 0 and not is_barrier)
-		# Bridges go over water, ladders up cliffs; nothing goes over a barrier.
-		costs[cell] = -1.0 if is_barrier else 1.0
+		# Bridges go over water and barriers, ladders up cliffs.
+		costs[cell] = 1.0
 	var mainland := PackedInt32Array()
 	var seen := PackedByteArray()
 	seen.resize(_field.count)

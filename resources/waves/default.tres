@@ -25,7 +25,6 @@ count = 6
 [sub_resource type="Resource" id="Wave1"]
 resource_name = "1: First steps"
 script = ExtResource("2_piece")
-wave = 1
 groups = Array[ExtResource("3_group")]([SubResource("Wave1_grunt")])
 
 [sub_resource type="Resource" id="Wave2_grunt"]
@@ -90,7 +89,6 @@ count = 12
 [sub_resource type="Resource" id="Wave6_brute"]
 script = ExtResource("3_group")
 kind = ExtResource("6_brute")
-count = 1
 
 [sub_resource type="Resource" id="Wave6"]
 resource_name = "6: First brute"
@@ -149,7 +147,6 @@ count = 14
 [sub_resource type="Resource" id="Wave10_ogre"]
 script = ExtResource("3_group")
 kind = ExtResource("14_ogre")
-count = 1
 
 [sub_resource type="Resource" id="Wave10"]
 resource_name = "10: The first ogre"
@@ -324,7 +321,6 @@ count = 2
 [sub_resource type="Resource" id="Wave20_ogre"]
 script = ExtResource("3_group")
 kind = ExtResource("14_ogre")
-count = 1
 
 [sub_resource type="Resource" id="Wave20_bodyguard"]
 script = ExtResource("3_group")
@@ -504,7 +500,6 @@ count = 4
 [sub_resource type="Resource" id="Wave30_ogre"]
 script = ExtResource("3_group")
 kind = ExtResource("14_ogre")
-count = 1
 
 [sub_resource type="Resource" id="Wave30_bodyguard"]
 script = ExtResource("3_group")

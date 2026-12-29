@@ -46,24 +46,24 @@
 [ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
 [ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
 [ext_resource type="Script" uid="uid://cx5o03vyjy03h" path="res://scripts/debug/run_log.gd" id="run_log"]
+[ext_resource type="Resource" path="res://resources/road_works/alarm_bell.tres" id="rw_alarm_bell"]
 [ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
 [ext_resource type="Resource" path="res://resources/road_works/drop_gate.tres" id="rw_drop_gate"]
-[ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
-[ext_resource type="Resource" path="res://resources/road_works/rebound.tres" id="rw_rebound"]
-[ext_resource type="Resource" path="res://resources/road_works/storm_rod.tres" id="rw_storm_rod"]
-[ext_resource type="Resource" path="res://resources/road_works/lookout_post.tres" id="rw_lookout_post"]
-[ext_resource type="Resource" path="res://resources/road_works/alarm_bell.tres" id="rw_alarm_bell"]
-[ext_resource type="Resource" path="res://resources/road_works/sluice.tres" id="rw_sluice"]
-[ext_resource type="Resource" path="res://resources/road_works/keg_stack.tres" id="rw_keg_stack"]
 [ext_resource type="Resource" path="res://resources/road_works/fire_arch.tres" id="rw_fire_arch"]
-[ext_resource type="Resource" path="res://resources/road_works/tipping_barrel.tres" id="rw_tipping_barrel"]
 [ext_resource type="Resource" path="res://resources/road_works/iron_post.tres" id="rw_iron_post"]
-[ext_resource type="Resource" path="res://resources/road_works/turning_plate.tres" id="rw_turning_plate"]
+[ext_resource type="Resource" path="res://resources/road_works/keg_stack.tres" id="rw_keg_stack"]
+[ext_resource type="Resource" path="res://resources/road_works/lookout_post.tres" id="rw_lookout_post"]
+[ext_resource type="Resource" path="res://resources/road_works/rebound.tres" id="rw_rebound"]
+[ext_resource type="Resource" path="res://resources/road_works/sluice.tres" id="rw_sluice"]
+[ext_resource type="Resource" path="res://resources/road_works/snare_lines.tres" id="rw_snare_lines"]
+[ext_resource type="Resource" path="res://resources/road_works/storm_rod.tres" id="rw_storm_rod"]
+[ext_resource type="Resource" path="res://resources/road_works/tipping_barrel.tres" id="rw_tipping_barrel"]
 [ext_resource type="Resource" path="res://resources/road_works/trapdoor.tres" id="rw_trapdoor"]
+[ext_resource type="Resource" path="res://resources/road_works/turning_plate.tres" id="rw_turning_plate"]
 [ext_resource type="Resource" path="res://resources/road_works/war_drum.tres" id="rw_war_drum"]
-[ext_resource type="Script" path="res://scripts/systems/wave_meter.gd" id="wave_meter"]
 [ext_resource type="Script" uid="uid://s0uvkpwp6wul" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
 [ext_resource type="Script" uid="uid://d31gyxq1iikxq" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
+[ext_resource type="Script" uid="uid://fct5qy7n505" path="res://scripts/systems/wave_meter.gd" id="wave_meter"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -131,7 +131,9 @@ script = ExtResource("4_jyhfs")
 map = NodePath("../Map")
 selector = NodePath("../HexSelector")
 treasury = NodePath("../Treasury")
+road_bend = 0.4
 road_lift = 0.05
+draw_mode = 1
 
 [node name="WaveSpawner" type="Node3D" parent="." unique_id=999800809 node_paths=PackedStringArray("road_builder", "treasury")]
 script = ExtResource("5_tbgi4")
@@ -233,7 +235,7 @@ tower_builder = NodePath("../TowerBuilder")
 reward_system = NodePath("../RewardSystem")
 smoke = NodePath("../AshSmoke")
 
-[node name="WaveMeter" type="CanvasLayer" parent="." node_paths=PackedStringArray("wave_spawner", "island_events")]
+[node name="WaveMeter" type="CanvasLayer" parent="." unique_id=889971857 node_paths=PackedStringArray("wave_spawner", "island_events")]
 script = ExtResource("wave_meter")
 wave_spawner = NodePath("../WaveSpawner")
 island_events = NodePath("../IslandEvents")

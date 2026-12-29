@@ -135,8 +135,12 @@ func _refresh() -> void:
 func _help_for(brush: MapBrush) -> String:
 	match brush.mode:
 		MapBrush.Mode.REGION:
+			if brush.region == 0:
+				return "Takes ground cover off. Towns and landmarks stay."
 			return "Paints this on land. Levels stay."
 		MapBrush.Mode.FEATURE:
+			if brush.clears_features():
+				return "Takes towns and landmarks off. Ground cover stays."
 			if _paints_landmark():
 				return "One hex each. The road has to run past it."
 			return "Hexes that touch are one town."
@@ -351,7 +355,7 @@ func _fill(grid: GridContainer, painted: Array[HexFeature], mode: MapBrush.Mode)
 			continue
 		var button := _tool(grid, painted[i].display_name, _pick_tool.bind(mode, i + 1))
 		button.button_pressed = brush.mode == mode and current == i + 1
-	var clear := _tool(grid, "Clear", _pick_tool.bind(mode, 0))
+	var clear := _tool(grid, "Clear cover" if mode == MapBrush.Mode.REGION else "Clear places", _pick_tool.bind(mode, 0))
 	clear.button_pressed = brush.mode == mode and current == 0
 
 

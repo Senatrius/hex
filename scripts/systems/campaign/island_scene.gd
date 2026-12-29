@@ -62,6 +62,50 @@ func _enter_tree() -> void:
 		_put_on(island.look)
 
 
+func _ready() -> void:
+	_draw_ahead()
+
+
+## Draws everything the game may bring in once, behind a cover, so nothing has
+## to be got ready in the middle of a wave (see FirstDraw).
+func _draw_ahead() -> void:
+	var cover := CanvasLayer.new()
+	# Over every other screen.
+	cover.layer = 100
+	var sheet := ColorRect.new()
+	sheet.color = Color(0.1, 0.2, 0.28)
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(sheet)
+	add_child(cover)
+	var first := FirstDraw.of(get_viewport().get_camera_3d(), map.meshes(),
+			FirstDraw.looks_of(_scenes_ahead()))
+	for i in FirstDraw.FRAMES:
+		await get_tree().process_frame
+	first.queue_free()
+	cover.queue_free()
+
+
+## The towers, enemies, buildings, road works and recipes of this island.
+func _scenes_ahead() -> Array[PackedScene]:
+	var scenes := tower_builder.available.duplicate()
+	scenes.append(wave_spawner.raider_scene)
+	var waves := wave_spawner.profile
+	if waves != null:
+		for kind in waves.kinds + [waves.boss_kind, waves.guard_kind]:
+			if kind != null:
+				scenes.append(kind.scene)
+	for pool in reward_system.settlement_pools:
+		for building in pool.buildings:
+			scenes.append(building.model)
+	for building in island.buildings:
+		scenes.append(building.model)
+	for kind in road_works.kinds:
+		scenes.append(kind.scene)
+	for recipe in formation_system.recipes:
+		scenes.append(recipe.link_scene)
+	return scenes
+
+
 ## Hands out the numbers of `balance`, on the difficulty the player chose.
 func _balance(balance: GameBalance) -> void:
 	var difficulty := balance.difficulty(_difficulty_id())

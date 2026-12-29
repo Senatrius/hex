@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
 [ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/storm_crown.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/chain_tower.tscn" id="t_chain"]
+[ext_resource type="PackedScene" uid="uid://sswchv1se4ts" path="res://scenes/chain_tower.tscn" id="t_chain"]
 
 [sub_resource type="Resource" id="Slot_0"]
 script = ExtResource("2_slot")

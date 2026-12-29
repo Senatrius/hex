@@ -358,6 +358,9 @@ func _network() -> RoadNetwork:
 		if region.definition.is_barrier:
 			for hex in region.cells:
 				network.blocked[hex] = true
+				# Only a bridge gets over it, unless a landmark stands there.
+				if not map.landmarks.has(hex):
+					network.spannable[hex] = true
 	return network
 
 
@@ -1105,7 +1108,8 @@ func _refresh_hand_ui() -> void:
 		button.disabled = not building_enabled or not may_lay_more() or not _fits_anywhere(index)
 		button.pressed.connect(hold_card.bind(index))
 		_card_row.add_child(button)
-	_redraw_button.disabled = not building_enabled or not _is_stuck()
+	# At a dead end no new hand helps, so it isn't offered.
+	_redraw_button.disabled = not building_enabled or not _is_stuck() or _is_dead()
 	_pieces_label.visible = pieces_allowed() > 0 and _network().has_road()
 	_pieces_label.text = "Road\n%d of %d" % [pieces_laid(), pieces_allowed()] if building_enabled \
 			else "Road\nlocked"

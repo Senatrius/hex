@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="RoadPiece" format=3]
+[gd_resource type="Resource" script_class="RoadPiece" format=3 uid="uid://bikcvpt25nn0d"]
 
-[ext_resource type="Script" path="res://scripts/systems/road_piece.gd" id="1_piece"]
+[ext_resource type="Script" uid="uid://53wkwvth1khw" path="res://scripts/systems/road_piece.gd" id="1_piece"]
 
 [resource]
 script = ExtResource("1_piece")
 display_name = "Ladder turn"
 turns = Array[int]([1])
 crosses_cliffs = true
-weight = 0.4
+weight = 0.6

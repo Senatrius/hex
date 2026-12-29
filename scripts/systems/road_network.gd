@@ -21,12 +21,12 @@ extends RefCounted
 ## next hex (see plan()):
 ## - land less than a cliff away from the cell's level: road on the ground;
 ## - a cliff up or down to free land: only a ladder (and only from the ground);
-## - water, a cliff drop below, or the player's own road: only a bridge card,
+## - water, lava, a cliff drop below, or the player's own road: only a bridge card,
 ##   whose deck keeps the level it took off from (raised to clear road under
 ##   it). A deck takes only the air: the ground under it stays free for road
 ##   (an underpass), though not for towers. A hex holds at most one deck: two
 ##   bridges can't cross.
-## - Over water a bridge can end on its deck and be carried on by another
+## - Over water or lava a bridge can end on its deck and be carried on by another
 ##   bridge card. Over air (a drop, or the road) it can't: a bridge card that
 ##   spans any air must land, its last cell on the ground (see lands()). So a
 ##   bridge crosses a gap as wide as the card allows, and the road always comes
@@ -36,6 +36,8 @@ extends RefCounted
 
 ## Additions before the first piece: the camp and the first road cell.
 const FIRST_PIECE := 2
+## How far a bridge deck stays above lava (a part of hex_size).
+const LAVA_CLEARANCE := 0.12
 
 ## The way an enemy walks from an open end to the camp.
 class Route:
@@ -66,7 +68,7 @@ class Cell extends RoadSpot:
 	## Directions the road leaves this cell in: one, or more at a fork.
 	var exits: Array[int] = []
 	var next: Array[Cell] = []
-	## For a deck: whether it spans water (not air: a drop or the road).
+	## For a deck: whether it spans water or lava (not air: a drop or the road).
 	var over_water := false
 
 	## The cell built onto it in `direction`, or null.
@@ -107,6 +109,8 @@ var bend := 0.7
 var path_cache: Dictionary = {}
 ## Cells the road may not run through, such as towers.
 var blocked: Dictionary[Vector2i, bool] = {}
+## Of the blocked cells, those a bridge may still cross (lava).
+var spannable: Dictionary[Vector2i, bool] = {}
 ## Site cells (settlements), each with its site's index (see
 ## MapGenerator.site_cells). The road can't run through them; exits pointing
 ## into them connect the site.
@@ -375,7 +379,7 @@ func strands(exit: Exit, way: RoadPiece.Way) -> bool:
 
 
 ## Whether planned cells are allowed to end where they do: anything ends on
-## the ground, and a bridge that spans only water may end on its deck.
+## the ground, and a bridge that spans only water or lava may end on its deck.
 static func _lands(planned: Array[Cell]) -> bool:
 	if not planned[-1].deck:
 		return true
@@ -794,25 +798,26 @@ func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
 		var gap := absi(from.level - level)
 		if gap < grid.cliff_levels or (way.crosses_cliffs and not from.deck):
 			return _new_cell(hex)
-	if not way.bridge or _decks.has(hex) or blocked.has(hex):
+	var is_lava := spannable.has(hex)
+	if not way.bridge or _decks.has(hex) or (blocked.has(hex) and not is_lava):
 		return null
 	var below := grid.get_height(hex)
 	# Nothing a cliff above the deck can be spanned (it would be inside it).
 	if below >= from.level + grid.cliff_levels:
 		return null
-	if below > 0 and below > from.level - grid.cliff_levels and not _ground.has(hex):
+	if below > 0 and below > from.level - grid.cliff_levels and not _ground.has(hex) and not is_lava:
 		return null
 	var deck := Cell.new()
 	deck.hex = hex
 	deck.deck = true
-	deck.over_water = below == 0
+	deck.over_water = below == 0 or is_lava
 	deck.level = from.level
 	deck.deck_y = _deck_height(hex, from.level)
 	return deck
 
 
 ## A deck's height over `hex`, keeping `level`: that level's road height, and
-## clear of the water or of the player's road under it.
+## clear of the water, the lava or the player's road under it.
 func _deck_height(hex: Vector2i, level: int) -> float:
 	var centre3 := grid.axial_to_world(hex)
 	var centre := Vector2(centre3.x, centre3.z)
@@ -820,19 +825,22 @@ func _deck_height(hex: Vector2i, level: int) -> float:
 	var height := grid.level_to_y(level)
 	if grid.get_height(hex) <= 0:
 		height = maxf(height, grid.road_y(centre, 0))
+	if spannable.has(hex):
+		height = maxf(height, grid.surface_y(centre, grid.get_height(hex)) + LAVA_CLEARANCE * grid.hex_size)
 	if _ground.has(hex):
 		height = maxf(height, _ground[hex].height(grid, centre)
 				+ RoadMesh.OVERPASS_CLEARANCE * grid.hex_size)
 	return height
 
 
-## Whether a piece could start on `hex` from a gate: free ground, or water a
-## bridge could span.
+## Whether a piece could start on `hex` from a gate: free ground, or water or lava
+## a bridge could span.
 func _could_start_on(hex: Vector2i) -> bool:
 	if is_free_ground(hex):
 		return true
-	return grid.has_hex(hex) and grid.get_height(hex) == 0 and not _decks.has(hex) \
-			and not blocked.has(hex) and not site_cells.has(hex)
+	if not grid.has_hex(hex) or _decks.has(hex) or site_cells.has(hex):
+		return false
+	return spannable.has(hex) or (grid.get_height(hex) == 0 and not blocked.has(hex))
 
 
 ## The road cell on `hex` linked to `cell` (built onto it or before it), or

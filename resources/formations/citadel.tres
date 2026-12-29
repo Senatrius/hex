@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/citadel.tscn" id="3_combo"]
 [ext_resource type="PackedScene" uid="uid://d08c5ut5h42y1" path="res://scenes/tower.tscn" id="t_arrow"]
-[ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
+[ext_resource type="PackedScene" uid="uid://bsvtu5agt373e" path="res://scenes/sniper_tower.tscn" id="t_sniper"]
 
 [sub_resource type="Resource" id="Slot_0"]
 script = ExtResource("2_slot")

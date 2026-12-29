@@ -6,4 +6,4 @@
 script = ExtResource("1_piece")
 display_name = "Ladder"
 crosses_cliffs = true
-weight = 0.5
+weight = 0.6
