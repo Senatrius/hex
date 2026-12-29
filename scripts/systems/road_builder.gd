@@ -13,6 +13,8 @@ extends Node3D
 ## The piece shown on the board changed (see planned_hexes).
 signal preview_changed
 signal road_changed
+## The player passed on laying road before the next wave.
+signal road_skipped
 ## A card was picked up (true) or put back or played (false).
 signal card_held_changed(holding: bool)
 
@@ -86,6 +88,8 @@ const MAP_WIDTH := 0.34
 ## What swapping one card for a new one costs. Each more before the same wave
 ## costs twice the one before.
 @export_range(0, 100) var discard_cost: int = 3
+## Gold for laying no road before a wave (see skip_road()).
+@export_range(0, 100) var skip_gold: int = 5
 ## The pieces cards are drawn from. Each piece's weight sets how often.
 @export var pieces: Array[RoadPiece] = [
 	preload("res://resources/road_pieces/straight.tres"),
@@ -155,6 +159,7 @@ var building_enabled := true:
 			_additions_at_break = network.addition_count()
 			_free_tear_backs_left = free_tear_backs
 			_discards = 0
+			_is_skipped = false
 		building_enabled = value
 		if not value:
 			drop_card()
@@ -184,6 +189,7 @@ var _base_hint := ""
 var _card_row: HBoxContainer
 var _pieces_label: Label
 var _redraw_button: Button
+var _skip_button: Button
 var _discard_button: Button
 var _tear_back_button: Button
 var _hint: Label
@@ -199,6 +205,8 @@ var _played: Array[RoadPiece] = []
 var _free_tear_backs_left := 0
 ## Cards swapped since the last wave.
 var _discards := 0
+## Whether the player skipped the road before the next wave.
+var _is_skipped := false
 ## The ribbon's material (vertex colours), for when there's no road style.
 var _ribbon_material: StandardMaterial3D
 var _right_click := RightClick.new()
@@ -314,10 +322,11 @@ func drop_card() -> void:
 
 
 ## Whether a piece has been played since the last wave (or the road started),
-## or no card fits so none can be. The next wave waits for this.
+## no card fits so none can be, or the road was skipped. The next wave waits
+## for this.
 func has_played_this_break() -> bool:
 	var road := _network()
-	return road.addition_count() > _additions_at_break or _is_stuck()
+	return _is_skipped or road.addition_count() > _additions_at_break or _is_stuck()
 
 
 ## How many pieces can be laid before the next wave, those laid already
@@ -334,7 +343,7 @@ func pieces_laid() -> int:
 
 
 func may_lay_more() -> bool:
-	return pieces_allowed() == 0 or pieces_laid() < pieces_allowed()
+	return not _is_skipped and (pieces_allowed() == 0 or pieces_laid() < pieces_allowed())
 
 
 ## Rebuilds the road's look and the hand. Call it after something else
@@ -467,6 +476,29 @@ func _redraw() -> void:
 	drop_card()
 	hand.redraw()
 	_refresh()
+
+
+## Whether the road can be skipped now: between waves, with an end to build on
+## and nothing laid yet. Not before the first wave, which needs a road.
+func can_skip_road() -> bool:
+	return building_enabled and not _is_skipped and pieces_laid() == 0 \
+			and _additions_at_break > RoadNetwork.FIRST_PIECE \
+			and not _network().attach_exits().is_empty()
+
+
+## Lays no road before the next wave, for skip_gold and a new hand (the cards
+## that led nowhere shouldn't come back). Returns whether it did.
+func skip_road() -> bool:
+	if not can_skip_road():
+		return false
+	_is_skipped = true
+	drop_card()
+	hand.redraw()
+	if treasury != null:
+		treasury.earn(skip_gold)
+	_refresh()
+	road_skipped.emit()
+	return true
 
 
 ## What swapping a card costs now.
@@ -605,7 +637,7 @@ func _is_stuck() -> bool:
 ## Whether tear_back() would work now: between waves, with a piece that isn't
 ## locked in (by a capture) and the gold to pay for it.
 func can_tear_back() -> bool:
-	return building_enabled and _network().can_take_back() \
+	return building_enabled and not _is_skipped and _network().can_take_back() \
 			and (treasury == null or treasury.can_afford(tear_back_price()))
 
 
@@ -819,6 +851,8 @@ func _refresh() -> void:
 		_base_hint = "Click a land hex to place the camp."
 	elif not road.has_road():
 		_base_hint = "Click a hex next to the camp to start the road."
+	elif _is_skipped:
+		_base_hint = "Road skipped. This is your hand for after the wave."
 	elif not may_lay_more():
 		_base_hint = "That is all the road for this wave. Tear a piece back to lay another one instead."
 	elif _is_stuck():
@@ -827,7 +861,8 @@ func _refresh() -> void:
 	elif is_holding():
 		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
-		_base_hint = "Play at least one card before the next wave. Click a card to pick it up."
+		_base_hint = "Play at least one card before the next wave%s. Click a card to pick it up." \
+				% (", or skip the road" if can_skip_road() else "")
 	elif not road.hostile_sites().is_empty():
 		_base_hint = "Click a hostile settlement and press Besiege to fight its garrison, or keep building."
 	else:
@@ -1083,6 +1118,12 @@ func _build_hand_ui() -> void:
 	_discard_button.tooltip_text = "Throw the held card away and draw another. Each more before the same wave costs twice as much."
 	_discard_button.pressed.connect(discard_held)
 	row.add_child(_discard_button)
+	_skip_button = Button.new()
+	_skip_button.focus_mode = Control.FOCUS_NONE
+	_skip_button.text = "Skip road\n+%d gold" % skip_gold
+	_skip_button.tooltip_text = "Lay no road before this wave: you get gold and a new hand for after it."
+	_skip_button.pressed.connect(skip_road)
+	row.add_child(_skip_button)
 	_tear_back_button = Button.new()
 	_tear_back_button.focus_mode = Control.FOCUS_NONE
 	_tear_back_button.pressed.connect(tear_back)
@@ -1109,10 +1150,15 @@ func _refresh_hand_ui() -> void:
 		button.pressed.connect(hold_card.bind(index))
 		_card_row.add_child(button)
 	# At a dead end no new hand helps, so it isn't offered.
-	_redraw_button.disabled = not building_enabled or not _is_stuck() or _is_dead()
+	_redraw_button.disabled = not building_enabled or not _is_stuck() or _is_dead() or _is_skipped
+	_skip_button.disabled = not can_skip_road()
 	_pieces_label.visible = pieces_allowed() > 0 and _network().has_road()
-	_pieces_label.text = "Road\n%d of %d" % [pieces_laid(), pieces_allowed()] if building_enabled \
-			else "Road\nlocked"
+	if not building_enabled:
+		_pieces_label.text = "Road\nlocked"
+	elif _is_skipped:
+		_pieces_label.text = "Road\nskipped"
+	else:
+		_pieces_label.text = "Road\n%d of %d" % [pieces_laid(), pieces_allowed()]
 	_update_tear_back_button()
 	_update_discard_button()
 
@@ -1187,6 +1233,7 @@ func save_state() -> Dictionary:
 		"additions_at_break": _additions_at_break,
 		"free_tear_backs_used": free_tear_backs - _free_tear_backs_left,
 		"discards": _discards,
+		"skipped": _is_skipped,
 	}
 
 
@@ -1201,6 +1248,7 @@ func load_state(state: Dictionary) -> void:
 	_additions_at_break = state["additions_at_break"]
 	# Saves from before cards could be swapped have none.
 	_discards = state.get("discards", 0)
+	_is_skipped = state.get("skipped", false)
 	# Below zero until the rewards that give them load, after this.
 	_free_tear_backs_left = free_tear_backs - int(state["free_tear_backs_used"])
 	_refresh()

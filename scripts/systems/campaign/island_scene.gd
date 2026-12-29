@@ -121,6 +121,7 @@ func _balance(balance: GameBalance) -> void:
 	wave_spawner.squad_size = balance.squad_size
 	wave_spawner.treasury.starting_gold = roundi(balance.starting_gold * difficulty.starting_gold)
 	road_builder.discard_cost = balance.discard_cost
+	road_builder.skip_gold = balance.skip_gold
 	road_builder.tear_back_cost = balance.tear_back_cost
 	tower_builder.balance = balance
 	reward_system.balance = balance

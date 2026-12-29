@@ -58,6 +58,7 @@ func _ready() -> void:
 	wave_spawner.siege_won.connect(func(site: MapSite) -> void: _note("took %s" % _name_of(site)))
 	wave_spawner.siege_broken.connect(func(site: MapSite) -> void: _note("siege of %s failed" % _name_of(site)))
 	wave_spawner.settlement_raided.connect(func(site: MapSite) -> void: _note("%s raided" % _name_of(site)))
+	wave_spawner.road_builder.road_skipped.connect(_note.bind("skipped the road"))
 	landmark_system.chest_opened.connect(func(_chest: Chest) -> void: _note("opened a chest"))
 	settlement_growth.building_built.connect(
 			func(site: MapSite, building: Building, _hex: Vector2i) -> void:

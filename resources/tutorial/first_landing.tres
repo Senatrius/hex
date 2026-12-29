@@ -56,7 +56,7 @@ mark = 0
 
 [sub_resource type="Resource" id="step_7"]
 script = ExtResource("2_step")
-text = "Before each wave you lay at least one piece of road, and up to three.
+text = "Before each wave you lay at least one piece of road, and up to three. If no card goes your way, skip it for a bit of gold and a new hand.
 
 Point the end of the road into the outlined settlement to connect it."
 goal = 5

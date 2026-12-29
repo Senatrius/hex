@@ -26,6 +26,8 @@ const NORMAL := &"normal"
 @export var building_costs: Array[int] = [30, 60]
 ## Gold for throwing away a road card (each more in a break costs double).
 @export var discard_cost: int = 3
+## Gold the player gets for laying no road before a wave.
+@export var skip_gold: int = 5
 ## Gold for tearing back a piece of road.
 @export var tear_back_cost: int = 5
 
