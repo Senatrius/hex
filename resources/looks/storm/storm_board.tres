@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="BoardStyle" format=3 uid="uid://bhu3dab0rl4k2"]
 
-[ext_resource type="Resource" path="res://resources/board/ground/brushed_dirt.tres" id="g_brushed_dirt"]
+[ext_resource type="Resource" path="res://resources/board/ground/ground_08.tres" id="g_ground_08"]
+[ext_resource type="Resource" path="res://resources/board/ground/ground_with_rocks.tres" id="g_earth"]
 [ext_resource type="Resource" path="res://resources/board/ground/brushed_field.tres" id="g_brushed_field"]
 [ext_resource type="Resource" path="res://resources/board/ground/grass_06.tres" id="g_grass_06"]
 [ext_resource type="Resource" path="res://resources/board/ground/grass_07.tres" id="g_grass_07"]
@@ -13,13 +14,14 @@
 
 [resource]
 script = ExtResource("5_xapco")
-grass_tex = ExtResource("g_grass_06")
-forest_tex = ExtResource("g_grass_07")
-dirt_tex = ExtResource("g_brushed_dirt")
-rock_tex = ExtResource("g_grey_stone")
-field_tex = ExtResource("g_brushed_field")
-sand_tex = ExtResource("g_sand")
-cliff_tex = ExtResource("g_grey_stone")
+grass_material = ExtResource("g_grass_06")
+forest_material = ExtResource("g_grass_07")
+dirt_material = ExtResource("g_ground_08")
+rock_material = ExtResource("g_grey_stone")
+field_material = ExtResource("g_brushed_field")
+sand_material = ExtResource("g_sand")
+cliff_material = ExtResource("g_grey_stone")
+earth_material = ExtResource("g_earth")
 noise_tex = ExtResource("9_noise")
 grass_a = Color(0.29, 0.37, 0.27, 1)
 grass_b = Color(0.4, 0.47, 0.33, 1)

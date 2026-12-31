@@ -3,17 +3,18 @@ class_name BoardStyle
 extends Resource
 
 const TERRAIN_SHADER := preload("res://assets/shaders/board/board_terrain.gdshader")
-const TEXTURE_SIZE := 1024
 const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 
-@export_group("Textures")
-@export var grass_tex: GroundTexture
-@export var forest_tex: GroundTexture
-@export var dirt_tex: GroundTexture
-@export var rock_tex: GroundTexture
-@export var field_tex: GroundTexture
-@export var sand_tex: GroundTexture
-@export var cliff_tex: GroundTexture
+@export_group("Materials")
+@export var grass_material: GroundMaterial
+@export var forest_material: GroundMaterial
+@export var dirt_material: GroundMaterial
+@export var rock_material: GroundMaterial
+@export var field_material: GroundMaterial
+@export var sand_material: GroundMaterial
+## On the sides of cliffs, and of small steps.
+@export var cliff_material: GroundMaterial
+@export var earth_material: GroundMaterial
 ## Soft noise for ragged edges, colour drift and cloud shadows.
 @export var noise_tex: Texture2D
 
@@ -98,26 +99,48 @@ func terrain_material() -> ShaderMaterial:
 
 
 func _set_grounds(material: ShaderMaterial) -> void:
-	var images: Array[Image] = []
-	var uses := PackedVector3Array()
-	for ground: GroundTexture in [grass_tex, forest_tex, dirt_tex, rock_tex, field_tex, sand_tex, cliff_tex]:
-		var image := Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var colors: Array[Image] = []
+	var normals: Array[Image] = []
+	var roughness: Array[Image] = []
+	var occlusion: Array[Image] = []
+	var uses := PackedVector4Array()
+	for ground: GroundMaterial in [grass_material, forest_material, dirt_material, rock_material,
+			field_material, sand_material, cliff_material, earth_material]:
 		if ground == null:
-			image.fill(Color.GRAY)
-			uses.append(Vector3(1.0, 0.0, 0.0))
-		else:
-			image = ground.image.get_image()
-			if image.is_compressed():
-				image.decompress()
-			image.convert(Image.FORMAT_RGBA8)
-			image.resize(TEXTURE_SIZE, TEXTURE_SIZE)
-			uses.append(Vector3(1.0 / (ground.hexes * HexGrid.SQRT3), ground.strength, ground.own_color))
-		image.generate_mipmaps()
-		images.append(image)
-	var grounds := Texture2DArray.new()
-	grounds.create_from_images(images)
-	material.set_shader_parameter(&"grounds", grounds)
+			ground = GroundMaterial.new()
+		var look := ground.material if ground.material != null else StandardMaterial3D.new()
+		colors.append(_layer(look.albedo_texture, Color.GRAY, 1024, Image.FORMAT_RGB8))
+		normals.append(_layer(look.normal_texture, Color(0.5, 0.5, 1.0), 1024, Image.FORMAT_RG8))
+		roughness.append(_layer(look.roughness_texture, Color.WHITE * look.roughness, 512, Image.FORMAT_R8))
+		occlusion.append(_layer(look.ao_texture, Color.WHITE, 512, Image.FORMAT_R8))
+		uses.append(Vector4(1.0 / (ground.hexes * HexGrid.SQRT3), ground.strength, ground.own_color,
+				look.normal_scale if look.normal_texture != null else 0.0))
 	material.set_shader_parameter(&"ground_uses", uses)
+	material.set_shader_parameter(&"grounds", _layers(colors))
+	material.set_shader_parameter(&"normals", _layers(normals))
+	material.set_shader_parameter(&"roughness", _layers(roughness))
+	material.set_shader_parameter(&"occlusion", _layers(occlusion))
+
+
+func _layer(texture: Texture2D, plain: Color, size: int, format: Image.Format) -> Image:
+	var image := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	image.fill(plain)
+	if texture != null:
+		image = texture.get_image()
+		image.clear_mipmaps()
+		if image.is_compressed():
+			image.decompress()
+		if image.get_size() != Vector2i(size, size):
+			image.resize(size, size)
+	image.convert(format)
+	image.generate_mipmaps()
+	return image
+
+
+func _layers(images: Array[Image]) -> Texture2DArray:
+	var layers := Texture2DArray.new()
+	layers.create_from_images(images)
+	return layers
 
 
 func water_material() -> ShaderMaterial:

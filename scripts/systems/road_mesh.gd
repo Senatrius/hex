@@ -220,10 +220,13 @@ static func _tile_path(path: Array[PathPoint], style: RoadStyle, width: float, l
 
 class PaintedStrip:
 	const END_FADE := 0.8
+	## How long one copy of a road's drawing is, in road widths.
+	const DRAWING_LENGTH := 2.1
 	const BANK_SLOPE := 0.45
 
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
@@ -245,8 +248,12 @@ class PaintedStrip:
 				points.insert(points.size() - 1, last.lerp(before, END_FADE * width / length))
 		var first := vertices.size()
 		var sides := PackedVector3Array()
+		var lengths := PackedFloat32Array([0.0])
+		for i in range(1, points.size()):
+			lengths.append(lengths[-1] + points[i - 1].distance_to(points[i]))
+		var copies := maxf(roundf(lengths[-1] / (width * DRAWING_LENGTH)), 1.0)
 		for i in points.size():
-			var along := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+			var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
 			var side := Vector3(-along.z, 0.0, along.x).normalized() * width * 0.5
 			sides.append(side)
 			var alpha := 0.0 if fades and i == points.size() - 1 else 1.0
@@ -254,7 +261,8 @@ class PaintedStrip:
 			for x: float in [-1.0, 1.0]:
 				vertices.append(points[i] + side * x)
 				normals.append(up if up.y > 0.0 else -up)
-				uvs.append(Vector2(x, 0.0))
+				tangents.append_array([along.x, along.y, along.z, 1.0])
+				uvs.append(Vector2(x, lengths[i] / lengths[-1] * copies))
 				colors.append(Color(1.0, 1.0, 1.0, alpha))
 		for i in points.size() - 1:
 			var a := first + i * 2
@@ -308,6 +316,7 @@ class PaintedStrip:
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = tangents
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = indices

@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="GroundTexture" format=3]
+[gd_resource type="Resource" script_class="GroundMaterial" format=3]
 
-[ext_resource type="Script" path="res://scripts/systems/board/ground_texture.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/images/board/grey_stone.png" id="2"]
+[ext_resource type="Script" path="res://scripts/systems/board/ground_material.gd" id="1"]
+[ext_resource type="Material" path="res://resources/board/materials/grey_stone.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
-image = ExtResource("2")
+material = ExtResource("2")
 hexes = 1.35
 strength = 0.38
-own_color = 0.0

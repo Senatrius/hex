@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/images/board/burned_earth.png" id="albedo"]
+[ext_resource type="Texture2D" path="res://assets/images/board/burned_earth_normal.png" id="normal"]
+[ext_resource type="Texture2D" path="res://assets/images/board/burned_earth_roughness.png" id="roughness"]
+[ext_resource type="Texture2D" path="res://assets/images/board/burned_earth_ao.png" id="ao"]
+
+[resource]
+albedo_texture = ExtResource("albedo")
+normal_enabled = true
+normal_texture = ExtResource("normal")
+roughness_texture = ExtResource("roughness")
+ao_enabled = true
+ao_texture = ExtResource("ao")

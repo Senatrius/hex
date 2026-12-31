@@ -9,7 +9,6 @@
 [ext_resource type="ArrayMesh" uid="uid://daq5g7vj7jqbq" path="res://assets/meshes/rock_1_Rock.res" id="7_rock1"]
 [ext_resource type="ArrayMesh" uid="uid://ccuf41kr5lkbp" path="res://assets/meshes/rock_2_Rock_2.res" id="8_rock2"]
 [ext_resource type="ArrayMesh" uid="uid://3tc0nxntqxce" path="res://assets/meshes/rock_3_Rock_3.res" id="9_rock3"]
-[ext_resource type="Material" path="res://resources/road_styles/materials/frozen_verge.tres" id="10_verge"]
 [ext_resource type="Material" path="res://resources/road_styles/materials/frozen_surface.tres" id="11_surface"]
 [ext_resource type="Material" path="res://resources/road_styles/materials/frozen_bank.tres" id="12_bank"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/bridge.res" id="13_bridge"]
@@ -41,7 +40,7 @@ material = SubResource("StandardMaterial3D_stone")
 
 [resource]
 script = ExtResource("1_style")
-painted = Array[Material]([ExtResource("10_verge"), ExtResource("11_surface")])
+painted = Array[Material]([ExtResource("11_surface")])
 bank_material = ExtResource("12_bank")
 road = ExtResource("2_road")
 bridge = ExtResource("13_bridge")

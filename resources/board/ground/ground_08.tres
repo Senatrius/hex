@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GroundMaterial" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/ground_material.gd" id="1"]
+[ext_resource type="Material" path="res://resources/board/materials/ground_08.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+material = ExtResource("2")
+hexes = 1.4
+strength = 0.7
