@@ -28,6 +28,7 @@ class Kind:
 		target_order = template.target_order
 
 const TOWER_CLEARING := 0.5
+const WATER_LIFT := 0.08
 const WHOLE_HEX := 1.0
 const PANEL_ROOM := 332.0
 
@@ -189,7 +190,8 @@ func can_place(hex: Vector2i, kind: int = -1, p_facing: int = -1) -> bool:
 	if not stands.all(_is_free.bind(template.ground)):
 		return false
 	var levels := stands.map(map.grid.get_height)
-	return levels.max() - levels.min() < map.grid.cliff_levels and template.can_stand_at(hex, turned)
+	var steps := 1 if template.ground == Tower.Ground.WATER else map.grid.cliff_levels
+	return levels.max() - levels.min() < steps and template.can_stand_at(hex, turned)
 
 
 func _is_free(hex: Vector2i, ground: Tower.Ground) -> bool:
@@ -244,7 +246,7 @@ func is_open_for(hex: Vector2i, scene: PackedScene) -> bool:
 func _is_free_water(hex: Vector2i) -> bool:
 	var grid := map.grid
 	var road := road_builder.network
-	return grid.has_hex(hex) and grid.get_height(hex) == 0 and not road.has_cell(hex) \
+	return grid.has_hex(hex) and grid.is_water(hex) and not road.has_cell(hex) \
 			and not road.blocked.has(hex) and not road.site_cells.has(hex)
 
 
@@ -283,7 +285,7 @@ func _raise(hex: Vector2i, kind: int, p_facing: int) -> Tower:
 	_towers.add_child(tower)
 	var spot := grid.axial_to_world(hex)
 	var flat := Vector2(spot.x, spot.z)
-	spot.y = grid.road_y(flat, 0) if tower.ground == Tower.Ground.WATER \
+	spot.y = grid.top_y(hex) + WATER_LIFT * grid.hex_size if tower.ground == Tower.Ground.WATER \
 			else grid.surface_y(flat, tower.hexes().map(grid.get_height).max())
 	var turn_basis := Basis()
 	if tower.is_turnable():

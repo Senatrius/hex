@@ -83,6 +83,7 @@ var _terrain: Node3D
 var _site_walls: Node3D
 var _board_cells: BoardCells
 var _board_water: MeshInstance3D
+var _mist: WaterfallMist
 var _tide_material: ShaderMaterial
 var _calm_material: ShaderMaterial
 var _map_blend := 0.0
@@ -140,6 +141,8 @@ func regenerate() -> void:
 	_grown_cells.clear()
 	grid.cliff_levels = cliff_levels
 	grid.water_y = water_surface_y()
+	for hex in _painted_hexes(map_data.regions):
+		_fill_lake(hex)
 	_build_terrain()
 
 
@@ -154,6 +157,7 @@ func set_map_blend(blend: float) -> void:
 	_material.set_shader_parameter(&"map_blend", blend)
 	if _board_water != null:
 		(_board_water.material_override as ShaderMaterial).set_shader_parameter(&"map_blend", blend)
+		(_mist.material_override as ShaderMaterial).set_shader_parameter(&"map_blend", blend)
 	for material in _scenery_materials():
 		material.set_shader_parameter(&"map_blend", blend)
 	_show_scenery()
@@ -198,7 +202,21 @@ func update_features(hexes: Array[Vector2i]) -> void:
 	_queue_scenery_update(hexes)
 
 
+func _is_lake(hex: Vector2i) -> bool:
+	var painted := _region_definition(_region_id(hex))
+	return painted != null and painted.ground == HexFeature.Ground.WATER
+
+
+func _fill_lake(hex: Vector2i) -> void:
+	if _is_lake(hex):
+		grid.lakes[hex] = true
+	else:
+		grid.lakes.erase(hex)
+
+
 func update_regions(hexes: Array[Vector2i]) -> void:
+	if grid != null:
+		update_cells(hexes.filter(func(hex: Vector2i) -> bool: return _is_lake(hex) != grid.lakes.has(hex)))
 	_queue_scenery_update(hexes)
 
 
@@ -276,6 +294,9 @@ func _make_board() -> void:
 	_board_water.position.y = water_surface_y()
 	_board_water.layers |= ZoomScale.MAP_LAYER
 	_terrain.add_child(_board_water)
+	_mist = WaterfallMist.make(board.noise_tex)
+	_terrain.add_child(_mist)
+	_mist.lay(grid)
 
 
 func ground_at(hex: Vector2i) -> int:
@@ -377,6 +398,7 @@ func _apply_pending() -> void:
 			continue
 		var offset := HexGrid.axial_to_offset(hex)
 		grid.heights[hex] = mini(map_data.get_level(offset.x, offset.y), level_count)
+		_fill_lake(hex)
 		terrain_chunks[_chunk_of(hex)] = true
 		for direction in HexGrid.DIRECTIONS:
 			if grid.has_hex(hex + direction):
@@ -390,6 +412,7 @@ func _apply_pending() -> void:
 	chunks.assign(terrain_chunks.keys())
 	if not chunks.is_empty():
 		_build_chunks(chunks)
+		_mist.lay(grid)
 	for chunk in chunks:
 		feature_chunks[chunk] = true
 	if feature_chunks.is_empty():
@@ -564,7 +587,7 @@ func _update_farmland() -> Array[Vector2i]:
 					if seen.has(other):
 						continue
 					seen[other] = true
-					if absi(grid.get_height(other) - level) <= 1 and grid.get_height(other) > 0:
+					if absi(grid.get_height(other) - level) <= 1 and not grid.is_water(other):
 						next.append(other)
 						if distance > 0:
 							near[other] = true
@@ -596,7 +619,7 @@ func _update_farmland() -> Array[Vector2i]:
 
 
 func _feature_id(hex: Vector2i) -> int:
-	if grid.get_height(hex) <= 0:
+	if grid.is_water(hex):
 		return 0
 	if _grown_cells.has(hex):
 		return _grown_cells[hex]
@@ -1063,7 +1086,7 @@ func _share_round(hex: Vector2i, id: int, painted: Dictionary[Vector2i, int],
 		var other := hex + ROUND[i]
 		var there: int = painted.get(other, -2)
 		if there == -2:
-			there = _scenery_region_id(other) if grid.get_height(other) > 0 else -1
+			there = _scenery_region_id(other) if not grid.is_water(other) else -1
 			painted[other] = there
 		if there == -1:
 			continue

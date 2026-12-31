@@ -14,6 +14,7 @@ const float GROUND_FIELD = 4.0;
 const float GROUND_SAND = 5.0;
 const float GROUND_SNOW = 6.0;
 const float GROUND_LAVA = 7.0;
+const float GROUND_WATER = 8.0;
 
 ivec2 hex_dir(int k) {
 	return k == 0 ? ivec2(0, 1) : k == 1 ? ivec2(1, 0) : k == 2 ? ivec2(1, -1)
@@ -37,6 +38,18 @@ vec3 cell(ivec2 h) {
 	ivec2 size = textureSize(cells, 0);
 	if (t.x < 0 || t.y < 0 || t.x >= size.x || t.y >= size.y) { return vec3(0.0, 0.0, 8.0); }
 	return round(texelFetch(cells, t, 0).rgb * 255.0);
+}
+float hex_gap(vec2 p) {
+	vec2 a = abs(p);
+	float e = max(a.y, dot(a, vec2(SQ3 * 0.5, 0.5))) - SQ3 * 0.5;
+	return max(e, 0.0);
+}
+bool is_lake(vec3 c) {
+	return c.g == GROUND_WATER && c.r > 0.5;
+}
+float splash(vec2 p, float away) {
+	float churn = fbm(p * 5.0 + vec2(TIME * 0.9, -TIME * 0.7)) * 0.6 + fbm(p * 11.0 - TIME * 1.3) * 0.4;
+	return smoothstep(0.50, 0.62, churn + 0.42 * smoothstep(0.62, 0.05, away) - 0.18);
 }
 vec2 plates(vec2 p) {
 	vec2 at = floor(p);

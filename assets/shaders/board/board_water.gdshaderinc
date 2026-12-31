@@ -20,11 +20,6 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float hex_distance(vec2 p) {
-	vec2 a = abs(p);
-	float e = max(a.y, dot(a, vec2(SQ3 * 0.5, 0.5))) - SQ3 * 0.5;
-	return max(e, 0.0);
-}
 float inside_floe(vec2 p, vec4[9] floes) {
 	float near = 8.0; float next = 8.0; vec4 mine = vec4(0.0);
 	for (int i = 0; i < 9; i++) {
@@ -39,14 +34,15 @@ void fragment() {
 	vec2 wob = (vec2(fbm(p * 1.6 + TIME * 0.05), fbm(p * 1.6 + 9.0 - TIME * 0.04)) - 0.5) * 0.12;
 	ivec2 h = hex_at(p);
 	vec2 local = p - hex_centre(h);
-	float shore = 2.0; float w_sum = 0.0; float depth = 0.0; float covered = 0.0;
+	float shore = 2.0; float w_sum = 0.0; float depth = 0.0; float covered = 0.0; float fall = 9.0;
 	for (int k = -1; k < 6; k++) {
 		ivec2 d = k < 0 ? ivec2(0) : hex_dir(k);
 		vec3 c = cell(h + d);
 		float w = smoothstep(1.7, 0.0, distance(local, hex_centre(d)));
 		w_sum += w; depth += w * (c.r > 0.5 ? 0.0 : c.b);
 		covered += w * float(c.r > 0.5 && c.r < flooded + 0.5);
-		if (c.r > flooded + 0.5) { shore = min(shore, hex_distance(local + wob - hex_centre(d))); }
+		if (is_lake(c)) { fall = min(fall, hex_gap(local - hex_centre(d))); }
+		if (c.r > flooded + 0.5) { shore = min(shore, hex_gap(local + wob - hex_centre(d))); }
 	}
 	depth /= w_sum;
 	covered /= w_sum;
@@ -59,6 +55,7 @@ void fragment() {
 	float ring_at = 0.17 + 0.05 * sin(TIME * 0.7);
 	float ring = (1.0 - smoothstep(0.012, 0.012 + px * 1.5, abs(shore - ring_at))) * smoothstep(0.35, 0.55, fbm(p * 4.0 + TIME * 0.1));
 	colour = mix(colour, foam, max(line, ring * 0.55));
+	if (fall < 0.8) { colour = mix(colour, foam, splash(p, fall)); }
 	if (ice > 0.0 && depth < 4.5) {
 		vec2 drift = vec2(sin(TIME * 0.11), cos(TIME * 0.09)) * 0.03;
 		vec2 moved = drift + wob * 1.5;

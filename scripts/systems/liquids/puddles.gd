@@ -16,7 +16,7 @@ static func build(grid: HexGrid, map_transform: Transform3D, hexes: Array[Vector
 	patch.material = material
 	var cells: Array[Vector2i] = []
 	for hex in hexes:
-		if grid.has_hex(hex) and grid.get_height(hex) > 0:
+		if grid.has_hex(hex) and not grid.is_water(hex):
 			cells.append(hex)
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

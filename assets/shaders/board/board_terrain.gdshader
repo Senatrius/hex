@@ -29,6 +29,9 @@ uniform vec3 cliff_side : source_color;
 uniform vec3 crust : source_color = vec3(0.12, 0.08, 0.08);
 uniform vec3 lava : source_color = vec3(1.0, 0.33, 0.05);
 uniform vec3 lava_hot : source_color = vec3(1.0, 0.78, 0.28);
+uniform vec3 mid : source_color;
+uniform vec3 shallow : source_color;
+uniform vec3 foam : source_color;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 puddle_sky : source_color = vec3(0.55, 0.65, 0.76);
 group_uniforms grid;
@@ -51,6 +54,7 @@ uniform vec3 map_field : source_color;
 uniform vec3 map_snow : source_color;
 uniform vec3 map_lava : source_color;
 uniform vec3 map_line : source_color;
+uniform vec3 map_shallow : source_color;
 uniform sampler2D forest_icon : repeat_disable, filter_linear_mipmap;
 uniform float snow_line = 0.0;
 uniform sampler2D rock_icon : repeat_disable, filter_linear_mipmap;
@@ -167,6 +171,60 @@ void flow(vec2 p, float open, out vec3 colour, out vec3 glow) {
 	glow = mix(lava * heat, lava_hot * 1.25, smoothstep(0.72, 1.0, heat)) + lava * 0.10;
 }
 
+vec3 falling(vec2 p, float past, float left, vec2 out_way) {
+	float run = past * 1.5 - TIME * 1.5;
+	float across = out_way.x * out_way.x;
+	float strands = mix(fbm(vec2(p.x * 9.0, run)), fbm(vec2(p.y * 9.0, run + 7.0)), across);
+	float threads = mix(fbm(vec2(p.x * 26.0, run * 1.6)), fbm(vec2(p.y * 26.0, run * 1.6 + 3.0)), across);
+	float white = strands * 0.65 + threads * 0.35 + 0.16 * smoothstep(-0.25, 0.35, past);
+	white = smoothstep(0.52, 0.80, white + 0.30 * smoothstep(0.30, 0.0, left));
+	return mix(mix(mid, shallow, 0.15 + 0.7 * strands), foam * 0.93, white * 0.8);
+}
+
+void lake(vec2 p, vec2 local, ivec2 h, vec3 me, inout Surface face) {
+	vec2 wob = (vec2(fbm(p * 1.6 + TIME * 0.05), fbm(p * 1.6 + 9.0 - TIME * 0.04)) - 0.5) * 0.12;
+	float shore = 2.0;
+	float from = 9.0;
+	float open = 1.4;
+	float sum = 1.4;
+	float edge_near = 9.0;
+	float pull = 0.0;
+	vec2 out_way = vec2(0.0);
+	for (int k = 0; k < 6; k++) {
+		ivec2 d = hex_dir(k);
+		vec3 c = cell(h + d);
+		float w = smoothstep(1.7, 0.0, distance(local, hex_centre(d)));
+		sum += w;
+		if (c.r < me.r) {
+			float gap = hex_gap(local - hex_centre(d));
+			float near = smoothstep(0.8, 0.0, gap);
+			out_way += normalize(hex_centre(d) - local) * near * near;
+			pull = max(pull, near);
+			edge_near = min(edge_near, gap);
+			open += w;
+		} else if (is_lake(c)) {
+			open += w;
+			if (c.r > me.r) { from = min(from, hex_gap(local - hex_centre(d))); }
+		} else {
+			shore = min(shore, hex_gap(local + wob - hex_centre(d)));
+		}
+	}
+	vec3 colour = mix(shallow, mid, smoothstep(0.35, 0.9, open / sum + (fbm(p * 0.8 + 5.0) - 0.5) * 0.35));
+	colour = mix(shallow, colour, smoothstep(0.03, 0.5, shore));
+	float swell = fbm(vec2(p.x * 0.9 + TIME * 0.05, p.y * 2.6 + p.x * 0.8));
+	colour *= 0.93 + 0.16 * smoothstep(0.45, 0.65, swell);
+	if (pull > 0.0) {
+		colour = mix(colour, falling(p, -edge_near, 9.0, normalize(out_way + 1e-4)), smoothstep(0.1, 0.95, pull));
+	}
+	float px = max(fwidth(p.x), fwidth(p.y));
+	float line = 1.0 - smoothstep(0.035, 0.035 + px * 1.5, shore);
+	float ring_at = 0.15 + 0.04 * sin(TIME * 0.7);
+	float ring = (1.0 - smoothstep(0.012, 0.012 + px * 1.5, abs(shore - ring_at))) * smoothstep(0.35, 0.55, fbm(p * 4.0 + TIME * 0.1));
+	colour = mix(colour, foam, max(line * 0.8, ring * 0.45));
+	if (from < 0.8) { colour = mix(colour, foam, splash(p, from)); }
+	face = Surface(colour, vec2(0.0), 0.5, 1.0);
+}
+
 float puddles(vec2 p, float rough, float dry, out float rings) {
 	float lies = smoothstep(0.575, 0.60, fbm(p * 1.15 + 70.0) + (rough - 0.5) * 0.10 - dry);
 	rings = 0.0;
@@ -180,15 +238,20 @@ float puddles(vec2 p, float rough, float dry, out float rings) {
 	return lies;
 }
 
-void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, inout vec3 glow,
+void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout vec3 glow,
 		inout vec2 puddle) {
-	if (wnormal.y > 0.5) {
+	float down = side.y;
+	float tall = fall.x;
+	if (fall.y > 0.5) {
+		face = Surface(falling(p, side.y, side.x, normalize(wnormal.xz + 1e-4)), vec2(0.0), 0.5, 1.0);
+	} else if (wnormal.y > 0.5) {
 		ivec2 h = hex_at(p);
 		vec3 me = cell(h);
 		vec2 local = p - hex_centre(h);
 		float rough = fbm(p * 5.0);
 		float by_lava = 0.0; bool molten = me.g == GROUND_LAVA; float bank = 9.0;
 		float shade = 1.0; float light = 0.0; float line = 0.0; float beach = 0.0;
+		float bank_wet = 0.0; float spray = 9.0;
 		float px = max(fwidth(p.x), fwidth(p.y));
 		for (int k = 0; k < 6; k++) {
 			vec3 c = cell(h + hex_dir(k));
@@ -196,6 +259,10 @@ void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, ino
 			float edge = SQ3 * 0.5 - dot(local, dir);
 			if (c.g == GROUND_LAVA) { by_lava = max(by_lava, smoothstep(0.95, 0.0, edge + (rough - 0.5) * 0.25)); }
 			else if (molten) { bank = min(bank, edge); }
+			if (is_lake(c)) {
+				if (c.r > me.r) { spray = min(spray, hex_gap(local - hex_centre(hex_dir(k)))); }
+				else if (c.r == me.r) { bank_wet = max(bank_wet, smoothstep(0.24, 0.05, edge + (rough - 0.5) * 0.22)); }
+			}
 			if (c.r > me.r) {
 				float rise = min(c.r - me.r, 4.0);
 				shade = min(shade, 1.0 - contact_shade * smoothstep(0.10 + 0.07 * rise, 0.0, edge));
@@ -205,6 +272,12 @@ void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, ino
 			}
 			if (c.r < 0.5 && me.r < cliff_levels) { beach = max(beach, smoothstep(0.30, 0.16, edge + (rough - 0.5) * 0.3)); }
 			line = max(line, 1.0 - smoothstep(line_width, line_width + max(px * 1.2, 0.006), edge));
+		}
+		if (is_lake(me)) {
+			lake(p, local, h, me, face);
+			face.colour *= mix(1.0, shade, 0.6);
+			n = wnormal;
+			return;
 		}
 		Mix m = mix_at(p, h, rough);
 		Spot s = spot_at(mpos.xz / hex_size);
@@ -225,6 +298,7 @@ void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, ino
 			lay(face, field * mix(0.92, 1.08, hash2(vec2(h))), FIELD, rows, r2);
 		}
 		lay(face, sand, SAND, s, beach * 0.9);
+		lay(face, mix(dirt, earth_side, 0.5) * 0.85, DIRT, s, bank_wet * 0.8);
 		if (m.sand > 0.0) {
 			float ripple = sin((p.x + p.y * 0.35 + fbm(p * 1.3) * 1.6) * 21.0);
 			float wet = smoothstep(0.42, 0.62, fbm(p * 0.8 + 31.0));
@@ -237,6 +311,10 @@ void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, ino
 		face.colour *= shade;
 		face.colour = mix(face.colour, face.colour * 1.45 + 0.03, light * edge_light * (1.0 - line * 0.5));
 		face.colour *= 1.0 - line * line_strength * smoothstep(0.09, 0.02, px);
+		if (spray < 0.8) {
+			face.colour *= mix(1.0, 0.62, smoothstep(0.8, 0.2, spray));
+			face.colour = mix(face.colour, foam, splash(p, spray) * smoothstep(0.7, 0.2, spray));
+		}
 		if (wetness > 0.0 && !molten && me.g != GROUND_FIELD) {
 			puddle.x = wetness * puddles(p, rough, m.forest * 0.5 + (1.0 - shade) * 0.3 + light * 0.2, puddle.y);
 			face.colour *= 0.92 - 0.25 * puddle.x;
@@ -289,8 +367,8 @@ void board(vec2 p, float down, float tall, inout Surface face, inout vec3 n, ino
 	}
 }
 
-vec3 map_colour(vec2 p, vec2 screen_right) {
-	if (wnormal.y <= 0.5) { return map_line; }
+vec3 map_colour(vec2 p, vec2 screen_right, bool is_fall) {
+	if (!is_fall && wnormal.y <= 0.5) { return map_line; }
 	ivec2 h = hex_at(p);
 	vec3 me = cell(h);
 	vec2 local = p - hex_centre(h);
@@ -307,6 +385,7 @@ vec3 map_colour(vec2 p, vec2 screen_right) {
 		colour = mix(vec3(0.96, 0.89, 0.68), vec3(0.45, 0.68, 0.80), 0.7 * (1.0 - smoothstep(0.07, 0.07 + px * 2.2, wave)) * smoothstep(0.12, 0.04, px));
 	}
 	else if (me.g == GROUND_LAVA) { return map_lava; }
+	else if (is_lake(me)) { colour = map_shallow; }
 	else if (me.g == GROUND_SNOW) {
 		vec2 grain = fract(p * 3.2 + vec2(0.0, 0.5 * floor(p.x * 3.2))) - 0.5;
 		colour = mix(map_snow, map_line, 0.45 * (1.0 - smoothstep(0.13, 0.13 + px * 3.2, length(grain))) * smoothstep(0.12, 0.04, px));
@@ -324,7 +403,8 @@ vec3 map_colour(vec2 p, vec2 screen_right) {
 		vec2 dir = hex_centre(d) / SQ3;
 		float edge = SQ3 * 0.5 - dot(local, dir);
 		float drop = me.r - cell(h + d).r;
-		bool shore = cell(h + d).r < 0.5;
+		vec3 c = cell(h + d);
+		bool shore = c.r < 0.5 || (is_lake(me) ? !is_lake(c) || c.r < me.r : is_lake(c) && c.r <= me.r);
 		line = max(line, 1.0 - smoothstep(0.012, 0.012 + px, edge));
 		if (shore) { cliff = max(cliff, 1.0 - smoothstep(0.05, 0.05 + px, edge)); }
 		else if (drop >= cliff_levels) {
@@ -344,7 +424,7 @@ void fragment() {
 	vec3 n = wnormal;
 	vec3 glow = vec3(0.0);
 	vec2 puddle = vec2(0.0);
-	if (map_blend < 1.0) { board(p, UV.y, UV2.x, face, n, glow, puddle); }
+	if (map_blend < 1.0) { board(p, UV, UV2, face, n, glow, puddle); }
 	if (puddle.x > 0.0) {
 		float mirror = mix(0.30, 0.85, pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 2.0));
 		vec3 sky = puddle_sky * (0.75 + 0.5 * fbm(wpos.xz * 0.05 + TIME * 0.02));
@@ -353,7 +433,7 @@ void fragment() {
 	}
 	EMISSION = glow * (1.0 - map_blend);
 	ALBEDO = face.colour * clouds(wpos.xz, TIME) * (1.0 - map_blend);
-	if (map_blend > 0.0) { EMISSION += map_colour(p, (INV_VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz) * map_blend; }
+	if (map_blend > 0.0) { EMISSION += map_colour(p, (INV_VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz, UV2.y > 0.5) * map_blend; }
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = face.rough;
 	SPECULAR = 0.3 * (1.0 - map_blend);

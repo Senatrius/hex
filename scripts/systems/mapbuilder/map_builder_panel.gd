@@ -125,6 +125,8 @@ func _help_for(brush: MapBrush) -> String:
 		MapBrush.Mode.REGION:
 			if brush.region == 0:
 				return "Takes ground cover off. Towns and landmarks stay."
+			if _builder.map.regions[brush.region - 1].ground == HexFeature.Ground.WATER:
+				return "Water at the height of the land it is painted on. Where the ground drops, it falls."
 			return "Paints this on land. Levels stay."
 		MapBrush.Mode.FEATURE:
 			if brush.clears_features():

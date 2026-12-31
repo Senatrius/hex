@@ -17,7 +17,8 @@ enum Ground {
 	FIELD,
 	SAND,
 	SNOW,
-	LAVA
+	LAVA,
+	WATER
 }
 
 enum Layout {

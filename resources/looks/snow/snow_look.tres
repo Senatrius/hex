@@ -11,11 +11,13 @@
 [ext_resource type="Resource" path="res://resources/looks/snow/snowy_open_ground.tres" id="open"]
 [ext_resource type="Resource" path="res://resources/road_styles/frozen.tres" id="road"]
 [ext_resource type="PackedScene" path="res://scenes/weather/snowfall.tscn" id="weather"]
+[ext_resource type="Resource" path="res://resources/features/sand.tres" id="sand"]
+[ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
 
 [resource]
 script = ExtResource("look")
 board = ExtResource("board")
-regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava")])
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water")])
 open_ground = ExtResource("open")
 road_style = ExtResource("road")
 sun_color = Color(1, 0.93, 0.86, 1)

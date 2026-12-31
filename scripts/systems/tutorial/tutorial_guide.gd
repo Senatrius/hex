@@ -126,8 +126,8 @@ func _has_come(tip: TutorialStep) -> bool:
 		TutorialStep.Cue.CLIFF_AHEAD:
 			return road.open_exits().any(func(exit: RoadNetwork.Exit) -> bool:
 				var next := exit.target + HexGrid.DIRECTIONS[exit.direction]
-				return grid.get_height(exit.target) > 0 and (grid.is_cliff(exit.cell, exit.target)
-						or (grid.get_height(next) > 0 and grid.is_cliff(exit.target, next))))
+				return not grid.is_water(exit.target) and (grid.is_cliff(exit.cell, exit.target)
+						or (not grid.is_water(next) and grid.is_cliff(exit.target, next))))
 		TutorialStep.Cue.FOREST_AHEAD:
 			return _ahead().any(_is_dense_forest)
 		TutorialStep.Cue.CHEST_NEAR:
@@ -151,7 +151,7 @@ func _is_at_crossing(exit: RoadNetwork.Exit) -> bool:
 		var hex := exit.target + step * i
 		if not grid.has_hex(hex):
 			return false
-		if grid.get_height(hex) <= 0:
+		if grid.is_water(hex):
 			is_wet = true
 		elif is_wet:
 			return true

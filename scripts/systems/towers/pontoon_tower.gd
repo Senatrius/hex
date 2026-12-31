@@ -64,7 +64,7 @@ func _is_beside_water(hex: Vector2i) -> bool:
 	if grid == null:
 		return false
 	for direction in HexGrid.DIRECTIONS:
-		if grid.has_hex(hex + direction) and grid.get_height(hex + direction) <= 0:
+		if grid.has_hex(hex + direction) and grid.is_water(hex + direction):
 			return true
 	return false
 

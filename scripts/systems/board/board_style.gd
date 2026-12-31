@@ -93,7 +93,7 @@ func terrain_material() -> ShaderMaterial:
 			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
 			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
 			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_snow", &"map_lava", &"map_line", &"forest_icon",
-			&"rock_icon", &"wetness", &"puddle_sky", &"snow_line"])
+			&"rock_icon", &"wetness", &"puddle_sky", &"snow_line", &"mid", &"shallow", &"foam", &"map_shallow"])
 	_set_grounds(material)
 	return material
 

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("feature")
-display_name = "Sandbank"
-ground = 5
+display_name = "Water"
+ground = 8
 min_count = 0
 max_count = 0

@@ -69,7 +69,8 @@ func _find_ways() -> bool:
 	for cell in _field.count:
 		var painted := _data.regions[cell]
 		var region := _regions[painted - 1] if painted > 0 and painted <= _regions.size() else null
-		var is_barrier := _levels[cell] > 0 and region != null and region.is_barrier
+		var is_barrier := _levels[cell] > 0 and region != null \
+				and (region.is_barrier or region.ground == HexFeature.Ground.WATER)
 		_land[cell] = int(_levels[cell] > 0 and not is_barrier)
 		costs[cell] = 1.0
 	var mainland := PackedInt32Array()

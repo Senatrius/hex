@@ -141,7 +141,7 @@ func pick_hex() -> Vector2i:
 	var near: Dictionary[Vector2i, bool] = {}
 	for cell in road.nodes():
 		for hex in HexGrid.within(cell.hex, near_road):
-			if grid.get_height(hex) > 0:
+			if not grid.is_water(hex):
 				near[hex] = true
 	near.erase(road.camp)
 	if near.is_empty():

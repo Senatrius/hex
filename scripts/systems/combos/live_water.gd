@@ -59,7 +59,7 @@ func _reached_water() -> Array[Vector2i]:
 		for hex in edge:
 			for direction in HexGrid.DIRECTIONS:
 				var beside := hex + direction
-				if weapon.grid.has_hex(beside) and weapon.grid.get_height(beside) == 0 \
+				if weapon.grid.has_hex(beside) and weapon.grid.is_water(beside) \
 						and not reached.has(beside):
 					reached.append(beside)
 					next.append(beside)

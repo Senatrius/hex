@@ -21,4 +21,4 @@ func changes_at(tower: Tower, hex: Vector2i) -> Array[StatChange]:
 func _is_by_water(hex: Vector2i) -> bool:
 	var grid := system.road_builder().map.grid
 	return HexGrid.DIRECTIONS.any(func(direction: Vector2i) -> bool:
-		return grid.has_hex(hex + direction) and grid.get_height(hex + direction) <= 0)
+		return grid.has_hex(hex + direction) and grid.is_water(hex + direction))

@@ -11,6 +11,7 @@ const CORNER_OWNERS: Array = [
 	[Vector2i(0, -1), 1], [Vector2i(0, -1), 0], [Vector2i(-1, 0), 1],
 ]
 
+const LAKE_DIP := 0.35
 const NO_HEX := Vector2i(-2147483648, -2147483648)
 
 const DIRECTIONS: Array[Vector2i] = [
@@ -25,6 +26,7 @@ var heights: Dictionary[Vector2i, int] = {}
 var level_count: int = 0
 var cliff_levels := 3
 var water_y := -INF
+var lakes: Dictionary[Vector2i, bool] = {}
 
 func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	hex_size = p_hex_size
@@ -170,6 +172,17 @@ func level_to_y(level: int) -> float:
 
 func is_cliff(a: Vector2i, b: Vector2i) -> bool:
 	return has_hex(a) and has_hex(b) and absi(get_height(a) - get_height(b)) >= cliff_levels
+
+
+func is_water(hex: Vector2i) -> bool:
+	return get_height(hex) <= 0 or lakes.has(hex)
+
+
+func top_y(hex: Vector2i) -> float:
+	var level := get_height(hex)
+	if level <= 0:
+		return maxf(water_y, 0.0)
+	return level_to_y(level) - (LAKE_DIP * height_step if lakes.has(hex) else 0.0)
 
 
 func surface_y(_point: Vector2, level: int) -> float:

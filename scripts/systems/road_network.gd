@@ -186,7 +186,7 @@ func spawn_point_count() -> int:
 
 
 func is_free_ground(hex: Vector2i) -> bool:
-	return grid.has_hex(hex) and grid.get_height(hex) > 0 and not _ground.has(hex) \
+	return grid.has_hex(hex) and not grid.is_water(hex) and not _ground.has(hex) \
 			and not blocked.has(hex) and not site_cells.has(hex)
 
 
@@ -554,18 +554,18 @@ func _step(from: Cell, hex: Vector2i, way: RoadPiece.Way) -> Cell:
 		var gap := absi(from.level - level)
 		if gap < grid.cliff_levels or (way.crosses_cliffs and not from.deck):
 			return _new_cell(hex)
-	var is_lava := spannable.has(hex)
-	if not way.bridge or _decks.has(hex) or (blocked.has(hex) and not is_lava):
+	var is_open := grid.is_water(hex) or spannable.has(hex)
+	if not way.bridge or _decks.has(hex) or (blocked.has(hex) and not spannable.has(hex)):
 		return null
 	var below := grid.get_height(hex)
 	if below >= from.level + grid.cliff_levels:
 		return null
-	if below > 0 and below > from.level - grid.cliff_levels and not _ground.has(hex) and not is_lava:
+	if below > 0 and below > from.level - grid.cliff_levels and not _ground.has(hex) and not is_open:
 		return null
 	var deck := Cell.new()
 	deck.hex = hex
 	deck.deck = true
-	deck.over_water = below == 0 or is_lava
+	deck.over_water = is_open
 	deck.level = from.level
 	deck.deck_y = _deck_height(hex, from.level)
 	return deck
@@ -577,7 +577,7 @@ func _deck_height(hex: Vector2i, level: int) -> float:
 	var height := grid.level_to_y(level)
 	if grid.get_height(hex) <= 0:
 		height = maxf(height, grid.road_y(centre, 0))
-	if spannable.has(hex):
+	if spannable.has(hex) or grid.lakes.has(hex):
 		height = maxf(height, grid.surface_y(centre, grid.get_height(hex)) + LAVA_CLEARANCE * grid.hex_size)
 	if _ground.has(hex):
 		height = maxf(height, _ground[hex].height(grid, centre)
@@ -590,7 +590,7 @@ func _could_start_on(hex: Vector2i) -> bool:
 		return true
 	if not grid.has_hex(hex) or _decks.has(hex) or site_cells.has(hex):
 		return false
-	return spannable.has(hex) or (grid.get_height(hex) == 0 and not blocked.has(hex))
+	return spannable.has(hex) or (grid.is_water(hex) and not blocked.has(hex))
 
 
 func _owns(cell: Cell) -> bool:
