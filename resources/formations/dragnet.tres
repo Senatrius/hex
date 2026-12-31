@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/dragnet.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" path="res://scenes/net_tower.tscn" id="t_other"]
+
+[sub_resource type="Resource" id="Slot"]
+script = ExtResource("2_slot")
+offset = Vector2i(1, 1)
+tower_scene = ExtResource("t_other")
+touching = true
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Dragnet"
+description = "A net thrower right next to a cannon."
+effect_text = "The shells burst into a net that drags everyone near into one heap and holds them there. They do less damage: bring something that hits crowds. The net thrower no longer throws by itself."
+core_scene = ExtResource("t_core")
+core_facing = -1
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot")])
+min_member_level = 5

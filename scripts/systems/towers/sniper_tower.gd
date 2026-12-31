@@ -88,8 +88,10 @@ func _attack() -> bool:
 				tracer_width * cell_length * (2.0 if last_shot_crit else 1.0), tracer_time)
 		var at := enemy.aim_point()
 		enemy.take_damage(amount, damage_type, true, tally)
+		struck.emit(enemy)
 		for other in others:
 			other.take_damage(amount, damage_type, true, tally)
+			struck.emit(other)
 		for mod in mods:
 			mod.on_shot_landed(self, at)
 	_note_shots(targets)

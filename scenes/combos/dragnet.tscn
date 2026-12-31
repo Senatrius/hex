@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combos/dragnet.gd" id="1_combo"]
+
+[sub_resource type="StandardMaterial3D" id="Mat"]
+albedo_color = Color(0.5, 0.42, 0.3, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="Mesh"]
+material = SubResource("Mat")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 1.0
+radial_segments = 10
+rings = 1
+
+[node name="Dragnet" type="Node3D" node_paths=PackedStringArray("link")]
+script = ExtResource("1_combo")
+link = NodePath("Link")
+
+[node name="Link" type="Node3D" parent="."]
+
+[node name="Pipe" type="MeshInstance3D" parent="Link"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1, 0)
+mesh = SubResource("Mesh")

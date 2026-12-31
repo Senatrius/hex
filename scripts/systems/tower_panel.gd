@@ -64,6 +64,8 @@ func _refresh() -> void:
 	_upgrades.text = "Upgrades: " + ", ".join(tower.perks.map(
 			func(perk: TowerPerk) -> String: return perk.display_name))
 	_notes.text = tower_builder.notes_on(tower)
+	if tower.dormant and tower.formation != null:
+		_notes.text = "All its work goes into the %s now." % tower.formation.recipe.display_name
 	_notes.visible = not _notes.text.is_empty()
 	_refresh_level_buttons(tower)
 	_order_row.visible = tower.chooses_targets()
@@ -97,7 +99,7 @@ func _refresh_live(tower: Tower) -> void:
 
 func _refresh_level_buttons(tower: Tower) -> void:
 	var choices: Array[TowerPerk] = []
-	var can_level := not tower.dormant and tower.can_level_up()
+	var can_level := tower.can_level_up()
 	if can_level:
 		choices = tower.next_choices()
 	_level_button.visible = can_level and choices.is_empty()

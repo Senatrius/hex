@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/storm_bolt.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" path="res://scenes/chain_tower.tscn" id="t_other"]
+
+[sub_resource type="Resource" id="Slot"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, -1)
+tower_scene = ExtResource("t_other")
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Storm bolt"
+description = "A leg of a lightning tower in the back of a ballista's bow."
+effect_text = "The ballista shoots lightning: its bolts hit harder, and from everyone they go through an arc leaps on to others. The lightning tower no longer strikes by itself."
+core_scene = ExtResource("t_core")
+core_facing = 0
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot")])
+min_member_level = 5

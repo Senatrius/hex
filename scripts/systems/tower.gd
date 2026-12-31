@@ -3,6 +3,7 @@ extends Node3D
 
 signal fired
 signal levelled_up
+signal struck(enemy: Enemy)
 
 enum Ground {
 	LAND,
@@ -59,6 +60,7 @@ var grid: HexGrid
 var map_transform := Transform3D.IDENTITY
 var road: RoadNetwork
 var dormant := false
+var lent_cells: Callable
 ## Where it can be built. Towers may add their own conditions with
 ## can_stand_at().
 @export var ground: Ground = Ground.LAND
@@ -176,7 +178,12 @@ func place(hex: Vector2i, p_facing: int = 0) -> void:
 
 
 func target_cells() -> Array[Vector2i]:
-	return covered_cells_at(cell, facing)
+	return lent_cells.call() if lent_cells.is_valid() else covered_cells_at(cell, facing)
+
+
+func lend_cells(cells: Callable) -> void:
+	lent_cells = cells
+	_refresh_targets()
 
 
 func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:

@@ -38,7 +38,7 @@ tower_scene = ExtResource("t_")
 
 [resource]
 script = ExtResource("1_recipe")
-display_name = "Arrow rain"
+display_name = "Bastion"
 description = "Five arrow towers beside a straight bit of road, three in front and two behind. Together they darken the sky, and arrows come down on a whole stretch of road."
 effect_text = "A firing yard. Every so often all five shoot straight up, and arrows come down on the busiest stretch of road. Hits fliers too."
 core_scene = ExtResource("t_")

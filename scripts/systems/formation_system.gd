@@ -9,6 +9,13 @@ const ORIENTATIONS := 12
 
 @export var tower_builder: TowerBuilder
 @export var recipes: Array[FormationRecipe] = [
+	preload("res://resources/formations/citadel.tres"),
+	preload("res://resources/formations/storm_bolt.tres"),
+	preload("res://resources/formations/ring_of_fire.tres"),
+	preload("res://resources/formations/loaded_shot.tres"),
+	preload("res://resources/formations/fireball.tres"),
+	preload("res://resources/formations/dragnet.tres"),
+	preload("res://resources/formations/live_water.tres"),
 	preload("res://resources/formations/arrow_rain.tres"),
 ]
 var formations: Array[Formation] = []
@@ -105,37 +112,43 @@ func _matches(recipe: FormationRecipe, core: Tower) -> Array[Formation]:
 func _fits(slot: FormationSlot, hex: Vector2i, formation: Formation, orientation: int) -> bool:
 	match slot.need:
 		FormationSlot.Need.TOWER:
-			var tower: Tower = tower_builder.towers.get(hex)
-			if tower == null or not can_take(tower, formation.recipe) \
-					or tower == formation.core or tower in formation.feeders \
-					or not is_kind(tower, slot.tower_scene) \
-					or not faces(tower, slot.facing, orientation) \
-					or not has_perk(tower, slot.perk) \
-					or tower.level < formation.recipe.min_member_level:
+			var tower: Tower = _touching(slot, formation) if slot.touching \
+					else tower_builder.occupied.get(hex)
+			if tower == null or not _suits(tower, slot, formation) \
+					or not faces(tower, slot.facing, orientation):
 				return false
 			formation.feeders.append(tower)
 			return true
 		_:
-			if not cell_meets(hex, slot.need):
+			if not is_road(hex):
 				return false
 			if slot.joined:
 				var before: Vector2i = formation.cells.keys().back()
 				if not _is_joined(before, hex):
 					return false
 				formation.joints.append([before, hex])
-			formation.cells[hex] = slot.need
+			formation.cells[hex] = true
 			return true
 
 
-func cell_meets(hex: Vector2i, need: int) -> bool:
-	match need:
-		FormationSlot.Need.ROAD:
-			var road := tower_builder.road_builder.network
-			return road.has_cell(hex) and hex != road.camp
-		FormationSlot.Need.WATER:
-			var grid := tower_builder.map.grid
-			return grid.has_hex(hex) and grid.get_height(hex) == 0
-	return false
+func _suits(tower: Tower, slot: FormationSlot, formation: Formation) -> bool:
+	return can_take(tower, formation.recipe) and tower != formation.core \
+			and not tower in formation.feeders and is_kind(tower, slot.tower_scene) \
+			and tower.level >= formation.recipe.min_member_level
+
+
+func _touching(slot: FormationSlot, formation: Formation) -> Tower:
+	var found: Tower = null
+	for tower: Tower in tower_builder.towers.values():
+		if _suits(tower, slot, formation) and tower.gap_to(formation.core) == 1 \
+				and (found == null or (found.formation != null and tower.formation == null)):
+			found = tower
+	return found
+
+
+func is_road(hex: Vector2i) -> bool:
+	var road := tower_builder.road_builder.network
+	return road.has_cell(hex) and hex != road.camp
 
 
 func _holds(formation: Formation) -> bool:
@@ -144,7 +157,7 @@ func _holds(formation: Formation) -> bool:
 				or tower_builder.towers.get(tower.cell) != tower:
 			return false
 	for hex in formation.cells:
-		if not cell_meets(hex, formation.cells[hex]):
+		if not is_road(hex):
 			return false
 	for joint in formation.joints:
 		if not _is_joined(joint[0], joint[1]):
@@ -162,11 +175,6 @@ func _is_joined(a: Vector2i, b: Vector2i) -> bool:
 static func faces(tower: Tower, facing: int, orientation: int) -> bool:
 	return facing < 0 \
 			or HexGrid.DIRECTIONS[tower.facing] == orient(HexGrid.DIRECTIONS[facing], orientation)
-
-
-static func has_perk(tower: Tower, perk: String) -> bool:
-	return perk.is_empty() or tower.perks.any(
-			func(taken: TowerPerk) -> bool: return taken.display_name == perk)
 
 
 func _form(formation: Formation, at_once: bool = false) -> void:

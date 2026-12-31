@@ -7,7 +7,7 @@ const LOOK_INTERVAL := 0.1
 ## Cells further every tower reaches.
 @export var extra_reach: int = 2
 ## What the marked enemy takes, as a multiple of normal.
-@export var exposure: float = 1.3
+@export var exposure: float = 1.2
 
 @export_group("Look")
 @export var laser_color: Color = Color(1.0, 0.25, 0.15)

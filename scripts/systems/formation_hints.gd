@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 		_board_key = key
 		_hints.clear()
 		for recipe in system.recipes:
-			var hint := best_hint(recipe)
+			var hint := best_hint(recipe) if _concerns(recipe) else null
 			if hint != null:
 				_hints.append(hint)
 	_show(_hints, _ready_ones())
@@ -62,7 +62,7 @@ func _ready_ones() -> Array[Formation]:
 
 
 func _key_of_board() -> int:
-	var parts: Array = [system.tower_builder.road_builder.network.nodes().size(),
+	var parts: Array = [_in_hand(), system.tower_builder.road_builder.network.nodes().size(),
 			system.tower_builder.road_builder.network.addition_count()]
 	for tower: Tower in system.tower_builder.towers.values():
 		parts.append([tower.cell, tower.facing, tower.level, tower.formation != null])
@@ -73,6 +73,19 @@ func _is_building() -> bool:
 	var builder := system.tower_builder
 	return builder.road_builder.network != null and (builder.placing >= 0
 			or builder.road_builder.is_holding() or builder.selected_tower() != null)
+
+
+func _in_hand() -> PackedScene:
+	var builder := system.tower_builder
+	if builder.placing >= 0:
+		return builder.kinds[builder.placing].scene
+	return load(builder.selected_tower().scene_file_path) if builder.selected_tower() != null else null
+
+
+func _concerns(recipe: FormationRecipe) -> bool:
+	var scene := _in_hand()
+	return scene == null or recipe.core_scene == scene or recipe.slots.any(
+			func(slot: FormationSlot) -> bool: return slot.tower_scene == scene)
 
 
 func best_hint(recipe: FormationRecipe) -> Hint:
@@ -86,14 +99,13 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 			continue
 		for orientation in FormationSystem.ORIENTATIONS:
 			for at in _places(recipe, tower):
-				var hint := _look(recipe, tower.cell - FormationSystem.orient(at, orientation), orientation)
-				if hint == null or hint.towers < count * NEAR:
-					continue
-				if count < 3 and not hint.missing_road.is_empty():
-					continue
-				if best == null or hint.towers > best.towers or (hint.towers == best.towers
-						and hint.missing_road.size() < best.missing_road.size()):
-					best = hint
+				for hex in (tower.hexes() if at != Vector2i.ZERO else [tower.cell]):
+					var hint := _look(recipe, hex - FormationSystem.orient(at, orientation), orientation)
+					if hint == null or hint.towers < count * NEAR:
+						continue
+					if best == null or hint.towers > best.towers or (hint.towers == best.towers
+							and hint.missing_road.size() < best.missing_road.size()):
+						best = hint
 	return null if best != null and best.is_complete() else best
 
 
@@ -102,7 +114,8 @@ func _places(recipe: FormationRecipe, tower: Tower) -> Array[Vector2i]:
 	if FormationSystem.is_kind(tower, recipe.core_scene):
 		places.append(Vector2i.ZERO)
 	for slot in recipe.slots:
-		if slot.need == FormationSlot.Need.TOWER and FormationSystem.is_kind(tower, slot.tower_scene):
+		if slot.need == FormationSlot.Need.TOWER and not slot.touching \
+				and FormationSystem.is_kind(tower, slot.tower_scene):
 			places.append(slot.offset)
 	return places
 
@@ -111,30 +124,29 @@ func _look(recipe: FormationRecipe, core: Vector2i, orientation: int) -> Hint:
 	var hint := Hint.new()
 	hint.recipe = recipe
 	hint.core = core
-	if not _look_at_tower(hint, core, recipe.core_scene, recipe.core_facing, "", orientation):
+	if not _look_at_tower(hint, core, recipe.core_scene, recipe.core_facing, orientation):
 		return null
 	for slot in recipe.slots:
 		var hex := core + FormationSystem.orient(slot.offset, orientation)
 		match slot.need:
 			FormationSlot.Need.TOWER:
-				if not _look_at_tower(hint, hex, slot.tower_scene, slot.facing, slot.perk, orientation):
+				if slot.touching:
+					hint.lacks.append("%s right next to it" % Campaign.tower_name(slot.tower_scene))
+				elif not _look_at_tower(hint, hex, slot.tower_scene, slot.facing, orientation):
 					return null
-			FormationSlot.Need.ROAD:
-				if system.cell_meets(hex, slot.need):
+			_:
+				if system.is_road(hex):
 					continue
 				if not system.tower_builder.road_builder.network.can_build_on(hex):
 					return null
 				hint.missing_road.append(hex)
-			_:
-				if not system.cell_meets(hex, slot.need):
-					return null
 	return hint
 
 
-func _look_at_tower(hint: Hint, hex: Vector2i, scene: PackedScene, facing: int, perk: String,
+func _look_at_tower(hint: Hint, hex: Vector2i, scene: PackedScene, facing: int,
 		orientation: int) -> bool:
 	var builder := system.tower_builder
-	var tower: Tower = builder.towers.get(hex)
+	var tower: Tower = builder.occupied.get(hex)
 	if tower == null:
 		if not builder.is_open_for(hex, scene):
 			return false
@@ -147,8 +159,6 @@ func _look_at_tower(hint: Hint, hex: Vector2i, scene: PackedScene, facing: int, 
 	var level := "level %d" % hint.recipe.min_member_level
 	if tower.level < hint.recipe.min_member_level and not hint.lacks.has(level):
 		hint.lacks.append(level)
-	if not FormationSystem.has_perk(tower, perk) and not hint.lacks.has(perk):
-		hint.lacks.append(perk)
 	return true
 
 

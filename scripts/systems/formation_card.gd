@@ -59,14 +59,14 @@ func show_formation(formation: Formation, replaced: Array[Formation]) -> void:
 	_title.text = recipe.display_name
 	_description.text = recipe.effect_text
 	_show_facts(_facts_of(formation))
-	_live.visible = stands
-	_charge.visible = formation.effect is ChargedCombo
+	_live.visible = formation.effect is ChargedCombo
+	_charge.visible = _live.visible
 	if stands:
 		_button.text = "Take apart"
 		_button.tooltip_text = "Its towers stay as they are"
 	else:
 		_button.text = "Form the %s" % recipe.display_name
-		_button.tooltip_text = "Free. Its towers keep working and can still be levelled"
+		_button.tooltip_text = "Free. Its towers can still be levelled"
 		if not replaced.is_empty():
 			_button.text += ", replaces %s" % ", ".join(replaced.map(
 					func(other: Formation) -> String: return other.recipe.display_name))

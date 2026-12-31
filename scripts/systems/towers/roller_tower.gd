@@ -1,6 +1,8 @@
 class_name RollerTower
 extends Tower
 
+signal rolled(boulder: RollingBoulder)
+
 ## How many road cells a boulder rolls on level ground.
 @export_range(2, 20) var roll_cells: int = 6
 ## How much less far a cell takes it for every level it goes down, and more for
@@ -159,3 +161,4 @@ func _roll(curve: Curve3D) -> void:
 	boulder.slow_seconds = hit_slow_seconds
 	boulder.gain_per_enemy = boulder_gain()
 	get_parent().add_child(boulder)
+	rolled.emit(boulder)

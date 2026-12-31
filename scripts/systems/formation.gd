@@ -4,7 +4,7 @@ extends RefCounted
 var recipe: FormationRecipe
 var core: Tower
 var feeders: Array[Tower] = []
-var cells: Dictionary[Vector2i, int] = {}
+var cells: Dictionary[Vector2i, bool] = {}
 var joints: Array[Array] = []
 var effect: ComboEffect
 var tally := TowerTally.new()

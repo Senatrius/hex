@@ -233,9 +233,11 @@ func _shape_of(template: Tower, turned: int) -> Array[Vector2i]:
 func is_open_for(hex: Vector2i, scene: PackedScene) -> bool:
 	for index in kinds.size():
 		if kinds[index].scene.resource_path == scene.resource_path:
-			for turned in (6 if kinds[index].template.is_turnable() else 1):
-				if can_place(hex, index, turned):
-					return true
+			var template := kinds[index].template
+			for turned in (6 if template.is_turnable() else 1):
+				for own in template.hexes_at(Vector2i.ZERO, turned):
+					if can_place(hex - own, index, turned):
+						return true
 	return false
 
 
@@ -304,7 +306,7 @@ func refund_for(tower: Tower) -> int:
 
 func can_level_up(hex: Vector2i) -> bool:
 	var tower: Tower = occupied.get(hex)
-	return tower != null and not tower.dormant and tower.can_level_up() \
+	return tower != null and tower.can_level_up() \
 			and treasury.can_afford(tower.level_up_cost())
 
 

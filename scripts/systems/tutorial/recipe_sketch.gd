@@ -3,7 +3,6 @@ extends Control
 
 const TOWER := Color(0.95, 0.85, 0.55)
 const ROAD := Color(0.72, 0.58, 0.40)
-const WATER := Color(0.35, 0.62, 0.85)
 const GROUND := Color(0.45, 0.62, 0.36)
 
 ## From the middle of a hex to its corner, in pixels.
@@ -36,8 +35,6 @@ func _draw() -> void:
 		match slot.need:
 			FormationSlot.Need.ROAD:
 				_draw_hex(slot.offset, ROAD, "")
-			FormationSlot.Need.WATER:
-				_draw_hex(slot.offset, WATER, "")
 			_:
 				_draw_hex(slot.offset, GROUND, _letter(slot.tower_scene))
 	_draw_hex(Vector2i.ZERO, GROUND, _letter(recipe.core_scene))

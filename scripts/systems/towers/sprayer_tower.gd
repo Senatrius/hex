@@ -151,9 +151,9 @@ func _is_dry(enemy: Enemy) -> bool:
 			and (coating.liquid != liquid or coating.amount < DRY))
 
 
-func douse(enemy: Enemy) -> void:
+func douse(enemy: Enemy, share: float = 1.0) -> void:
 	_update_spray()
-	_coat(enemy, 1.0)
+	_coat(enemy, share)
 
 
 func _update_spray() -> void:

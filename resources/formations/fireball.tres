@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/combos/fireball.tscn" id="3_combo"]
+[ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" path="res://scenes/roller_tower.tscn" id="t_other"]
+
+[sub_resource type="Resource" id="Slot"]
+script = ExtResource("2_slot")
+offset = Vector2i(0, 1)
+tower_scene = ExtResource("t_other")
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Fireball"
+description = "A roller in the mouth of a flamethrower."
+effect_text = "The boulders burn, and the road they roll over burns behind them. Extra reach of the flamethrower makes them roll further. It no longer spits fire by itself."
+core_scene = ExtResource("t_core")
+core_facing = 0
+link_scene = ExtResource("3_combo")
+slots = Array[ExtResource("2_slot")]([SubResource("Slot")])
+min_member_level = 5

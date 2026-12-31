@@ -69,7 +69,7 @@ func _size_flame() -> void:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_flame_left = maxf(_flame_left - delta, 0.0)
-	var burning := _flame_left > 0.0 and not dormant
+	var burning := is_burning()
 	if burning != is_in_group(Projectile.FLAMES):
 		if burning:
 			add_to_group(Projectile.FLAMES)
@@ -77,6 +77,10 @@ func _physics_process(delta: float) -> void:
 			remove_from_group(Projectile.FLAMES)
 	if flame != null:
 		flame.emitting = burning
+
+
+func is_burning() -> bool:
+	return _flame_left > 0.0 and not dormant
 
 
 func heat_at(point: Vector3) -> float:

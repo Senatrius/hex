@@ -108,7 +108,7 @@ cue_amount = 4
 
 [sub_resource type="Resource" id="tip_11"]
 script = ExtResource("2_step")
-text = "Towers can work together. Five arrow towers of level 5, laid out like this beside a straight bit of road, make Arrow rain.
+text = "Towers can work together. Five arrow towers of level 5, laid out like this beside a straight bit of road, make a Bastion.
 
 Turned or mirrored is fine. Once three of them stand, the missing hexes light up. When it says ready, click one of the towers and form it."
 goal = 17

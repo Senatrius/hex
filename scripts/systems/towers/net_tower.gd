@@ -28,7 +28,7 @@ signal netted(caught: Array[Enemy])
 
 func _fire(target: Enemy) -> Projectile:
 	var net := super(target)
-	net.landed.connect(_on_net_landed)
+	net.landed.connect(drop_net.bind(splash_cells))
 	return net
 
 
@@ -45,8 +45,8 @@ func catch_late(enemy: Enemy) -> void:
 	_catch(enemy)
 
 
-func _on_net_landed(point: Vector3) -> void:
-	var caught := Enemy.near(point, splash_cells * cell_length)
+func drop_net(point: Vector3, cells: float) -> void:
+	var caught := Enemy.near(point, cells * cell_length)
 	_leave_net(point, caught)
 	if caught.is_empty() or caught.any(func(enemy: Enemy) -> bool: return enemy.cuts_nets):
 		return

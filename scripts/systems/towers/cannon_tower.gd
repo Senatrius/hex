@@ -1,6 +1,8 @@
 class_name CannonTower
 extends Tower
 
+signal shell_landed(point: Vector3)
+
 @export_group("Blast")
 ## Cells the enemies at the centre are knocked back, and how near the centre
 ## that is, in cells.
@@ -76,3 +78,4 @@ func _on_shell_landed(point: Vector3, from: Vector3, power: float, skips_left: i
 	for enemy in Enemy.near(point, knock_radius_cells * cell_length):
 		if hits_fliers or not enemy.flying:
 			enemy.knock_back(knock_cells)
+	shell_landed.emit(point)

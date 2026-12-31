@@ -627,6 +627,10 @@ func pull_back(cells: float) -> void:
 	_move()
 
 
+func way_left() -> float:
+	return route.get_baked_length() - distance if route != null else 0.0
+
+
 func slide_back(cells: float) -> void:
 	if route == null or _done:
 		return

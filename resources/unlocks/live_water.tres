@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Unlock" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/campaign/unlock.gd" id="1_unlock"]
+[ext_resource type="Resource" path="res://resources/formations/live_water.tres" id="2_item"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"live_water"
+item = ExtResource("2_item")
+cost = 5

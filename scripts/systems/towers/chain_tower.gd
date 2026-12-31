@@ -45,6 +45,7 @@ const SPARK_FLICKER := 0.07
 const ARC_STUN_PAUSE := 1.5
 const ARC_FLICKER := 0.05
 
+var bolts_from: Callable
 var _bolt: MeshInstance3D
 var _bolt_left := 0.0
 var _material: StandardMaterial3D
@@ -156,7 +157,6 @@ func _attack() -> bool:
 		_hold(starts, rod)
 	if rod == null:
 		_aim_at(starts[0])
-	var from := muzzle_position()
 	var paths: Array = []
 	_links.clear()
 	var strikes: Array[Array] = []
@@ -168,7 +168,7 @@ func _attack() -> bool:
 		var chain := chain_from(start, struck, false, rod.more_jumps if by_rod else 0)
 		for enemy in chain:
 			struck[enemy] = true
-		var points: Array[Vector3] = [from]
+		var points: Array[Vector3] = [_start_of_bolt(start)]
 		var before: Node3D = null
 		if by_rod:
 			points.append(rod.global_position)
@@ -181,16 +181,8 @@ func _attack() -> bool:
 		paths.append(points)
 		strikes.append(chain)
 	var power := damage * _arc_factor()
-	var gain := _jump_gain()
-	for chain in strikes:
-		var hit := power
-		for i in chain.size():
-			var enemy: Enemy = chain[i]
-			if i > 0 and gain > 0.0:
-				hit = minf(hit * (damage_falloff + gain), power * MOST_JUMP_POWER)
-			elif i > 0 and not enemy.conducts():
-				hit *= damage_falloff
-			_strike(enemy, hit)
+	for chain: Array[Enemy] in strikes:
+		strike_along(chain, power)
 	var hit_too: Array[Enemy] = []
 	for mod in mods:
 		hit_too.append_array(mod.on_lightning(self, struck.keys(), power))
@@ -204,6 +196,21 @@ func _attack() -> bool:
 		_bolt_left = bolt_time
 		_material.albedo_color.a = 1.0
 	return true
+
+
+func _start_of_bolt(enemy: Enemy) -> Vector3:
+	return bolts_from.call(enemy) if bolts_from.is_valid() else muzzle_position()
+
+
+func strike_along(chain: Array[Enemy], power: float) -> void:
+	var gain := _jump_gain()
+	var hit := power
+	for i in chain.size():
+		if i > 0 and gain > 0.0:
+			hit = minf(hit * (damage_falloff + gain), power * MOST_JUMP_POWER)
+		elif i > 0 and not chain[i].conducts():
+			hit *= damage_falloff
+		_strike(chain[i], hit)
 
 
 func _hold(starts: Array[Enemy], rod: LightningRod) -> void:
@@ -241,7 +248,7 @@ func _show_arc(delta: float) -> void:
 			var from: Variant = link[0]
 			if not is_instance_valid(to) or (from != null and not is_instance_valid(from)):
 				continue
-			paths.append([muzzle_position() if from == null else _point_of(from),
+			paths.append([_start_of_bolt(to as Enemy) if from == null else _point_of(from),
 					_point_of(to)] as Array[Vector3])
 	if paths.is_empty():
 		_bolt.mesh = null
@@ -260,6 +267,7 @@ func _strike(enemy: Enemy, amount: float) -> void:
 		if continuous:
 			_stun_waits[enemy.get_instance_id()] = ARC_STUN_PAUSE
 	enemy.take_damage(amount, damage_type, true, tally)
+	struck.emit(enemy)
 
 
 static func _point_of(node: Node3D) -> Vector3:

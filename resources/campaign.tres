@@ -14,6 +14,13 @@
 [ext_resource type="PackedScene" path="res://scenes/cannon_tower.tscn" id="cannon"]
 [ext_resource type="PackedScene" path="res://scenes/ballista_tower.tscn" id="ballista"]
 [ext_resource type="Script" path="res://scripts/systems/campaign/unlock.gd" id="3_unlock"]
+[ext_resource type="Resource" path="res://resources/unlocks/storm_bolt.tres" id="u_storm_bolt"]
+[ext_resource type="Resource" path="res://resources/unlocks/ring_of_fire.tres" id="u_ring_of_fire"]
+[ext_resource type="Resource" path="res://resources/unlocks/loaded_shot.tres" id="u_loaded_shot"]
+[ext_resource type="Resource" path="res://resources/unlocks/fireball.tres" id="u_fireball"]
+[ext_resource type="Resource" path="res://resources/unlocks/dragnet.tres" id="u_dragnet"]
+[ext_resource type="Resource" path="res://resources/unlocks/live_water.tres" id="u_live_water"]
+[ext_resource type="Resource" path="res://resources/unlocks/citadel.tres" id="u_citadel"]
 [ext_resource type="Resource" path="res://resources/unlocks/chain_maker.tres" id="u_chain_maker"]
 [ext_resource type="Resource" path="res://resources/unlocks/drill_yard.tres" id="u_drill_yard"]
 [ext_resource type="Resource" path="res://resources/unlocks/oil_press.tres" id="u_oil_press"]
@@ -32,4 +39,4 @@
 script = ExtResource("1_campaign")
 islands = Array[ExtResource("2_island")]([ExtResource("first_landing"), ExtResource("greenveil"), ExtResource("test_island"), ExtResource("longmere"), ExtResource("shattered_reach"), ExtResource("crownback"), ExtResource("emberfall"), ExtResource("storm_peaks")])
 starting_towers = Array[PackedScene]([ExtResource("arrow"), ExtResource("cannon"), ExtResource("ballista")])
-unlocks = Array[ExtResource("3_unlock")]([ExtResource("u_chain_maker"), ExtResource("u_drill_yard"), ExtResource("u_oil_press"), ExtResource("u_copper_works"), ExtResource("u_surveyor"), ExtResource("u_toll_gate"), ExtResource("u_bridge_rigging"), ExtResource("u_barricade_crew"), ExtResource("u_signal_fire"), ExtResource("u_bounty_board"), ExtResource("u_coil_works"), ExtResource("u_branding_stones"), ExtResource("u_trapdoor")])
+unlocks = Array[ExtResource("3_unlock")]([ExtResource("u_storm_bolt"), ExtResource("u_ring_of_fire"), ExtResource("u_loaded_shot"), ExtResource("u_fireball"), ExtResource("u_dragnet"), ExtResource("u_live_water"), ExtResource("u_citadel"), ExtResource("u_chain_maker"), ExtResource("u_drill_yard"), ExtResource("u_oil_press"), ExtResource("u_copper_works"), ExtResource("u_surveyor"), ExtResource("u_toll_gate"), ExtResource("u_bridge_rigging"), ExtResource("u_barricade_crew"), ExtResource("u_signal_fire"), ExtResource("u_bounty_board"), ExtResource("u_coil_works"), ExtResource("u_branding_stones"), ExtResource("u_trapdoor")])

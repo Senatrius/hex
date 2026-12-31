@@ -50,6 +50,7 @@ func _on_bolt_hit(enemy: Enemy, count: int) -> void:
 	var at := enemy.aim_point()
 	enemy.take_damage(shot_damage(enemy) * pow(pierce_falloff, count), damage_type,
 			true, tally)
+	struck.emit(enemy)
 	for mod in mods:
 		mod.on_shot_landed(self, at)
 
