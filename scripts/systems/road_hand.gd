@@ -2,6 +2,7 @@ class_name RoadHand
 extends RefCounted
 
 var cards: Array[RoadPiece] = []
+var basic: RoadPiece
 var size: int
 var pieces: Array[RoadPiece]
 
@@ -13,8 +14,9 @@ var _rng := RandomNumberGenerator.new()
 var _chance := 0.0
 
 
-func _init(p_size: int, p_pieces: Array[RoadPiece], p_seed: int = 0) -> void:
+func _init(p_size: int, p_basic: RoadPiece, p_pieces: Array[RoadPiece], p_seed: int = 0) -> void:
 	size = p_size
+	basic = p_basic
 	pieces = p_pieces
 	if p_seed != 0:
 		_rng.seed = p_seed
@@ -23,7 +25,17 @@ func _init(p_size: int, p_pieces: Array[RoadPiece], p_seed: int = 0) -> void:
 	_deal(size)
 
 
+func count() -> int:
+	return cards.size() + 1
+
+
+func piece_at(index: int) -> RoadPiece:
+	return cards[index] if index < cards.size() else basic
+
+
 func play(index: int) -> RoadPiece:
+	if index >= cards.size():
+		return basic
 	var piece: RoadPiece = cards.pop_at(index)
 	_deal(mini(1, size - cards.size()))
 	return piece
@@ -35,7 +47,8 @@ func discard(index: int) -> void:
 
 
 func give_back(piece: RoadPiece) -> void:
-	cards.append(piece)
+	if piece != basic:
+		cards.append(piece)
 
 
 func redraw() -> void:

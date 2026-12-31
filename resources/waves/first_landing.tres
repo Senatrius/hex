@@ -86,5 +86,5 @@ budget_per_wave = 0.4
 own_curve = true
 health_growth = 0.015
 health_power = 1.7
-difficulty = 0.75
+difficulty = 0.6
 level_every = 0

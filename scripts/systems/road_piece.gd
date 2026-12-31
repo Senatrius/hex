@@ -1,6 +1,8 @@
 class_name RoadPiece
 extends Resource
 
+const ANY_WAY: Array[int] = [0, 1, 2, -2, -1]
+
 class Way:
 	var turns: Array[int] = []
 	var branches: Array[int] = []
@@ -25,6 +27,9 @@ class Way:
 ## Each is an open end of its own. [] for no fork; turns [-1] with branches [1]
 ## is a Y.
 @export var branches: Array[int] = []
+## A single cell that can be turned to every way on, instead of only mirrored.
+## `turns` doesn't matter then.
+@export var turns_any_way: bool = false
 ## A ladder: may climb up or down cliffs (see HexGrid.is_cliff()), which no
 ## other piece can. Enemies climb it slowly (see Enemy.climb_speed).
 @export var crosses_cliffs: bool = false
@@ -37,7 +42,12 @@ class Way:
 
 
 func variants() -> Array[Way]:
-	var ways: Array[Way] = [_way(turns, branches)]
+	var ways: Array[Way] = []
+	if turns_any_way:
+		for turn in ANY_WAY:
+			ways.append(_way([turn], []))
+		return ways
+	ways.append(_way(turns, branches))
 	var mirrored := _way(_negated(turns), _negated(branches))
 	if not _same(mirrored, ways[0]):
 		ways.append(mirrored)
@@ -53,6 +63,8 @@ func is_fork() -> bool:
 
 
 func special() -> String:
+	if turns_any_way:
+		return "any turn"
 	if crosses_cliffs:
 		return "climbs cliffs"
 	if bridge:

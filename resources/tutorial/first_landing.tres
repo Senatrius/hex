@@ -24,7 +24,7 @@ mark = 2
 
 [sub_resource type="Resource" id="step_3"]
 script = ExtResource("2_step")
-text = "Click one of the cards at the bottom, then hover the outlined hex at the end of the road. The mouse wheel or R turns the piece, a click lays it.
+text = "Click the Road card at the bottom, then hover the outlined hex at the end of the road. The mouse wheel or R turns it any way you like, a click lays it. It never runs out; the other cards are longer pieces.
 
 Lay three, towards the settlement."
 goal = 2
@@ -56,7 +56,7 @@ mark = 0
 
 [sub_resource type="Resource" id="step_7"]
 script = ExtResource("2_step")
-text = "Before each wave you lay at least one piece of road, and up to three. If no card goes your way, skip it for a bit of gold and a new hand.
+text = "Before each wave you lay at least one piece of road, and up to three. If you like the road as it is, skip it for a bit of gold and a new hand.
 
 Point the end of the road into the outlined settlement to connect it."
 goal = 5

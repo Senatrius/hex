@@ -12,9 +12,6 @@
 [ext_resource type="PackedScene" path="res://scenes/events/high_tide.tscn" id="event"]
 [ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_pontoon"]
 [ext_resource type="Script" path="res://scripts/systems/road_piece.gd" id="piece"]
-[ext_resource type="Resource" path="res://resources/road_pieces/straight.tres" id="p_straight"]
-[ext_resource type="Resource" path="res://resources/road_pieces/gentle_turn.tres" id="p_gentle_turn"]
-[ext_resource type="Resource" path="res://resources/road_pieces/sharp_turn.tres" id="p_sharp_turn"]
 [ext_resource type="Resource" path="res://resources/road_pieces/long_straight.tres" id="p_long_straight"]
 [ext_resource type="Resource" path="res://resources/road_pieces/s_bend.tres" id="p_s_bend"]
 [ext_resource type="Resource" path="res://resources/road_pieces/curve.tres" id="p_curve"]
@@ -62,7 +59,7 @@ summary = "Islands, bridges and sandbanks. Mind the tide."
 map_data = ExtResource("map")
 look = ExtResource("look")
 event = ExtResource("event")
-road_pieces = Array[ExtResource("piece")]([ExtResource("p_straight"), ExtResource("p_gentle_turn"), ExtResource("p_sharp_turn"), ExtResource("p_long_straight"), ExtResource("p_s_bend"), ExtResource("p_curve"), ExtResource("p_zigzag"), ExtResource("p_u_turn"), ExtResource("p_ladder"), ExtResource("p_fork"), ExtResource("p_side_branch"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge")])
+road_pieces = Array[ExtResource("piece")]([ExtResource("p_long_straight"), ExtResource("p_s_bend"), ExtResource("p_curve"), ExtResource("p_zigzag"), ExtResource("p_u_turn"), ExtResource("p_ladder"), ExtResource("p_fork"), ExtResource("p_side_branch"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge"), ExtResource("p_bridge"), ExtResource("p_long_bridge"), ExtResource("p_bridge_turn"), ExtResource("p_curved_bridge")])
 towers = Array[PackedScene]([ExtResource("t_pontoon")])
 renown_needed = 6
 sea_position = Vector2(0.82, 0.74)

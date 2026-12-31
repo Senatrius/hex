@@ -66,13 +66,14 @@ script = ExtResource("1_difficulty")
 id = &"easy"
 display_name = "Easy"
 summary = "Enemies have less health."
-enemy_health = 0.75
+enemy_health = 1.0
 
 [sub_resource type="Resource" id="Difficulty_normal"]
 resource_name = "Normal"
 script = ExtResource("1_difficulty")
 id = &"normal"
 summary = "The way it is meant to be played."
+enemy_health = 1.3
 
 [sub_resource type="Resource" id="Difficulty_hard"]
 resource_name = "Hard"
@@ -80,7 +81,7 @@ script = ExtResource("1_difficulty")
 id = &"hard"
 display_name = "Hard"
 summary = "Enemies have more health."
-enemy_health = 1.3
+enemy_health = 1.7
 
 [sub_resource type="Resource" id="Resource_fwbnl"]
 resource_name = "Grunt"
@@ -90,7 +91,7 @@ scene = ExtResource("7_o0dub")
 [sub_resource type="Resource" id="Resource_ac7vx"]
 resource_name = "Runner"
 script = ExtResource("6_ac7vx")
-health = 50.0
+health = 20.0
 bounty = 4
 scene = ExtResource("8_jp7sn")
 other = Dictionary[StringName, float]({
@@ -369,6 +370,7 @@ other = Dictionary[StringName, float]({
 
 [resource]
 script = ExtResource("2_balance")
+health_growth = 0.6
 difficulties = Array[ExtResource("1_difficulty")]([SubResource("Difficulty_easy"), SubResource("Difficulty_normal"), SubResource("Difficulty_hard")])
 towers = Array[ExtResource("20_ky4o0")]([SubResource("Resource_ipbok"), SubResource("Resource_25m3r"), SubResource("Resource_ky4o0"), SubResource("Resource_nudky"), SubResource("Resource_5ng5d"), SubResource("Resource_xhskk"), SubResource("Resource_t134n"), SubResource("Resource_7uyqc"), SubResource("Resource_f76iw"), SubResource("Resource_djsqq")])
 enemies = Array[ExtResource("6_ac7vx")]([SubResource("Resource_fwbnl"), SubResource("Resource_ac7vx"), SubResource("Resource_o0dub"), SubResource("Resource_jp7sn"), SubResource("Resource_yas5u"), SubResource("Resource_onee3"), SubResource("Resource_mw0sw"), SubResource("Resource_1k7c4"), SubResource("Resource_7x4hv"), SubResource("Resource_pwedw"), SubResource("Resource_y2e4c"), SubResource("Resource_3qlgv")])

@@ -51,11 +51,10 @@ const MAP_WIDTH := 0.34
 ## 0: as many as the player likes.
 @export_range(0, 20) var pieces_per_wave: int = 3
 @export_range(0, 20) var pieces_before_first_wave: int = 5
+## The card that is always there, next to the hand.
+@export var basic_piece: RoadPiece = preload("res://resources/road_pieces/road.tres")
 ## The pieces cards are drawn from. Each piece's weight sets how often.
 @export var pieces: Array[RoadPiece] = [
-	preload("res://resources/road_pieces/straight.tres"),
-	preload("res://resources/road_pieces/gentle_turn.tres"),
-	preload("res://resources/road_pieces/sharp_turn.tres"),
 	preload("res://resources/road_pieces/long_straight.tres"),
 	preload("res://resources/road_pieces/s_bend.tres"),
 	preload("res://resources/road_pieces/curve.tres"),
@@ -169,7 +168,7 @@ func _ready() -> void:
 	treasury.gold_changed.connect(func(_gold: int) -> void:
 		_update_tear_back_button()
 		_update_discard_button())
-	hand = RoadHand.new(hand_size, pieces.duplicate(), hand_seed)
+	hand = RoadHand.new(hand_size, basic_piece, pieces.duplicate(), hand_seed)
 	hand.helpful = helpful_pieces
 	hand.nudge_chance = nudge_chance
 	hand.nudge_step = nudge_step
@@ -202,7 +201,7 @@ func is_holding() -> bool:
 
 
 func hold_card(index: int) -> void:
-	if not building_enabled or index == held_card or index < 0 or index >= hand.cards.size() \
+	if not building_enabled or index == held_card or index < 0 or index >= hand.count() \
 			or not may_lay_more():
 		drop_card()
 		return
@@ -283,20 +282,22 @@ func _play_held(hex: Vector2i) -> void:
 	var exit := road.exit_onto(hex)
 	if exit == null or not may_lay_more():
 		return
-	var piece := hand.cards[held_card]
+	var piece := hand.piece_at(held_card)
 	var way := _held_way(exit)
 	if not road.can_place(exit, way):
 		return
 	road.place(exit, way)
 	_played.append(hand.play(held_card))
-	held_card = -1
-	card_held_changed.emit(false)
+	_way = 0
+	if piece != hand.basic or not may_lay_more():
+		held_card = -1
+		card_held_changed.emit(false)
 	_refresh()
 
 
 func _fitting_ways(index: int, exit: RoadNetwork.Exit) -> Array[int]:
 	var fitting: Array[int] = []
-	var piece := hand.cards[index]
+	var piece := hand.piece_at(index)
 	var ways := piece.variants()
 	for way in ways.size():
 		if _network().can_place(exit, ways[way]):
@@ -306,11 +307,11 @@ func _fitting_ways(index: int, exit: RoadNetwork.Exit) -> Array[int]:
 
 func _fits_anywhere(index: int) -> bool:
 	return _network().attach_exits().any(func(exit: RoadNetwork.Exit) -> bool:
-		return _fits_at(hand.cards[index], exit))
+		return _fits_at(hand.piece_at(index), exit))
 
 
 func _held_way(exit: RoadNetwork.Exit) -> RoadPiece.Way:
-	var ways := hand.cards[held_card].variants()
+	var ways := hand.piece_at(held_card).variants()
 	if exit != null:
 		var fitting := _fitting_ways(held_card, exit)
 		if not fitting.is_empty() and not fitting.has(_way):
@@ -319,7 +320,7 @@ func _held_way(exit: RoadNetwork.Exit) -> RoadPiece.Way:
 
 
 func _flip(step: int) -> void:
-	var ways := hand.cards[held_card].variants()
+	var ways := hand.piece_at(held_card).variants()
 	var exit := _network().exit_onto(selector.hovered_hex)
 	var choices: Array[int] = []
 	if exit != null:
@@ -364,7 +365,8 @@ func discard_price() -> int:
 
 
 func can_discard() -> bool:
-	return building_enabled and is_holding() and treasury.can_afford(discard_price())
+	return building_enabled and is_holding() and held_card < hand.cards.size() \
+			and treasury.can_afford(discard_price())
 
 
 func discard_held() -> bool:
@@ -382,7 +384,7 @@ func discard_held() -> bool:
 func outlook_of(exit: RoadNetwork.Exit) -> Outlook:
 	var by_bridge := false
 	var by_ladder := false
-	for piece in hand.pieces:
+	for piece in _all_pieces():
 		if _fits_at(piece, exit):
 			if not is_special(piece):
 				return Outlook.OPEN
@@ -430,16 +432,23 @@ func _is_dead() -> bool:
 		return outlook_of(exit) == Outlook.DEAD)
 
 
+func _all_pieces() -> Array[RoadPiece]:
+	var all: Array[RoadPiece] = [basic_piece]
+	all.append_array(pieces if hand == null else hand.pieces)
+	return all
+
+
 func helpful_pieces(held: Array[RoadPiece]) -> Array[RoadPiece]:
 	var helping: Array[RoadPiece] = []
 	if network == null or not network.has_road():
 		return helping
 	var ends := network.open_exits()
 	var needy: Array[RoadNetwork.Exit] = []
+	var all := _all_pieces()
 	for exit in ends:
-		if not pieces.any(func(piece: RoadPiece) -> bool:
+		if not all.any(func(piece: RoadPiece) -> bool:
 				return not is_special(piece) and _fits_at(piece, exit)) \
-				and pieces.any(func(piece: RoadPiece) -> bool:
+				and all.any(func(piece: RoadPiece) -> bool:
 				return is_special(piece) and _fits_at(piece, exit)):
 			needy.append(exit)
 	if ends.is_empty() or needy.size() <= nudge_share * ends.size():
@@ -448,7 +457,7 @@ func helpful_pieces(held: Array[RoadPiece]) -> Array[RoadPiece]:
 		for exit in needy:
 			if _fits_at(piece, exit):
 				return helping
-	for piece in pieces:
+	for piece in all:
 		if is_special(piece) and not helping.has(piece) \
 				and needy.any(func(exit: RoadNetwork.Exit) -> bool: return _fits_at(piece, exit)):
 			helping.append(piece)
@@ -470,7 +479,7 @@ func _is_stuck() -> bool:
 	var road := _network()
 	if road.attach_exits().is_empty():
 		return road.has_road()
-	for index in hand.cards.size():
+	for index in hand.count():
 		if _fits_anywhere(index):
 			return false
 	return true
@@ -597,7 +606,7 @@ func _update_exit_outlines(road: RoadNetwork) -> void:
 
 func _refresh() -> void:
 	var road := _network()
-	if held_card >= hand.cards.size():
+	if held_card >= hand.count():
 		held_card = -1
 	var exits := road.open_exits()
 	var lines := road_lines()
@@ -860,8 +869,8 @@ func _build_hand_ui() -> void:
 func _refresh_hand_ui() -> void:
 	for button in _card_row.get_children():
 		button.queue_free()
-	for index in hand.cards.size():
-		var piece := hand.cards[index]
+	for index in hand.count():
+		var piece := hand.piece_at(index)
 		var button := Button.new()
 		var detail := piece.special()
 		if detail == "":
@@ -874,6 +883,8 @@ func _refresh_hand_ui() -> void:
 		button.disabled = not building_enabled or not may_lay_more() or not _fits_anywhere(index)
 		button.pressed.connect(hold_card.bind(index))
 		_card_row.add_child(button)
+		if piece == hand.basic:
+			_card_row.move_child(button, _card_row.get_child_count() - hand.count())
 	_redraw_button.disabled = not building_enabled or not _is_stuck() or _is_dead() or _is_skipped
 	_skip_button.disabled = not can_skip_road()
 	_pieces_label.visible = pieces_allowed() > 0 and _network().has_road()
@@ -901,7 +912,7 @@ func _update_tear_back_button() -> void:
 	else:
 		_tear_back_button.text = "Tear back"
 	_tear_back_button.disabled = not can_tear_back()
-	var tip := "Take back the most recent piece; its card comes back into your hand"
+	var tip := "Take back the most recent piece; a card comes back into your hand"
 	if not _network().can_take_back() and _network().addition_count() > RoadNetwork.FIRST_PIECE:
 		tip += ".\nThe road up to a captured settlement can't be torn back"
 	_tear_back_button.tooltip_text = tip + "."

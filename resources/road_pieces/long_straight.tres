@@ -6,3 +6,4 @@
 script = ExtResource("1_piece")
 display_name = "Long straight"
 turns = Array[int]([0, 0, 0])
+weight = 2.0
