@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="Material" path="res://resources/life/firefly_material.tres" id="material"]
+
+[sub_resource type="QuadMesh" id="mesh"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Glow motes"
+mesh = SubResource("mesh")
+material = ExtResource("material")
+home = 1
+hexes_each = 3
+most_groups = 60
+least = 2
+most = 5
+spread = 0.8
+roams = 0.16
+height = 0.4
+min_size = 0.7
+max_size = 1.2
+tints = Array[Color]([Color(0.30, 0.95, 0.85, 1), Color(0.45, 0.75, 1.0, 1)])

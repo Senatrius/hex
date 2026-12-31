@@ -15,3 +15,4 @@ shader_parameter/foot_shade = null
 shader_parameter/snow_cap = null
 shader_parameter/snow_color = null
 shader_parameter/map_blend = null
+shader_parameter/sway = 0.05

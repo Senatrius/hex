@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/life/fish.res" id="mesh"]
+[ext_resource type="Material" path="res://resources/life/fish_material.tres" id="material"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Lake fish"
+mesh = ExtResource("mesh")
+material = ExtResource("material")
+home = 5
+hexes_each = 6
+most_groups = 30
+least = 1
+most = 2
+spread = 0.4
+roams = 0.0
+height = 0.0
+min_size = 0.7
+max_size = 1.0
+tints = Array[Color]([Color(0.70, 0.82, 0.86, 1), Color(0.95, 0.70, 0.45, 1)])

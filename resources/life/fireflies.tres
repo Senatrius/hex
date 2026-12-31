@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="Material" path="res://resources/life/firefly_material.tres" id="material"]
+
+[sub_resource type="QuadMesh" id="mesh"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Fireflies"
+mesh = SubResource("mesh")
+material = ExtResource("material")
+home = 1
+hexes_each = 4
+most_groups = 60
+least = 2
+most = 5
+spread = 0.8
+roams = 0.16
+height = 0.35
+min_size = 0.7
+max_size = 1.2
+tints = Array[Color]([Color(0.75, 0.95, 0.35, 1), Color(0.95, 0.90, 0.40, 1)])

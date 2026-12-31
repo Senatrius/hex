@@ -512,6 +512,13 @@ func _plan_town(site: MapSite, known: Dictionary[int, TownPlan] = {}) -> void:
 	_town_items.merge(_town_plans[key].items, true)
 
 
+func chimneys() -> Array[Vector3]:
+	var tops: Array[Vector3] = []
+	for plan: TownPlan in _town_plans.values():
+		tops.append_array(plan.chimneys())
+	return tops
+
+
 func show_landmarks() -> void:
 	for child in _town_landmarks.get_children():
 		_town_landmarks.remove_child(child)

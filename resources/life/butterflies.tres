@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/life/butterfly.res" id="mesh"]
+[ext_resource type="Material" path="res://resources/life/butterfly_material.tres" id="material"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Butterflies"
+mesh = ExtResource("mesh")
+material = ExtResource("material")
+home = 2
+hexes_each = 26
+most_groups = 45
+least = 1
+most = 3
+spread = 0.6
+roams = 0.3
+height = 0.32
+min_size = 0.5
+max_size = 0.75
+tints = Array[Color]([Color(1, 0.86, 0.35, 1), Color(1, 1, 1, 1), Color(0.95, 0.55, 0.30, 1), Color(0.62, 0.72, 1, 1)])

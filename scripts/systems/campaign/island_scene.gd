@@ -16,6 +16,7 @@ static var last_played: Island
 @export var sky: WorldEnvironment
 @export var smoke: AshSmoke
 @export var dark: CaveDark
+@export var life: IslandLife
 @export var events: IslandEvents
 @export var reward_system: RewardSystem
 @export var tower_builder: TowerBuilder
@@ -55,6 +56,8 @@ func _enter_tree() -> void:
 	_hand_out(Campaign.current())
 	if island.look != null:
 		_put_on(island.look)
+		if not island.look.life.is_empty():
+			life.kinds = island.look.life
 
 
 func _ready() -> void:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="Material" path="res://resources/life/chimney_smoke_material.tres" id="material"]
+
+[sub_resource type="QuadMesh" id="mesh"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Chimney smoke"
+mesh = SubResource("mesh")
+material = ExtResource("material")
+home = 6
+hexes_each = 2
+most_groups = 45
+least = 5
+most = 5
+spread = 0.0
+roams = 0.23
+height = 0.0
+min_size = 1.0
+max_size = 1.0
+tints = Array[Color]([Color(1, 1, 1, 1)])

@@ -11,6 +11,13 @@
 [ext_resource type="Resource" path="res://resources/features/sand.tres" id="sand"]
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
 [ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="life_kind"]
+[ext_resource type="Resource" path="res://resources/life/gulls.tres" id="life_gulls"]
+[ext_resource type="Resource" path="res://resources/life/boats.tres" id="life_boats"]
+[ext_resource type="Resource" path="res://resources/life/fish.tres" id="life_fish"]
+[ext_resource type="Resource" path="res://resources/life/lake_fish.tres" id="life_lake_fish"]
+[ext_resource type="Resource" path="res://resources/life/butterflies.tres" id="life_butterflies"]
+[ext_resource type="Resource" path="res://resources/life/chimney_smoke.tres" id="life_chimney_smoke"]
 
 [resource]
 script = ExtResource("look")
@@ -20,3 +27,4 @@ sun_color = Color(1, 0.96, 0.88, 1)
 sun_energy = 1.0
 ambient_color = Color(0.70, 0.80, 0.96, 1)
 ambient_energy = 0.58
+life = Array[ExtResource("life_kind")]([ExtResource("life_gulls"), ExtResource("life_boats"), ExtResource("life_fish"), ExtResource("life_lake_fish"), ExtResource("life_butterflies"), ExtResource("life_chimney_smoke")])

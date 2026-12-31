@@ -14,6 +14,9 @@
 [ext_resource type="Resource" path="res://resources/features/sand.tres" id="sand"]
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
 [ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="life_kind"]
+[ext_resource type="Resource" path="res://resources/life/crows.tres" id="life_crows"]
+[ext_resource type="Resource" path="res://resources/life/chimney_smoke.tres" id="life_chimney_smoke"]
 
 [resource]
 script = ExtResource("look")
@@ -27,3 +30,4 @@ sun_energy = 0.95
 ambient_color = Color(0.72, 0.68, 0.76, 1)
 ambient_energy = 0.55
 weather = ExtResource("weather")
+life = Array[ExtResource("life_kind")]([ExtResource("life_crows"), ExtResource("life_chimney_smoke")])

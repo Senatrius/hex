@@ -10,3 +10,4 @@ shader_parameter/noise_tex = ExtResource("2_noise")
 shader_parameter/second_color = Color(0.20, 0.16, 0.14, 1)
 shader_parameter/mesh_height = 2.4
 shader_parameter/foot_shade = 0.4
+shader_parameter/sway = 0.07

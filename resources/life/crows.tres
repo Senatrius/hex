@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/life/bird.res" id="mesh"]
+[ext_resource type="Material" path="res://resources/life/gull_material.tres" id="material"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Crows"
+mesh = ExtResource("mesh")
+material = ExtResource("material")
+home = 0
+hexes_each = 260
+most_groups = 8
+least = 2
+most = 4
+spread = 0.8
+roams = 1.5
+height = 2.4
+min_size = 0.9
+max_size = 1.2
+tints = Array[Color]([Color(0.16, 0.15, 0.18, 1), Color(0.22, 0.20, 0.24, 1)])
+cast_shadows = true

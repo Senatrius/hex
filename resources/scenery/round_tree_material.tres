@@ -9,3 +9,4 @@ shader = ExtResource("1_hhpbb")
 shader_parameter/second_color = Color(0.4, 0.3, 0.21, 1)
 shader_parameter/mesh_height = 1.75
 shader_parameter/noise_tex = ExtResource("9_noise")
+shader_parameter/sway = 0.03

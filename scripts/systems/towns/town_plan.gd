@@ -71,6 +71,31 @@ func _init(grid: HexGrid, site: MapSite) -> void:
 		_scatter_props(hex)
 
 
+func chimneys() -> Array[Vector3]:
+	var tops: Array[Vector3] = []
+	var on_model: Dictionary[int, Vector3] = {}
+	for hex in items:
+		for item: Item in items[hex]:
+			if item.model >= _style.houses.size():
+				continue
+			if not on_model.has(item.model):
+				on_model[item.model] = _highest_point(_models[item.model].mesh)
+			var top := Basis(Vector3.UP, item.turn) * on_model[item.model] * item.scale
+			tops.append(top + Vector3(item.point.x, _grid.level_to_y(_grid.get_height(hex)), item.point.y))
+	return tops
+
+
+static func _highest_point(mesh: Mesh) -> Vector3:
+	var highest := mesh.get_aabb().end.y
+	var sum := Vector3.ZERO
+	var count := 0
+	for point in mesh.get_faces():
+		if point.y > highest * 0.98:
+			sum += point
+			count += 1
+	return sum / count
+
+
 func _lay_streets(heart: Vector2i) -> Array[Array]:
 	var streets: Array[Array] = []
 	var reached: Dictionary[Vector2i, bool] = {heart: true}

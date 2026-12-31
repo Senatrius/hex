@@ -7,6 +7,7 @@ uniform float mesh_height = 1.0;
 uniform float foot_shade : hint_range(0.0, 1.0) = 0.45;
 uniform float snow_cap : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 snow_color : source_color = vec3(0.88, 0.92, 0.97);
+uniform float sway : hint_range(0.0, 0.3) = 0.0;
 uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
 
 varying float up;
@@ -19,6 +20,13 @@ void vertex() {
 	part = 1.0 - COLOR.a;
 	VERTEX *= 1.0 - map_blend;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (sway > 0.0) {
+		vec3 foot = MODEL_MATRIX[3].xyz;
+		float gust = 0.45 + fbm(foot.xz * 0.12 + TIME * vec2(0.35, 0.2));
+		float bend = sway * gust * up * up * mesh_height;
+		vec3 push = vec3(sin(TIME * 1.5 + foot.x * 0.4 + foot.z * 0.3) + 0.5, 0.0, 0.5 * cos(TIME * 1.1 + foot.z * 0.5)) * bend * length(MODEL_MATRIX[0].xyz);
+		VERTEX += (vec4(push, 0.0) * MODEL_MATRIX).xyz / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
+	}
 	wnormal = MODEL_NORMAL_MATRIX * NORMAL;
 }
 

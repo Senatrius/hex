@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LifeKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="kind"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/life/bird.res" id="mesh"]
+[ext_resource type="Material" path="res://resources/life/bat_material.tres" id="material"]
+
+[resource]
+script = ExtResource("kind")
+display_name = "Bats"
+mesh = ExtResource("mesh")
+material = ExtResource("material")
+home = 0
+hexes_each = 90
+most_groups = 16
+least = 2
+most = 5
+spread = 0.8
+roams = 1.3
+height = 1.5
+min_size = 0.6
+max_size = 0.85
+tints = Array[Color]([Color(0.30, 0.24, 0.32, 1), Color(0.24, 0.20, 0.28, 1)])
+cast_shadows = true

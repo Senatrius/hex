@@ -9,6 +9,9 @@ extends Resource
 @export var farmland: HexFeature
 @export var road_style: RoadStyle
 
+## Animals and smoke. Empty: the usual ones (see IslandLife).
+@export var life: Array[LifeKind] = []
+
 @export_group("Light")
 @export var sun_color := Color(1.0, 0.95, 0.84)
 @export_range(0.0, 4.0, 0.01) var sun_energy: float = 1.0

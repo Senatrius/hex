@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/board/mist.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("shader")
+shader_parameter/noise_tex = ExtResource("noise")
+shader_parameter/color = Color(0.95, 0.95, 0.96, 1)
+shader_parameter/strength = 0.8
+shader_parameter/rise = 3.6
+shader_parameter/drift = 1.0
+shader_parameter/haste = 0.75

@@ -68,6 +68,14 @@
 [ext_resource type="Script" uid="uid://s0uvkpwp6wul" path="res://scripts/systems/tower_panel.gd" id="tower_panel"]
 [ext_resource type="Script" uid="uid://d31gyxq1iikxq" path="res://scripts/systems/tutorial/tutorial_guide.gd" id="tutorial_guide"]
 [ext_resource type="Script" uid="uid://fct5qy7n505" path="res://scripts/systems/wave_meter.gd" id="wave_meter"]
+[ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="life_kind"]
+[ext_resource type="Resource" path="res://resources/life/gulls.tres" id="life_gulls"]
+[ext_resource type="Resource" path="res://resources/life/boats.tres" id="life_boats"]
+[ext_resource type="Resource" path="res://resources/life/fish.tres" id="life_fish"]
+[ext_resource type="Resource" path="res://resources/life/lake_fish.tres" id="life_lake_fish"]
+[ext_resource type="Resource" path="res://resources/life/butterflies.tres" id="life_butterflies"]
+[ext_resource type="Resource" path="res://resources/life/chimney_smoke.tres" id="life_chimney_smoke"]
+[ext_resource type="Script" path="res://scripts/systems/life/island_life.gd" id="island_life"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_akrd6"]
 
@@ -82,7 +90,7 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke", "dark", "events", "reward_system", "tower_builder", "formation_system", "road_works", "tutorial_guide")]
+[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke", "dark", "life", "events", "reward_system", "tower_builder", "formation_system", "road_works", "tutorial_guide")]
 physics_interpolation_mode = 2
 script = ExtResource("30_scene")
 island = ExtResource("26_island")
@@ -94,6 +102,7 @@ sun = NodePath("DirectionalLight3D")
 sky = NodePath("WorldEnvironment")
 smoke = NodePath("AshSmoke")
 dark = NodePath("CaveDark")
+life = NodePath("IslandLife")
 events = NodePath("IslandEvents")
 reward_system = NodePath("RewardSystem")
 tower_builder = NodePath("TowerBuilder")
@@ -238,6 +247,13 @@ landmark_system = NodePath("../LandmarkSystem")
 road_clears = -1
 dark_material = ExtResource("dark_look")
 map_material = ExtResource("dark_map")
+
+[node name="IslandLife" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder")]
+script = ExtResource("island_life")
+map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+kinds = Array[ExtResource("life_kind")]([ExtResource("life_gulls"), ExtResource("life_boats"), ExtResource("life_fish"), ExtResource("life_lake_fish"), ExtResource("life_butterflies"), ExtResource("life_chimney_smoke")])
 
 [node name="IslandEvents" type="Node" parent="." unique_id=427434694 node_paths=PackedStringArray("wave_spawner", "tower_builder", "reward_system", "smoke")]
 script = ExtResource("38_events")
