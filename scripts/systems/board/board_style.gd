@@ -15,6 +15,8 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 ## On the sides of cliffs, and of small steps.
 @export var cliff_material: GroundMaterial
 @export var earth_material: GroundMaterial
+## Round a grove (see HexFeature.roots).
+@export var roots_material: GroundMaterial
 ## Soft noise for ragged edges, colour drift and cloud shadows.
 @export var noise_tex: Texture2D
 
@@ -108,7 +110,7 @@ func _set_grounds(material: ShaderMaterial) -> void:
 	var occlusion: Array[Image] = []
 	var uses := PackedVector4Array()
 	for ground: GroundMaterial in [grass_material, forest_material, dirt_material, rock_material,
-			field_material, sand_material, cliff_material, earth_material]:
+			field_material, sand_material, cliff_material, earth_material, roots_material]:
 		if ground == null:
 			ground = GroundMaterial.new()
 		var look := ground.material if ground.material != null else StandardMaterial3D.new()

@@ -3,6 +3,7 @@ extends RefCounted
 
 const FAR := 8
 const FEW := 600
+const CHANNELS := 4
 
 var texture: ImageTexture
 var offset := Vector2i.ZERO
@@ -11,7 +12,7 @@ var _size := Vector2i.ZERO
 var _data := PackedByteArray()
 
 
-func update(grid: HexGrid, ground_of: Callable) -> void:
+func update(grid: HexGrid, ground_of: Callable, rooted: Dictionary[Vector2i, bool]) -> void:
 	var low := Vector2i(1 << 30, 1 << 30)
 	var high := -low
 	for hex: Vector2i in grid.heights:
@@ -20,19 +21,20 @@ func update(grid: HexGrid, ground_of: Callable) -> void:
 	_size = high - low + Vector2i.ONE
 	offset = -low
 	_data = PackedByteArray()
-	_data.resize(_size.x * _size.y * 3)
+	_data.resize(_size.x * _size.y * CHANNELS)
 	for hex: Vector2i in grid.heights:
-		_set_hex(grid, hex, ground_of)
+		_set_hex(grid, hex, ground_of, rooted)
 	_measure_sea(grid)
 	_upload()
 
 
-func change(grid: HexGrid, ground_of: Callable, hexes: Array[Vector2i]) -> void:
+func change(grid: HexGrid, ground_of: Callable, rooted: Dictionary[Vector2i, bool],
+		hexes: Array[Vector2i]) -> void:
 	var moved: Array[Vector2i] = []
 	for hex in hexes:
 		if grid.has_hex(hex):
 			var was_land := _data[_at(hex)] > 0
-			_set_hex(grid, hex, ground_of)
+			_set_hex(grid, hex, ground_of, rooted)
 			if was_land != (_data[_at(hex)] > 0):
 				moved.append(hex)
 	if moved.size() > FEW:
@@ -43,14 +45,15 @@ func change(grid: HexGrid, ground_of: Callable, hexes: Array[Vector2i]) -> void:
 
 
 func _at(hex: Vector2i) -> int:
-	return ((hex.y + offset.y) * _size.x + hex.x + offset.x) * 3
+	return ((hex.y + offset.y) * _size.x + hex.x + offset.x) * CHANNELS
 
 
-func _set_hex(grid: HexGrid, hex: Vector2i, ground_of: Callable) -> void:
+func _set_hex(grid: HexGrid, hex: Vector2i, ground_of: Callable, rooted: Dictionary[Vector2i, bool]) -> void:
 	var at := _at(hex)
 	var level := maxi(grid.get_height(hex), 0)
 	_data[at] = level
 	_data[at + 1] = ground_of.call(hex) if level > 0 else 0
+	_data[at + 3] = int(rooted.has(hex))
 
 
 func _measure_sea_round(grid: HexGrid, moved: Array[Vector2i]) -> void:
@@ -90,7 +93,7 @@ func _measure_sea_round(grid: HexGrid, moved: Array[Vector2i]) -> void:
 
 
 func _measure_sea(grid: HexGrid) -> void:
-	for i in range(2, _data.size(), 3):
+	for i in range(2, _data.size(), CHANNELS):
 		_data[i] = FAR
 	var edge: Array[Vector2i] = []
 	for hex: Vector2i in grid.heights:
@@ -112,7 +115,7 @@ func _measure_sea(grid: HexGrid) -> void:
 
 
 func _upload() -> void:
-	var image := Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_RGB8, _data)
+	var image := Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_RGBA8, _data)
 	if texture != null and Vector2i(texture.get_size()) == _size:
 		texture.update(image)
 	else:

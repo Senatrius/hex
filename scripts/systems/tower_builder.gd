@@ -450,13 +450,19 @@ func _on_hex_hovered(_hex: Vector2i) -> void:
 	_refresh()
 
 
+func held_tower() -> Tower:
+	var template := _template(placing)
+	if template != null:
+		template.cell = selector.hovered_hex
+		template.facing = _turned_at(template.cell)
+	return template
+
+
 func _shown_cells() -> Array[Vector2i]:
 	if is_placing():
 		if selector.hovered_hex == HexGrid.NO_HEX:
 			return []
-		var template := _template(placing)
-		template.cell = selector.hovered_hex
-		template.facing = _turned_at(template.cell)
+		var template := held_tower()
 		for source in _changes_sources:
 			template.set_outside_changes(source, _changes_sources[source].call(template, selector.hovered_hex))
 		return template.target_cells()

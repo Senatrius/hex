@@ -31,6 +31,8 @@ enum Layout {
 @export var site: Site = Site.NONE
 ## The ground on its hexes.
 @export var ground: Ground = Ground.GRASS
+## How many hexes round it are overgrown with roots.
+@export_range(0, 8) var roots: int = 0
 ## Nothing can be built on it: no road, no tower. Only a bridge gets over it (lava).
 @export var is_barrier: bool = false
 ## Deep snow lies here, this deep (a part of hex_size; see DeepSnow).

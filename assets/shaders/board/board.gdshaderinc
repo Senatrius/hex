@@ -39,6 +39,11 @@ vec3 cell(ivec2 h) {
 	if (t.x < 0 || t.y < 0 || t.x >= size.x || t.y >= size.y) { return vec3(0.0, 0.0, 8.0); }
 	return round(texelFetch(cells, t, 0).rgb * 255.0);
 }
+float rooted(ivec2 h) {
+	ivec2 t = h + cells_offset;
+	if (any(lessThan(t, ivec2(0))) || any(greaterThanEqual(t, textureSize(cells, 0)))) { return 0.0; }
+	return step(0.001, texelFetch(cells, t, 0).a);
+}
 float hex_gap(vec2 p) {
 	vec2 a = abs(p);
 	float e = max(a.y, dot(a, vec2(SQ3 * 0.5, 0.5))) - SQ3 * 0.5;

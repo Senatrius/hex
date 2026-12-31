@@ -27,8 +27,11 @@ func _ready() -> void:
 	_label_scaler = ZoomScaler.new(label_scale)
 	add_child(_label_scaler)
 	map().sites_changed.connect(_place_all)
-	road_builder.road_changed.connect(_update_road)
+	road_builder.road_changed.connect(_update_awake)
 	road_builder.preview_changed.connect(_update_tempted)
+	tower_builder.tower_built.connect(func(_tower: Tower) -> void: _update_awake())
+	tower_builder.tower_sold.connect(func(_tower: Tower) -> void: _update_awake())
+	tower_builder.refreshed.connect(_update_tempted)
 	road_builder.selector.hex_hovered.connect(func(_hex: Vector2i) -> void: _update_labels())
 	_place_all()
 	tower_builder.add_note_source(SOURCE, note_for)
@@ -41,9 +44,8 @@ func map() -> MapGenerator:
 
 func changes_for(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
 	var changes: Array[StatChange] = []
-	for landmark in _helping(tower):
-		if landmark.awake:
-			changes.append_array(landmark.changes)
+	for landmark: TowerLandmark in _helping(tower):
+		changes.append_array(landmark.changes)
 	return changes
 
 
@@ -57,26 +59,18 @@ func chests() -> Array[Chest]:
 
 func note_for(tower: Tower, _hex: Vector2i) -> String:
 	var lines: PackedStringArray = []
-	for landmark in _helping(tower):
-		if landmark.awake:
-			lines.append("%s: %s" % [landmark.title, landmark.summary])
-		else:
-			lines.append("%s nearby, still asleep: run the road past it." % landmark.title)
+	for landmark: TowerLandmark in _helping(tower):
+		lines.append("%s: %s" % [landmark.title, landmark.summary])
 	return "\n".join(lines)
 
 
-func _helping(tower: Tower) -> Array[TowerLandmark]:
-	var best: Dictionary[String, TowerLandmark] = {}
+func _helping(tower: Tower) -> Array:
+	var found: Dictionary[String, TowerLandmark] = {}
 	for landmark: Landmark in landmarks.values():
 		var helper := landmark as TowerLandmark
-		if helper == null or not helper.affects(tower) \
-				or tower.distance_to(helper.hex) > helper.reach:
-			continue
-		if not best.has(helper.title) or (helper.awake and not best[helper.title].awake):
-			best[helper.title] = helper
-	var found: Array[TowerLandmark] = []
-	found.assign(best.values())
-	return found
+		if helper != null and helper.helps(tower):
+			found[helper.title] = helper
+	return found.values()
 
 
 func _place_all() -> void:
@@ -105,7 +99,7 @@ func _place_all() -> void:
 		landmark.global_transform = map().global_transform * landmark.transform
 		landmarks[hex] = landmark
 		_labels[hex] = _make_label(landmark)
-	_update_road()
+	_update_awake()
 	landmarks_changed.emit()
 
 
@@ -116,7 +110,7 @@ func _scene_of(feature: HexFeature) -> PackedScene:
 	return null
 
 
-func _update_road() -> void:
+func _update_awake() -> void:
 	var road := road_builder.network
 	if road == null:
 		return
@@ -125,25 +119,20 @@ func _update_road() -> void:
 	for hex in landmarks:
 		var landmark := landmarks[hex]
 		var in_reach: Dictionary[Vector2i, bool] = {}
-		var awake := false
 		for cell in hexes:
-			var away := HexGrid.distance(cell, hex)
-			awake = awake or away == 1
-			if away <= landmark.reach:
+			if HexGrid.distance(cell, hex) <= landmark.reach:
 				in_reach[cell] = true
 		var was := landmark.awake
-		landmark.set_road(awake, in_reach)
+		landmark.set_road(landmark.is_woken_by(hexes), in_reach)
 		changed = changed or landmark.awake != was
 	_update_labels()
 	if changed:
-		tower_builder.refresh_changes(SOURCE)
 		landmarks_changed.emit()
 
 
 func _update_tempted() -> void:
 	for hex in landmarks:
-		landmarks[hex].set_tempted(road_builder.planned_hexes.any(
-				func(cell: Vector2i) -> bool: return HexGrid.distance(cell, hex) == 1))
+		landmarks[hex].set_tempted(landmarks[hex].is_tempted_by(road_builder.planned_hexes))
 	_update_labels()
 
 

@@ -90,7 +90,7 @@ cue_amount = 1
 
 [sub_resource type="Resource" id="tip_9"]
 script = ExtResource("2_step")
-text = "A landmark. It sleeps until the road runs past it, then it works for you. Its label says what it does."
+text = "A landmark. It sleeps until the road runs past it, then it works for you. A few wait for a tower instead. Its label says what it does."
 goal = 16
 amount = 1
 mark = 7

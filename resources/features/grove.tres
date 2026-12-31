@@ -22,6 +22,7 @@ script = ExtResource("1_feature")
 display_name = "Grove"
 site = 2
 ground = 1
+roots = 2
 map_icon = ExtResource("map_icon")
 mesh = SubResource("Mesh_marker")
 min_count = 1

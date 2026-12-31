@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/board/ground/grass_07.tres" id="g_grass_07"]
 [ext_resource type="Resource" path="res://resources/board/ground/grey_stone.tres" id="g_grey_stone"]
 [ext_resource type="Resource" path="res://resources/board/ground/sand.tres" id="g_sand"]
+[ext_resource type="Resource" path="res://resources/board/ground/roots.tres" id="g_roots"]
 [ext_resource type="Script" uid="uid://bj67wyywtpt3a" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
 [ext_resource type="Texture2D" uid="uid://1dqdm5ewi5po" path="res://assets/images/board/noise.png" id="9_noise"]
 [ext_resource type="Texture2D" uid="uid://b1as351rfe83v" path="res://assets/icons/map/forest.svg" id="10_forest"]
@@ -21,6 +22,7 @@ field_material = ExtResource("g_brushed_field")
 sand_material = ExtResource("g_sand")
 cliff_material = ExtResource("g_grey_stone")
 earth_material = ExtResource("g_earth")
+roots_material = ExtResource("g_roots")
 noise_tex = ExtResource("9_noise")
 grass_a = Color(0.38, 0.6, 0.24, 1)
 grass_b = Color(0.56, 0.7, 0.3, 1)

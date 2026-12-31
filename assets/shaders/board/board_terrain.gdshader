@@ -9,11 +9,12 @@ const int FIELD = 4;
 const int SAND = 5;
 const int CLIFF = 6;
 const int EARTH = 7;
+const int ROOTS = 8;
 uniform sampler2DArray grounds : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray normals : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray roughness : repeat_enable, filter_linear_mipmap;
 uniform sampler2DArray occlusion : repeat_enable, filter_linear_mipmap;
-uniform vec4 ground_uses[8];
+uniform vec4 ground_uses[9];
 
 group_uniforms colours;
 uniform vec3 grass_a : source_color;
@@ -126,13 +127,14 @@ struct Mix {
 	float rock;
 	float dirt;
 	float sand;
+	float roots;
 };
 
 Mix mix_at(vec2 p, ivec2 h, float rough) {
 	vec2 q = p - hex_centre(h) + (vec2(fbm(p * 2.2), fbm(p * 2.2 + 31.0)) - 0.5) * 0.55;
 	float sum = 0.0;
 	float wide_sum = 0.0;
-	Mix m = Mix(0.0, 0.0, 0.0, 0.0, 0.0);
+	Mix m = Mix(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 	for (int k = -1; k < 6; k++) {
 		ivec2 d = k < 0 ? ivec2(0) : hex_dir(k);
 		float ground = cell(h + d).g;
@@ -141,6 +143,7 @@ Mix mix_at(vec2 p, ivec2 h, float rough) {
 		float wide = smoothstep(2.2, 0.0, away);
 		sum += w;
 		wide_sum += wide;
+		m.roots += w * rooted(h + d);
 		if (ground == GROUND_FOREST) { m.forest += w; m.deep_forest += wide; }
 		else if (ground == GROUND_ROCK) { m.rock += w; }
 		else if (ground == GROUND_DIRT) { m.dirt += w; }
@@ -151,6 +154,7 @@ Mix mix_at(vec2 p, ivec2 h, float rough) {
 	m.rock = smoothstep(0.5, 0.58, m.rock / sum * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25);
 	m.dirt = 0.9 * smoothstep(0.36, 0.54, m.dirt / sum + (rough - 0.5) * 0.35);
 	m.sand = smoothstep(0.35, 0.6, m.sand / sum + (rough - 0.5) * 0.3);
+	m.roots = smoothstep(0.35, 0.6, m.roots / sum + (rough - 0.5) * 0.3);
 	return m;
 }
 
@@ -281,9 +285,11 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 		}
 		Mix m = mix_at(p, h, rough);
 		Spot s = spot_at(mpos.xz / hex_size);
-		face = drawn(grass_at(p, rough, me.r), GRASS, s);
+		vec3 grass = grass_at(p, rough, me.r);
+		face = drawn(grass, GRASS, s);
 		lay(face, forest_floor, FOREST, s, m.forest);
 		lay(face, rock, ROCK, s, m.rock);
+		lay(face, mix(grass, forest_floor, 0.25), ROOTS, s, m.roots);
 		lay(face, dirt, DIRT, s, m.dirt);
 		if (me.g == GROUND_FIELD) {
 			float a = floor(hash2(floor(hex_centre(h) / 6.0)) * 3.0) * 1.0472;

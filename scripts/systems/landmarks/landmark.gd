@@ -35,6 +35,14 @@ func _ready() -> void:
 	_update_look()
 
 
+func is_woken_by(road: Array[Vector2i]) -> bool:
+	return road.any(func(cell: Vector2i) -> bool: return HexGrid.distance(cell, hex) == 1)
+
+
+func is_tempted_by(planned: Array[Vector2i]) -> bool:
+	return is_woken_by(planned)
+
+
 func set_road(is_awake: bool, hexes: Dictionary[Vector2i, bool]) -> void:
 	var woke := is_awake and not awake
 	var changed := is_awake != awake or hexes != road_hexes

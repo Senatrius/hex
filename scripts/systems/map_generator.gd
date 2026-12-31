@@ -69,6 +69,7 @@ var grid: HexGrid
 var sites: Array[MapSite] = []
 var site_cells: Dictionary[Vector2i, int] = {}
 var landmarks: Dictionary[Vector2i, HexFeature] = {}
+var rooted: Dictionary[Vector2i, bool] = {}
 var camp_spots: Array[Vector2i] = []
 var map_regions: Array[MapRegion] = []:
 	get:
@@ -277,7 +278,7 @@ func _build_terrain() -> void:
 
 func _make_board() -> void:
 	_board_cells = BoardCells.new()
-	_board_cells.update(grid, ground_at)
+	_board_cells.update(grid, ground_at, rooted)
 	_material = board.terrain_material()
 	_material.set_shader_parameter(&"cliff_levels", float(cliff_levels))
 	_material.set_shader_parameter(&"level_height", height_step)
@@ -389,11 +390,12 @@ func _apply_pending() -> void:
 	var terrain_chunks := {}
 	var feature_chunks := {}
 	var touched: Array[Vector2i] = []
-	touched.assign(_pending_features.keys() + _pending_cells.keys())
+	touched.assign(_pending_cells.keys())
 	for hex: Vector2i in _pending_features:
 		for other in HexGrid.within(hex, EDGE_REACH):
 			if grid.has_hex(other):
 				feature_chunks[_chunk_of(other)] = true
+				touched.append(other)
 	_pending_features.clear()
 	for hex: Vector2i in _pending_cells:
 		if not grid.has_hex(hex):
@@ -431,7 +433,7 @@ func _apply_pending() -> void:
 		feature_list = feature_list.filter(func(chunk: Vector2i) -> bool: return _dressed.has(chunk))
 	_start_placing(feature_list)
 	_finish_placing()
-	_board_cells.change(grid, ground_at, touched)
+	_board_cells.change(grid, ground_at, rooted, touched)
 
 
 func _update_sites() -> void:
@@ -439,11 +441,15 @@ func _update_sites() -> void:
 	sites.clear()
 	site_cells.clear()
 	landmarks.clear()
+	rooted.clear()
 	camp_spots.clear()
 	for hex in _painted_hexes(map_data.features):
 		var painted := _feature(_feature_id(hex))
 		if painted != null and painted.site == HexFeature.Site.LANDMARK:
 			landmarks[hex] = painted
+			if painted.roots > 0:
+				for other in HexGrid.within(hex, painted.roots):
+					rooted[other] = true
 			continue
 		if painted != null and painted.site == HexFeature.Site.CAMP:
 			camp_spots.append(hex)
@@ -500,7 +506,7 @@ func grow_site(site: MapSite, hex: Vector2i) -> void:
 	_finish_placing()
 	_start_placing(chunks)
 	_finish_placing()
-	_board_cells.change(grid, ground_at, [hex])
+	_board_cells.change(grid, ground_at, rooted, [hex])
 
 
 func _plan_town(site: MapSite, known: Dictionary[int, TownPlan] = {}) -> void:
