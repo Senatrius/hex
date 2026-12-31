@@ -286,9 +286,10 @@ resource_name = "Sprayer"
 script = ExtResource("20_ky4o0")
 cost = 45
 damage = 0.0
-fire_interval = 0.25
+fire_interval = 5.0
 percent_per_level = Dictionary[StringName, float]({
 &"burn_dps": 7.0,
+&"fire_interval": 2.0,
 &"flow": 4.0,
 &"wear_seconds": 3.0
 })
@@ -296,7 +297,7 @@ scene = ExtResource("26_f76iw")
 other = Dictionary[StringName, float]({
 &"burn_dps": 5.0,
 &"flow": 1.0,
-&"wear_seconds": 3.0
+&"wear_seconds": 6.0
 })
 
 [sub_resource type="Resource" id="Resource_t134n"]
