@@ -53,10 +53,10 @@ func floods(hex: Vector2i) -> bool:
 	return level > 0 and level <= flood_level
 
 
-func note_for(tower: Tower, hex: Vector2i) -> String:
+func note_for(tower: Tower, _hex: Vector2i) -> String:
 	if tower is PontoonTower:
 		return "High tide: reach +%d." % pontoon_reach if is_on or events.is_coming() else ""
-	if tower.ground == Tower.Ground.WATER or not floods(hex):
+	if tower.ground == Tower.Ground.WATER or not tower.hexes().any(floods):
 		return ""
 	return "Under water: it can't shoot until the tide goes out." if is_on \
 			else "Sandbank: under water at high tide, and can't shoot then."
@@ -66,7 +66,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_on:
 		return
 	for tower: Tower in events.tower_builder.towers.values():
-		if tower.ground != Tower.Ground.WATER and floods(tower.cell):
+		if tower.ground != Tower.Ground.WATER and tower.hexes().any(floods):
 			tower.knock_out(RENEW_SECONDS)
 	for enemy in Enemy.all():
 		if not enemy.on_deck() and floods(enemy.cell):

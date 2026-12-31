@@ -50,24 +50,23 @@ func _stop() -> void:
 	get_tree().call_group(Weather.GROUP, &"set_storm", false)
 
 
-func changes_at(tower: Tower, hex: Vector2i) -> Array[StatChange]:
+func changes_at(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
 	if _is_cold(tower):
 		return _colder
-	return _shorter if _reaches_far(tower) and not is_warm(tower, hex) else _nothing
+	return _shorter if _reaches_far(tower) and not is_warm(tower) else _nothing
 
 
-func is_warm(tower: Tower, hex: Vector2i) -> bool:
+func is_warm(tower: Tower) -> bool:
 	if tower is FlameTower:
 		return true
-	var towers := events.tower_builder.towers
-	for other in towers:
-		if towers[other] is FlameTower and HexGrid.distance(other, hex) <= fire_warms:
+	for other: Tower in events.tower_builder.towers.values():
+		if other is FlameTower and other.gap_to(tower) <= fire_warms:
 			return true
-	return get_tree().get_nodes_in_group(SHELTERS).any(
-			func(shelter: Node) -> bool: return shelter.keeps_warm(hex))
+	return get_tree().get_nodes_in_group(SHELTERS).any(func(shelter: Node) -> bool:
+		return tower.hexes().any(shelter.keeps_warm))
 
 
-func note_for(tower: Tower, hex: Vector2i) -> String:
+func note_for(tower: Tower, _hex: Vector2i) -> String:
 	if not is_on and not events.is_coming():
 		return ""
 	var when := "Blizzard" if is_on else "Blizzard next wave"
@@ -77,7 +76,7 @@ func note_for(tower: Tower, hex: Vector2i) -> String:
 		return "%s: it keeps the towers next to it warm." % when
 	if not _reaches_far(tower):
 		return ""
-	if is_warm(tower, hex):
+	if is_warm(tower):
 		return "%s: warm here, it keeps its reach." % when
 	return "%s: reach -%d here." % [when, reach_lost]
 

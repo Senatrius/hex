@@ -46,7 +46,7 @@ func is_on_high_ground(hex: Vector2i) -> bool:
 func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 	if pattern == null:
 		return []
-	if high_ground_reach > 0 and is_on_high_ground(hex):
+	if high_ground_reach > 0 and hexes_at(hex, p_facing).any(is_on_high_ground):
 		return Tower.cells_covered(_get_high_pattern(), hex, p_facing)
 	return Tower.cells_covered(reach_pattern(), hex, p_facing)
 
@@ -63,7 +63,7 @@ func target_cells() -> Array[Vector2i]:
 
 func placement_hint() -> String:
 	if high_ground_reach > 0:
-		return "a free land hex (reaches %d further at a cliff's top)" % high_ground_reach
+		return super() + " (reaches %d further at a cliff's top)" % high_ground_reach
 	return super()
 
 

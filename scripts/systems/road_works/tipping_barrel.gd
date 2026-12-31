@@ -40,8 +40,8 @@ func _find_sprayer() -> SprayerTower:
 	var best: SprayerTower = null
 	for tower: Tower in system.tower_builder.towers.values():
 		var sprayer := tower as SprayerTower
-		if sprayer != null and not sprayer.is_out() and HexGrid.distance(sprayer.cell, hex) <= filled_within \
-				and (best == null or HexGrid.distance(sprayer.cell, hex) < HexGrid.distance(best.cell, hex)):
+		if sprayer != null and not sprayer.is_out() and sprayer.distance_to(hex) <= filled_within \
+				and (best == null or sprayer.distance_to(hex) < best.distance_to(hex)):
 			best = sprayer
 	return best
 

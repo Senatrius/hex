@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="HexFeature" format=3]
 
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="4_mlgqr"]
-[ext_resource type="ArrayMesh" uid="uid://lqht8p2x6flb" path="res://assets/meshes/grass_Grass.res" id="8_jh32y"]
 [ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="11_model"]
 [ext_resource type="Resource" path="res://resources/scenery/rock_1.tres" id="14_rock1"]
 [ext_resource type="Resource" path="res://resources/scenery/rock_2.tres" id="15_rock2"]
@@ -11,7 +10,6 @@
 script = ExtResource("4_mlgqr")
 display_name = "Rocks"
 ground = 2
-mesh = ExtResource("8_jh32y")
 min_count = 1
 min_scale = 0.04
 max_scale = 0.22

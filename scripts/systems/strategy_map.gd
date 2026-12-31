@@ -409,8 +409,10 @@ func _size_tokens() -> void:
 
 func _draw_reach() -> void:
 	var reach: Dictionary[Vector2i, Array] = {}
+	var stands: Array[Vector2i] = []
 	for hex: Vector2i in tower_builder.towers:
 		reach[hex] = tower_builder.towers[hex].target_cells()
+		stands.append_array(tower_builder.towers[hex].hexes())
 	if reach == _reach_shown:
 		return
 	_reach_shown = reach
@@ -419,11 +421,15 @@ func _draw_reach() -> void:
 		for cell: Vector2i in reach[hex]:
 			if map.grid.has_hex(cell):
 				cover[cell] = cover.get(cell, 0) + 1
+	for hex in stands:
+		cover[hex] = 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for cell in cover:
 		var color := reach_color
 		color.a = 1.0 - pow(1.0 - reach_color.a, cover[cell])
+		if stands.has(cell):
+			color = Color(ours, 0.6)
 		st.set_color(color)
 		var centre := map.grid.axial_to_world(cell)
 		centre.y = map.grid.road_y(Vector2(centre.x, centre.z), maxi(map.grid.get_height(cell), 0))

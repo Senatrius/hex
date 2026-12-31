@@ -27,11 +27,8 @@ class Kind:
 		pattern = template.pattern
 		target_order = template.target_order
 
-	func is_directional() -> bool:
-		return pattern != null and pattern.is_directional()
-
-
 const TOWER_CLEARING := 0.5
+const WHOLE_HEX := 1.0
 const PANEL_ROOM := 332.0
 
 @export var map: MapGenerator
@@ -74,6 +71,7 @@ const PANEL_ROOM := 332.0
 
 var available: Array[PackedScene] = []
 var towers: Dictionary[Vector2i, Tower] = {}
+var occupied: Dictionary[Vector2i, Tower] = {}
 var _changes_sources: Dictionary[StringName, Callable] = {}
 var _note_sources: Dictionary[StringName, Callable] = {}
 var kinds: Array[Kind] = []
@@ -143,10 +141,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_placing(index)
 			get_viewport().set_input_as_handled()
 			return
-	if is_placing() and kinds[placing].is_directional():
+	if is_placing() and kinds[placing].template.is_turnable():
 		var turn := HeldInput.turn_from(event)
 		if turn != 0:
-			facing = posmod(facing + turn, 6)
+			_turn(turn)
 			_refresh()
 			get_viewport().set_input_as_handled()
 			return
@@ -183,26 +181,59 @@ func can_start_placing(kind: int) -> bool:
 
 func can_place(hex: Vector2i, kind: int = -1, p_facing: int = -1) -> bool:
 	var road := road_builder.network
-	if road == null or not road.has_road() or road.exit_onto(hex) != null:
+	var template := _template(placing if kind < 0 else kind)
+	if road == null or not road.has_road() or template == null:
 		return false
-	if kind < 0:
-		kind = placing
-	var template := _template(kind)
-	if template == null:
-		return road.can_build_on(hex)
-	if template.ground == Tower.Ground.WATER:
-		if not _is_free_water(hex):
-			return false
-	elif not road.can_build_on(hex):
+	var turned := facing if p_facing < 0 else p_facing
+	var stands := template.hexes_at(hex, turned)
+	if not stands.all(_is_free.bind(template.ground)):
 		return false
-	var turned := (facing if p_facing < 0 else p_facing) if kinds[kind].is_directional() else 0
-	return template.can_stand_at(hex, turned)
+	var levels := stands.map(map.grid.get_height)
+	return levels.max() - levels.min() < map.grid.cliff_levels and template.can_stand_at(hex, turned)
+
+
+func _is_free(hex: Vector2i, ground: Tower.Ground) -> bool:
+	var road := road_builder.network
+	return road.exit_onto(hex) == null \
+			and (_is_free_water(hex) if ground == Tower.Ground.WATER else road.can_build_on(hex))
+
+
+func _turned_at(hex: Vector2i) -> int:
+	var template := kinds[placing].template
+	if template.pattern.is_directional() or can_place(hex, placing, facing):
+		return facing
+	for step in range(1, 6):
+		if can_place(hex, placing, posmod(facing + step, 6)):
+			return posmod(facing + step, 6)
+	return facing
+
+
+func _turn(step: int) -> void:
+	var template := kinds[placing].template
+	var hex := selector.hovered_hex
+	var from := _turned_at(hex)
+	var shape := _shape_of(template, from)
+	facing = posmod(from + step, 6)
+	if template.pattern.is_directional():
+		return
+	var has_choice := range(6).any(func(turned: int) -> bool:
+		return _shape_of(template, turned) != shape and can_place(hex, placing, turned))
+	for i in 6:
+		if _shape_of(template, facing) != shape and (not has_choice or can_place(hex, placing, facing)):
+			return
+		facing = posmod(facing + step, 6)
+
+
+func _shape_of(template: Tower, turned: int) -> Array[Vector2i]:
+	var shape := template.hexes_at(Vector2i.ZERO, turned)
+	shape.sort()
+	return shape
 
 
 func is_open_for(hex: Vector2i, scene: PackedScene) -> bool:
 	for index in kinds.size():
 		if kinds[index].scene.resource_path == scene.resource_path:
-			for turned in (6 if kinds[index].is_directional() else 1):
+			for turned in (6 if kinds[index].template.is_turnable() else 1):
 				if can_place(hex, index, turned):
 					return true
 	return false
@@ -212,7 +243,7 @@ func _is_free_water(hex: Vector2i) -> bool:
 	var grid := map.grid
 	var road := road_builder.network
 	return grid.has_hex(hex) and grid.get_height(hex) == 0 and not road.has_cell(hex) \
-			and not road.blocked.has(hex) and not road.site_cells.has(hex) and not towers.has(hex)
+			and not road.blocked.has(hex) and not road.site_cells.has(hex)
 
 
 func _template(kind: int) -> Tower:
@@ -240,7 +271,7 @@ func _raise(hex: Vector2i, kind: int, p_facing: int) -> Tower:
 	var grid := map.grid
 	var tower := balance.make(kinds[kind].scene) as Tower
 	tower.name = "Tower_%d_%d" % [hex.x, hex.y]
-	var turned := p_facing if kinds[kind].is_directional() else 0
+	var turned := p_facing if tower.is_turnable() else 0
 	tower.cell_length = HexGrid.SQRT3 * grid.hex_size
 	tower.grid = grid
 	tower.map_transform = map.global_transform
@@ -251,14 +282,16 @@ func _raise(hex: Vector2i, kind: int, p_facing: int) -> Tower:
 	var spot := grid.axial_to_world(hex)
 	var flat := Vector2(spot.x, spot.z)
 	spot.y = grid.road_y(flat, 0) if tower.ground == Tower.Ground.WATER \
-			else grid.surface_y(flat, grid.get_height(hex))
+			else grid.surface_y(flat, tower.hexes().map(grid.get_height).max())
 	var turn_basis := Basis()
-	if kinds[kind].is_directional():
+	if tower.is_turnable():
 		var ahead := grid.axial_to_world(hex + HexGrid.DIRECTIONS[turned]) - grid.axial_to_world(hex)
 		turn_basis = Basis.looking_at(Vector3(ahead.x, 0.0, ahead.z))
 	tower.global_transform = map.global_transform * Transform3D(turn_basis, spot)
 	towers[hex] = tower
-	road_builder.network.blocked[hex] = true
+	for own in tower.hexes():
+		occupied[own] = tower
+		road_builder.network.blocked[own] = true
 	for source in _changes_sources:
 		tower.set_outside_changes(source, _changes_sources[source].call(tower, hex))
 	return tower
@@ -270,7 +303,7 @@ func refund_for(tower: Tower) -> int:
 
 
 func can_level_up(hex: Vector2i) -> bool:
-	var tower: Tower = towers.get(hex)
+	var tower: Tower = occupied.get(hex)
 	return tower != null and not tower.dormant and tower.can_level_up() \
 			and treasury.can_afford(tower.level_up_cost())
 
@@ -278,7 +311,7 @@ func can_level_up(hex: Vector2i) -> bool:
 func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 	if not can_level_up(hex):
 		return false
-	var tower: Tower = towers.get(hex)
+	var tower: Tower = occupied.get(hex)
 	var price := tower.level_up_cost()
 	if not tower.level_up(perk):
 		return false
@@ -289,14 +322,14 @@ func level_up(hex: Vector2i, perk: TowerPerk = null) -> bool:
 
 
 func set_target_order(hex: Vector2i, rule: TargetOrder.Rule) -> void:
-	var tower: Tower = towers.get(hex)
+	var tower: Tower = occupied.get(hex)
 	if tower != null:
 		tower.target_order = rule
 		_refresh()
 
 
 func share_target_order(hex: Vector2i) -> void:
-	var tower: Tower = towers.get(hex)
+	var tower: Tower = occupied.get(hex)
 	if tower == null:
 		return
 	for other: Tower in towers.values():
@@ -366,19 +399,22 @@ func refresh_highlight() -> void:
 
 func _clear_scenery() -> void:
 	var cleared := {}
-	for hex: Vector2i in towers:
+	for hex in occupied:
 		var spot := map.grid.axial_to_world(hex)
-		cleared[hex] = [[PackedVector2Array([Vector2(spot.x, spot.z)]), TOWER_CLEARING * map.grid.hex_size]]
+		var radius := TOWER_CLEARING if occupied[hex].footprint.is_empty() else WHOLE_HEX
+		cleared[hex] = [[PackedVector2Array([Vector2(spot.x, spot.z)]), radius * map.grid.hex_size]]
 	map.set_clearings(&"towers", cleared)
 
 
 func sell(hex: Vector2i) -> int:
-	var tower: Tower = towers.get(hex)
+	var tower: Tower = occupied.get(hex)
 	if tower == null:
 		return -1
 	var refund := refund_for(tower)
-	towers.erase(hex)
-	road_builder.network.blocked.erase(hex)
+	towers.erase(tower.cell)
+	for own in tower.hexes():
+		occupied.erase(own)
+		road_builder.network.blocked.erase(own)
 	_clear_scenery()
 	tower.dormant = true
 	tower.queue_free()
@@ -390,7 +426,7 @@ func sell(hex: Vector2i) -> int:
 
 
 func selected_tower() -> Tower:
-	return towers.get(selector.selected_hex)
+	return occupied.get(selector.selected_hex)
 
 
 func _toggle_placing(kind: int) -> void:
@@ -400,7 +436,7 @@ func _toggle_placing(kind: int) -> void:
 
 
 func _on_hex_selected(hex: Vector2i) -> void:
-	if is_placing() and place(hex, placing) != null:
+	if is_placing() and place(hex, placing, _turned_at(hex)) != null:
 		placing = -1
 	else:
 		_refresh()
@@ -414,11 +450,12 @@ func _shown_cells() -> Array[Vector2i]:
 	if is_placing():
 		if selector.hovered_hex == HexGrid.NO_HEX:
 			return []
-		var turned := facing if kinds[placing].is_directional() else 0
 		var template := _template(placing)
+		template.cell = selector.hovered_hex
+		template.facing = _turned_at(template.cell)
 		for source in _changes_sources:
 			template.set_outside_changes(source, _changes_sources[source].call(template, selector.hovered_hex))
-		return template.covered_cells_at(selector.hovered_hex, turned)
+		return template.target_cells()
 	if selected_tower() != null:
 		return selected_tower().target_cells()
 	return []
@@ -429,14 +466,21 @@ func _update_highlight(cells: Array[Vector2i]) -> void:
 	if cells.is_empty():
 		return
 	if is_placing():
-		_highlight_material.color = valid_color if can_place(selector.hovered_hex) \
-				else invalid_color
+		_highlight_material.color = valid_color \
+				if can_place(selector.hovered_hex, placing, _turned_at(selector.hovered_hex)) else invalid_color
 	else:
 		_highlight_material.color = selected_color
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tower := kinds[placing].template if is_placing() else selected_tower()
+	var stands := tower.hexes().filter(map.grid.has_hex)
+	st.set_color(Color(Color.WHITE, 0.75))
+	for hex in stands:
+		HexBand.add_fill(st, map.grid, hex, 0.0, highlight_lift)
+	st.set_color(Color.WHITE)
+	HexBand.add_outline(st, map.grid, stands, outline_width * 2.0, highlight_lift)
 	for hex in cells:
-		if map.grid.has_hex(hex):
+		if map.grid.has_hex(hex) and not stands.has(hex):
 			st.set_color(Color.WHITE)
 			HexBand.add(st, map.grid, hex, outline_width, highlight_lift)
 			st.set_color(Color(Color.WHITE, road_fill_opacity if road_builder.network.has_cell(hex)
@@ -479,7 +523,7 @@ func _refresh() -> void:
 	if is_placing():
 		_hint.text = "Covers %d road cells. Click %s" % [_road_cells_in(cells),
 				_template(placing).placement_hint()]
-		if kinds[placing].is_directional():
+		if kinds[placing].template.is_turnable():
 			_hint.text += ", scroll or R to turn"
 		_hint.text += ". Right-click or Esc cancels."
 		if selector.hovered_hex != HexGrid.NO_HEX:

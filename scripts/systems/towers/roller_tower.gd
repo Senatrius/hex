@@ -51,7 +51,7 @@ func can_stand_at(hex: Vector2i, p_facing: int) -> bool:
 
 
 func placement_hint() -> String:
-	return "a free land hex facing the road"
+	return super() + ", its ramp facing the road"
 
 
 func add_mod(mod: TowerMod) -> void:

@@ -134,7 +134,7 @@ func _find_clearers() -> Dictionary[Vector2i, int]:
 		var landmark: Landmark = landmark_system.landmarks[hex]
 		if landmark.awake:
 			found[hex] = landmark.sight
-	for hex in tower_builder.towers:
+	for hex in tower_builder.occupied:
 		found[hex] = tower_clears + beacon_clears
 	found[road.camp] = camp_clears
 	return found
@@ -148,7 +148,7 @@ func _find_cloud_clearers(clearers: Dictionary[Vector2i, int]) -> Dictionary[Vec
 	for index: int in road.captured:
 		for hex in road.sites[index].cells:
 			found[hex] = cloud_clears
-	for hex in tower_builder.towers:
+	for hex in tower_builder.occupied:
 		found[hex] = clearers[hex] if has_beacon else cloud_clears
 	for hex in landmark_system.landmarks:
 		if clearers.has(hex) and landmark_system.landmarks[hex].sight > 0:

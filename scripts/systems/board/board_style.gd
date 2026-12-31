@@ -3,18 +3,19 @@ class_name BoardStyle
 extends Resource
 
 const TERRAIN_SHADER := preload("res://assets/shaders/board/board_terrain.gdshader")
+const TEXTURE_SIZE := 1024
 const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 
 @export_group("Textures")
-## Grey brushwork that lightens and darkens the ground's colour: mid grey
-## (0.58) leaves it as it is.
-@export var grass_tex: Texture2D
-@export var dirt_tex: Texture2D
-@export var rock_tex: Texture2D
-@export var field_tex: Texture2D
+@export var grass_tex: GroundTexture
+@export var forest_tex: GroundTexture
+@export var dirt_tex: GroundTexture
+@export var rock_tex: GroundTexture
+@export var field_tex: GroundTexture
+@export var sand_tex: GroundTexture
+@export var cliff_tex: GroundTexture
 ## Soft noise for ragged edges, colour drift and cloud shadows.
 @export var noise_tex: Texture2D
-@export_range(0.0, 1.0, 0.01) var texture_strength := 0.75
 
 @export_group("Ground")
 ## Grass drifts between these two over several hexes.
@@ -87,12 +88,36 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 
 
 func terrain_material() -> ShaderMaterial:
-	return _material(TERRAIN_SHADER, [&"grass_tex", &"dirt_tex", &"rock_tex", &"field_tex",
-			&"noise_tex", &"texture_strength", &"grass_a", &"grass_b", &"grass_high", &"forest_floor", &"dirt",
+	var material := _material(TERRAIN_SHADER, [&"noise_tex", &"grass_a", &"grass_b", &"grass_high", &"forest_floor", &"dirt",
 			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
 			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
 			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_snow", &"map_lava", &"map_line", &"forest_icon",
 			&"rock_icon", &"wetness", &"puddle_sky", &"snow_line"])
+	_set_grounds(material)
+	return material
+
+
+func _set_grounds(material: ShaderMaterial) -> void:
+	var images: Array[Image] = []
+	var uses := PackedVector3Array()
+	for ground: GroundTexture in [grass_tex, forest_tex, dirt_tex, rock_tex, field_tex, sand_tex, cliff_tex]:
+		var image := Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+		if ground == null:
+			image.fill(Color.GRAY)
+			uses.append(Vector3(1.0, 0.0, 0.0))
+		else:
+			image = ground.image.get_image()
+			if image.is_compressed():
+				image.decompress()
+			image.convert(Image.FORMAT_RGBA8)
+			image.resize(TEXTURE_SIZE, TEXTURE_SIZE)
+			uses.append(Vector3(1.0 / (ground.hexes * HexGrid.SQRT3), ground.strength, ground.own_color))
+		image.generate_mipmaps()
+		images.append(image)
+	var grounds := Texture2DArray.new()
+	grounds.create_from_images(images)
+	material.set_shader_parameter(&"grounds", grounds)
+	material.set_shader_parameter(&"ground_uses", uses)
 
 
 func water_material() -> ShaderMaterial:

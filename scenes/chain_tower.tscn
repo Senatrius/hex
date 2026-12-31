@@ -4,60 +4,275 @@
 [ext_resource type="Resource" path="res://resources/targeting/ring_2.tres" id="2_pattern"]
 [ext_resource type="Resource" uid="uid://mfro4suxh38x" path="res://resources/tower_levels/chain_tower.tres" id="lv_levels"]
 [ext_resource type="Texture2D" uid="uid://xbfjiih5a17k" path="res://assets/icons/map/lightning.svg" id="map_icon"]
-[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_on_hexes.tres" id="zoom_scale"]
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
-top_radius = 0.18
-bottom_radius = 0.3
-height = 0.8
+[sub_resource type="CylinderMesh" id="CylinderMesh_1"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
-albedo_color = Color(0.3, 0.32, 0.38, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_slate"]
+albedo_color = Color(0.3, 0.33, 0.4, 1)
+metallic = 0
 roughness = 0.8
 
-[sub_resource type="TorusMesh" id="TorusMesh_coil"]
-inner_radius = 0.12
-outer_radius = 0.2
+[sub_resource type="CylinderMesh" id="CylinderMesh_2"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_coil"]
-albedo_color = Color(0.72, 0.45, 0.2, 1)
-metallic = 0.8
-roughness = 0.3
+[sub_resource type="CylinderMesh" id="CylinderMesh_3"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="SphereMesh" id="SphereMesh_orb"]
-radius = 0.13
-height = 0.26
+[sub_resource type="CylinderMesh" id="CylinderMesh_4"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_orb"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_5"]
+top_radius = 0.26
+bottom_radius = 0.5
+height = 1.35
+radial_segments = 12
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_6"]
+inner_radius = 0.3
+outer_radius = 0.46
+rings = 20
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Mat_copper"]
+albedo_color = Color(0.74, 0.45, 0.22, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="TorusMesh" id="TorusMesh_7"]
+inner_radius = 0.27
+outer_radius = 0.41000000000000003
+rings = 20
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_8"]
+inner_radius = 0.24
+outer_radius = 0.36
+rings = 20
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_9"]
+radius = 0.3
+height = 0.6
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
 shading_mode = 0
 albedo_color = Color(0.6, 0.88, 1, 1)
 
-[node name="ChainTower" type="Node3D" unique_id=777584877]
+[sub_resource type="CylinderMesh" id="CylinderMesh_10"]
+top_radius = 0.12
+bottom_radius = 0.24
+height = 0.75
+radial_segments = 10
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_11"]
+inner_radius = 0.13
+outer_radius = 0.24
+rings = 16
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_12"]
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_13"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.5082398626067135
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_14"]
+top_radius = 0.12
+bottom_radius = 0.24
+height = 0.75
+radial_segments = 10
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_15"]
+inner_radius = 0.13
+outer_radius = 0.24
+rings = 16
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_16"]
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_17"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.5082398626067135
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_18"]
+top_radius = 0.12
+bottom_radius = 0.24
+height = 0.75
+radial_segments = 10
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_19"]
+inner_radius = 0.13
+outer_radius = 0.24
+rings = 16
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_20"]
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_21"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.5082398626067135
+radial_segments = 6
+rings = 1
+
+[node name="ChainTower" type="Node3D" unique_id=777584877 node_paths=PackedStringArray("muzzle")]
 script = ExtResource("1_tower")
 display_name = "Chain lightning"
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-muzzle_height = 1.0
 zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
 crit_multiplier = 1.0
+muzzle_height = 1.72
+muzzle = NodePath("Muzzle")
+footprint = Array[Vector2i]([Vector2i(0, 1), Vector2i(1, -1), Vector2i(-1, 0)])
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=533164294]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-mesh = SubResource("CylinderMesh_base")
-surface_material_override/0 = SubResource("StandardMaterial3D_base")
+[node name="Slab1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 0, -0.21, 0)
+mesh = SubResource("CylinderMesh_1")
+surface_material_override/0 = SubResource("Mat_slate")
 
-[node name="Coil" type="MeshInstance3D" parent="." unique_id=375162909]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
-mesh = SubResource("TorusMesh_coil")
-surface_material_override/0 = SubResource("StandardMaterial3D_coil")
+[node name="Slab2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 0, -0.21, -1.7321)
+mesh = SubResource("CylinderMesh_2")
+surface_material_override/0 = SubResource("Mat_slate")
 
-[node name="Coil2" type="MeshInstance3D" parent="." unique_id=221800628]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.76, 0)
-mesh = SubResource("TorusMesh_coil")
-surface_material_override/0 = SubResource("StandardMaterial3D_coil")
+[node name="Slab3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 1.5, -0.21, 0.86603)
+mesh = SubResource("CylinderMesh_3")
+surface_material_override/0 = SubResource("Mat_slate")
 
-[node name="Orb" type="MeshInstance3D" parent="." unique_id=140821291]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
-mesh = SubResource("SphereMesh_orb")
-surface_material_override/0 = SubResource("StandardMaterial3D_orb")
+[node name="Slab4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, -1.5, -0.21, 0.86603)
+mesh = SubResource("CylinderMesh_4")
+surface_material_override/0 = SubResource("Mat_slate")
+
+[node name="Column" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("CylinderMesh_5")
+surface_material_override/0 = SubResource("Mat_slate")
+
+[node name="Coil1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("TorusMesh_6")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Coil2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("TorusMesh_7")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Coil3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+mesh = SubResource("TorusMesh_8")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
+mesh = SubResource("SphereMesh_9")
+surface_material_override/0 = SubResource("Mat_glow")
+
+[node name="Pylon1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1.7321)
+mesh = SubResource("CylinderMesh_10")
+surface_material_override/0 = SubResource("Mat_slate")
+
+[node name="PylonCoil1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -1.7321)
+mesh = SubResource("TorusMesh_11")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="PylonOrb1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -1.7321)
+mesh = SubResource("SphereMesh_12")
+surface_material_override/0 = SubResource("Mat_glow")
+
+[node name="Cable1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.3514, 0.93622, 0, 0.93622, -0.3514, 0, 0.985, -1.026)
+mesh = SubResource("CylinderMesh_13")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Pylon2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.45, 0.86603)
+mesh = SubResource("CylinderMesh_14")
+surface_material_override/0 = SubResource("Mat_slate")
+
+[node name="PylonCoil2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.72, 0.86603)
+mesh = SubResource("TorusMesh_15")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="PylonOrb2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.95, 0.86603)
+mesh = SubResource("SphereMesh_16")
+surface_material_override/0 = SubResource("Mat_glow")
+
+[node name="Cable2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5, -0.81079, 0.30432, 0, 0.3514, 0.93622, -0.86603, -0.46811, 0.1757, 0.88856, 0.985, 0.51301)
+mesh = SubResource("CylinderMesh_17")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Pylon3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.45, 0.86603)
+mesh = SubResource("CylinderMesh_18")
+surface_material_override/0 = SubResource("Mat_slate")
+
+[node name="PylonCoil3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.72, 0.86603)
+mesh = SubResource("TorusMesh_19")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="PylonOrb3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.95, 0.86603)
+mesh = SubResource("SphereMesh_20")
+surface_material_override/0 = SubResource("Mat_glow")
+
+[node name="Cable3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5, 0.81079, -0.30432, -0, 0.3514, 0.93622, 0.86603, -0.46811, 0.1757, -0.88856, 0.985, 0.51301)
+mesh = SubResource("CylinderMesh_21")
+surface_material_override/0 = SubResource("Mat_copper")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)

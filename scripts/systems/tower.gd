@@ -65,6 +65,9 @@ var dormant := false
 ## Whether it can hit flying enemies (see Enemy.flying). Ground-bound towers
 ## (sprayers, rollers) can't, and their splash passes under them too.
 @export var hits_fliers: bool = true
+## The other hexes it stands on, seen from its main one, when it faces the hex
+## at (0, 1). It turns round its main hex, and its reach is measured from there.
+@export var footprint: Array[Vector2i] = []
 
 @export_group("Levels")
 ## How it levels up (see TowerLevels); none means it can't.
@@ -194,12 +197,41 @@ func _reach_key() -> String:
 	return "%d+%d" % [pattern.get_instance_id(), extra_reach]
 
 
+func hexes_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
+	var all: Array[Vector2i] = [hex]
+	for offset in footprint:
+		all.append(hex + HexGrid.rotate(offset, p_facing))
+	return all
+
+
+func hexes() -> Array[Vector2i]:
+	return hexes_at(cell, facing)
+
+
+func distance_to(hex: Vector2i) -> int:
+	return hexes().reduce(func(least: int, own: Vector2i) -> int:
+		return mini(least, HexGrid.distance(own, hex)), 1 << 16)
+
+
+func gap_to(other: Tower) -> int:
+	return other.hexes().reduce(func(least: int, hex: Vector2i) -> int:
+		return mini(least, distance_to(hex)), 1 << 16)
+
+
+func is_turnable() -> bool:
+	return not footprint.is_empty() or (pattern != null and pattern.is_directional())
+
+
 func can_stand_at(_hex: Vector2i, _p_facing: int) -> bool:
 	return true
 
 
 func placement_hint() -> String:
-	return "a free water hex" if ground == Ground.WATER else "a free land hex"
+	var kind := "water" if ground == Ground.WATER else "land"
+	if footprint.is_empty():
+		return "a free %s hex" % kind
+	return "%d free %s hexes%s" % [footprint.size() + 1, kind,
+			"" if ground == Ground.WATER else " with no cliff between them"]
 
 
 static func refresh_all(tree: SceneTree) -> void:

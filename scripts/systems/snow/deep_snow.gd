@@ -46,7 +46,7 @@ func _look_again() -> void:
 		for cell in road_builder.network.nodes():
 			now.erase(cell.hex)
 		now.erase(road_builder.network.camp)
-	for hex in tower_builder.towers:
+	for hex in tower_builder.occupied:
 		now.erase(hex)
 	for hex in map.site_cells:
 		now.erase(hex)

@@ -39,9 +39,9 @@ func map() -> MapGenerator:
 	return road_builder.map
 
 
-func changes_for(tower: Tower, hex: Vector2i) -> Array[StatChange]:
+func changes_for(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
 	var changes: Array[StatChange] = []
-	for landmark in _helping(tower, hex):
+	for landmark in _helping(tower):
 		if landmark.awake:
 			changes.append_array(landmark.changes)
 	return changes
@@ -55,9 +55,9 @@ func chests() -> Array[Chest]:
 	return found
 
 
-func note_for(tower: Tower, hex: Vector2i) -> String:
+func note_for(tower: Tower, _hex: Vector2i) -> String:
 	var lines: PackedStringArray = []
-	for landmark in _helping(tower, hex):
+	for landmark in _helping(tower):
 		if landmark.awake:
 			lines.append("%s: %s" % [landmark.title, landmark.summary])
 		else:
@@ -65,12 +65,12 @@ func note_for(tower: Tower, hex: Vector2i) -> String:
 	return "\n".join(lines)
 
 
-func _helping(tower: Tower, hex: Vector2i) -> Array[TowerLandmark]:
+func _helping(tower: Tower) -> Array[TowerLandmark]:
 	var best: Dictionary[String, TowerLandmark] = {}
 	for landmark: Landmark in landmarks.values():
 		var helper := landmark as TowerLandmark
 		if helper == null or not helper.affects(tower) \
-				or HexGrid.distance(helper.hex, hex) > helper.reach:
+				or tower.distance_to(helper.hex) > helper.reach:
 			continue
 		if not best.has(helper.title) or (helper.awake and not best[helper.title].awake):
 			best[helper.title] = helper

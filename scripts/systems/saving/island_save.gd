@@ -1,7 +1,7 @@
 class_name IslandSave
 extends Node
 
-const VERSION := 1
+const VERSION := 2
 
 @export var run: IslandRun
 @export var map: MapGenerator

@@ -5,58 +5,285 @@
 [ext_resource type="PackedScene" path="res://scenes/piercing_bolt.tscn" id="3_bolt"]
 [ext_resource type="Resource" uid="uid://ctgbtdkeqc5jf" path="res://resources/tower_levels/ballista_tower.tres" id="lv_levels"]
 [ext_resource type="Texture2D" uid="uid://d2gpwqbuv2v6p" path="res://assets/icons/map/ballista.svg" id="map_icon"]
-[ext_resource type="Resource" path="res://resources/zoom_scales/tower_placeholder.tres" id="zoom_scale"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/tower_on_hexes.tres" id="zoom_scale"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_base"]
-size = Vector3(0.6, 0.4, 0.6)
+[sub_resource type="CylinderMesh" id="CylinderMesh_1"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
-albedo_color = Color(0.5, 0.36, 0.22, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_color = Color(0.4, 0.39, 0.37, 1)
+metallic = 0
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_stock"]
-size = Vector3(0.12, 0.1, 0.7)
+[sub_resource type="CylinderMesh" id="CylinderMesh_2"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="BoxMesh" id="BoxMesh_bow"]
-size = Vector3(0.7, 0.06, 0.08)
+[sub_resource type="CylinderMesh" id="CylinderMesh_3"]
+top_radius = 0.86
+bottom_radius = 0.93
+height = 0.62
+radial_segments = 6
+rings = 1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
-albedo_color = Color(0.25, 0.25, 0.28, 1)
+[sub_resource type="CylinderMesh" id="CylinderMesh_4"]
+top_radius = 0.42
+bottom_radius = 0.5
+height = 0.24
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.36, 0.36, 0.38, 1)
+metallic = 0
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5"]
+top_radius = 0.1
+bottom_radius = 0.13
+height = 0.6228964600958975
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.47, 0.34, 0.21, 1)
+metallic = 0
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6"]
+top_radius = 0.07
+bottom_radius = 0.1
+height = 0.7247068372797375
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7"]
+top_radius = 0.04000000000000001
+bottom_radius = 0.07
+height = 0.8404120292241586
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.7445115826037789
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_9"]
+top_radius = 0.07
+bottom_radius = 0.07
+height = 0.5395231728460275
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_plank"]
+albedo_color = Color(0.6, 0.45, 0.29, 1)
+metallic = 0
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_10"]
+top_radius = 0.1
+bottom_radius = 0.13
+height = 0.6228964600958975
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_11"]
+top_radius = 0.07
+bottom_radius = 0.1
+height = 0.7247068372797375
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_12"]
+top_radius = 0.04000000000000001
+bottom_radius = 0.07
+height = 0.8404120292241586
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_13"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.7445115826037789
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_14"]
+top_radius = 0.07
+bottom_radius = 0.07
+height = 0.5395231728460275
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+size = Vector3(0.2, 0.16, 1.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_16"]
+size = Vector3(0.07, 0.05, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_iron"]
+albedo_color = Color(0.17, 0.17, 0.19, 1)
 metallic = 0.6
 roughness = 0.4
 
-[sub_resource type="BoxMesh" id="BoxMesh_bolt"]
-size = Vector3(0.04, 0.04, 0.6)
+[sub_resource type="CylinderMesh" id="CylinderMesh_17"]
+top_radius = 0.045
+bottom_radius = 0.045
+height = 1.5
+radial_segments = 8
+rings = 1
 
-[node name="BallistaTower" type="Node3D" unique_id=2091736687 node_paths=PackedStringArray("turret")]
+[sub_resource type="CylinderMesh" id="CylinderMesh_18"]
+top_radius = 0.01
+bottom_radius = 0.1
+height = 0.26
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_19"]
+top_radius = 0.022
+bottom_radius = 0.022
+height = 1.6403190701972221
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_rope"]
+albedo_color = Color(0.75, 0.66, 0.48, 1)
+metallic = 0
+roughness = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_20"]
+top_radius = 0.022
+bottom_radius = 0.022
+height = 1.6403190701972221
+radial_segments = 6
+rings = 1
+
+[node name="BallistaTower" type="Node3D" unique_id=2091736687 node_paths=PackedStringArray("turret", "muzzle")]
 script = ExtResource("1_tower")
 bolt_scene = ExtResource("3_bolt")
 display_name = "Ballista"
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-muzzle_height = 0.55
-turret = NodePath("Turret")
 zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
+muzzle_height = 0.8
+turret = NodePath("Turret")
+muzzle = NodePath("Turret/Muzzle")
+footprint = Array[Vector2i]([Vector2i(1, -1), Vector2i(-1, 0)])
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=2098182809]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
-mesh = SubResource("BoxMesh_base")
-surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+[node name="Slab1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 0, -0.21, 0)
+mesh = SubResource("CylinderMesh_1")
+surface_material_override/0 = SubResource("Mat_stone")
 
-[node name="Turret" type="Node3D" parent="." unique_id=2037096393]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+[node name="Slab2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 1.5, -0.21, 0.86603)
+mesh = SubResource("CylinderMesh_2")
+surface_material_override/0 = SubResource("Mat_stone")
 
-[node name="Stock" type="MeshInstance3D" parent="Turret" unique_id=977624683]
-mesh = SubResource("BoxMesh_stock")
-surface_material_override/0 = SubResource("StandardMaterial3D_wood")
+[node name="Slab3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, -1.5, -0.21, 0.86603)
+mesh = SubResource("CylinderMesh_3")
+surface_material_override/0 = SubResource("Mat_stone")
 
-[node name="Bow" type="MeshInstance3D" parent="Turret" unique_id=1906824068]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.28)
-mesh = SubResource("BoxMesh_bow")
-surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+[node name="Foot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("CylinderMesh_4")
+surface_material_override/0 = SubResource("Mat_dark")
 
-[node name="Bolt" type="MeshInstance3D" parent="Turret" unique_id=592551410]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.05)
-mesh = SubResource("BoxMesh_bolt")
-surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+[node name="Limb1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.096324, 0.99535, 0, 0, 0, 1, 0.99535, 0.096324, -0, 0.31, 0.62, -0.39)
+mesh = SubResource("CylinderMesh_5")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Limb2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.63474, 0.77273, 0, 0, 0, 1, 0.77273, 0.63474, -0, 0.9, 0.62, -0.13)
+mesh = SubResource("CylinderMesh_6")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Limb3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.85199, 0.52355, 0, 0, 0, 1, 0.52355, 0.85199, -0, 1.4, 0.62, 0.45801)
+mesh = SubResource("CylinderMesh_7")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Rest1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, -2.9824e-16, 2.9107e-16, 0, 0.69844, 0.71566, -4.1673e-16, -0.71566, 0.69844, 1.2, 0.34, 0.42641)
+mesh = SubResource("CylinderMesh_8")
+surface_material_override/0 = SubResource("Mat_dark")
+
+[node name="Prop1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0.083407, 0.99652, -0.25408, 0.96381, -0.08067, -0.96718, -0.25319, 0.021192, 1.5975, 0.34, 0.88433)
+mesh = SubResource("CylinderMesh_9")
+surface_material_override/0 = SubResource("Mat_plank")
+
+[node name="Limb4" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.096324, -0.99535, 0, 0, 0, 1, -0.99535, 0.096324, 0, -0.31, 0.62, -0.39)
+mesh = SubResource("CylinderMesh_10")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Limb5" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.63474, -0.77273, 0, 0, 0, 1, -0.77273, 0.63474, 0, -0.9, 0.62, -0.13)
+mesh = SubResource("CylinderMesh_11")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Limb6" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.85199, -0.52355, 0, 0, 0, 1, -0.52355, 0.85199, 0, -1.4, 0.62, 0.45801)
+mesh = SubResource("CylinderMesh_12")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Rest2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 2.9824e-16, -2.9107e-16, -0, 0.69844, 0.71566, 4.1673e-16, -0.71566, 0.69844, -1.2, 0.34, 0.42641)
+mesh = SubResource("CylinderMesh_13")
+surface_material_override/0 = SubResource("Mat_dark")
+
+[node name="Prop2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -0.083407, 0.99652, -0.25408, 0.96381, 0.08067, -0.96718, -0.25319, -0.021192, -1.5975, 0.34, 0.88433)
+mesh = SubResource("CylinderMesh_14")
+surface_material_override/0 = SubResource("Mat_plank")
+
+[node name="Turret" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="Stock" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.35)
+mesh = SubResource("BoxMesh_15")
+surface_material_override/0 = SubResource("Mat_plank")
+
+[node name="Rail" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.3)
+mesh = SubResource("BoxMesh_16")
+surface_material_override/0 = SubResource("Mat_iron")
+
+[node name="Bolt" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, -0, 0, 1, 0, -1, 0, 0, 0.2, 0)
+mesh = SubResource("CylinderMesh_17")
+surface_material_override/0 = SubResource("Mat_iron")
+
+[node name="Head" type="MeshInstance3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, -0, 0, 1, 0, -1, 0, 0, 0.2, -0.85)
+mesh = SubResource("CylinderMesh_18")
+surface_material_override/0 = SubResource("Mat_iron")
+
+[node name="String1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.11284, -0.98761, 0.10903, 0, 0.10973, 0.99396, -0.99361, 0.11216, -0.012382, 0.81, 0.71, 0.90801)
+mesh = SubResource("CylinderMesh_19")
+surface_material_override/0 = SubResource("Mat_rope")
+
+[node name="String2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.11284, 0.98761, -0.10903, 0, 0.10973, 0.99396, 0.99361, 0.11216, -0.012382, -0.81, 0.71, 0.90801)
+mesh = SubResource("CylinderMesh_20")
+surface_material_override/0 = SubResource("Mat_rope")
+
+[node name="Muzzle" type="Marker3D" parent="Turret"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -0.9)

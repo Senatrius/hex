@@ -270,9 +270,9 @@ func _rod() -> LightningRod:
 	var best: LightningRod = null
 	for node in get_tree().get_nodes_in_group(LightningRod.GROUP):
 		var rod := node as LightningRod
-		if rod == null or rod.is_queued_for_deletion() or not rod.draws_from(cell) or rod.nearest_enemy() == null:
+		if rod == null or rod.is_queued_for_deletion() or distance_to(rod.hex) > rod.draws_within or rod.nearest_enemy() == null:
 			continue
-		if best == null or HexGrid.distance(rod.hex, cell) < HexGrid.distance(best.hex, cell):
+		if best == null or distance_to(rod.hex) < distance_to(best.hex):
 			best = rod
 	return best
 

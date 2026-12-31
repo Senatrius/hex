@@ -9,13 +9,6 @@ const ORIENTATIONS := 12
 
 @export var tower_builder: TowerBuilder
 @export var recipes: Array[FormationRecipe] = [
-	preload("res://resources/formations/citadel.tres"),
-	preload("res://resources/formations/dragon.tres"),
-	preload("res://resources/formations/storm_crown.tres"),
-	preload("res://resources/formations/great_bombard.tres"),
-	preload("res://resources/formations/whirlpool.tres"),
-	preload("res://resources/formations/sea_of_fire.tres"),
-	preload("res://resources/formations/ninepins.tres"),
 	preload("res://resources/formations/arrow_rain.tres"),
 ]
 var formations: Array[Formation] = []

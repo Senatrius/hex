@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="BoardStyle" format=3 uid="uid://caop487g4aw5i"]
 
-[ext_resource type="Texture2D" uid="uid://b7f47em0pukdc" path="res://assets/images/board/dirt.png" id="1_ush5t"]
-[ext_resource type="Texture2D" uid="uid://41h1upxsv1si" path="res://assets/images/board/field.png" id="2_kmn3h"]
-[ext_resource type="Texture2D" uid="uid://cyt2182a8u7dg" path="res://assets/images/board/grass_06_roughness_1k.png" id="4_8bg62"]
-[ext_resource type="Texture2D" uid="uid://bplv8xtjvd3rc" path="res://assets/images/board/rock.png" id="4_u6v7i"]
+[ext_resource type="Resource" path="res://resources/board/ground/brushed_dirt.tres" id="g_brushed_dirt"]
+[ext_resource type="Resource" path="res://resources/board/ground/brushed_field.tres" id="g_brushed_field"]
+[ext_resource type="Resource" path="res://resources/board/ground/grass_06.tres" id="g_grass_06"]
+[ext_resource type="Resource" path="res://resources/board/ground/grass_07.tres" id="g_grass_07"]
+[ext_resource type="Resource" path="res://resources/board/ground/grey_stone.tres" id="g_grey_stone"]
+[ext_resource type="Resource" path="res://resources/board/ground/sand.tres" id="g_sand"]
 [ext_resource type="Script" uid="uid://bj67wyywtpt3a" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
 [ext_resource type="Texture2D" uid="uid://1dqdm5ewi5po" path="res://assets/images/board/noise.png" id="9_noise"]
 [ext_resource type="Texture2D" uid="uid://b1as351rfe83v" path="res://assets/icons/map/forest.svg" id="10_forest"]
@@ -11,10 +13,13 @@
 
 [resource]
 script = ExtResource("5_xapco")
-grass_tex = ExtResource("4_8bg62")
-dirt_tex = ExtResource("1_ush5t")
-rock_tex = ExtResource("4_u6v7i")
-field_tex = ExtResource("2_kmn3h")
+grass_tex = ExtResource("g_grass_06")
+forest_tex = ExtResource("g_grass_07")
+dirt_tex = ExtResource("g_brushed_dirt")
+rock_tex = ExtResource("g_grey_stone")
+field_tex = ExtResource("g_brushed_field")
+sand_tex = ExtResource("g_sand")
+cliff_tex = ExtResource("g_grey_stone")
 noise_tex = ExtResource("9_noise")
 grass_a = Color(0.36, 0.54, 0.24, 1)
 grass_b = Color(0.5, 0.63, 0.31, 1)

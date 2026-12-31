@@ -44,10 +44,10 @@ func _find_arcs() -> void:
 	var pairs: Array[Array] = []
 	for i in towers.size():
 		for k in range(i + 1, towers.size()):
-			if HexGrid.distance(towers[i].cell, towers[k].cell) <= reach:
+			if towers[i].gap_to(towers[k]) <= reach:
 				pairs.append([towers[i], towers[k]])
 	pairs.sort_custom(func(a: Array, b: Array) -> bool:
-		return HexGrid.distance(a[0].cell, a[1].cell) < HexGrid.distance(b[0].cell, b[1].cell))
+		return a[0].gap_to(a[1]) < b[0].gap_to(b[1]))
 	var count: Dictionary[Tower, int] = {}
 	arcs.clear()
 	for pair in pairs:

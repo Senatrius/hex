@@ -78,25 +78,25 @@ func map() -> MapGenerator:
 	return road_builder.map
 
 
-func changes_for(tower: Tower, hex: Vector2i) -> Array[StatChange]:
+func changes_for(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
 	var changes: Array[StatChange] = []
-	for work in _touching(tower, hex):
+	for work in _touching(tower):
 		changes.append_array(work.changes_for(tower))
 	return changes
 
 
-func note_for(tower: Tower, hex: Vector2i) -> String:
+func note_for(tower: Tower, _hex: Vector2i) -> String:
 	var lines: PackedStringArray = []
-	for work in _touching(tower, hex):
+	for work in _touching(tower):
 		lines.append("%s: %s" % [work.kind.display_name, work.kind.description])
 	return "\n".join(lines)
 
 
-func _touching(tower: Tower, hex: Vector2i) -> Array[RoadWork]:
+func _touching(tower: Tower) -> Array[RoadWork]:
 	var found: Array[RoadWork] = []
-	for direction in HexGrid.DIRECTIONS:
-		var work: RoadWork = placed.get(hex + direction)
-		if work != null and not work.changes_for(tower).is_empty() and not found.any(
+	for hex in placed:
+		var work := placed[hex]
+		if tower.distance_to(hex) == 1 and not work.changes_for(tower).is_empty() and not found.any(
 				func(other: RoadWork) -> bool: return other.kind == work.kind):
 			found.append(work)
 	return found

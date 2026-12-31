@@ -2,11 +2,15 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "board.gdshaderinc"
 
-uniform sampler2D grass_tex : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D dirt_tex : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D rock_tex : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D field_tex : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform float texture_strength : hint_range(0.0, 1.0) = 0.75;
+const int GRASS = 0;
+const int FOREST = 1;
+const int DIRT = 2;
+const int ROCK = 3;
+const int FIELD = 4;
+const int SAND = 5;
+const int CLIFF = 6;
+uniform sampler2DArray grounds : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec3 ground_uses[7];
 
 group_uniforms colours;
 uniform vec3 grass_a : source_color;
@@ -63,8 +67,14 @@ void vertex() {
 	wnormal = NORMAL;
 }
 
-vec3 tint(vec3 colour, sampler2D tex, vec2 uv) {
-	return colour * detail(tex, uv, texture_strength);
+vec3 tint(vec3 colour, int ground, vec2 uv, float px) {
+	vec3 use = ground_uses[ground];
+	vec3 at = vec3(uv * use.x, float(ground));
+	vec3 around = pow(textureLod(grounds, at, 7.0).rgb, vec3(2.2)) + 0.002;
+	vec3 drawn = (pow(texture(grounds, at).rgb, vec3(2.2)) + 0.002) / around;
+	drawn = mix(vec3(dot(drawn, vec3(0.3, 0.6, 0.1))), drawn, use.z);
+	float near = mix(0.35, 1.0, smoothstep(0.04, 0.010, px));
+	return mix(colour, around, use.z) * pow(drawn, vec3(use.y * near));
 }
 
 void flow(vec2 p, float open, out vec3 colour, out vec3 glow) {
@@ -140,12 +150,12 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 		float patches = smoothstep(0.42, 0.58, fbm(p * 1.1 + 11.0) + (rough - 0.5) * 0.25);
 		vec3 grass = mix(grass_a, grass_b, clamp(smoothstep(0.3, 0.7, macro) * 0.7 + patches * 0.3, 0.0, 1.0));
 		grass = mix(grass, grass_high, clamp(highness(me.r), 0.0, 0.85));
-		colour = tint(grass, grass_tex, uv * 0.55);
+		colour = tint(grass, GRASS, uv, px);
 		float deep_in = smoothstep(0.68, 1.0, wide_forest / wide_sum + (fbm(p * 1.4 + 23.0) - 0.5) * 0.3);
-		colour = mix(colour, tint(forest_floor, grass_tex, uv * 0.55),
+		colour = mix(colour, tint(forest_floor, FOREST, uv, px),
 				smoothstep(0.30, 0.52, w_forest + (rough - 0.5) * 0.25) * mix(0.45, 1.0, deep_in));
-		colour = mix(colour, rock * detail(rock_tex, uv * 0.4, texture_strength * 0.4), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
-		colour = mix(colour, tint(dirt, dirt_tex, uv * 0.6), 0.9 * smoothstep(0.36, 0.54, w_dirt + (rough - 0.5) * 0.35));
+		colour = mix(colour, tint(rock, ROCK, uv, px), smoothstep(0.5, 0.58, w_rock * 0.75 + (fbm(p * 1.7 + 40.0) - 0.5) * 1.1 + (rough - 0.5) * 0.25));
+		colour = mix(colour, tint(dirt, DIRT, uv, px), 0.9 * smoothstep(0.36, 0.54, w_dirt + (rough - 0.5) * 0.35));
 		if (me.g == GROUND_FIELD) {
 			float a = floor(hash2(floor(hex_centre(h) / 6.0)) * 3.0) * 1.0472;
 			mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
@@ -155,18 +165,18 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 				float e = SQ3 * 0.5 - dot(local, hex_centre(hex_dir(k)) / SQ3);
 				if (same < 0.5) { r2 = min(r2, smoothstep(0.07, 0.10, e + (rough - 0.5) * 0.06)); }
 			}
-			colour = mix(colour, tint(field * mix(0.92, 1.08, hash2(vec2(h))), field_tex, turn * uv * 0.7), r2);
+			colour = mix(colour, tint(field * mix(0.92, 1.08, hash2(vec2(h))), FIELD, turn * uv, px), r2);
 		}
-		colour = mix(colour, tint(sand, dirt_tex, uv * 0.6), beach * 0.9);
+		colour = mix(colour, tint(sand, SAND, uv, px), beach * 0.9);
 		if (w_sand > 0.0) {
 			float ripple = sin((p.x + p.y * 0.35 + fbm(p * 1.3) * 1.6) * 21.0);
 			float wet = smoothstep(0.42, 0.62, fbm(p * 0.8 + 31.0));
-			vec3 bank = tint(sand, dirt_tex, uv * 0.6) * (1.0 + 0.05 * ripple) * mix(1.0, 0.80, wet);
+			vec3 bank = tint(sand, SAND, uv, px) * (1.0 + 0.05 * ripple) * mix(1.0, 0.80, wet);
 			colour = mix(colour, bank, smoothstep(0.35, 0.6, w_sand + (rough - 0.5) * 0.3));
 		}
 		if (snow_line > 0.0) {
 			float lying = smoothstep(-1.2, 0.8, me.r - snow_line + (fbm(p * 0.9 + 7.0) - 0.5) * 5.0);
-			colour = mix(colour, tint(vec3(0.70, 0.76, 0.85), grass_tex, uv * 0.4), lying);
+			colour = mix(colour, tint(vec3(0.70, 0.76, 0.85), GRASS, uv, px), lying);
 		}
 		colour *= shade;
 		colour = mix(colour, colour * 1.45 + 0.03, light * edge_light * (1.0 - line * 0.5));
@@ -184,13 +194,14 @@ void board(vec2 p, float down, float tall, inout vec3 colour, inout vec3 n, inou
 			glow = lava * by_lava * by_lava * (0.20 + 0.10 * sin(TIME * 0.9 + p.x)) ;
 		}
 	} else {
+		float px = max(max(fwidth(mpos.x), fwidth(mpos.z)), fwidth(mpos.y)) / hex_size;
 		vec2 uv = vec2(dot(mpos.xz, vec2(-wnormal.z, wnormal.x)), -mpos.y) / hex_size;
 		float rough = fbm(uv * vec2(9.0, 5.0));
-		vec3 side = mix(tint(earth_side, dirt_tex, uv * 0.6), tint(cliff_side, rock_tex, uv * 0.8),
+		vec3 side = mix(tint(earth_side, DIRT, uv, px), tint(cliff_side, CLIFF, uv, px),
 				smoothstep(cliff_levels - 0.6, cliff_levels - 0.4, tall));
 		float turf = smoothstep(0.03, -0.03, down - 0.16 - rough * 0.34);
-		side = mix(side, tint(mix(grass_a, grass_high, clamp(highness(mpos.y / level_height + down), 0.0, 0.85)) * 0.9, grass_tex, uv), turf);
-		if (cell(hex_at(p - normalize(wnormal.xz) * 0.2)).g == GROUND_SAND) { side = tint(sand, dirt_tex, uv * 0.6) * mix(1.0, 0.78, smoothstep(0.0, 0.8, down)); }
+		side = mix(side, tint(mix(grass_a, grass_high, clamp(highness(mpos.y / level_height + down), 0.0, 0.85)) * 0.9, GRASS, uv, px), turf);
+		if (cell(hex_at(p - normalize(wnormal.xz) * 0.2)).g == GROUND_SAND) { side = tint(sand, SAND, uv, px) * mix(1.0, 0.78, smoothstep(0.0, 0.8, down)); }
 		if (snow_line > 0.0) {
 			float top = mpos.y / level_height + down;
 			float ledges = smoothstep(0.60, 0.68, fbm(uv * vec2(1.6, 5.0) + 3.0)) * step(0.5, tall);

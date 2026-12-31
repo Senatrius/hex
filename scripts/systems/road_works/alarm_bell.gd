@@ -25,7 +25,7 @@ func _meet(enemy: Enemy) -> bool:
 		return false
 	var has_thrown := false
 	for tower: Tower in system.tower_builder.towers.values():
-		if tower is NetTower and HexGrid.distance(tower.cell, hex) <= heard_within:
+		if tower is NetTower and tower.distance_to(hex) <= heard_within:
 			(tower as NetTower).throw_at(enemy)
 			has_thrown = true
 	if has_thrown:

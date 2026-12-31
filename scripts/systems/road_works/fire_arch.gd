@@ -30,7 +30,7 @@ func _find_feeder() -> FlameTower:
 	var best: FlameTower = null
 	for tower: Tower in system.tower_builder.towers.values():
 		var flames := tower as FlameTower
-		if flames != null and not flames.is_out() and HexGrid.distance(flames.cell, hex) <= fed_within \
+		if flames != null and not flames.is_out() and flames.distance_to(hex) <= fed_within \
 				and (best == null or flames.flame_dps() > best.flame_dps()):
 			best = flames
 	return best

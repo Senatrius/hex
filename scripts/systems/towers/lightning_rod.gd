@@ -18,10 +18,6 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
-func draws_from(tower_hex: Vector2i) -> bool:
-	return hex != HexGrid.NO_HEX and HexGrid.distance(tower_hex, hex) <= draws_within
-
-
 func is_close(enemy: Enemy) -> bool:
 	return _away(enemy) <= close_cells * cell_length
 

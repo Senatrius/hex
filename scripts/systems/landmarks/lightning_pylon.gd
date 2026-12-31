@@ -38,6 +38,6 @@ func _fed() -> Array[Tower]:
 	if not awake:
 		return found
 	for tower: Tower in system.tower_builder.towers.values():
-		if affects(tower) and HexGrid.distance(tower.cell, hex) <= reach:
+		if affects(tower) and tower.distance_to(hex) <= reach:
 			found.append(tower)
 	return found

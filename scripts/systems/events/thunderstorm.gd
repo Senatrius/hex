@@ -174,7 +174,7 @@ func strike(hex: Vector2i) -> void:
 
 
 func _hit(hex: Vector2i) -> void:
-	var tower: Tower = events.tower_builder.towers.get(hex)
+	var tower: Tower = events.tower_builder.occupied.get(hex)
 	if tower != null:
 		tower.knock_out(out_seconds)
 	for enemy in Enemy.near(_top_of(hex), hit_cells * _cell()):
@@ -194,14 +194,14 @@ func _rods() -> Array[ChainTower]:
 func _nearest_rod(hex: Vector2i) -> ChainTower:
 	var best: ChainTower = null
 	for rod in _rods():
-		if best == null or HexGrid.distance(rod.cell, hex) < HexGrid.distance(best.cell, hex):
+		if best == null or rod.distance_to(hex) < best.distance_to(hex):
 			best = rod
 	return best
 
 
 func _rod_near(hex: Vector2i) -> ChainTower:
 	var rod := _nearest_rod(hex)
-	return rod if rod != null and HexGrid.distance(rod.cell, hex) <= rod_reach else null
+	return rod if rod != null and rod.distance_to(hex) <= rod_reach else null
 
 
 func _mast_for(hex: Vector2i) -> Vector2i:

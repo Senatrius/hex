@@ -19,8 +19,8 @@ func stop() -> void:
 	system.tower_builder.remove_changes_source(SOURCE)
 
 
-func changes_at(_tower: Tower, hex: Vector2i) -> Array[StatChange]:
-	return changes if is_near_town(hex, near) else ([] as Array[StatChange])
+func changes_at(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
+	return changes if tower.hexes().any(is_near_town.bind(near)) else ([] as Array[StatChange])
 
 
 func _on_road_changed() -> void:

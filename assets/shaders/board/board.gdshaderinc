@@ -38,9 +38,6 @@ vec3 cell(ivec2 h) {
 	if (t.x < 0 || t.y < 0 || t.x >= size.x || t.y >= size.y) { return vec3(0.0, 0.0, 8.0); }
 	return round(texelFetch(cells, t, 0).rgb * 255.0);
 }
-float detail(sampler2D tex, vec2 uv, float strength) {
-	return mix(1.0, pow(texture(tex, uv).r / 0.58, 2.2), strength);
-}
 vec2 plates(vec2 p) {
 	vec2 at = floor(p);
 	float near = 8.0; float next = 8.0; vec2 id = vec2(0.0);
