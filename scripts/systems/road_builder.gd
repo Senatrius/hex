@@ -80,16 +80,6 @@ const MAP_WIDTH := 0.34
 @export var marker_scale: ZoomScale = preload("res://resources/zoom_scales/spawn_marker.tres")
 @export var label_scale: ZoomScale = preload("res://resources/zoom_scales/label.tres")
 
-@export_group("Nudge")
-## Help only when more than this share of the open ends need a special card.
-@export_range(0.0, 1.0, 0.05) var nudge_share: float = 0.5
-## The chance a draw is helped, at first.
-@export_range(0.0, 1.0, 0.05) var nudge_chance: float = 0.3
-## How much the chance rises after each draw that wasn't helped (it starts
-## over once one is).
-@export_range(0.0, 1.0, 0.05) var nudge_step: float = 0.3
-
-
 var balance: GameBalance = GameBalance.usual()
 var network: RoadNetwork
 var hand: RoadHand
@@ -100,6 +90,7 @@ var building_enabled := true:
 			_free_tear_backs_left = free_tear_backs
 			_discards = 0
 			_is_skipped = false
+			hand.redraw()
 		building_enabled = value
 		if not value:
 			drop_card()
@@ -170,8 +161,6 @@ func _ready() -> void:
 		_update_discard_button())
 	hand = RoadHand.new(hand_size, basic_piece, pieces.duplicate(), hand_seed)
 	hand.helpful = helpful_pieces
-	hand.nudge_chance = nudge_chance
-	hand.nudge_step = nudge_step
 	_build_hand_ui()
 	_refresh()
 
@@ -353,7 +342,6 @@ func skip_road() -> bool:
 		return false
 	_is_skipped = true
 	drop_card()
-	hand.redraw()
 	treasury.earn(balance.skip_gold)
 	_refresh()
 	road_skipped.emit()
@@ -366,7 +354,7 @@ func discard_price() -> int:
 
 func can_discard() -> bool:
 	return building_enabled and is_holding() and held_card < hand.cards.size() \
-			and treasury.can_afford(discard_price())
+			and hand.can_swap() and treasury.can_afford(discard_price())
 
 
 func discard_held() -> bool:
@@ -376,7 +364,7 @@ func discard_held() -> bool:
 	var index := held_card
 	_discards += 1
 	drop_card()
-	hand.discard(index)
+	hand.swap(index)
 	_refresh()
 	return true
 
@@ -434,7 +422,7 @@ func _is_dead() -> bool:
 
 func _all_pieces() -> Array[RoadPiece]:
 	var all: Array[RoadPiece] = [basic_piece]
-	all.append_array(pieces if hand == null else hand.pieces)
+	all.append_array(hand.pieces)
 	return all
 
 
@@ -442,26 +430,20 @@ func helpful_pieces(held: Array[RoadPiece]) -> Array[RoadPiece]:
 	var helping: Array[RoadPiece] = []
 	if network == null or not network.has_road():
 		return helping
-	var ends := network.open_exits()
-	var needy: Array[RoadNetwork.Exit] = []
-	var all := _all_pieces()
-	for exit in ends:
-		if not all.any(func(piece: RoadPiece) -> bool:
-				return not is_special(piece) and _fits_at(piece, exit)) \
-				and all.any(func(piece: RoadPiece) -> bool:
-				return is_special(piece) and _fits_at(piece, exit)):
-			needy.append(exit)
-	if ends.is_empty() or needy.size() <= nudge_share * ends.size():
-		return helping
-	for piece in held:
-		for exit in needy:
-			if _fits_at(piece, exit):
-				return helping
-	for piece in all:
-		if is_special(piece) and not helping.has(piece) \
-				and needy.any(func(exit: RoadNetwork.Exit) -> bool: return _fits_at(piece, exit)):
+	var needy := _living_ends().filter(func(exit: RoadNetwork.Exit) -> bool:
+		return not outlook_of(exit) in [Outlook.OPEN, Outlook.DEAD] \
+				and not held.any(func(piece: RoadPiece) -> bool: return _fits_at(piece, exit)))
+	for piece in hand.pieces:
+		if not helping.has(piece) and needy.any(func(exit: RoadNetwork.Exit) -> bool:
+				return _fits_at(piece, exit)):
 			helping.append(piece)
 	return helping
+
+
+func _living_ends() -> Array[RoadNetwork.Exit]:
+	var ends := _network().open_exits().filter(func(exit: RoadNetwork.Exit) -> bool:
+		return outlook_of(exit) != Outlook.DEAD)
+	return ends if not ends.is_empty() else _network().attach_exits()
 
 
 static func is_special(piece: RoadPiece) -> bool:
@@ -476,11 +458,12 @@ func _fits_at(piece: RoadPiece, exit: RoadNetwork.Exit) -> bool:
 
 
 func _is_stuck() -> bool:
-	var road := _network()
-	if road.attach_exits().is_empty():
-		return road.has_road()
+	var ends := _living_ends()
+	if ends.is_empty():
+		return _network().has_road()
 	for index in hand.count():
-		if _fits_anywhere(index):
+		var piece := hand.piece_at(index)
+		if ends.any(func(exit: RoadNetwork.Exit) -> bool: return _fits_at(piece, exit)):
 			return false
 	return true
 
@@ -653,12 +636,12 @@ func _refresh() -> void:
 	elif not road.has_road():
 		_base_hint = "Click a hex next to the camp to start the road."
 	elif _is_skipped:
-		_base_hint = "Road skipped. This is your hand for after the wave."
+		_base_hint = "Road skipped for this wave."
 	elif not may_lay_more():
 		_base_hint = "That is all the road for this wave. Tear a piece back to lay another one instead."
 	elif _is_stuck():
 		_base_hint = "The road can't go on from any open end, with any card. Tear back the last piece, or start the wave." \
-				if _is_dead() else "No card fits at any open end. Redraw the hand, or tear back the last piece."
+				if _is_dead() else "No card fits at an open end of the road. Redraw the hand for free: one of the new cards will."
 	elif is_holding():
 		_base_hint = "Hover an outlined cell to place it there. Scroll or R to turn, click to lay, right-click to put back."
 	elif not has_played_this_break():
@@ -862,7 +845,7 @@ func _build_hand_ui() -> void:
 	_discard_button = Ui.button(row, "", discard_held)
 	_discard_button.tooltip_text = "Throw the held card away and draw another. Each more before the same wave costs twice as much."
 	_skip_button = Ui.button(row, "Skip road\n+%d gold" % balance.skip_gold, skip_road)
-	_skip_button.tooltip_text = "Lay no road before this wave: you get gold and a new hand for after it."
+	_skip_button.tooltip_text = "Lay no road before this wave, for a bit of gold. There is a new hand after every wave anyway."
 	_tear_back_button = Ui.button(row, "", tear_back)
 
 

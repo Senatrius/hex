@@ -7,11 +7,8 @@ var size: int
 var pieces: Array[RoadPiece]
 
 var helpful: Callable
-var nudge_chance: float = 0.3
-var nudge_step: float = 0.3
 
 var _rng := RandomNumberGenerator.new()
-var _chance := 0.0
 
 
 func _init(p_size: int, p_basic: RoadPiece, p_pieces: Array[RoadPiece], p_seed: int = 0) -> void:
@@ -41,13 +38,17 @@ func play(index: int) -> RoadPiece:
 	return piece
 
 
-func discard(index: int) -> void:
+func can_swap() -> bool:
+	return not _others().is_empty()
+
+
+func swap(index: int) -> void:
+	_deal(1)
 	cards.remove_at(index)
-	_deal(mini(1, size - cards.size()))
 
 
 func give_back(piece: RoadPiece) -> void:
-	if piece != basic:
+	if piece != basic and not cards.has(piece):
 		cards.append(piece)
 
 
@@ -56,31 +57,19 @@ func redraw() -> void:
 	_deal(size)
 
 
-func current_nudge_chance() -> float:
-	return _chance if _chance > 0.0 else nudge_chance
+func _others() -> Array[RoadPiece]:
+	return pieces.filter(func(piece: RoadPiece) -> bool: return not cards.has(piece))
 
 
 func _deal(count: int) -> void:
-	if count <= 0:
-		return
-	var help := _nudge()
 	for i in count:
-		cards.append(help if i == 0 and help != null else _weighted(pieces))
-
-
-func _nudge() -> RoadPiece:
-	var options: Array[RoadPiece] = []
-	if helpful.is_valid():
-		options = helpful.call(cards)
-	if options.is_empty():
-		_chance = 0.0
-		return null
-	var chance := current_nudge_chance()
-	if _rng.randf() < chance:
-		_chance = 0.0
-		return _weighted(options)
-	_chance = minf(chance + nudge_step, 1.0)
-	return null
+		var options: Array[RoadPiece] = []
+		if helpful.is_valid():
+			options = helpful.call(cards)
+		if options.is_empty():
+			options = _others()
+		if not options.is_empty():
+			cards.append(_weighted(options))
 
 
 func _weighted(options: Array[RoadPiece]) -> RoadPiece:
@@ -99,7 +88,6 @@ func save_state() -> Dictionary:
 	return {
 		"cards": SaveFile.paths_of(cards),
 		"pieces": SaveFile.paths_of(pieces),
-		"chance": _chance,
 		"seed": _rng.seed,
 		"dice": _rng.state,
 	}
@@ -108,7 +96,6 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	cards = _pieces_at(state["cards"])
 	pieces = _pieces_at(state["pieces"])
-	_chance = state["chance"]
 	_rng.seed = state["seed"]
 	_rng.state = state["dice"]
 
