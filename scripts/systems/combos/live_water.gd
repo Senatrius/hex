@@ -7,7 +7,7 @@ const FLICKER := 0.09
 ## extra reach comes on top.
 @export var spread: int = 4
 ## What the lightning tower's damage is multiplied by.
-@export var damage_factor: float = 1.5
+@export var damage_factor: float = 1.2
 ## Bolts more that leap out of the water at once.
 @export var more_bolts: int = 2
 @export_group("Look")

@@ -117,60 +117,35 @@ zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
 crit_multiplier = 1.0
 muzzle_height = 0.42
-footprint = Array[Vector2i]([Vector2i(1, 0), Vector2i(-1, 1)])
+footprint = Array[Vector2i]([Vector2i(1, 0)])
 
 [node name="Slab1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 0, -0.21, 0)
 mesh = SubResource("CylinderMesh_1")
 surface_material_override/0 = SubResource("Mat_dark")
 
-[node name="SlabR" type="MeshInstance3D" parent="."]
+[node name="Slab2" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 1.5, -0.21, -0.86603)
 mesh = SubResource("CylinderMesh_1")
 surface_material_override/0 = SubResource("Mat_dark")
 
-[node name="TankR" type="MeshInstance3D" parent="."]
+[node name="Tank" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.4, -0.86603)
 mesh = SubResource("CylinderMesh_3")
 surface_material_override/0 = SubResource("Mat_red")
 
-[node name="CapR" type="MeshInstance3D" parent="."]
+[node name="Cap" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.7, -0.86603)
 mesh = SubResource("SphereMesh_4")
 surface_material_override/0 = SubResource("Mat_red")
 
-[node name="ValveR" type="MeshInstance3D" parent="."]
+[node name="Valve" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.12, -0.86603)
 mesh = SubResource("CylinderMesh_8")
 surface_material_override/0 = SubResource("Mat_iron")
 
-[node name="PipeR" type="MeshInstance3D" parent="."]
+[node name="Pipe" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.5, 0.86603, 0, -0, 0, 1, 0.86603, -0.5, 0, 0.75, 0.42, -0.43301)
-mesh = SubResource("CylinderMesh_9")
-surface_material_override/0 = SubResource("Mat_copper")
-
-[node name="SlabL" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, -1.5, -0.21, -0.86603)
-mesh = SubResource("CylinderMesh_1")
-surface_material_override/0 = SubResource("Mat_dark")
-
-[node name="TankL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.4, -0.86603)
-mesh = SubResource("CylinderMesh_3")
-surface_material_override/0 = SubResource("Mat_red")
-
-[node name="CapL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.7, -0.86603)
-mesh = SubResource("SphereMesh_4")
-surface_material_override/0 = SubResource("Mat_red")
-
-[node name="ValveL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.12, -0.86603)
-mesh = SubResource("CylinderMesh_8")
-surface_material_override/0 = SubResource("Mat_iron")
-
-[node name="PipeL" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.5, -0.86603, 0, 0, 0, 1, -0.86603, -0.5, 0, -0.75, 0.42, -0.43301)
 mesh = SubResource("CylinderMesh_9")
 surface_material_override/0 = SubResource("Mat_copper")
 

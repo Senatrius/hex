@@ -161,9 +161,6 @@ bounty = 5
 camp_damage = 2
 armour = 1.0
 scene = ExtResource("14_pwedw")
-other = Dictionary[StringName, float]({
-&"siege_damage": 6.0
-})
 
 [sub_resource type="Resource" id="Resource_7x4hv"]
 resource_name = "Warden"
@@ -210,8 +207,8 @@ scene = ExtResource("18_25m3r")
 resource_name = "Arrow tower"
 script = ExtResource("20_ky4o0")
 percent_per_level = Dictionary[StringName, float]({
-&"damage": 7.0,
-&"fire_interval": 7.0
+&"damage": 6.0,
+&"fire_interval": 4.0
 })
 scene = ExtResource("21_nudky")
 other = Dictionary[StringName, float]({
@@ -222,9 +219,9 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_25m3r"]
 resource_name = "Cannon"
 script = ExtResource("20_ky4o0")
-cost = 25
-damage = 45.0
-fire_interval = 5.0
+cost = 35
+damage = 90.0
+fire_interval = 4.0
 percent_per_level = Dictionary[StringName, float]({
 &"damage": 15.0,
 &"fire_interval": 2.0,
@@ -232,32 +229,32 @@ percent_per_level = Dictionary[StringName, float]({
 })
 scene = ExtResource("22_5ng5d")
 other = Dictionary[StringName, float]({
-&"splash_cells": 0.7
+&"splash_cells": 0.8
 })
 
 [sub_resource type="Resource" id="Resource_ky4o0"]
 resource_name = "Ballista"
 script = ExtResource("20_ky4o0")
-cost = 20
-damage = 45.0
+cost = 30
+damage = 90.0
 fire_interval = 3.5
 percent_per_level = Dictionary[StringName, float]({
-&"damage": 7.0,
+&"damage": 12.0,
 &"fire_interval": 2.0
 })
 scene = ExtResource("23_xhskk")
 other = Dictionary[StringName, float]({
-&"pierce_falloff": 0.65
+&"pierce_falloff": 0.8
 })
 
 [sub_resource type="Resource" id="Resource_nudky"]
 resource_name = "Flamethrower"
 script = ExtResource("20_ky4o0")
-cost = 35
-damage = 3.5
+cost = 28
+damage = 5.0
 fire_interval = 0.25
 percent_per_level = Dictionary[StringName, float]({
-&"damage": 10.0,
+&"damage": 11.0,
 &"fire_interval": 2.0
 })
 scene = ExtResource("24_t134n")
@@ -269,16 +266,17 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_5ng5d"]
 resource_name = "Chain lightning"
 script = ExtResource("20_ky4o0")
-cost = 35
+damage = 60.0
+cost = 45
 fire_interval = 2.0
 percent_per_level = Dictionary[StringName, float]({
-&"damage": 10.0,
+&"damage": 15.0,
 &"fire_interval": 3.0
 })
 scene = ExtResource("25_7uyqc")
 other = Dictionary[StringName, float]({
-&"damage_falloff": 0.7,
-&"jumps": 2.0
+&"damage_falloff": 0.8,
+&"jumps": 4.0
 })
 
 [sub_resource type="Resource" id="Resource_xhskk"]
@@ -323,10 +321,10 @@ other = Dictionary[StringName, float]({
 resource_name = "Roller"
 script = ExtResource("20_ky4o0")
 cost = 35
-damage = 12.0
+damage = 26.0
 fire_interval = 3.0
 percent_per_level = Dictionary[StringName, float]({
-&"damage": 12.0,
+&"damage": 11.0,
 &"fire_interval": 2.0
 })
 scene = ExtResource("28_genhn")
