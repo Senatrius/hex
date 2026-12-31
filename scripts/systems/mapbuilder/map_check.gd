@@ -21,11 +21,13 @@ var _data: HexMapData
 var _regions: Array[HexFeature] = []
 var _sites: Array[MapSite] = []
 var _landmarks: Dictionary[Vector2i, HexFeature] = {}
+var _camp_spots: Array[Vector2i] = []
 var _level_count := 0
 var _cliff_levels := 0
 var _flooded_level := 0
 var _field: HexField
 var _levels := PackedInt32Array()
+var _land := PackedByteArray()
 var _on_foot: HexField.Ways
 var _somehow: HexField.Ways
 
@@ -35,6 +37,7 @@ func _init(map: MapGenerator, flooded_level: int = 0) -> void:
 	_regions = map.regions.duplicate()
 	_sites = map.sites.duplicate()
 	_landmarks = map.landmarks.duplicate()
+	_camp_spots = map.camp_spots.duplicate()
 	_level_count = map.level_count
 	_cliff_levels = map.cliff_levels
 	_flooded_level = flooded_level
@@ -60,33 +63,32 @@ func _look() -> void:
 
 
 func _find_ways() -> bool:
-	var land := PackedByteArray()
-	land.resize(_field.count)
+	_land.resize(_field.count)
 	var costs := PackedFloat32Array()
 	costs.resize(_field.count)
 	for cell in _field.count:
 		var painted := _data.regions[cell]
 		var region := _regions[painted - 1] if painted > 0 and painted <= _regions.size() else null
 		var is_barrier := _levels[cell] > 0 and region != null and region.is_barrier
-		land[cell] = int(_levels[cell] > 0 and not is_barrier)
+		_land[cell] = int(_levels[cell] > 0 and not is_barrier)
 		costs[cell] = 1.0
 	var mainland := PackedInt32Array()
 	var seen := PackedByteArray()
 	seen.resize(_field.count)
 	for start in _field.count:
-		if land[start] == 0 or seen[start] != 0:
+		if _land[start] == 0 or seen[start] != 0:
 			continue
-		var stretch := _stretch_from(start, land, seen)
+		var stretch := _stretch_from(start, seen)
 		if stretch.size() > mainland.size():
 			mainland = stretch
 	if mainland.is_empty():
 		return false
-	_on_foot = _field.walk(PackedInt32Array([mainland[0]]), land, _levels, _cliff_levels)
+	_on_foot = _field.walk(PackedInt32Array([mainland[0]]), _land, _levels, _cliff_levels)
 	_somehow = _field.ways(mainland, costs)
 	return true
 
 
-func _stretch_from(start: int, land: PackedByteArray, seen: PackedByteArray) -> PackedInt32Array:
+func _stretch_from(start: int, seen: PackedByteArray) -> PackedInt32Array:
 	var stretch := PackedInt32Array([start])
 	seen[start] = 1
 	var done := 0
@@ -94,7 +96,7 @@ func _stretch_from(start: int, land: PackedByteArray, seen: PackedByteArray) -> 
 		var cell := stretch[done]
 		done += 1
 		for next in _field.around(cell):
-			if land[next] != 0 and seen[next] == 0 and absi(_levels[next] - _levels[cell]) < _cliff_levels:
+			if _land[next] != 0 and seen[next] == 0 and absi(_levels[next] - _levels[cell]) < _cliff_levels:
 				seen[next] = 1
 				stretch.append(next)
 	return stretch
@@ -124,11 +126,26 @@ func _check_places() -> void:
 		_add("There is no capital, so the island can't be won.", HexGrid.NO_HEX, true)
 	if capitals.size() == _sites.size() and not capitals.is_empty():
 		_add("There are no settlements, so there is no income on the way.", HexGrid.NO_HEX, false)
+	if _camp_spots.is_empty():
+		_add("There are no camp spots, so the camp can stand anywhere, even next to a chest.", HexGrid.NO_HEX, false)
+	for hex in _camp_spots:
+		if not _is_start(_field.index(hex)):
+			_add("No road can leave this camp spot.", hex, true)
+		elif _flooded_level > 0 and _levels[_field.index(hex)] <= _flooded_level:
+			_add("A camp spot goes under water at high tide.", hex, false)
 	for site in _sites:
 		_check_place("The capital" if site.is_capital() else "A settlement", site.cells)
 	for hex in _landmarks:
 		var around: Array[Vector2i] = [hex]
 		_check_place("The %s" % _landmarks[hex].display_name.to_lower(), around)
+
+
+func _is_start(cell: int) -> bool:
+	for next in _field.around(cell):
+		if _land[next] != 0 and absi(_levels[next] - _levels[cell]) < _cliff_levels \
+				and (_data.features[next] == 0 or _camp_spots.has(_field.hexes[next])):
+			return _land[cell] != 0
+	return false
 
 
 func _check_place(what: String, cells: Array[Vector2i]) -> void:

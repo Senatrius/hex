@@ -5,7 +5,8 @@ extends Resource
 enum Site {
 	NONE,
 	SETTLEMENT,
-	LANDMARK
+	LANDMARK,
+	CAMP
 }
 
 enum Ground {

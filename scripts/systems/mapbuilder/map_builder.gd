@@ -19,6 +19,7 @@ const LANDMARK_REACH := 0.55
 ## Width of the outline round the brush, as a part of hex_size.
 @export_range(0.01, 0.5, 0.01) var brush_width: float = 0.12
 @export var brush_lift: float = 0.08
+@export var camp_spot_color := Color(0.35, 0.6, 1.0, 0.7)
 
 
 class Session:
@@ -420,6 +421,15 @@ func _show_places() -> void:
 	map.add_child(_places)
 	for site in map.sites:
 		_name_place(site.heart(map.grid), site.feature.display_name)
+	if not map.camp_spots.is_empty():
+		var spots := HexBand.node("CampSpots")
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_color(camp_spot_color)
+		for hex in map.camp_spots:
+			HexBand.add_fill(st, map.grid, hex, brush_width, brush_lift)
+		spots.mesh = st.commit()
+		_places.add_child(spots)
 	for hex in map.landmarks:
 		var feature := map.landmarks[hex]
 		_name_place(hex, feature.display_name)

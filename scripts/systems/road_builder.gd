@@ -249,6 +249,10 @@ func _network() -> RoadNetwork:
 	return network
 
 
+func can_hold_camp(hex: Vector2i) -> bool:
+	return map.camp_spots.is_empty() or map.camp_spots.has(hex)
+
+
 func _on_hex_selected(hex: Vector2i) -> void:
 	if not building_enabled:
 		return
@@ -257,7 +261,8 @@ func _on_hex_selected(hex: Vector2i) -> void:
 		_play_held(hex)
 		return
 	if not road.has_camp():
-		road.set_camp(hex)
+		if can_hold_camp(hex):
+			road.set_camp(hex)
 	elif not road.has_road():
 		if road.start_road(hex):
 			_additions_at_break = road.addition_count()
@@ -572,15 +577,20 @@ func refresh_outlines() -> void:
 
 
 func _update_exit_outlines(road: RoadNetwork) -> void:
-	var attach := road.attach_exits()
-	_exit_outlines.visible = is_holding() and building_enabled and not attach.is_empty()
+	var targets: Array[Vector2i] = []
+	if not road.has_camp():
+		targets = map.camp_spots
+	elif is_holding():
+		for exit in road.attach_exits():
+			if map.grid.has_hex(exit.target):
+				targets.append(exit.target)
+	_exit_outlines.visible = building_enabled and not targets.is_empty()
 	if not _exit_outlines.visible:
 		return
-	var targets: Array[Vector2i] = []
-	for exit in attach:
-		if map.grid.has_hex(exit.target):
-			targets.append(exit.target)
-	_exit_outlines.mesh = HexBand.mesh(map.grid, targets, outline_width, road_lift * 3.0)
+	(_exit_outlines.material_override as MarkMaterial).color = \
+			exit_color if road.has_camp() else Color(camp_color, 0.75)
+	_exit_outlines.mesh = HexBand.mesh(map.grid, targets,
+			outline_width if road.has_camp() else 1.0, road_lift * 3.0)
 	_exit_outlines.global_transform = map.global_transform
 
 
@@ -630,7 +640,8 @@ func _refresh() -> void:
 	if not building_enabled:
 		_base_hint = "Wave in progress: the road is locked."
 	elif not road.has_camp():
-		_base_hint = "Click a land hex to place the camp."
+		_base_hint = "Click a land hex to place the camp." if map.camp_spots.is_empty() \
+				else "Click a blue hex to place the camp. %s shows the whole island." % HeldInput.key_of(&"strategy_map")
 	elif not road.has_road():
 		_base_hint = "Click a hex next to the camp to start the road."
 	elif _is_skipped:

@@ -85,7 +85,10 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_start_from_current_view()
 	if _grid() != null:
-		go_over_island()
+		if map.camp_spots.is_empty():
+			go_over_island()
+		else:
+			go_over_camp_spots()
 
 
 func _start_from_current_view() -> void:
@@ -119,7 +122,24 @@ func go_over_island() -> void:
 	else:
 		_clamp_to_map(focus)
 		middle = Vector3(_bounds.get_center().x, 0.0, _bounds.get_center().y)
-	focus = _clamp_to_map(map.global_transform * middle)
+	_go_over(middle)
+
+
+func go_over_camp_spots() -> void:
+	var grid := _grid()
+	var middle := Vector3.ZERO
+	for hex in map.camp_spots:
+		middle += grid.axial_to_world(hex) / map.camp_spots.size()
+	var nearest := grid.axial_to_world(map.camp_spots[0])
+	for hex in map.camp_spots:
+		var spot := grid.axial_to_world(hex)
+		if _flat_distance(spot, middle) < _flat_distance(nearest, middle):
+			nearest = spot
+	_go_over(nearest)
+
+
+func _go_over(point: Vector3) -> void:
+	focus = _clamp_to_map(map.global_transform * point)
 	focus.y = _ground_height(focus)
 	distance = max_distance
 	_target_focus = focus

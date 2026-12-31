@@ -106,7 +106,7 @@ func _refresh() -> void:
 	_level.get_parent().visible = MapBrush.uses_level(brush.mode)
 	_steepness.get_parent().visible = MapBrush.is_sloped(brush.mode)
 	_roughness.get_parent().visible = MapBrush.is_sloped(brush.mode)
-	_size.editable = not _paints_landmark()
+	_size.editable = not _paints(HexFeature.Site.LANDMARK)
 	_help.text = _help_for(brush)
 	if not _title.has_focus():
 		_title.text = _builder.draft.title
@@ -129,28 +129,30 @@ func _help_for(brush: MapBrush) -> String:
 		MapBrush.Mode.FEATURE:
 			if brush.clears_features():
 				return "Takes towns and landmarks off. Ground cover stays."
-			if _paints_landmark():
+			if _paints(HexFeature.Site.CAMP):
+				return "The player may put the camp on any of these hexes. Paint several areas for several starts."
+			if _paints(HexFeature.Site.LANDMARK):
 				return "One hex each. The road has to run past it."
 			return "Hexes that touch are one town."
 	return MapBrush.MODE_HELP[brush.mode]
 
 
-func _paints_landmark() -> bool:
+func _paints(site: HexFeature.Site) -> bool:
 	var brush := _builder.brush
 	return brush.mode == MapBrush.Mode.FEATURE and brush.feature > 0 \
-			and _builder.map.features[brush.feature - 1].site == HexFeature.Site.LANDMARK
+			and _builder.map.features[brush.feature - 1].site == site
 
 
 func _pick_tool(mode: MapBrush.Mode, painted: int = 0) -> void:
 	var brush := _builder.brush
-	if not _paints_landmark():
+	if not _paints(HexFeature.Site.LANDMARK):
 		_wide_size = brush.size
 	brush.mode = mode
 	if mode == MapBrush.Mode.REGION:
 		brush.region = painted
 	elif mode == MapBrush.Mode.FEATURE:
 		brush.feature = painted
-	_builder.set_brush_size(1 if _paints_landmark() else _wide_size)
+	_builder.set_brush_size(1 if _paints(HexFeature.Site.LANDMARK) else _wide_size)
 
 
 func _on_title_entered() -> void:

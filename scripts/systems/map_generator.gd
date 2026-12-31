@@ -49,7 +49,8 @@ const FIELD_REACH := 3
 	preload("res://resources/features/loose_cliff.tres"),
 	preload("res://resources/features/oil_seep.tres"),
 	preload("res://resources/features/lightning_pylon.tres"),
-	preload("res://resources/features/watchtower.tres")
+	preload("res://resources/features/watchtower.tres"),
+	preload("res://resources/features/camp_spot.tres")
 ]
 @export_category("Regions")
 @export var regions: Array[HexFeature] = []
@@ -67,6 +68,7 @@ var grid: HexGrid
 var sites: Array[MapSite] = []
 var site_cells: Dictionary[Vector2i, int] = {}
 var landmarks: Dictionary[Vector2i, HexFeature] = {}
+var camp_spots: Array[Vector2i] = []
 var map_regions: Array[MapRegion] = []:
 	get:
 		_find_regions()
@@ -412,10 +414,14 @@ func _update_sites() -> void:
 	sites.clear()
 	site_cells.clear()
 	landmarks.clear()
+	camp_spots.clear()
 	for hex in _painted_hexes(map_data.features):
 		var painted := _feature(_feature_id(hex))
 		if painted != null and painted.site == HexFeature.Site.LANDMARK:
 			landmarks[hex] = painted
+			continue
+		if painted != null and painted.site == HexFeature.Site.CAMP:
+			camp_spots.append(hex)
 			continue
 		if site_cells.has(hex) or _grown_cells.has(hex):
 			continue
@@ -620,10 +626,7 @@ func _feature(feature_id: int) -> HexFeature:
 
 func _site_feature(feature_id: int) -> HexFeature:
 	var feature := _feature(feature_id)
-	if feature == null or feature.site == HexFeature.Site.NONE \
-			or feature.site == HexFeature.Site.LANDMARK:
-		return null
-	return feature
+	return feature if feature != null and feature.site == HexFeature.Site.SETTLEMENT else null
 
 
 func _update_regions() -> void:

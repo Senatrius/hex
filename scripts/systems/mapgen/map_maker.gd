@@ -10,6 +10,7 @@ const TOLL_BOOTH := 4
 const GROVE := 5
 const LOOSE_CLIFF := 6
 const WATCHTOWER := 9
+const CAMP_SPOT := 10
 const FOREST := 1
 const ROCKS := 2
 const DEEP_SNOW := 4
@@ -20,6 +21,8 @@ const SMALLEST_LAND := 60
 const WIDEST_STRAIT := 6
 const CAPITAL_CELLS := 12
 const TRIES := 12
+const CAMP_AREAS := 3
+const CAMP_GAP := 5
 
 var field: HexField
 var recipe: MapRecipe
@@ -62,6 +65,7 @@ func _run(capitals: int) -> bool:
 	var towns := maxi(roundi(float(_shaper.land_count()) / recipe.land_per_town), capitals)
 	var is_fit := _place_towns(capitals, towns)
 	_place_finds()
+	_place_camps()
 	_grow_cover()
 	return is_fit
 
@@ -348,6 +352,35 @@ func _place_finds() -> void:
 		if best != HexField.NONE:
 			features[best] = find
 			taken.append(best)
+
+
+func _place_camps() -> void:
+	var capitals := PackedInt32Array()
+	var is_near := PackedByteArray()
+	is_near.resize(field.count)
+	for cell in field.count:
+		if features[cell] == 0:
+			continue
+		if features[cell] == CAPITAL:
+			capitals.append(cell)
+		for other in field.disc(cell, CAMP_GAP):
+			is_near[other] = 1
+	var starts := PackedInt32Array()
+	for i in CAMP_AREAS:
+		var best := HexField.NONE
+		var most := 0
+		for cell in field.count:
+			if _open[cell] == 0 or is_near[cell] != 0 or field.is_border(cell, 3):
+				continue
+			var worth := mini(_nearest(cell, capitals), _nearest(cell, starts) * 2)
+			if worth > most and _is_level(cell, 1):
+				most = worth
+				best = cell
+		if best == HexField.NONE:
+			return
+		starts.append(best)
+		for cell in field.disc(best, 1):
+			features[cell] = CAMP_SPOT
 
 
 func _fitness(find: int, cell: int) -> float:
