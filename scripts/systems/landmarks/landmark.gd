@@ -5,7 +5,8 @@ extends Node3D
 @export var summary: String = ""
 ## How far its work reaches, in hexes.
 @export_range(1, 8) var reach: int = 1
-## How far it sees through smoke while awake, in hexes (see AshSmoke). 0: not.
+## How far it clears smoke and lights up the dark while awake, in hexes (see
+## Veil). 0: not.
 @export_range(0, 12) var sight: int = 0
 
 @export_group("Look")

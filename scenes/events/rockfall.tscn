@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/events/rockfall.gd" id="event"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/cave/falling_rock.res" id="rock"]
+[ext_resource type="PackedScene" path="res://scenes/impact.tscn" id="dust"]
+[ext_resource type="Texture2D" path="res://assets/icons/events/rockfall.svg" id="icon"]
+
+[node name="Rockfall" type="Node3D"]
+script = ExtResource("event")
+rock = ExtResource("rock")
+dust = ExtResource("dust")
+strike_every = 2.6
+warning_seconds = 1.6
+picks = 1
+stun_seconds = 1.5
+danger_color = Color(1, 0.55, 0.25, 0.95)
+display_name = "Rockfall"
+description = "Rocks come down from the ceiling near the road. The hex glows first. They hurt and stun enemies, and knock out towers for 5 seconds."
+warning = "The ceiling creaks: rocks will fall during the next wave."
+icon = ExtResource("icon")
+color = Color(1, 0.65, 0.4, 1)

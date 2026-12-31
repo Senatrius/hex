@@ -1,5 +1,5 @@
 class_name Thunderstorm
-extends IslandEvent
+extends StrikeEvent
 
 const SOURCE := &"thunderstorm"
 const MASTS := &"storm_masts"
@@ -13,24 +13,6 @@ const MASTS := &"storm_masts"
 @export_range(0.0, 1.0, 0.05) var flame_damage: float = 0.75
 
 @export_category("Lightning")
-## Seconds from one bolt to the next, on average, and how much that varies.
-@export_range(0.2, 30.0, 0.1) var bolt_every: float = 3.0
-@export_range(0.0, 0.9, 0.05) var uneven: float = 0.35
-## Seconds its hex glows before it comes down.
-@export_range(0.0, 10.0, 0.1) var warning_seconds: float = 1.8
-## How far from the road it may land, in hexes.
-@export_range(0, 6) var near_road: int = 1
-## It picks this many hexes at random and takes the highest: 1 is anywhere,
-## more goes for high ground more often.
-@export_range(1, 10) var picks: int = 2
-## Enemies this near to it, in cells, are hit.
-@export_range(0.1, 3.0, 0.05) var hit_cells: float = 0.85
-## Share of its full health each of them loses. Bosses lose boss_share of that.
-@export_range(0.0, 1.0, 0.01) var health_share: float = 0.35
-@export_range(0.0, 1.0, 0.05) var boss_share: float = 0.25
-@export var stun_seconds: float = 1.0
-## Seconds a tower is out.
-@export_range(0.0, 30.0, 0.5) var out_seconds: float = 5.0
 ## How near a lightning tower must be to catch it, in hexes.
 @export_range(0, 6) var rod_reach: int = 2
 
@@ -38,8 +20,7 @@ const MASTS := &"storm_masts"
 ## Over the whole screen, under the UI. Its material has a `strength`.
 @export var gloom: CanvasItem
 @export_range(0.1, 10.0, 0.1) var fade_seconds: float = 3.0
-## Of the glowing hex, and of one whose bolt will be caught.
-@export var danger_color := Color(1.0, 0.82, 0.30, 0.95)
+## Of a glowing hex whose bolt will be caught.
 @export var caught_color := Color(0.45, 0.85, 1.0, 0.75)
 @export var bolt_color := Color(0.86, 0.94, 1.0)
 ## Of the bolt, and the height it comes from, in cells.
@@ -52,10 +33,6 @@ const BOLT_SECONDS := 0.3
 var _slower_flames: Array[StatChange] = []
 var _nothing: Array[StatChange] = []
 var _strength := 0.0
-var _dice := RandomNumberGenerator.new()
-var _wait := 0.0
-var _coming: Dictionary[Vector2i, float] = {}
-var _marks: Dictionary[Vector2i, MeshInstance3D] = {}
 var _bolt: MeshInstance3D
 var _bolt_left := 0.0
 
@@ -79,22 +56,20 @@ func _exit_tree() -> void:
 	Enemy.rain_quench = 1.0
 
 
-func _start(_at_once: bool) -> void:
+func _start(at_once: bool) -> void:
+	super(at_once)
 	Enemy.rain = rain
 	Enemy.rain_quench = quench
 	events.tower_builder.add_changes_source(SOURCE, changes_at)
 	get_tree().call_group(Weather.GROUP, &"set_storm", true)
-	_dice.seed = hash([events.wave_spawner.wave, _map().grid.heights.size()])
-	_wait = bolt_every
 
 
 func _stop() -> void:
+	super()
 	Enemy.rain = null
 	Enemy.rain_quench = 1.0
 	events.tower_builder.remove_changes_source(SOURCE)
 	get_tree().call_group(Weather.GROUP, &"set_storm", false)
-	for hex: Vector2i in _coming.keys():
-		_forget(hex)
 	for rod in _rods():
 		rod.stored = 0
 
@@ -118,43 +93,6 @@ func note_for(tower: Tower, hex: Vector2i) -> String:
 	return "%s: lightning can knock it out here." % when
 
 
-func _physics_process(delta: float) -> void:
-	if not is_on or not events.wave_spawner.running:
-		return
-	_wait -= delta
-	if _wait <= 0.0:
-		_wait += bolt_every * _dice.randf_range(1.0 - uneven, 1.0 + uneven)
-		var hex := pick_hex()
-		if hex != HexGrid.NO_HEX and not _coming.has(hex):
-			_coming[hex] = warning_seconds
-			_marks[hex] = _make_mark(hex)
-	for hex: Vector2i in _coming.keys():
-		_coming[hex] -= delta
-		if _coming[hex] <= 0.0:
-			_forget(hex)
-			strike(hex)
-
-
-func pick_hex() -> Vector2i:
-	var road := events.wave_spawner.road_builder.network
-	var grid := _map().grid
-	var near: Dictionary[Vector2i, bool] = {}
-	for cell in road.nodes():
-		for hex in HexGrid.within(cell.hex, near_road):
-			if not grid.is_water(hex):
-				near[hex] = true
-	near.erase(road.camp)
-	if near.is_empty():
-		return HexGrid.NO_HEX
-	var hexes: Array[Vector2i] = near.keys()
-	var best := HexGrid.NO_HEX
-	for i in picks:
-		var hex := hexes[_dice.randi() % hexes.size()]
-		if best == HexGrid.NO_HEX or grid.get_height(hex) > grid.get_height(best):
-			best = hex
-	return best
-
-
 func strike(hex: Vector2i) -> void:
 	var rod := _rod_near(hex)
 	var mast := _mast_for(hex) if rod == null else HexGrid.NO_HEX
@@ -173,14 +111,8 @@ func strike(hex: Vector2i) -> void:
 		_show_bolt([_top_of(hex)])
 
 
-func _hit(hex: Vector2i) -> void:
-	var tower: Tower = events.tower_builder.occupied.get(hex)
-	if tower != null:
-		tower.knock_out(out_seconds)
-	for enemy in Enemy.near(_top_of(hex), hit_cells * _cell()):
-		enemy.slow(0.0, stun_seconds)
-		enemy.take_damage(enemy.max_health * health_share * (boss_share if enemy.boss else 1.0),
-				Damage.Type.SHOCK)
+func _color_of(hex: Vector2i) -> Color:
+	return caught_color if _rod_near(hex) != null or _mast_for(hex) != HexGrid.NO_HEX else danger_color
 
 
 func _rods() -> Array[ChainTower]:
@@ -212,21 +144,6 @@ func _mast_for(hex: Vector2i) -> Vector2i:
 	return HexGrid.NO_HEX
 
 
-func _map() -> MapGenerator:
-	return events.tower_builder.map
-
-
-func _cell() -> float:
-	return HexGrid.SQRT3 * _map().grid.hex_size
-
-
-func _top_of(hex: Vector2i) -> Vector3:
-	var grid := _map().grid
-	var at := grid.axial_to_world(hex)
-	at.y = grid.surface_y(Vector2(at.x, at.z), grid.get_height(hex))
-	return _map().global_transform * at
-
-
 func _show_bolt(points: Array[Vector3]) -> void:
 	var sky := points[0] + Vector3(_dice.randf_range(-1.5, 1.5), sky_height, _dice.randf_range(-1.5, 1.5)) * _cell()
 	var camera := get_viewport().get_camera_3d()
@@ -243,40 +160,8 @@ func _show_bolt(points: Array[Vector3]) -> void:
 	get_tree().call_group(SkyFlash.GROUP, &"flash", 0.55)
 
 
-func _make_mark(hex: Vector2i) -> MeshInstance3D:
-	var mark := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.radial_segments = 6
-	disc.rings = 0
-	disc.top_radius = _map().grid.hex_size * 0.9
-	disc.bottom_radius = disc.top_radius
-	disc.height = 0.02
-	disc.cap_bottom = false
-	mark.mesh = disc
-	mark.material_override = MarkMaterial.new(Color.TRANSPARENT)
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mark.layers |= ZoomScale.MAP_LAYER
-	add_child(mark)
-	mark.global_transform = Transform3D(_map().global_basis * Basis(Vector3.UP, PI / 6.0),
-			_top_of(hex) + Vector3.UP * _map().grid.hex_size * 0.05)
-	return mark
-
-
-func _forget(hex: Vector2i) -> void:
-	_coming.erase(hex)
-	_marks[hex].queue_free()
-	_marks.erase(hex)
-
-
 func _process(delta: float) -> void:
-	for hex in _marks:
-		var color := danger_color
-		if _rod_near(hex) != null or _mast_for(hex) != HexGrid.NO_HEX:
-			color = caught_color
-		var near := 1.0 - _coming[hex] / maxf(warning_seconds, 0.01)
-		color.a *= lerpf(0.35, 1.0, near * near)
-		(_marks[hex].material_override as MarkMaterial).color = color
-		_marks[hex].scale = Vector3.ONE * lerpf(1.0, 0.55, near)
+	super(delta)
 	delta = GameSpeed.real_seconds(delta)
 	if _bolt_left > 0.0:
 		_bolt_left -= delta

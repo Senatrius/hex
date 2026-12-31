@@ -50,7 +50,8 @@ const FIELD_REACH := 3
 	preload("res://resources/features/oil_seep.tres"),
 	preload("res://resources/features/lightning_pylon.tres"),
 	preload("res://resources/features/watchtower.tres"),
-	preload("res://resources/features/camp_spot.tres")
+	preload("res://resources/features/camp_spot.tres"),
+	preload("res://resources/features/crystal.tres")
 ]
 @export_category("Regions")
 @export var regions: Array[HexFeature] = []
@@ -255,6 +256,7 @@ func _build_terrain() -> void:
 	_scenery_kinds = _find_scenery_kinds()
 	for material in _scenery_materials():
 		material.set_shader_parameter(&"snow_cap", board.snow_cap)
+		material.set_shader_parameter(&"cloud_strength", board.cloud_shadows)
 
 	_chunk_hexes_wide = maxi(roundi(chunk_size / (HexGrid.SQRT3 * hex_size)), 2)
 	_chunk_hexes.clear()

@@ -15,6 +15,7 @@ static var last_played: Island
 @export var sun: DirectionalLight3D
 @export var sky: WorldEnvironment
 @export var smoke: AshSmoke
+@export var dark: CaveDark
 @export var events: IslandEvents
 @export var reward_system: RewardSystem
 @export var tower_builder: TowerBuilder
@@ -47,7 +48,8 @@ func _enter_tree() -> void:
 	if not island.road_pieces.is_empty():
 		road_builder.pieces = island.road_pieces
 	tutorial_guide.tutorial = island.tutorial
-	smoke.is_on = island.has_smoke
+	smoke.is_on = island.veil == Island.Hiding.SMOKE
+	dark.is_on = island.veil == Island.Hiding.DARK
 	events.event_scene = island.event
 	reward_system.island_buildings = island.buildings
 	_hand_out(Campaign.current())

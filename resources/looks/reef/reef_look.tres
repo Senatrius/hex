@@ -11,12 +11,13 @@
 [ext_resource type="Resource" path="res://resources/looks/reef/reef_open_ground.tres" id="open"]
 [ext_resource type="Resource" path="res://resources/features/sand.tres" id="sand"]
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
+[ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
 
 [resource]
 script = ExtResource("look")
 board = ExtResource("board")
 open_ground = ExtResource("open")
-regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water")])
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid")])
 sun_color = Color(1, 0.95, 0.83, 1)
 sun_energy = 1.1
 ambient_color = Color(0.70, 0.80, 0.96, 1)

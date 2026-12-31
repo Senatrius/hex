@@ -6,18 +6,18 @@ extends RewardEffect
 
 
 func _ready() -> void:
-	var smoke := _smoke()
-	if smoke != null:
-		smoke.beacon_clears = clears_more
-		smoke.has_beacon = true
+	var veil := _veil()
+	if veil != null:
+		veil.beacon_clears = clears_more
+		veil.has_beacon = true
 
 
 func stop() -> void:
-	var smoke := _smoke()
-	if smoke != null:
-		smoke.beacon_clears = 0
-		smoke.has_beacon = false
+	var veil := _veil()
+	if veil != null:
+		veil.beacon_clears = 0
+		veil.has_beacon = false
 
 
-func _smoke() -> AshSmoke:
-	return get_tree().get_first_node_in_group(AshSmoke.GROUP) as AshSmoke
+func _veil() -> Veil:
+	return get_tree().get_first_node_in_group(Veil.GROUP) as Veil

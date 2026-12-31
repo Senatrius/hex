@@ -111,7 +111,7 @@ func _check_land() -> void:
 	if room < LITTLE_ROOM:
 		_add("There is hardly any room for road and towers (%d free hexes)." % room, HexGrid.NO_HEX, false)
 	for cell in _field.count:
-		if _levels[cell] > 0 and _field.is_border(cell, 1):
+		if _land[cell] != 0 and _field.is_border(cell, 1):
 			_add("Land runs off the edge of the map.", _field.hexes[cell], false)
 			break
 	for cell in _field.count:

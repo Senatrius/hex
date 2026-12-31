@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SceneryModel" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="model"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="lod"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/cave/mushroom.res" id="near"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/cave/mushroom_far.res" id="far"]
+
+[sub_resource type="Resource" id="Lod_far"]
+script = ExtResource("lod")
+mesh = ExtResource("far")
+from_distance = 12.0
+
+[resource]
+script = ExtResource("model")
+mesh = ExtResource("near")
+lods = Array[ExtResource("lod")]([SubResource("Lod_far")])
+tints = Array[Color]([Color(0.45, 0.95, 0.85, 1), Color(0.50, 0.85, 1, 1), Color(0.70, 0.76, 1, 1), Color(0.50, 0.95, 0.70, 1)])

@@ -19,7 +19,7 @@ func _start(_at_once: bool) -> void:
 	var dice := hash([events.wave_spawner.wave, map.sites.size(), map.grid.heights.size()])
 	var wind := _on_plane(map, HexGrid.DIRECTIONS[posmod(dice, 6)]) - _on_plane(map, Vector2i.ZERO)
 	_along.clear()
-	for hex in events.smoke.low_hexes():
+	for hex in events.smoke.covered_hexes():
 		_along[hex] = floori(_on_plane(map, hex).dot(wind) / wind.length_squared())
 	var road := events.wave_spawner.road_builder.network
 	var first := INF

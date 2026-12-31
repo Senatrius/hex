@@ -1,6 +1,8 @@
 class_name Island
 extends Resource
 
+enum Hiding { NOTHING, SMOKE, DARK }
+
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
 @export var display_name: String = "Island"
@@ -23,8 +25,9 @@ extends Resource
 @export var road_pieces: Array[RoadPiece] = []
 ## Walks the player through it.
 @export var tutorial: Tutorial
-## Volcanic smoke lies over it (see AshSmoke).
-@export var has_smoke: bool = false
+## What hides enemies from towers on it: volcanic smoke (AshSmoke) or the dark
+## of a cave (CaveDark).
+@export var veil: Hiding = Hiding.NOTHING
 ## What comes over it every few waves: a scene whose root extends IslandEvent.
 @export var event: PackedScene
 ## What every settlement on it can build, besides what its kind can.

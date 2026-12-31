@@ -11,7 +11,7 @@ extends Resource
 ## See the same in Island.
 @export_range(0, 60) var top_level: int = 0
 @export var look: IslandLook
-@export var has_smoke: bool = false
+@export var veil: Island.Hiding = Island.Hiding.NOTHING
 @export var event: PackedScene
 @export var buildings: Array[Building] = []
 @export var road_pieces: Array[RoadPiece] = []
@@ -23,7 +23,7 @@ extends Resource
 func give_to(island: Island) -> void:
 	island.top_level = top_level
 	island.look = look
-	island.has_smoke = has_smoke
+	island.veil = veil
 	island.event = event
 	island.buildings = buildings
 	island.road_pieces = road_pieces

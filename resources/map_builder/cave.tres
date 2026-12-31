@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="1_biome"]
+[ext_resource type="Resource" path="res://resources/looks/cave/cave_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/rockfall.tscn" id="event"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/buildings/lamplighter.tres" id="b_lamplighter"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"cave"
+display_name = "Cave"
+summary = "Under the mountain: towers can't aim in the dark, and rocks fall. Fill the outside with Solid rock at level 9 or higher."
+look = ExtResource("look")
+veil = 2
+event = ExtResource("event")
+buildings = Array[ExtResource("building")]([ExtResource("b_lamplighter")])

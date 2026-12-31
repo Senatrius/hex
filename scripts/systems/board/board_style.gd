@@ -59,6 +59,9 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 ## What they mirror.
 @export var puddle_sky := Color(0.55, 0.65, 0.76)
 
+## How dark the shadows of clouds are. 0: none.
+@export_range(0.0, 1.0, 0.01) var cloud_shadows := 0.22
+
 @export_group("Snow")
 ## The level from which on mountains are white. 0: never.
 @export_range(0, 60) var snow_line := 0
@@ -151,6 +154,7 @@ func water_material() -> ShaderMaterial:
 func _material(shader: Shader, settings: Array[StringName]) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = shader
+	material.set_shader_parameter(&"cloud_strength", cloud_shadows)
 	for setting in settings:
 		material.set_shader_parameter(setting, get(setting))
 	return material

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="Island" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/islands/island.gd" id="1_island"]
+[ext_resource type="Script" path="res://scripts/systems/islands/island_goal.gd" id="2_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/capital_goal.gd" id="capital_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/settlements_goal.gd" id="settlements_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/chests_goal.gd" id="chests_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/camp_health_goal.gd" id="camp_health_goal"]
+[ext_resource type="Script" path="res://scripts/systems/islands/fast_goal.gd" id="fast_goal"]
+[ext_resource type="Resource" path="res://resources/maps/07_glimmerdeep.tres" id="map"]
+[ext_resource type="Resource" path="res://resources/looks/cave/cave_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/rockfall.tscn" id="event"]
+[ext_resource type="Script" path="res://scripts/systems/settlements/building.gd" id="building"]
+[ext_resource type="Resource" path="res://resources/buildings/lamplighter.tres" id="b_lamplighter"]
+
+[sub_resource type="Resource" id="Goal_capital_goal"]
+script = ExtResource("capital_goal")
+id = &"capital"
+renown = 3
+
+[sub_resource type="Resource" id="Goal_settlements_goal"]
+script = ExtResource("settlements_goal")
+id = &"settlements"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_chests_goal"]
+script = ExtResource("chests_goal")
+id = &"chests"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_camp_health_goal"]
+script = ExtResource("camp_health_goal")
+id = &"unharmed"
+renown = 2
+
+[sub_resource type="Resource" id="Goal_fast_goal"]
+script = ExtResource("fast_goal")
+id = &"fast"
+renown = 1
+by_wave = 25
+
+[resource]
+script = ExtResource("1_island")
+id = &"glimmerdeep"
+display_name = "Glimmerdeep"
+summary = "A cave under the mountain. Towers only aim where there is light, and crystals glow when the road runs past them."
+map_data = ExtResource("map")
+look = ExtResource("look")
+veil = 2
+event = ExtResource("event")
+buildings = Array[ExtResource("building")]([ExtResource("b_lamplighter")])
+renown_needed = 18
+sea_position = Vector2(0.645, 0.12)
+goals = Array[ExtResource("2_goal")]([SubResource("Goal_capital_goal"), SubResource("Goal_settlements_goal"), SubResource("Goal_chests_goal"), SubResource("Goal_camp_health_goal"), SubResource("Goal_fast_goal")])

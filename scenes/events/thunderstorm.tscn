@@ -20,6 +20,7 @@ shader_parameter/streaky = 0.28
 [node name="Thunderstorm" type="Node3D" node_paths=PackedStringArray("gloom", "light")]
 script = ExtResource("1_event")
 rain = ExtResource("4_water")
+damage_type = 4
 gloom = NodePath("Screen/Gloom")
 light = NodePath("Light")
 display_name = "Thunderstorm"

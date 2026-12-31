@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="feature"]
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="model"]
+[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="rule"]
+[ext_resource type="Resource" path="res://resources/looks/cave/stalagmite_1.tres" id="stalagmite_1"]
+[ext_resource type="Resource" path="res://resources/looks/cave/stalagmite_2.tres" id="stalagmite_2"]
+
+[resource]
+script = ExtResource("feature")
+display_name = "Stalagmites"
+ground = 2
+models = Array[ExtResource("model")]([ExtResource("stalagmite_1"), ExtResource("stalagmite_2")])
+min_count = 5
+max_count = 10
+min_scale = 0.18
+max_scale = 0.42
+clump_size = 2.0
+edge_fade = 0.1
+thin_edges = 0.5

@@ -30,10 +30,13 @@
 [ext_resource type="Script" uid="uid://diilof8rl0l5" path="res://scripts/systems/campaign/island_scene.gd" id="30_scene"]
 [ext_resource type="Script" uid="uid://c51jvyrsrwyto" path="res://scripts/systems/snow/deep_snow.gd" id="31_snow"]
 [ext_resource type="Material" path="res://resources/board/deep_snow_material.tres" id="32_snow"]
-[ext_resource type="Script" uid="uid://c00morv2y8h3r" path="res://scripts/systems/smoke/ash_smoke.gd" id="33_smoke"]
+[ext_resource type="Script" uid="uid://c00morv2y8h3r" path="res://scripts/systems/veil/ash_smoke.gd" id="33_smoke"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_body.tres" id="34_body"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_wisps.tres" id="35_wisps"]
 [ext_resource type="Material" path="res://resources/smoke/smoke_on_map.tres" id="36_map"]
+[ext_resource type="Script" path="res://scripts/systems/veil/cave_dark.gd" id="cave_dark"]
+[ext_resource type="Material" path="res://resources/smoke/cave_dark.tres" id="dark_look"]
+[ext_resource type="Material" path="res://resources/smoke/cave_dark_on_map.tres" id="dark_map"]
 [ext_resource type="PackedScene" path="res://scenes/volcano/plume.tscn" id="37_plume"]
 [ext_resource type="Script" uid="uid://bmgqlmg3qi2fb" path="res://scripts/systems/events/island_events.gd" id="38_events"]
 [ext_resource type="Script" uid="uid://34ofxy0ofsg8" path="res://scripts/systems/enemy_readout.gd" id="enemy_readout"]
@@ -45,6 +48,7 @@
 [ext_resource type="Resource" path="res://resources/landmarks/oil_seep.tres" id="lm_oil_seep"]
 [ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
 [ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
+[ext_resource type="Resource" path="res://resources/landmarks/crystal.tres" id="lm_crystal"]
 [ext_resource type="Script" uid="uid://cx5o03vyjy03h" path="res://scripts/debug/run_log.gd" id="run_log"]
 [ext_resource type="Resource" path="res://resources/road_works/alarm_bell.tres" id="rw_alarm_bell"]
 [ext_resource type="Resource" path="res://resources/road_works/branding_stones.tres" id="rw_branding_stones"]
@@ -78,7 +82,7 @@ ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.82, 0.95, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke", "events", "reward_system", "tower_builder", "formation_system", "road_works", "tutorial_guide")]
+[node name="Main" type="Node3D" unique_id=2004134059 node_paths=PackedStringArray("map", "run", "wave_spawner", "road_builder", "sun", "sky", "smoke", "dark", "events", "reward_system", "tower_builder", "formation_system", "road_works", "tutorial_guide")]
 physics_interpolation_mode = 2
 script = ExtResource("30_scene")
 island = ExtResource("26_island")
@@ -89,6 +93,7 @@ road_builder = NodePath("RoadBuilder")
 sun = NodePath("DirectionalLight3D")
 sky = NodePath("WorldEnvironment")
 smoke = NodePath("AshSmoke")
+dark = NodePath("CaveDark")
 events = NodePath("IslandEvents")
 reward_system = NodePath("RewardSystem")
 tower_builder = NodePath("TowerBuilder")
@@ -183,7 +188,7 @@ script = ExtResource("20_landmarks")
 road_builder = NodePath("../RoadBuilder")
 tower_builder = NodePath("../TowerBuilder")
 wave_spawner = NodePath("../WaveSpawner")
-kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower"), ExtResource("lm_chest")])
+kinds = Array[ExtResource("21_kind")]([ExtResource("lm_toll_booth"), ExtResource("lm_grove"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_lightning_pylon"), ExtResource("lm_watchtower"), ExtResource("lm_crystal"), ExtResource("lm_chest")])
 
 [node name="RoadWorks" type="Node3D" parent="." unique_id=1895937090 node_paths=PackedStringArray("landmark_system", "road_builder", "tower_builder", "wave_spawner", "settlement_growth")]
 script = ExtResource("22_works")
@@ -223,6 +228,16 @@ landmark_system = NodePath("../LandmarkSystem")
 layer_materials = Array[ShaderMaterial]([ExtResource("34_body"), ExtResource("35_wisps")])
 map_material = ExtResource("36_map")
 plume_scene = ExtResource("37_plume")
+
+[node name="CaveDark" type="Node3D" parent="." node_paths=PackedStringArray("map", "road_builder", "tower_builder", "landmark_system")]
+script = ExtResource("cave_dark")
+map = NodePath("../Map")
+road_builder = NodePath("../RoadBuilder")
+tower_builder = NodePath("../TowerBuilder")
+landmark_system = NodePath("../LandmarkSystem")
+road_clears = -1
+dark_material = ExtResource("dark_look")
+map_material = ExtResource("dark_map")
 
 [node name="IslandEvents" type="Node" parent="." unique_id=427434694 node_paths=PackedStringArray("wave_spawner", "tower_builder", "reward_system", "smoke")]
 script = ExtResource("38_events")

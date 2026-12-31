@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/landmarks/landmark.gd" id="landmark"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/cave/crystal.res" id="crystal"]
+[ext_resource type="Shader" path="res://assets/shaders/halo.gdshader" id="halo"]
+
+[sub_resource type="ShaderMaterial" id="Mat_halo"]
+render_priority = 2
+shader = ExtResource("halo")
+
+[sub_resource type="QuadMesh" id="Quad"]
+material = SubResource("Mat_halo")
+size = Vector2(4, 4)
+
+[node name="Crystal" type="Node3D" node_paths=PackedStringArray("awake_only")]
+script = ExtResource("landmark")
+summary = "Glows: lights up the dark within 6 hexes, so towers can aim there."
+reach = 6
+sight = 6
+asleep_overlay = null
+awake_only = [NodePath("Glow")]
+
+[node name="Crystals" type="MeshInstance3D" parent="."]
+mesh = ExtResource("crystal")
+
+[node name="Glow" type="Node3D" parent="."]
+
+[node name="Halo" type="MeshInstance3D" parent="Glow"]
+position = Vector3(0, 0.7, 0)
+cast_shadow = 0
+mesh = SubResource("Quad")
+
+[node name="Light" type="OmniLight3D" parent="Glow"]
+position = Vector3(0, 1.3, 0)
+light_color = Color(0.45, 0.82, 1, 1)
+light_energy = 2.0
+omni_range = 45.0

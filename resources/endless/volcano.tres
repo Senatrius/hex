@@ -15,6 +15,6 @@ summary = "Lava, and smoke that hides the enemy from towers."
 recipe = ExtResource("land")
 top_level = 30
 look = ExtResource("look")
-has_smoke = true
+veil = 1
 event = ExtResource("event")
 buildings = Array[ExtResource("building")]([ExtResource("b_beacon")])

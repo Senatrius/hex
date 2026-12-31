@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/cave_dark.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="noise"]
+
+[resource]
+render_priority = -100
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("noise")

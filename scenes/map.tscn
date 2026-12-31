@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://resources/features/lava.tres" id="21_lava"]
 [ext_resource type="Resource" path="res://resources/features/sand.tres" id="sand"]
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
+[ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
 
 [sub_resource type="Resource" id="Resource_qw8se"]
 script = ExtResource("4_mlgqr")
@@ -54,4 +55,4 @@ hex_size = 5.0
 level_count = 12
 open_ground = ExtResource("17_open")
 farmland = ExtResource("18_farm")
-regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu"), ExtResource("18_farm"), ExtResource("20_snow"), ExtResource("21_lava"), ExtResource("sand"), ExtResource("water")])
+regions = Array[ExtResource("4_mlgqr")]([SubResource("Resource_qw8se"), SubResource("Resource_hybnu"), ExtResource("18_farm"), ExtResource("20_snow"), ExtResource("21_lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid")])

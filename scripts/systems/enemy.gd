@@ -16,7 +16,8 @@ const KNOCK_REST := 1.5
 const FOOTING_SECONDS := 8.0
 const FOOTING_LOSS := 0.25
 
-static var smoke: Dictionary[Vector2i, bool] = {}
+static var veiled: Dictionary[Vector2i, bool] = {}
+static var fire_shows := false
 static var rain: Liquid
 static var rain_quench := 1.0
 static var _alive: Array[Enemy] = []
@@ -697,7 +698,7 @@ func _speed_factor() -> float:
 
 
 func is_hidden() -> bool:
-	return smoke.has(cell)
+	return veiled.has(cell) and not (fire_shows and is_burning())
 
 
 func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool = true,
