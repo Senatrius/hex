@@ -4,15 +4,18 @@ extends Resource
 @export var display_name: String = "Water"
 
 @export_group("Coat")
-## Seconds under the spray until an enemy is covered.
+## Seconds until an enemy is covered where it lies on the road (a sprayer's
+## burst covers at once).
 @export_range(0.1, 20.0, 0.1) var fill_seconds: float = 0.5
+## Big enemies are covered as easily as small ones.
+@export var ignores_size: bool = false
 ## Speed of an enemy covered in it, as a share of normal. Half covered is half
 ## as slowed.
-@export_range(0.05, 1.0, 0.05) var speed_factor: float = 0.7
+@export_range(0.05, 1.0, 0.05) var speed_factor: float = 0.55
 ## Another liquid may take its place at once. Otherwise the one that is on
 ## stays until it has worn off.
 @export var washes_off: bool = false
-## It works faster in a Blizzard.
+## Sprayed more often in a Blizzard.
 @export var is_cold: bool = false
 
 @export_group("Stop")
@@ -32,6 +35,12 @@ extends Resource
 ## What crushing damage is multiplied by on an enemy covered in it (half
 ## covered is half the bonus).
 @export var crush_factor: float = 1.0
+## The share of its armour an enemy covered in it has left (half covered has
+## lost half as much).
+@export_range(0.0, 1.0, 0.05) var armour_factor: float = 1.0
+## Eats at an enemy covered in it, by this many times the sprayer's damage per
+## second (0 = doesn't).
+@export_range(0.0, 10.0, 0.1) var corrosion: float = 0.0
 
 @export_group("Look")
 ## The spray, the ground under it and the enemies covered in it.
@@ -70,4 +79,8 @@ func summary() -> String:
 		parts.append("any fire sets it alight")
 	if crush_factor > 1.0:
 		parts.append("up to %s× crush damage" % str(snappedf(crush_factor, 0.1)))
+	if corrosion > 0.0:
+		parts.append("eats at whoever it covers")
+	if armour_factor < 1.0:
+		parts.append("and at their armour")
 	return ", ".join(parts)

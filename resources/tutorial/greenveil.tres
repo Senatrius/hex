@@ -17,7 +17,7 @@ cue_amount = 1
 
 [sub_resource type="Resource" id="tip_2"]
 script = ExtResource("2_step")
-text = "Greenveil brings a new tower, the Sprayer. It hurts nobody, but whoever it wets walks slower and stays in range longer. Put it next to towers that shoot.
+text = "Greenveil brings a new tower, the Sprayer. It hurts nobody, but every few seconds it drenches everyone near it, and they walk slower until they are dry. Put it a little before the towers that shoot.
 
 Win here and you can build it on every island."
 goal = 10

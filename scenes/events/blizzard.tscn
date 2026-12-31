@@ -15,7 +15,7 @@ whiteout = NodePath("Screen/Whiteout")
 display_name = "Blizzard"
 icon = ExtResource("icon")
 color = Color(0.72, 0.9, 1, 1)
-description = "Towers that reach 3 hexes or more reach 1 less, and frost covers enemies 50% faster.
+description = "Towers that reach 3 hexes or more reach 1 less, and frost sprayers spray 50% more often.
 Flamethrowers keep themselves and the towers next to them warm, and a settlement's Hearth the towers near it."
 warning = "A blizzard is coming after the next wave."
 lasts = 2

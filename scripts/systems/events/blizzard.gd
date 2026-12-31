@@ -9,7 +9,7 @@ const SHELTERS := &"blizzard_shelters"
 @export_range(2, 8) var far_reach: int = 3
 ## ...by this many.
 @export_range(1, 4) var reach_lost: int = 1
-## What the flow of a cold liquid (Liquid.is_cold) is multiplied by.
+## How many times as often sprayers with a cold liquid (Liquid.is_cold) spray.
 @export_range(1.0, 5.0, 0.05) var cold_flow: float = 1.5
 ## Hexes round a flamethrower that stay warm.
 @export_range(0, 4) var fire_warms: int = 1
@@ -28,7 +28,7 @@ var _strength := 0.0
 
 func _ready() -> void:
 	_shorter = [_change(&"extra_reach", StatChange.Op.ADD, -reach_lost)]
-	_colder = [_change(&"flow", StatChange.Op.MULTIPLY, cold_flow)]
+	_colder = [_change(&"fire_interval", StatChange.Op.DIVIDE, cold_flow)]
 	whiteout.visible = false
 	var builder := events.tower_builder
 	builder.add_note_source(SOURCE, note_for)

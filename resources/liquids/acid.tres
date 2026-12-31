@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Liquid" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/liquids/liquid.gd" id="1_liquid"]
+
+[resource]
+script = ExtResource("1_liquid")
+display_name = "Acid"
+fill_seconds = 1.5
+speed_factor = 1.0
+ignores_size = true
+armour_factor = 0.0
+corrosion = 2.0
+color = Color(0.55, 0.95, 0.2, 1)
+tint = 0.65

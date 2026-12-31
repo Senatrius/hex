@@ -344,6 +344,10 @@ func _physics_process(delta: float) -> void:
 	_knock_rest = maxf(_knock_rest - delta, 0.0)
 	if coating != null:
 		coating.tick(delta)
+		if coating.corrosion() > 0.0:
+			take_damage(coating.corrosion() * delta, Damage.Type.NONE, false, coating.spray.source)
+			if _done:
+				return
 	if not _parts.is_empty():
 		_hover(delta)
 	var before := distance
@@ -428,7 +432,7 @@ func coat(spray: Spray, share: float) -> bool:
 			if not node in _signs:
 				meshes.append(node)
 		coating = Coating.new(self, meshes)
-	var covered := coating.add(spray, share * coat_factor)
+	var covered := coating.add(spray, share * (1.0 if spray.liquid.ignores_size else coat_factor))
 	if covered and coating.is_stopping():
 		coating.shorten_stop(_give_way(coating.stop_left()))
 	return covered
@@ -708,7 +712,8 @@ func take_damage(amount: float, type: Damage.Type = Damage.Type.NONE, hit: bool 
 		amount *= climbing_damage_factor
 	amount *= _exposed_factor
 	if hit and armour > 0.0:
-		amount = maxf(amount - armour, amount * Damage.ARMOUR_FLOOR)
+		var plate := armour * (coating.armour_factor() if coating != null else 1.0)
+		amount = maxf(amount - plate, amount * Damage.ARMOUR_FLOOR)
 	if not _bubble_carriers.is_empty():
 		amount = _through_bubbles(amount, type)
 		if _done or amount <= 0.0:

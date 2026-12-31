@@ -3,7 +3,7 @@ extends RefCounted
 
 var liquid: Liquid
 var flow := 1.0
-var wear_seconds := 3.0
+var wear_seconds := 6.0
 var burn_dps := 0.0
 var source: TowerTally
 var stop_extra := 0.0

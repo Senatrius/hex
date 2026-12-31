@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_kind")
 display_name = "War drum"
-description = "Towers touching it shoot 25% more often (sprayers cover 25% faster)."
+description = "Towers touching it shoot 25% more often."
 map_icon = ExtResource("2_icon")
 scene = ExtResource("3_scene")

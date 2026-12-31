@@ -10,6 +10,7 @@ var amount := 0.0
 var _body: Node3D
 var _meshes: Array[GeometryInstance3D] = []
 var _hold_left := 0.0
+var _wear := 0.0
 var _stopped_left := 0.0
 var _shown_overlay: Material
 var _stop_look: MeshInstance3D
@@ -21,9 +22,9 @@ func _init(body: Node3D, meshes: Array[GeometryInstance3D]) -> void:
 
 
 func add(p_spray: Spray, share: float) -> bool:
-	if liquid != null and liquid != p_spray.liquid:
-		if not liquid.washes_off:
-			return false
+	if not can_take(p_spray.liquid):
+		return false
+	if liquid != p_spray.liquid:
 		clear()
 	liquid = p_spray.liquid
 	spray = p_spray
@@ -32,6 +33,7 @@ func add(p_spray: Spray, share: float) -> bool:
 		return false
 	var covered := amount < 1.0 and amount + share >= 1.0
 	amount = minf(amount + share, 1.0)
+	_wear = amount / maxf(spray.wear_seconds, 0.05)
 	if covered and liquid.stop_seconds > 0.0:
 		_stopped_left = liquid.stop_seconds + spray.stop_extra
 		_show_stop(true)
@@ -50,7 +52,7 @@ func tick(delta: float) -> void:
 		_show_stop(false)
 	_hold_left -= delta
 	if _hold_left <= 0.0:
-		amount -= delta / maxf(spray.wear_seconds, 0.05)
+		amount -= delta * _wear
 		if amount <= 0.0:
 			clear()
 			return
@@ -92,6 +94,18 @@ func damage_factor(type: Damage.Type) -> float:
 	if liquid == null or type != Damage.Type.CRUSH:
 		return 1.0
 	return lerpf(1.0, liquid.crush_factor, amount)
+
+
+func armour_factor() -> float:
+	return lerpf(1.0, liquid.armour_factor, amount) if liquid != null else 1.0
+
+
+func corrosion() -> float:
+	return spray.burn_dps * liquid.corrosion * amount if liquid != null else 0.0
+
+
+func can_take(other: Liquid) -> bool:
+	return liquid == null or liquid == other or liquid.washes_off
 
 
 func burns() -> bool:

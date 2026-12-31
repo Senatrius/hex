@@ -11,8 +11,9 @@ amount = 1.0
 
 [sub_resource type="Resource" id="Resource_flow"]
 script = ExtResource("2_change")
-property = &"flow"
-amount = 2.0
+property = &"fire_interval"
+op = 2
+amount = 1.5
 
 [node name="PumpHouse" type="Node3D"]
 script = ExtResource("1_effect")

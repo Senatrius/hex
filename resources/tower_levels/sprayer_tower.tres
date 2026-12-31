@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://cmiu0xahnschp" path="res://resources/liquids/frost.tres" id="l_frost"]
 [ext_resource type="Resource" uid="uid://bugs4s4i1y1r6" path="res://resources/liquids/glue.tres" id="l_glue"]
 [ext_resource type="Resource" path="res://resources/liquids/oil.tres" id="l_oil"]
+[ext_resource type="Resource" path="res://resources/liquids/acid.tres" id="l_acid"]
 
 [sub_resource type="Resource" id="Resource_4"]
 script = ExtResource("3_tower_perk")
@@ -27,14 +28,22 @@ swaps = Dictionary[StringName, Resource]({
 [sub_resource type="Resource" id="Resource_6"]
 script = ExtResource("3_tower_perk")
 display_name = "Frost"
-description = "Sprays ice mist instead of water. The colder they get, the more cannons and rollers hurt them, up to double. Once covered they freeze solid for 2 s."
+description = "Sprays ice mist instead of water. It freezes enemies solid for 2 s, and cannons and rollers hurt cold ones more, up to double."
 swaps = Dictionary[StringName, Resource]({
 &"liquid": ExtResource("l_frost")
 })
 
+[sub_resource type="Resource" id="Acid"]
+script = ExtResource("3_tower_perk")
+display_name = "Acid"
+description = "Sprays acid instead of water. It eats at enemies and at their armour until it has worn off. Big ones get as much of it as small ones."
+swaps = Dictionary[StringName, Resource]({
+&"liquid": ExtResource("l_acid")
+})
+
 [sub_resource type="Resource" id="Resource_7"]
 script = ExtResource("4_tower_milestone")
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")])
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6"), SubResource("Acid")])
 
 [sub_resource type="Resource" id="Resource_21"]
 script = ExtResource("2_stat_change")
@@ -70,7 +79,7 @@ amount = 3.0
 [sub_resource type="Resource" id="Resource_26"]
 script = ExtResource("3_tower_perk")
 display_name = "Burning puddles"
-description = "Where a burning enemy walks through the oil, the road burns for 3 s."
+description = "Where a burning enemy walks past the sprayer, the road burns for 3 s."
 needs = SubResource("Resource_5")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_25")])
 
@@ -113,10 +122,36 @@ description = "Enemies stay frozen for 1.5 s longer."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_31")])
 
+[sub_resource type="Resource" id="AcidTrailStat"]
+script = ExtResource("2_stat_change")
+property = &"trail_cells"
+op = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="AcidTrail"]
+script = ExtResource("3_tower_perk")
+display_name = "Acid trail"
+description = "Enemies dripping with acid leave puddles up to two cells past the spray. Whoever walks through them gets some too."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("AcidTrailStat")])
+
+[sub_resource type="Resource" id="PressureStat"]
+script = ExtResource("2_stat_change")
+property = &"fire_interval"
+op = 2
+amount = 1.4
+
+[sub_resource type="Resource" id="Pressure"]
+script = ExtResource("3_tower_perk")
+display_name = "High pressure"
+description = "Sprays 40% more often."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("PressureStat")])
+
 [sub_resource type="Resource" id="Resource_57"]
 script = ExtResource("4_tower_milestone")
 level = 10
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_24"), SubResource("Resource_26"), SubResource("Resource_28"), SubResource("Resource_30"), SubResource("Resource_32")])
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_22"), SubResource("Resource_24"), SubResource("Resource_26"), SubResource("Resource_28"), SubResource("Resource_30"), SubResource("Resource_32"), SubResource("AcidTrail"), SubResource("Pressure")])
 
 [sub_resource type="Resource" id="Resource_33"]
 script = ExtResource("2_stat_change")
@@ -134,12 +169,12 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_33")])
 [sub_resource type="Resource" id="Resource_35"]
 script = ExtResource("2_stat_change")
 property = &"wear_seconds"
-amount = 20.0
+amount = 5.0
 
 [sub_resource type="Resource" id="Resource_36"]
 script = ExtResource("3_tower_perk")
 display_name = "Superglue"
-description = "The glue hardly ever wears off."
+description = "The glue takes five times as long to wear off."
 needs = SubResource("Resource_4")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_35")])
 
@@ -164,7 +199,7 @@ amount = 1.3
 [sub_resource type="Resource" id="Resource_40"]
 script = ExtResource("3_tower_perk")
 display_name = "Black smoke"
-description = "Burning enemies in the oil take 30% more damage from everything."
+description = "Enemies burning in its oil take 30% more damage from everything."
 needs = SubResource("Resource_5")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_39")])
 
@@ -183,7 +218,7 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_41")])
 
 [sub_resource type="Resource" id="Resource_43"]
 script = ExtResource("2_stat_change")
-property = &"stop_exposure"
+property = &"cover_exposure"
 op = 3
 amount = 1.5
 
@@ -194,10 +229,36 @@ description = "Frozen enemies take 50% more damage from everything."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_43")])
 
+[sub_resource type="Resource" id="StrongStat"]
+script = ExtResource("2_stat_change")
+property = &"burn_dps"
+op = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="Strong"]
+script = ExtResource("3_tower_perk")
+display_name = "Strong acid"
+description = "The acid eats twice as fast."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("StrongStat")])
+
+[sub_resource type="Resource" id="SoftStat"]
+script = ExtResource("2_stat_change")
+property = &"cover_exposure"
+op = 3
+amount = 1.25
+
+[sub_resource type="Resource" id="Soft"]
+script = ExtResource("3_tower_perk")
+display_name = "Soft spots"
+description = "Enemies covered in acid take 25% more damage from everything until it has worn off."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("SoftStat")])
+
 [sub_resource type="Resource" id="Resource_58"]
 script = ExtResource("4_tower_milestone")
 level = 15
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_34"), SubResource("Resource_36"), SubResource("Resource_38"), SubResource("Resource_40"), SubResource("Resource_42"), SubResource("Resource_44")])
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_34"), SubResource("Resource_36"), SubResource("Resource_38"), SubResource("Resource_40"), SubResource("Resource_42"), SubResource("Resource_44"), SubResource("Strong"), SubResource("Soft")])
 
 [sub_resource type="Resource" id="Resource_45"]
 script = ExtResource("2_stat_change")
@@ -274,10 +335,36 @@ description = "Sprays one cell further."
 needs = SubResource("Resource_6")
 changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_55")])
 
+[sub_resource type="Resource" id="DissolveStat"]
+script = ExtResource("2_stat_change")
+property = &"finish_share"
+op = 3
+amount = 0.25
+
+[sub_resource type="Resource" id="Dissolve"]
+script = ExtResource("3_tower_perk")
+display_name = "Dissolve"
+description = "Enemies with a quarter of their health or less die the moment they are covered (not bosses)."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("DissolveStat")])
+
+[sub_resource type="Resource" id="FountainStat"]
+script = ExtResource("2_stat_change")
+property = &"extra_reach"
+op = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="Fountain"]
+script = ExtResource("3_tower_perk")
+display_name = "Fountain"
+description = "Sprays one cell further."
+needs = SubResource("Acid")
+changes = Array[ExtResource("2_stat_change")]([SubResource("FountainStat")])
+
 [sub_resource type="Resource" id="Resource_59"]
 script = ExtResource("4_tower_milestone")
 level = 20
-choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_46"), SubResource("Resource_48"), SubResource("Resource_50"), SubResource("Resource_52"), SubResource("Resource_54"), SubResource("Resource_56")])
+choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_46"), SubResource("Resource_48"), SubResource("Resource_50"), SubResource("Resource_52"), SubResource("Resource_54"), SubResource("Resource_56"), SubResource("Dissolve"), SubResource("Fountain")])
 
 [resource]
 script = ExtResource("5_tower_levels")

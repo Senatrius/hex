@@ -9,12 +9,6 @@ property = &"fire_interval"
 op = 2
 amount = 1.25
 
-[sub_resource type="Resource" id="Flow"]
-script = ExtResource("1_stat_change")
-property = &"flow"
-op = 0
-amount = 1.25
-
 [sub_resource type="StandardMaterial3D" id="Mat_wood"]
 albedo_color = Color(0.58, 0.22, 0.18, 1)
 roughness = 0.8
@@ -82,7 +76,6 @@ size = Vector3(0.34, 0.2, 0.015)
 [node name="WarDrum" type="Node3D" node_paths=PackedStringArray("skin")]
 script = ExtResource("2_war_drum")
 changes = Array[ExtResource("1_stat_change")]([SubResource("Faster")])
-sprayer_changes = Array[ExtResource("1_stat_change")]([SubResource("Flow")])
 skin = NodePath("Skin")
 
 [node name="BarrelL" type="MeshInstance3D" parent="."]

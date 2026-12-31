@@ -2,9 +2,6 @@ class_name WarDrum
 extends RoadWork
 
 @export var changes: Array[StatChange] = []
-## What sprayers get instead: they spray all the time, so shooting more often
-## would do nothing for them.
-@export var sprayer_changes: Array[StatChange] = []
 ## Beats during a wave.
 @export var skin: Node3D
 @export var beat_seconds: float = 0.5
@@ -12,8 +9,8 @@ extends RoadWork
 var _beat := 0.0
 
 
-func changes_for(tower: Tower) -> Array[StatChange]:
-	return sprayer_changes if tower is SprayerTower else changes
+func changes_for(_tower: Tower) -> Array[StatChange]:
+	return changes
 
 
 func _physics_process(delta: float) -> void:

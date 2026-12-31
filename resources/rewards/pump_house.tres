@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_reward")
 display_name = "Pump house"
-description = "Sprayers next to water reach 1 hex further and cover enemies twice as fast."
+description = "Sprayers next to water reach 1 hex further and spray 50% more often."
 effect = ExtResource("2_effect")
 helps = Array[PackedScene]([ExtResource("t_helps")])

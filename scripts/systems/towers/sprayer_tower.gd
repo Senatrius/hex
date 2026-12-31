@@ -2,12 +2,18 @@ class_name SprayerTower
 extends Tower
 
 @export var liquid: Liquid
-## How fast it covers enemies, as a multiple of the liquid's own rate.
+## How much of a full cover one burst puts on an ordinary enemy. Big ones get
+## less of it.
 @export var flow: float = 1.0
-## Seconds it takes to wear off an enemy that is out of the spray.
-@export var wear_seconds: float = 3.0
-## Damage per second of its liquid's fire, if that burns.
+## Seconds until its liquid has worn off.
+@export var wear_seconds: float = 6.0
+## Damage per second of its liquid: of oil once it burns, of acid on whoever
+## it covers.
 @export var burn_dps: float = 6.0
+## It bursts at once for this many enemies that aren't covered yet...
+@export_range(1, 20) var worth_bursting: int = 4
+## ...and after this many seconds for fewer.
+@export_range(0.0, 5.0, 0.1) var gather_seconds: float = 0.8
 
 @export_group("Upgrades")
 ## Cells past its own where enemies dripping with its liquid leave puddles,
@@ -30,20 +36,21 @@ extends Tower
 @export var slip_seconds: float = 0.6
 ## Seconds the ground burns where a burning enemy walks through its cells.
 @export var puddle_fire_seconds: float = 0.0
-## What burning enemies in its cells take from everything (1 = normal).
+## What enemies burning in its liquid take from everything (1 = normal).
 @export var smoke_exposure: float = 1.0
 ## Seconds' worth of burning everyone within a cell takes at once when an
 ## enemy covered in its liquid catches fire.
 @export var flash_seconds: float = 0.0
 ## Share of its full health a stopped enemy killed does to those within a
-## cell, as it bursts.
+## cell.
 @export var shatter_share: float = 0.0
 ## Share of a full cover that jumps to those within a cell of an enemy it
 ## stops.
 @export var snap_share: float = 0.0
-## What enemies it has stopped take from everything (1 = normal).
-@export var stop_exposure: float = 1.0
-## Enemies with this share of their health or less die as it stops them (not
+## What enemies it has covered take from everything (1 = normal), while they
+## are stopped or until it has worn off.
+@export var cover_exposure: float = 1.0
+## Enemies with this share of their health or less die as it covers them (not
 ## bosses).
 @export_range(0.0, 1.0, 0.05) var finish_share: float = 0.0
 ## The burning ground.
@@ -54,9 +61,9 @@ extends Tower
 ## its cells.
 @export var jets: Array[CPUParticles3D] = []
 ## Turns per second.
-@export var spin: float = 0.45
-## Seconds the spray keeps going after the last enemy.
-@export var spray_linger: float = 0.6
+@export var spin: float = 0.6
+## Seconds a burst is seen.
+@export var burst_seconds: float = 0.7
 ## Drop size, in cells (the particle mesh should be 1 unit across).
 @export var drop_cells: float = 0.016
 ## Puddle radius, as a share of a hex's size, and how solid puddles look.
@@ -65,7 +72,8 @@ extends Tower
 @export_group("")
 
 const NEAR_CELLS := 1.0
-const TRAIL_INTERVAL := 0.1
+const TEND_INTERVAL := 0.1
+const DRY := 0.5
 const DRIPPING := 0.4
 
 var _spray := Spray.new()
@@ -75,7 +83,8 @@ var _puddles_shown: Array = []
 var _trail_puddles: MultiMeshInstance3D
 var _trail_reach: Dictionary[Vector2i, bool] = {}
 var _trail: Dictionary[Vector2i, float] = {}
-var _trail_wait := 0.0
+var _tend_wait := 0.0
+var _gathered := 0.0
 var _fires: CellFires
 var _sharing := false
 
@@ -108,28 +117,38 @@ func _physics_process(delta: float) -> void:
 		jet.emitting = _spray_left > 0.0 and not dormant
 		if jet.emitting:
 			jet.rotate_y(TAU * spin * delta)
-	if trail_cells > 0 and not dormant:
-		_trail_wait -= delta
-		if _trail_wait <= 0.0:
-			_trail_wait += TRAIL_INTERVAL
+	if dormant or (trail_cells <= 0 and puddle_fire_seconds <= 0.0):
+		return
+	_tend_wait -= delta
+	if _tend_wait <= 0.0:
+		_tend_wait += TEND_INTERVAL
+		if trail_cells > 0:
 			_update_trail()
+		if puddle_fire_seconds > 0.0:
+			for enemy in enemies_in_range():
+				if enemy.is_burning():
+					_burn_puddle(enemy)
 
 
 func _attack() -> bool:
 	var under := enemies_in_range()
-	if under.is_empty():
+	var dry := under.filter(_is_dry).size()
+	_gathered = _gathered + get_physics_process_delta_time() if dry > 0 else 0.0
+	if dry == 0 or (dry < worth_bursting and _gathered < gather_seconds):
 		return false
+	_gathered = 0.0
 	_update_spray()
 	for enemy in under:
 		if enemy.is_alive():
-			_coat(enemy, _spray.share_in(fire_interval))
-		if enemy.is_alive() and enemy.is_burning():
-			if smoke_exposure > 1.0:
-				enemy.expose(smoke_exposure, fire_interval + 0.2)
-			if puddle_fire_seconds > 0.0:
-				_burn_puddle(enemy)
-	_spray_left = spray_linger
+			_coat(enemy, flow)
+	_spray_left = burst_seconds
 	return true
+
+
+func _is_dry(enemy: Enemy) -> bool:
+	var coating := enemy.coating
+	return coating == null or (coating.can_take(liquid)
+			and (coating.liquid != liquid or coating.amount < DRY))
 
 
 func douse(enemy: Enemy) -> void:
@@ -147,7 +166,7 @@ func _update_spray() -> void:
 
 
 func _coat(enemy: Enemy, share: float) -> void:
-	if flash_seconds > 0.0 and not enemy.caught_fire.is_connected(_on_caught_fire):
+	if (flash_seconds > 0.0 or smoke_exposure > 1.0) and not enemy.caught_fire.is_connected(_on_caught_fire):
 		enemy.caught_fire.connect(_on_caught_fire)
 	if enemy.coat(_spray, share):
 		_on_covered(enemy)
@@ -157,16 +176,16 @@ func _on_covered(enemy: Enemy) -> void:
 	if slip_cells > 0.0:
 		enemy.pull_back(slip_cells)
 		enemy.slow(0.0, slip_seconds)
-	if not enemy.coating.is_stopping():
-		return
-	var stopped := enemy.coating.stop_left()
-	enemy.bring_down(maxf(grounded_seconds, stopped))
 	if finish_share > 0.0 and not enemy.boss and enemy.health <= enemy.max_health * finish_share:
 		_shatter(enemy)
 		enemy.take_damage(enemy.max_health * 100.0, Damage.Type.NONE, false, tally, false)
 		return
-	if stop_exposure > 1.0:
-		enemy.expose(stop_exposure, stopped)
+	var stopped := enemy.coating.stop_left()
+	if cover_exposure > 1.0:
+		enemy.expose(cover_exposure, stopped if stopped > 0.0 else wear_seconds)
+	if stopped <= 0.0:
+		return
+	enemy.bring_down(maxf(grounded_seconds, stopped))
 	if shared_damage > 0.0 and not enemy.hurt.is_connected(_on_stopped_hurt):
 		enemy.hurt.connect(_on_stopped_hurt)
 	if shatter_share > 0.0 and not enemy.died.is_connected(_on_covered_died):
@@ -213,6 +232,9 @@ func _shatter(enemy: Enemy) -> void:
 func _on_caught_fire(enemy: Enemy) -> void:
 	if enemy.coating == null or enemy.coating.spray != _spray:
 		return
+	enemy.expose(smoke_exposure, liquid.burn_seconds)
+	if flash_seconds <= 0.0:
+		return
 	var burst := burn_dps * flash_seconds
 	for other in _near(enemy):
 		if other.is_alive() and not other.is_burning():
@@ -241,14 +263,14 @@ func _burn_puddle(enemy: Enemy) -> void:
 func _update_trail() -> void:
 	var before := _trail.keys()
 	for hex: Vector2i in before:
-		_trail[hex] -= TRAIL_INTERVAL
+		_trail[hex] -= TEND_INTERVAL
 		if _trail[hex] <= 0.0:
 			_trail.erase(hex)
 	for enemy in Enemy.all():
 		if enemy.flying or not _trail_reach.has(enemy.cell):
 			continue
 		if _trail.has(enemy.cell):
-			_coat(enemy, _spray.share_in(TRAIL_INTERVAL) * trail_flow)
+			_coat(enemy, _spray.share_in(TEND_INTERVAL) * trail_flow)
 		elif enemy.coating != null and enemy.coating.spray == _spray and enemy.coating.amount >= DRIPPING:
 			_trail[enemy.cell] = trail_seconds
 	if _trail.keys() != before:
@@ -304,9 +326,14 @@ func _draw_puddles(old: MultiMeshInstance3D, hexes: Array[Vector2i]) -> MultiMes
 
 
 func stat_rows() -> Array[PackedStringArray]:
-	var rows: Array[PackedStringArray] = [["Covers in", "%s s" % _short(liquid.fill_seconds / flow)]]
+	var rows: Array[PackedStringArray] = [
+		["Bursts", "every %s s" % _short(fire_interval)],
+		["Wears off in", "%s s" % _short(wear_seconds)],
+	]
 	if liquid.burn_seconds > 0.0:
 		rows.append(["Burns for", "%s per second" % _short(burn_dps)])
+	if liquid.corrosion > 0.0:
+		rows.append(["Eats up to", "%s per second" % _short(burn_dps * liquid.corrosion)])
 	return rows
 
 
