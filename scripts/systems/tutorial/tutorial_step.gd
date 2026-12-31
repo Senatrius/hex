@@ -50,7 +50,7 @@ enum Mark {
 @export var goal: Goal = Goal.PLACE_CAMP
 @export_range(1, 50) var amount: int = 1
 @export var mark: Mark = Mark.NONE
-## For Mark.HEX, in the map's columns and rows, as the painter shows them.
+## For Mark.HEX, in the map's columns and rows.
 @export var cell := Vector2i.ZERO
 @export var cue: Cue = Cue.ALWAYS
 @export_range(1, 100) var cue_amount: int = 1

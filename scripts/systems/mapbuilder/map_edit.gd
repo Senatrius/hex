@@ -1,4 +1,3 @@
-@tool
 @abstract
 class_name MapEdit
 extends RefCounted

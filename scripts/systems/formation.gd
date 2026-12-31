@@ -21,10 +21,6 @@ func member(type: Variant) -> Tower:
 	return null
 
 
-func members_of(type: Variant) -> Array[Tower]:
-	return members().filter(func(tower: Tower) -> bool: return is_instance_of(tower, type))
-
-
 func members() -> Array[Tower]:
 	var all: Array[Tower] = [core]
 	all.append_array(feeders)

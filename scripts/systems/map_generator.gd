@@ -182,11 +182,6 @@ func _scenery_materials() -> Array[ShaderMaterial]:
 	return found
 
 
-func set_terrain_visible(shown: bool) -> void:
-	if _terrain != null:
-		_terrain.visible = shown
-
-
 func update_cells(hexes: Array[Vector2i]) -> void:
 	if grid == null:
 		return

@@ -1,4 +1,3 @@
-@tool
 class_name MapBrush
 extends RefCounted
 

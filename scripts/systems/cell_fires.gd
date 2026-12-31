@@ -48,13 +48,6 @@ func cells() -> Array[Vector2i]:
 	return burning
 
 
-func put_out() -> void:
-	for fire in _fires.values():
-		fire.set_physics_process(false)
-		fire.queue_free()
-	_fires.clear()
-
-
 func _fire_at(hex: Vector2i) -> GroundFire:
 	var fire: GroundFire = _fires.get(hex)
 	if fire == null or fire.is_queued_for_deletion():
