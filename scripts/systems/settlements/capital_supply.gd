@@ -1,9 +1,9 @@
 class_name CapitalSupply
 extends Resource
 
-## More troops, as a share of the capital's own.
-@export_range(0.0, 5.0, 0.05) var troops_share: float = 0.0
-## Armour every defender wears.
+## Troops it sends to the garrison.
+@export var troops: Array[WaveGroup] = []
+## Armour every defender wears, at wave 1. It grows like their health.
 @export var armour: float = 0.0
-## A shield for every defender.
+## A shield for every defender, at wave 1. It grows like their health.
 @export var shield: float = 0.0

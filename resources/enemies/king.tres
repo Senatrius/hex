@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/waves/enemy_kind.gd" id="1_kind"]
+[ext_resource type="PackedScene" path="res://scenes/king.tscn" id="2_scene"]
+[ext_resource type="Texture2D" path="res://assets/icons/enemies/king.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_kind")
+display_name = "King"
+scene = ExtResource("2_scene")
+icon = ExtResource("icon")
+threat = 40.0
+stickiness = 0.0
+start_chance = 0.0
+squad_size = 1

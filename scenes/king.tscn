@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/zoom_scales/boss.tres" id="zoom_scale"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_robe"]
+albedo_color = Color(0.36, 0.13, 0.42, 1)
+metallic = 0.0
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.95, 0.76, 0.28, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_steel"]
+albedo_color = Color(0.33, 0.34, 0.4, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_fur"]
+albedo_color = Color(0.93, 0.91, 0.86, 1)
+metallic = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.8, 0.6, 0.47, 1)
+metallic = 0.0
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="Robe"]
+material = SubResource("Mat_robe")
+top_radius = 0.3
+bottom_radius = 0.55
+height = 1.05
+radial_segments = 16
+
+[sub_resource type="CapsuleMesh" id="Chest"]
+material = SubResource("Mat_steel")
+radius = 0.36
+height = 0.95
+
+[sub_resource type="TorusMesh" id="Fur"]
+material = SubResource("Mat_fur")
+inner_radius = 0.24
+outer_radius = 0.46
+rings = 20
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="Head"]
+material = SubResource("Mat_skin")
+radius = 0.23
+height = 0.46
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="Band"]
+material = SubResource("Mat_gold")
+top_radius = 0.27
+bottom_radius = 0.23
+height = 0.14
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Point"]
+material = SubResource("Mat_gold")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 0.2
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="Belt"]
+material = SubResource("Mat_gold")
+top_radius = 0.41
+bottom_radius = 0.43
+height = 0.09
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Handle"]
+material = SubResource("Mat_gold")
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.7
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="Orb"]
+material = SubResource("Mat_gold")
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[node name="King" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 250.0
+speed = 0.35
+climb_speed = 0.2
+camp_damage = 10
+bounty = 60
+zoom_scale = ExtResource("zoom_scale")
+aim_height = 0.95
+head_height = 1.95
+shield_radius = 1.0
+armour = 3.0
+coat_factor = 0.25
+boss = true
+
+[node name="Robe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.53, 0)
+mesh = SubResource("Robe")
+
+[node name="Chest" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.95, 0)
+mesh = SubResource("Chest")
+
+[node name="Belt" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.72, 0)
+mesh = SubResource("Belt")
+
+[node name="Fur" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.3, 0)
+mesh = SubResource("Fur")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.52, 0)
+mesh = SubResource("Head")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.68, 0)
+mesh = SubResource("Band")
+
+[node name="Point1" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.83, -0.220)
+mesh = SubResource("Point")
+
+[node name="Point2" type="MeshInstance3D" parent="."]
+position = Vector3(0.191, 1.83, -0.110)
+mesh = SubResource("Point")
+
+[node name="Point3" type="MeshInstance3D" parent="."]
+position = Vector3(0.191, 1.83, 0.110)
+mesh = SubResource("Point")
+
+[node name="Point4" type="MeshInstance3D" parent="."]
+position = Vector3(0.000, 1.83, 0.220)
+mesh = SubResource("Point")
+
+[node name="Point5" type="MeshInstance3D" parent="."]
+position = Vector3(-0.191, 1.83, 0.110)
+mesh = SubResource("Point")
+
+[node name="Point6" type="MeshInstance3D" parent="."]
+position = Vector3(-0.191, 1.83, -0.110)
+mesh = SubResource("Point")
+
+[node name="Handle" type="MeshInstance3D" parent="."]
+position = Vector3(0.55, 0.9, -0.12)
+mesh = SubResource("Handle")
+
+[node name="Orb" type="MeshInstance3D" parent="."]
+position = Vector3(0.55, 1.8, -0.12)
+mesh = SubResource("Orb")

@@ -173,7 +173,7 @@ func _is_dense_forest(hex: Vector2i) -> bool:
 	if not map.region_cells.has(hex):
 		return false
 	var region := map.map_regions[map.region_cells[hex]]
-	return region.definition.ground == HexFeature.Ground.FOREST and region.size() >= 6
+	return region.definition.ground == HexFeature.Ground.FOREST and region.cells.size() >= 6
 
 
 func _nearest_landmark(is_chest: bool, reach: int) -> Landmark:

@@ -16,7 +16,6 @@ signal waves_changed
 
 @export var road_builder: RoadBuilder
 @export var treasury: Treasury
-@export var grunt_scene: PackedScene = preload("res://scenes/enemy.tscn")
 
 @export_category("Waves")
 ## How this island's waves are made: kinds of enemy, difficulty, hand-made
@@ -74,6 +73,7 @@ var _status: Label
 var _start_button: Button
 var _siege: MapSite
 var _siege_route: RoadNetwork.Route
+var _garrison_squads: Array[Array] = []
 var _garrison_to_spawn := 0
 var _garrison_alive := 0
 var _part_gold := 0.0
@@ -132,18 +132,10 @@ func wave_groups(number: int, ends: int) -> Array[WaveGroup]:
 	var groups: Array[WaveGroup] = []
 	var factor := _branch_factor(ends)
 	for group in plan().wave(number):
-		var grown := WaveGroup.new()
-		grown.kind = group.kind
-		var share := 1.0 if group.kind.guards_bosses or group.kind.stat(&"boss") else factor
-		grown.count = maxi(roundi(group.count * share), 1)
-		groups.append(grown)
+		groups.append(group.times(1.0 if group.kind.guards_bosses or group.kind.stat(&"boss") else factor))
 	for more in extra_groups:
 		for extra: WaveGroup in more.call(number):
-			var same := groups.filter(func(group: WaveGroup) -> bool: return group.kind == extra.kind)
-			if same.is_empty():
-				groups.append(extra)
-			else:
-				(same[0] as WaveGroup).count += extra.count
+			WaveGroup.add(groups, extra)
 	return groups
 
 
@@ -365,6 +357,7 @@ func start_wave(site: MapSite = null) -> void:
 	if site != null:
 		_siege_route = road.route_from_site(site.index)
 		_garrison_to_spawn = site.garrison()
+		_garrison_squads = _garrison_of(site)
 	_next_route = 0
 	wave += 1
 	running = true
@@ -393,7 +386,7 @@ func _spawn_next() -> float:
 	if _squad_garrison:
 		_garrison_to_spawn -= 1
 		_garrison_alive += 1
-		enemy = _spawn(grunt_scene, _siege_route)
+		enemy = _spawn(order.kind.scene, _siege_route, _escort_pace(order))
 	else:
 		_to_spawn -= 1
 		if order.raider:
@@ -411,8 +404,7 @@ func _spawn_next() -> float:
 func _next_squad() -> void:
 	_squad_garrison = _garrison_to_spawn > 0 and (_to_spawn == 0 or not _squad_garrison)
 	if _squad_garrison:
-		for i in mini(balance.squad_size, _garrison_to_spawn):
-			_squad.append(SpawnOrder.new())
+		_squad = _garrison_squads.pop_front()
 	else:
 		while _route_squads[_next_route].is_empty():
 			_next_route = (_next_route + 1) % _routes.size()
@@ -420,7 +412,15 @@ func _next_squad() -> void:
 		_squad_route = _next_route
 		_next_route = (_next_route + 1) % _routes.size()
 	_squad_time = _squad.size() * (balance.garrison_interval if _squad_garrison else balance.spawn_interval)
-	_squad_pace = 0.0 if _squad_garrison else _pace_of(_squad)
+	_squad_pace = _pace_of(_squad)
+
+
+func _garrison_of(site: MapSite) -> Array[Array]:
+	var orders: Array[SpawnOrder] = []
+	for group in site.army():
+		for i in group.count:
+			orders.append(SpawnOrder.new(group.kind))
+	return WaveSquads.form(orders, balance.squad_size)
 
 
 func _pace_of(squad: Array) -> float:
@@ -487,7 +487,7 @@ func _on_enemy_reached_camp(enemy: Enemy) -> void:
 		_garrison_alive -= 1
 		if _siege != null:
 			_breaches += 1
-			if _breaches >= breaches_to_break(_siege):
+			if enemy.boss or _breaches >= breaches_to_break(_siege):
 				_break_siege()
 		_refresh_ui()
 		return
@@ -647,8 +647,8 @@ func _refresh_ui() -> void:
 	_besiege_button.visible = target != null and not running
 	if target != null:
 		_besiege_button.text = "Besiege (garrison %d)" % target.garrison()
-		_besiege_button.tooltip_text = "Its defenders are as tough as the enemies of wave %d." \
-				% target.garrison_toughness(wave + 1)
+		_besiege_button.tooltip_text = "%s.\nAs tough as the enemies of wave %d." \
+				% [target.describe_army(), target.garrison_toughness(wave + 1)]
 		_besiege_button.disabled = not can_start_wave()
 	var end := selected_end() if max_closed_ends > 0 and not running else null
 	_close_button.visible = end != null

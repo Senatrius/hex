@@ -14,10 +14,17 @@
 [ext_resource type="Resource" path="res://resources/buildings/trappers_lodge.tres" id="b_trappers_lodge"]
 [ext_resource type="Resource" path="res://resources/buildings/trophy_hall.tres" id="b_trophy_hall"]
 [ext_resource type="PackedScene" path="res://scenes/towns/barracks.tscn" id="landmark"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="k_brute"]
+
+[sub_resource type="Resource" id="G_brute"]
+script = ExtResource("group")
+kind = ExtResource("k_brute")
+count = 6
 
 [sub_resource type="Resource" id="Resource_supply"]
 script = ExtResource("3_supply")
-troops_share = 0.5
+troops = Array[ExtResource("group")]([SubResource("G_brute")])
 
 [resource]
 script = ExtResource("1_pool")

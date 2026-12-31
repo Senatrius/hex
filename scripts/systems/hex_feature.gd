@@ -37,12 +37,15 @@ enum Layout {
 @export var map_icon: Texture2D
 
 @export var reward: int = 0
-## Defenders: this many, plus some for every cell.
+## Grunts that defend it: this many, plus some for every cell.
 @export var garrison_base: int = 0
 @export var garrison_per_cell: int = 5
-## Its defenders are at least as tough as the enemies of this wave, however
-## early it is besieged.
-@export_range(0, 100) var garrison_wave: int = 0
+## Who defends it besides the grunts, in the order they march out.
+@export var army: Array[WaveGroup] = []
+## How many waves ahead its defenders are, by the wave it is besieged in: 10 at
+## wave 20 makes them as tough as the enemies of wave 30. None: as tough as
+## that wave's own.
+@export var garrison_lead: Curve
 @export var capital: bool = false
 ## Marks a landmark in the editor.
 @export var mesh: Mesh

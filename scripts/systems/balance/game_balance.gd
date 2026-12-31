@@ -53,7 +53,7 @@ const NORMAL := &"normal"
 @export var garrison_interval: float = 0.5
 ## Gap between the enemies of a squad, in cells.
 @export var squad_spacing_cells: float = 0.2
-## Squad size of garrisons and raiders (other enemies' is in their EnemyKind).
+## Squad size of raiders (other enemies' is in their EnemyKind).
 @export_range(1, 12) var squad_size: int = 7
 
 @export_group("Units")

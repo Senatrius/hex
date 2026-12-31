@@ -4,6 +4,42 @@
 [ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="6_2qkkk"]
 [ext_resource type="Texture2D" path="res://assets/icons/map/capital.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/towns/city.tres" id="town"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="k_brute"]
+[ext_resource type="Resource" path="res://resources/enemies/shield_bearer.tres" id="k_shield_bearer"]
+[ext_resource type="Resource" path="res://resources/enemies/healer.tres" id="k_healer"]
+[ext_resource type="Resource" path="res://resources/enemies/envoy.tres" id="k_envoy"]
+[ext_resource type="Resource" path="res://resources/enemies/king.tres" id="k_king"]
+
+[sub_resource type="Curve" id="Lead"]
+_limits = [0.0, 20.0, 0.0, 40.0]
+_data = [Vector2(0, 20), 0.0, -1.0, 0, 1, Vector2(10, 10), -1.0, 0.0, 1, 1, Vector2(20, 10), 0.0, -0.25, 1, 1, Vector2(40, 5), -0.25, 0.0, 1, 0]
+point_count = 4
+
+[sub_resource type="Resource" id="G_brute"]
+script = ExtResource("group")
+kind = ExtResource("k_brute")
+count = 3
+
+[sub_resource type="Resource" id="G_shield_bearer"]
+script = ExtResource("group")
+kind = ExtResource("k_shield_bearer")
+count = 2
+
+[sub_resource type="Resource" id="G_healer"]
+script = ExtResource("group")
+kind = ExtResource("k_healer")
+count = 3
+
+[sub_resource type="Resource" id="G_envoy"]
+script = ExtResource("group")
+kind = ExtResource("k_envoy")
+count = 3
+
+[sub_resource type="Resource" id="G_king"]
+script = ExtResource("group")
+kind = ExtResource("k_king")
+count = 1
 
 [resource]
 script = ExtResource("1_feature")
@@ -11,9 +47,10 @@ display_name = "Capital"
 site = 1
 ground = 3
 reward = 8
-garrison_base = 30
+garrison_base = 6
 garrison_per_cell = 2
-garrison_wave = 20
+army = Array[ExtResource("group")]([SubResource("G_brute"), SubResource("G_shield_bearer"), SubResource("G_healer"), SubResource("G_envoy"), SubResource("G_king")])
+garrison_lead = SubResource("Lead")
 capital = true
 color_variation = 0.15
 rules = Array[ExtResource("6_2qkkk")]([])

@@ -4,6 +4,13 @@
 [ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="6_2qkkk"]
 [ext_resource type="Texture2D" path="res://assets/icons/map/capital.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/towns/city.tres" id="town"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Resource" path="res://resources/enemies/king.tres" id="k_king"]
+
+[sub_resource type="Resource" id="G_king"]
+script = ExtResource("group")
+kind = ExtResource("k_king")
+count = 1
 
 [resource]
 script = ExtResource("1_feature")
@@ -13,6 +20,7 @@ ground = 3
 reward = 8
 garrison_base = 6
 garrison_per_cell = 2
+army = Array[ExtResource("group")]([SubResource("G_king")])
 capital = true
 color_variation = 0.15
 rules = Array[ExtResource("6_2qkkk")]([])

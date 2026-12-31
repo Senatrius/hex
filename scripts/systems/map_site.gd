@@ -1,6 +1,8 @@
 class_name MapSite
 extends RefCounted
 
+const GRUNT: EnemyKind = preload("res://resources/enemies/grunt.tres")
+
 var index: int
 var feature: HexFeature
 var cells: Array[Vector2i] = []
@@ -10,7 +12,7 @@ var helps: Array[Texture2D] = []
 var landmark: PackedScene
 var income := 0
 var raided_waves := 0
-var extra_garrison := 0
+var reinforcements: Array[WaveGroup] = []
 var note := ""
 
 
@@ -31,15 +33,28 @@ func is_capital() -> bool:
 
 
 func garrison() -> int:
-	return own_garrison() + extra_garrison
+	return army().reduce(func(sum: int, group: WaveGroup) -> int: return sum + group.count, 0)
 
 
-func own_garrison() -> int:
-	return feature.garrison_base + feature.garrison_per_cell * cells.size()
+func army() -> Array[WaveGroup]:
+	var grunts := WaveGroup.new()
+	grunts.kind = GRUNT
+	grunts.count = feature.garrison_base + feature.garrison_per_cell * cells.size()
+	var groups: Array[WaveGroup] = [grunts]
+	for group in feature.army + reinforcements:
+		WaveGroup.add(groups, group)
+	return groups
+
+
+func describe_army() -> String:
+	return ", ".join(army().map(func(group: WaveGroup) -> String:
+		return "%s x%d" % [group.kind.display_name, group.count]))
 
 
 func garrison_toughness(wave: int) -> int:
-	return maxi(wave, feature.garrison_wave)
+	if feature.garrison_lead == null:
+		return wave
+	return wave + roundi(feature.garrison_lead.sample(wave))
 
 
 func anchor() -> Vector2i:

@@ -4,6 +4,19 @@
 [ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="6_ekp41"]
 [ext_resource type="Texture2D" path="res://assets/icons/map/settlement.svg" id="map_icon"]
 [ext_resource type="Resource" path="res://resources/towns/village.tres" id="town"]
+[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="k_brute"]
+[ext_resource type="Resource" path="res://resources/enemies/healer.tres" id="k_healer"]
+
+[sub_resource type="Resource" id="G_brute"]
+script = ExtResource("group")
+kind = ExtResource("k_brute")
+count = 2
+
+[sub_resource type="Resource" id="G_healer"]
+script = ExtResource("group")
+kind = ExtResource("k_healer")
+count = 1
 
 [resource]
 script = ExtResource("1_feature")
@@ -12,6 +25,7 @@ site = 1
 ground = 3
 reward = 3
 garrison_per_cell = 5
+army = Array[ExtResource("group")]([SubResource("G_brute"), SubResource("G_healer")])
 capital = false
 color_variation = 0.15
 rules = Array[ExtResource("6_ekp41")]([])

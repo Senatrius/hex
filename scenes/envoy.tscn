@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cc0hgl35w8myp" path="res://scripts/systems/enemy.gd" id="1_enemy"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_robe"]
+albedo_color = Color(0.5, 0.2, 0.56, 1)
+metallic = 0.0
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.95, 0.76, 0.28, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_fur"]
+albedo_color = Color(0.93, 0.91, 0.86, 1)
+metallic = 0
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Robe"]
+material = SubResource("Mat_robe")
+top_radius = 0.131
+bottom_radius = 0.262
+height = 0.615
+radial_segments = 16
+
+[sub_resource type="SphereMesh" id="Head"]
+material = SubResource("Mat_fur")
+radius = 0.139
+height = 0.279
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="Hat"]
+material = SubResource("Mat_robe")
+top_radius = 0
+bottom_radius = 0.164
+height = 0.312
+radial_segments = 12
+
+[sub_resource type="TorusMesh" id="Collar"]
+material = SubResource("Mat_gold")
+inner_radius = 0.0984
+outer_radius = 0.18
+rings = 20
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="Pole"]
+material = SubResource("Mat_gold")
+top_radius = 0.018
+bottom_radius = 0.018
+height = 1.02
+radial_segments = 8
+
+[sub_resource type="TorusMesh" id="Ring"]
+material = SubResource("Mat_gold")
+inner_radius = 0.0738
+outer_radius = 0.115
+rings = 20
+ring_segments = 8
+
+[node name="Envoy" type="Node3D"]
+script = ExtResource("1_enemy")
+max_health = 80.0
+speed = 0.4
+camp_damage = 3
+bounty = 15
+aim_height = 0.369
+head_height = 0.984
+armour = 1.0
+heal_per_second = 3.0
+coat_factor = 0.5
+
+[node name="Robe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.312, 0)
+mesh = SubResource("Robe")
+
+[node name="Collar" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.607, 0)
+mesh = SubResource("Collar")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.705, 0)
+mesh = SubResource("Head")
+
+[node name="Hat" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.918, 0)
+mesh = SubResource("Hat")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0.246, 0.517, -0.041)
+mesh = SubResource("Pole")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0.246, 1.12, -0.041)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Ring")

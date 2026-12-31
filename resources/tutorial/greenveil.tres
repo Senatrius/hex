@@ -6,9 +6,9 @@
 
 [sub_resource type="Resource" id="tip_1"]
 script = ExtResource("2_step")
-text = "This one is a real island: the capital holds 81 defenders.
+text = "This one is a real island: a king sits in its capital, with an army.
 
-Its three settlements help it, with more troops, armour and shields. Every one you take makes the last siege easier, so go for them first."
+Its three settlements help him, with brutes, armour and shields. Every one you take makes the last siege easier, so go for them first. If the king reaches your camp, the siege is broken."
 goal = 10
 amount = 1
 mark = 4

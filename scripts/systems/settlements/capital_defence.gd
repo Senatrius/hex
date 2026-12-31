@@ -38,7 +38,8 @@ func supply_of(site: MapSite) -> CapitalSupply:
 	var sharing := _sites().filter(func(other: MapSite) -> bool:
 		return reward_system.pool_of(other) == pool and capital_of(other) == capital).size()
 	var part := CapitalSupply.new()
-	part.troops_share = pool.supply.troops_share / sharing
+	for group in pool.supply.troops:
+		part.troops.append(group.times(1.0 / sharing))
 	part.armour = pool.supply.armour / sharing
 	part.shield = pool.supply.shield / sharing
 	return part
@@ -49,27 +50,28 @@ func total(capital: MapSite) -> CapitalSupply:
 	for site in _sites():
 		if capital_of(site) == capital and is_supplying(site):
 			var supply := supply_of(site)
-			sum.troops_share += supply.troops_share
+			for group in supply.troops:
+				WaveGroup.add(sum.troops, group)
 			sum.armour += supply.armour
 			sum.shield += supply.shield
 	return sum
 
 
-func describe(supply: CapitalSupply, capital: MapSite) -> String:
+func describe(supply: CapitalSupply) -> String:
 	var parts: PackedStringArray = []
-	if supply.troops_share > 0.0 and capital != null:
-		parts.append("+%d troops" % roundi(capital.own_garrison() * supply.troops_share))
+	for group in supply.troops:
+		parts.append("%s x%d" % [group.kind.display_name, group.count])
 	if supply.armour > 0.0:
-		parts.append("armour %s" % str(snappedf(supply.armour, 0.1)).trim_suffix(".0"))
+		parts.append("armour")
 	if supply.shield > 0.0:
-		parts.append("shields %s" % str(snappedf(supply.shield, 0.1)).trim_suffix(".0"))
+		parts.append("shields")
 	return ", ".join(parts)
 
 
 func report(capital: MapSite) -> String:
 	if _is_captured(capital):
 		return "It is yours."
-	var lines: PackedStringArray = ["Garrison %d.%s" % [capital.garrison(),
+	var lines: PackedStringArray = ["Garrison: %s.%s" % [capital.describe_army(),
 			" Capture it to win the island." if capitals().size() == 1 else ""]]
 	var next_wave := reward_system.wave_spawner.wave + 1
 	if capital.garrison_toughness(next_wave) > next_wave:
@@ -79,7 +81,7 @@ func report(capital: MapSite) -> String:
 	for town in _sites():
 		var supply := supply_of(town)
 		if supply != null and capital_of(town) == capital:
-			supplied.append("%s: %s%s" % [town.kind_name, describe(supply, capital),
+			supplied.append("%s: %s%s" % [town.kind_name, describe(supply),
 					"" if is_supplying(town) else " (cut off)"])
 	if not supplied.is_empty():
 		lines.append("The settlements nearest to it supply it. Capture them to cut it off:")
@@ -90,9 +92,9 @@ func report(capital: MapSite) -> String:
 func refresh() -> void:
 	for capital in capitals():
 		var sum := total(capital)
-		capital.extra_garrison = roundi(capital.own_garrison() * sum.troops_share)
-		sum.troops_share = 0.0
-		capital.note = describe(sum, capital)
+		capital.reinforcements = sum.troops.duplicate()
+		sum.troops.clear()
+		capital.note = describe(sum)
 
 
 func _sites() -> Array[MapSite]:
@@ -110,7 +112,7 @@ func _on_siege_won(site: MapSite) -> void:
 	var capital := capital_of(site)
 	if supply != null and not _is_captured(capital):
 		reward_system.wave_spawner.add_message("The capital no longer gets its %s."
-				% describe(supply, capital).trim_prefix("+"))
+				% describe(supply))
 	reward_system.road_builder().refresh()
 
 
@@ -118,5 +120,6 @@ func _equip(site: MapSite, enemy: Enemy) -> void:
 	if site == null or not site.is_capital():
 		return
 	var sum := total(site)
-	enemy.armour += sum.armour
+	var spawner := reward_system.wave_spawner
+	enemy.armour += sum.armour * spawner.health_factor(site.garrison_toughness(spawner.wave))
 	enemy.shield += sum.shield

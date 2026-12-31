@@ -363,8 +363,7 @@ func _update_panel() -> void:
 		if spots_for(site).is_empty():
 			_status.text = "There is no free hex next to it to build on."
 	if capital_defence.supply_of(site) != null:
-		var gives := capital_defence.describe(capital_defence.supply_of(site),
-				capital_defence.capital_of(site))
+		var gives := capital_defence.describe(capital_defence.supply_of(site))
 		if capital_defence.is_supplying(site):
 			_status.text = "Gives the %s %s until you capture it.\n%s" % [
 					"capital" if capital_defence.capitals().size() == 1 else "nearest capital",
