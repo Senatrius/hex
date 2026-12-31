@@ -10,6 +10,7 @@ class Route:
 	var decks := PackedVector2Array()
 	var nodes: Array[Cell] = []
 	var cells: Array[Vector2i] = []
+	var entry: RoadSpot
 	var raid_site := -1
 	var raid_distance := INF
 
@@ -440,8 +441,8 @@ func depth_of(cell: Cell) -> int:
 	return chain_to_camp(cell).size() - 1
 
 
-func route_from_cell(start: Cell) -> Route:
-	return route_along_cells(chain_to_camp(start))
+func route_from_exit(exit: Exit) -> Route:
+	return route_along_cells(chain_to_camp(exit.node), exit.node.beyond(exit.direction))
 
 
 func raid_route(route: Route, targets: Array[int]) -> Route:
@@ -473,17 +474,18 @@ func raid_route(route: Route, targets: Array[int]) -> Route:
 				break
 	if best_site < 0:
 		return null
-	var there := route_along_cells(best_way)
+	var there := route_along_cells(best_way, route.entry)
 	var whole := best_way.duplicate()
 	whole.append_array(chain_to_camp(best_way[-1]).slice(1))
-	var way := route_along_cells(whole)
+	var way := route_along_cells(whole, route.entry)
 	way.raid_site = best_site
 	way.raid_distance = there.curve.get_baked_length()
 	return way
 
 
-func route_along_cells(cells: Array[Cell]) -> Route:
+func route_along_cells(cells: Array[Cell], entry: RoadSpot = null) -> Route:
 	var way := Route.new()
+	way.entry = entry
 	way.nodes = cells.duplicate()
 	for cell in cells:
 		way.cells.append(cell.hex)
@@ -494,7 +496,7 @@ func route_along_cells(cells: Array[Cell]) -> Route:
 	var climb_start := -1.0
 	var deck_start := -1.0
 	for i in cells.size():
-		var from: Cell = cells[i - 1] if i > 0 else null
+		var from: RoadSpot = cells[i - 1] if i > 0 else entry
 		var to: Cell = cells[i + 1] if i + 1 < cells.size() else null
 		var path := RoadMesh.cached_piece(path_cache, grid, cells[i], from, to, bend)
 		for j in path.size():
@@ -529,14 +531,11 @@ func route_along_cells(cells: Array[Cell]) -> Route:
 
 
 func road_point(cell: Cell) -> Vector3:
-	var to: Cell = cell.next[0] if not cell.next.is_empty() else null
-	var end := Vector2.INF
+	var to: RoadSpot = cell.next[0] if not cell.next.is_empty() else null
 	if to == null and not cell.exits.is_empty():
-		var centre := grid.axial_to_world(cell.hex)
-		var next := grid.axial_to_world(cell.hex + HexGrid.DIRECTIONS[cell.exits[0]])
-		end = Vector2(centre.x, centre.z).lerp(Vector2(next.x, next.z), 0.4)
+		to = cell.beyond(cell.exits[0])
 	return RoadMesh.piece_middle(
-			RoadMesh.cached_piece(path_cache, grid, cell, cell.previous, to, bend, end))
+			RoadMesh.cached_piece(path_cache, grid, cell, cell.previous, to, bend))
 
 
 func forget_paths() -> void:

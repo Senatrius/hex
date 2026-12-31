@@ -542,8 +542,7 @@ func _show_held() -> void:
 				previous = cell
 			var stubs: Array = []
 			for direction in road.piece_exits(exit, way):
-				var into_site := road.site_cells.has(cells[-1] + HexGrid.DIRECTIONS[direction])
-				stubs.append([planned[-1], direction, into_site])
+				stubs.append([planned[-1], direction])
 			var width := lerpf(_width(), MAP_WIDTH * map.grid.hex_size, ZoomScale.map_blend)
 			_preview.mesh = RoadMesh.build_tiled(map.grid, segments, stubs, road_style,
 					road.bend, width, road_lift * 2.0)
@@ -562,10 +561,8 @@ func road_lines() -> Array:
 	for cell in road.nodes():
 		segments.append([cell.previous, cell])
 	var stubs: Array = []
-	for exit in road.open_exits():
+	for exit in road.open_exits() + road.site_exits():
 		stubs.append([exit.node, exit.direction])
-	for exit in road.site_exits():
-		stubs.append([exit.node, exit.direction, true])
 	return [segments, stubs]
 
 
@@ -603,14 +600,15 @@ func _refresh() -> void:
 
 	for marker in _spawn_markers.get_children():
 		marker.queue_free()
-	var spawn_cells: Array[RoadSpot] = []
 	for exit in exits:
-		if not spawn_cells.has(exit.node):
-			spawn_cells.append(exit.node)
-	for cell in spawn_cells:
 		var marker := _make_mesh_instance("Spawn", _matte(spawn_color), _spawn_markers)
 		marker.mesh = _marker_mesh(0.0, 0.3, 0.6)
-		marker.global_transform = map.global_transform * _spot_transform(cell)
+		var at := exit.node.edge(map.grid, exit.direction)
+		if map.grid.get_height(exit.target) > exit.node.level:
+			var centre := map.grid.axial_to_world(exit.cell)
+			at = at.move_toward(Vector3(centre.x, at.y, centre.z), 0.4 * map.grid.hex_size)
+		marker.global_transform = map.global_transform \
+				* Transform3D(Basis(), at + Vector3.UP * 0.3 * map.grid.hex_size)
 		_marker_scaler.track(marker, _foot_of(marker, 0.3))
 
 	for flag in _site_flags.get_children():
@@ -727,7 +725,7 @@ func _update_road(road: RoadNetwork, segments: Array, stubs: Array) -> void:
 	for segment: Array in segments:
 		cells.append([segment[0].hex, segment[0].deck, segment[1].hex, segment[1].deck])
 	for stub: Array in stubs:
-		cells.append([stub[0].hex, stub[1], stub.size() > 2])
+		cells.append([stub[0].hex, stub[0].deck, stub[1]])
 	var key := hash(cells)
 	if key == _road_key and _road.mesh != null:
 		return
@@ -780,12 +778,6 @@ func _clear_scenery(road: RoadNetwork, cells: Array[RoadMesh.CellPaths]) -> void
 
 func _may_have_props(spot: RoadSpot, road: RoadNetwork) -> bool:
 	return not map.site_cells.has(spot.hex) and not road.has_deck(spot.hex)
-
-
-func _spot_transform(spot: RoadSpot) -> Transform3D:
-	var at := map.grid.axial_to_world(spot.hex)
-	at.y = spot.height(map.grid, Vector2(at.x, at.z)) + 0.3 * map.grid.hex_size
-	return Transform3D(Basis(), at)
 
 
 func _marker_transform(hex: Vector2i) -> Transform3D:

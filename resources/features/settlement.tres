@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://cnc4h6cq7op2g"]
 
-[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
-[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="6_ekp41"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/settlement.svg" id="map_icon"]
-[ext_resource type="Resource" path="res://resources/towns/village.tres" id="town"]
-[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="5_e4iow"]
+[ext_resource type="Script" uid="uid://b774b0x4bvyg5" path="res://scripts/systems/regions/region_rule.gd" id="6_ekp41"]
+[ext_resource type="Script" uid="uid://das416osf6pcr" path="res://scripts/systems/waves/wave_group.gd" id="group"]
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="k_brute"]
 [ext_resource type="Resource" path="res://resources/enemies/healer.tres" id="k_healer"]
+[ext_resource type="Texture2D" uid="uid://y2hhtpk0vsoj" path="res://assets/icons/map/settlement.svg" id="map_icon"]
+[ext_resource type="Resource" path="res://resources/towns/village.tres" id="town"]
 
 [sub_resource type="Resource" id="G_brute"]
 script = ExtResource("group")
@@ -16,20 +17,14 @@ count = 2
 [sub_resource type="Resource" id="G_healer"]
 script = ExtResource("group")
 kind = ExtResource("k_healer")
-count = 1
 
 [resource]
 script = ExtResource("1_feature")
 display_name = "Settlement"
 site = 1
 ground = 3
+map_icon = ExtResource("map_icon")
 reward = 3
-garrison_per_cell = 5
 army = Array[ExtResource("group")]([SubResource("G_brute"), SubResource("G_healer")])
-capital = false
-color_variation = 0.15
-rules = Array[ExtResource("6_ekp41")]([])
 town = ExtResource("town")
 fields = 8
-cast_shadows = true
-map_icon = ExtResource("map_icon")

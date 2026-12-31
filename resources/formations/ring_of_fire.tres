@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://dei38yms1couv"]
 
-[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
-[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/ring_of_fire.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/flame_tower.tscn" id="t_core"]
-[ext_resource type="PackedScene" path="res://scenes/sprayer_tower.tscn" id="t_other"]
+[ext_resource type="PackedScene" uid="uid://dd1ifuh2i3r0m" path="res://scenes/flame_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" uid="uid://yhtb1rd7byn3" path="res://scenes/sprayer_tower.tscn" id="t_other"]
 
 [sub_resource type="Resource" id="Slot"]
 script = ExtResource("2_slot")

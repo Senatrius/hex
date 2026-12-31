@@ -33,12 +33,11 @@ func refresh() -> void:
 		return
 	var map := system.road_builder().map
 	var grid := map.grid
-	var road := system.road_builder().network
 	var forecast := spawner.forecast()
 	var raiders := spawner.forecast_raiders()
-	for hex in forecast:
-		var label := FloatingText.make("%d coming" % forecast[hex], color, grid.hex_size)
-		var raider_count: int = raiders.get(hex, 0)
+	for point in forecast:
+		var label := FloatingText.make("%d coming" % forecast[point], color, grid.hex_size)
+		var raider_count: int = raiders.get(point, 0)
 		if raider_count > 0:
 			label.text += "\n%d raider%s" % [raider_count, "" if raider_count == 1 else "s"]
 		label.layers |= ZoomScale.MAP_LAYER
@@ -46,11 +45,6 @@ func refresh() -> void:
 		label.outline_render_priority = 19
 		label.font_size = font_size
 		label.outline_size = roundi(font_size / 4.0)
-		var spot := grid.axial_to_world(hex)
-		var road_cell: RoadSpot = road.get_cell(hex) if road != null else null
-		if road_cell == null:
-			road_cell = RoadMesh.ground(grid, hex)
-		spot.y = road_cell.height(grid, Vector2(spot.x, spot.z)) + height * grid.hex_size
 		_labels.add_child(label)
-		label.global_position = map.global_transform * spot
+		label.global_position = map.global_transform * (point + Vector3.UP * height * grid.hex_size)
 		_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)

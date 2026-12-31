@@ -286,8 +286,8 @@ func _branch_factor(ends: int) -> float:
 	return 1.0 + branch_penalty * maxi(ends - 1, 0)
 
 
-func forecast() -> Dictionary[Vector2i, int]:
-	var counts: Dictionary[Vector2i, int] = {}
+func forecast() -> Dictionary[Vector3, int]:
+	var counts: Dictionary[Vector3, int] = {}
 	var points := _spawn_points()
 	if points.is_empty():
 		return counts
@@ -297,8 +297,8 @@ func forecast() -> Dictionary[Vector2i, int]:
 	return counts
 
 
-func forecast_raiders() -> Dictionary[Vector2i, int]:
-	var raiders: Dictionary[Vector2i, int] = {}
+func forecast_raiders() -> Dictionary[Vector3, int]:
+	var raiders: Dictionary[Vector3, int] = {}
 	var road := road_builder.network
 	if road == null or raider_every <= 0 or raid_targets().is_empty():
 		return raiders
@@ -318,15 +318,18 @@ func forecast_raiders() -> Dictionary[Vector2i, int]:
 	return raiders
 
 
-func _spawn_points() -> Array[Vector2i]:
-	var points: Array[Vector2i] = []
+func _spawn_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
 	var road := road_builder.network
 	if road == null:
 		return points
+	var grid := road_builder.map.grid
 	for exit in spawning_ends():
-		points.append(exit.cell)
+		points.append(exit.node.edge(grid, exit.direction))
 	for index in road.hostile_sites():
-		points.append(road.sites[index].anchor())
+		var at := grid.axial_to_world(road.sites[index].anchor())
+		at.y = grid.road_y(Vector2(at.x, at.z), grid.get_height(road.sites[index].anchor()))
+		points.append(at)
 	return points
 
 
@@ -337,7 +340,7 @@ func start_wave(site: MapSite = null) -> void:
 	var road := road_builder.network
 	_routes.clear()
 	for exit in spawning_ends():
-		_routes.append(road.route_from_cell(exit.node))
+		_routes.append(road.route_from_exit(exit))
 	var open_ends := _routes.size()
 	for index in road.hostile_sites():
 		if site == null or index != site.index:

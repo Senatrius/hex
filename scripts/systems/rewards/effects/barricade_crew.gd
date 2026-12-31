@@ -34,8 +34,7 @@ func _draw_marks() -> void:
 			continue
 		var here := map.grid.axial_to_world(exit.cell)
 		var there := map.grid.axial_to_world(exit.target)
-		var at := here.lerp(there, 0.4)
-		at.y = exit.node.height(map.grid, Vector2(at.x, at.z))
+		var at := exit.node.edge(map.grid, exit.direction)
 		var beam := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(0.7, 0.22, 0.14) * size

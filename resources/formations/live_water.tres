@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://02cmfqpshojc"]
 
-[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
-[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/live_water.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/chain_tower.tscn" id="t_core"]
-[ext_resource type="PackedScene" path="res://scenes/pontoon_tower.tscn" id="t_other"]
+[ext_resource type="PackedScene" uid="uid://sswchv1se4ts" path="res://scenes/chain_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" uid="uid://caew628x22dn6" path="res://scenes/pontoon_tower.tscn" id="t_other"]
 
 [sub_resource type="Resource" id="Slot"]
 script = ExtResource("2_slot")
@@ -18,7 +18,6 @@ display_name = "Live water"
 description = "A lightning tower and a pontoon right next to each other."
 effect_text = "The water round the pontoon is electrified: bolts leap out of it at whoever is on a bridge or walks along the shore, and the pontoon drags the weak ones under. Neither shoots by itself."
 core_scene = ExtResource("t_core")
-core_facing = -1
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot")])
 min_member_level = 5

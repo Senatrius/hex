@@ -36,13 +36,11 @@ class PathPoint:
 		kind = p_kind
 
 
-static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, bend: float,
-		end: Vector2 = Vector2.INF) -> Array[PathPoint]:
+static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot,
+		bend: float) -> Array[PathPoint]:
 	var centre := _flat(grid, spot.hex)
 	var start := (centre + _flat(grid, from.hex)) * 0.5 if from != null else centre
-	var finish := end
-	if finish == Vector2.INF:
-		finish = (centre + _flat(grid, to.hex)) * 0.5 if to != null else centre
+	var finish := (centre + _flat(grid, to.hex)) * 0.5 if to != null else centre
 	var flat: Array[Vector2] = []
 	var in_corner := centre + (start - centre) * bend
 	var out_corner := centre + (finish - centre) * bend
@@ -86,11 +84,11 @@ static func piece(grid: HexGrid, spot: RoadSpot, from: RoadSpot, to: RoadSpot, b
 
 
 static func cached_piece(cache: Dictionary, grid: HexGrid, spot: RoadSpot, from: RoadSpot,
-		to: RoadSpot, bend: float, end: Vector2 = Vector2.INF) -> Array[PathPoint]:
-	var key := [_spot_key(spot), _spot_key(from), _spot_key(to), end, bend]
+		to: RoadSpot, bend: float) -> Array[PathPoint]:
+	var key := [_spot_key(spot), _spot_key(from), _spot_key(to), bend]
 	var path: Array[PathPoint] = cache.get(key, [] as Array[PathPoint])
 	if path.is_empty():
-		path = piece(grid, spot, from, to, bend, end)
+		path = piece(grid, spot, from, to, bend)
 		cache[key] = path
 	return path
 
@@ -147,13 +145,7 @@ static func cell_paths(grid: HexGrid, segments: Array, stubs: Array, bend: float
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, segment[1], bend))
 			entry.open_ends.append(false)
 		for stub: Array in ends.get(spot, []):
-			var direction: int = stub[1]
-			var to_border: bool = stub.size() > 2 and stub[2]
-			var centre := _flat(grid, spot.hex)
-			var next := _flat(grid, spot.hex + HexGrid.DIRECTIONS[direction])
-			var reach := 0.5 if to_border else minf(LEVEL_SHARE * 0.5, 0.42)
-			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend,
-					centre.lerp(next, reach)))
+			entry.paths.append(cached_piece(cache, grid, spot, entry.from, spot.beyond(stub[1]), bend))
 			entry.open_ends.append(true)
 		if entry.paths.is_empty() and entry.from != null:
 			entry.paths.append(cached_piece(cache, grid, spot, entry.from, null, bend))

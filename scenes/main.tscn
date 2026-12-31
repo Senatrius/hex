@@ -119,7 +119,6 @@ fov = 39.8
 near = 0.004
 script = ExtResource("3_sugp2")
 map = NodePath("../Map")
-edge_margin = 8
 max_distance = 160.0
 
 [node name="HexSelector" type="Node3D" parent="." unique_id=244489051 node_paths=PackedStringArray("map")]
@@ -131,17 +130,14 @@ script = ExtResource("4_jyhfs")
 map = NodePath("../Map")
 selector = NodePath("../HexSelector")
 treasury = NodePath("../Treasury")
-road_bend = 0.4
+road_bend = 0.9
+road_width = 0.35
 road_lift = 0.05
-draw_mode = 1
 
 [node name="WaveSpawner" type="Node3D" parent="." unique_id=999800809 node_paths=PackedStringArray("road_builder", "treasury")]
 script = ExtResource("5_tbgi4")
 road_builder = NodePath("../RoadBuilder")
 treasury = NodePath("../Treasury")
-squad_spacing_cells = 0.2
-squad_size = 7
-wave_bonus = 20
 raider_every = 2
 
 [node name="TowerBuilder" type="Node3D" parent="." unique_id=2021044421 node_paths=PackedStringArray("map", "selector", "road_builder", "treasury", "wave_spawner")]

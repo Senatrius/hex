@@ -125,6 +125,3 @@ choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_20"), SubRes
 [resource]
 script = ExtResource("5_tower_levels")
 milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_7"), SubResource("Resource_12"), SubResource("Resource_17"), SubResource("Resource_23")])
-cost_share = 0.8
-cost_growth = 1.25
-late_cost_growth = 1.5

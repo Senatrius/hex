@@ -4,10 +4,10 @@
 [ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
 [ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
 [ext_resource type="Script" uid="uid://c6ha525b5oklk" path="res://scripts/systems/upgrades/tower_levels.gd" id="5_tower_levels"]
+[ext_resource type="Resource" path="res://resources/liquids/acid.tres" id="l_acid"]
 [ext_resource type="Resource" uid="uid://cmiu0xahnschp" path="res://resources/liquids/frost.tres" id="l_frost"]
 [ext_resource type="Resource" uid="uid://bugs4s4i1y1r6" path="res://resources/liquids/glue.tres" id="l_glue"]
 [ext_resource type="Resource" path="res://resources/liquids/oil.tres" id="l_oil"]
-[ext_resource type="Resource" path="res://resources/liquids/acid.tres" id="l_acid"]
 
 [sub_resource type="Resource" id="Resource_4"]
 script = ExtResource("3_tower_perk")
@@ -232,7 +232,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("Resource_43")])
 [sub_resource type="Resource" id="StrongStat"]
 script = ExtResource("2_stat_change")
 property = &"burn_dps"
-op = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="Strong"]
@@ -352,7 +351,6 @@ changes = Array[ExtResource("2_stat_change")]([SubResource("DissolveStat")])
 script = ExtResource("2_stat_change")
 property = &"extra_reach"
 op = 1
-amount = 1.0
 
 [sub_resource type="Resource" id="Fountain"]
 script = ExtResource("3_tower_perk")

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bv42tv0udu124" path="res://scripts/systems/rewards/reward_pool.gd" id="1_pool"]
 [ext_resource type="Script" uid="uid://bqgu42j0xbkqc" path="res://scripts/systems/settlements/building.gd" id="2_building"]
 [ext_resource type="Script" uid="uid://cwthit2b6wuu1" path="res://scripts/systems/settlements/capital_supply.gd" id="3_supply"]
+[ext_resource type="Script" uid="uid://das416osf6pcr" path="res://scripts/systems/waves/wave_group.gd" id="16_b7iem"]
 [ext_resource type="Resource" path="res://resources/buildings/bellows_house.tres" id="b_bellows_house"]
 [ext_resource type="Resource" path="res://resources/buildings/chain_maker.tres" id="b_chain_maker"]
 [ext_resource type="Resource" path="res://resources/buildings/copper_works.tres" id="b_copper_works"]

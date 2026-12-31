@@ -13,9 +13,9 @@
 [ext_resource type="Resource" path="res://resources/buildings/signal_fire.tres" id="b_signal_fire"]
 [ext_resource type="Resource" path="res://resources/buildings/trappers_lodge.tres" id="b_trappers_lodge"]
 [ext_resource type="Resource" path="res://resources/buildings/trophy_hall.tres" id="b_trophy_hall"]
-[ext_resource type="PackedScene" path="res://scenes/towns/barracks.tscn" id="landmark"]
-[ext_resource type="Script" path="res://scripts/systems/waves/wave_group.gd" id="group"]
+[ext_resource type="Script" uid="uid://das416osf6pcr" path="res://scripts/systems/waves/wave_group.gd" id="group"]
 [ext_resource type="Resource" path="res://resources/enemies/brute.tres" id="k_brute"]
+[ext_resource type="PackedScene" path="res://scenes/towns/barracks.tscn" id="landmark"]
 
 [sub_resource type="Resource" id="G_brute"]
 script = ExtResource("group")

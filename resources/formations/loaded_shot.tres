@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="FormationRecipe" format=3]
+[gd_resource type="Resource" script_class="FormationRecipe" format=3 uid="uid://be4pkg1a0ccfa"]
 
-[ext_resource type="Script" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
-[ext_resource type="Script" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
+[ext_resource type="Script" uid="uid://dc1nhpkyr8cmo" path="res://scripts/systems/formation_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" uid="uid://dj145naggobga" path="res://scripts/systems/formation_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/combos/loaded_shot.tscn" id="3_combo"]
-[ext_resource type="PackedScene" path="res://scenes/sniper_tower.tscn" id="t_core"]
-[ext_resource type="PackedScene" path="res://scenes/sprayer_tower.tscn" id="t_other"]
+[ext_resource type="PackedScene" uid="uid://bsvtu5agt373e" path="res://scenes/sniper_tower.tscn" id="t_core"]
+[ext_resource type="PackedScene" uid="uid://yhtb1rd7byn3" path="res://scenes/sprayer_tower.tscn" id="t_other"]
 
 [sub_resource type="Resource" id="Slot"]
 script = ExtResource("2_slot")
@@ -17,7 +17,6 @@ display_name = "Loaded shot"
 description = "A sprayer between the legs of a sniper."
 effect_text = "Whoever the sniper hits is covered in the sprayer's liquid, and for longer. Extra reach of the sprayer counts for the sniper. The sprayer no longer bursts by itself."
 core_scene = ExtResource("t_core")
-core_facing = -1
 link_scene = ExtResource("3_combo")
 slots = Array[ExtResource("2_slot")]([SubResource("Slot")])
 min_member_level = 5

@@ -11,6 +11,6 @@ amount = -1.0
 
 [resource]
 script = ExtResource("1_rule")
-changes = Array[ExtResource("2_change")]([SubResource("Resource_reach")])
 description = "Towers in a dense forest (6 or more hexes) see less far: reach -1."
 min_region_size = 6
+changes = Array[ExtResource("2_change")]([SubResource("Resource_reach")])

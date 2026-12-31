@@ -244,8 +244,8 @@ func _draw_tokens() -> void:
 		var kind := road_works.placed[hex].kind
 		_want([&"work", hex], [kind], _make_plain_token.bind(hex, ours, kind.map_icon, 1.0))
 	for exit in road.open_exits():
-		_want([&"spawn", exit.cell, exit.node.deck], [], _make_plain_token.bind(
-				exit.cell, hostile, spawn_icon, 0.95))
+		_want([&"spawn", exit.cell, exit.node.deck, exit.direction], [],
+				_make_spawn_token.bind(exit))
 	if road.has_camp():
 		_want([&"camp", road.camp], [], _make_plain_token.bind(road.camp, ours, camp_icon, site_size))
 
@@ -320,6 +320,12 @@ func _make_landmark_token(landmark: Landmark) -> Token:
 func _make_plain_token(hex: Vector2i, color: Color, icon: Texture2D, size: float) -> Token:
 	var token := _add_token(_tokens, hex, color, icon)
 	token.size = size
+	return token
+
+
+func _make_spawn_token(exit: RoadNetwork.Exit) -> Token:
+	var token := _make_plain_token(exit.cell, hostile, spawn_icon, 0.95)
+	token.global_position = map.global_transform * exit.node.edge(map.grid, exit.direction)
 	return token
 
 
