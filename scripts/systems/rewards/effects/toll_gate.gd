@@ -1,12 +1,9 @@
 class_name TollGate
 extends RewardEffect
-## Every enemy that walks into one of the player's settlements drops some gold
-## there, once per settlement. Roads led through towns pay; fliers don't.
 
 @export var gold: int = 1
 @export var color: Color = Color(1.0, 0.85, 0.35)
 
-## Who has paid where: [enemy instance id, site index].
 var _paid: Dictionary[Array, bool] = {}
 
 
@@ -20,7 +17,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var map := system.road_builder().map
 	var held := system.road_builder().network.captured
-	for enemy in enemies():
+	for enemy in Enemy.all():
 		var index: int = map.site_cells.get(enemy.cell, -1)
 		if index < 0 or enemy.flying or not held.has(index) or map.sites[index].is_capital():
 			continue

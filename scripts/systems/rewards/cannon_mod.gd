@@ -1,6 +1,5 @@
 class_name CannonMod
 extends TowerMod
-## Changes what shells do. A CannonTower looks for these among its mods.
 
 ## Times a shell skips on after landing, to the next road cell the way it was
 ## flying, bursting again each time.

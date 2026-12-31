@@ -1,7 +1,5 @@
 class_name SeaIsland
 extends Control
-## One island on the sea map: its picture, its name and how it stands. Its
-## middle is where the control is placed.
 
 signal pressed
 
@@ -9,7 +7,6 @@ const LOCKED_TINT := Color(0.35, 0.45, 0.55, 0.75)
 const HOVER_TINT := Color(1.12, 1.12, 1.12)
 
 var island: Island
-## Drawn in pixels per unit of the picture's hexes.
 var picture_scale := 2.0
 var is_chosen := false:
 	set(value):
@@ -62,7 +59,6 @@ func _update_tint() -> void:
 			else Color.WHITE
 
 
-## A line of text under the picture, `below` pixels down.
 func _make_label(font_size: int, below: float) -> Label:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", font_size)

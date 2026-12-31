@@ -10,7 +10,6 @@
 [resource]
 script = ExtResource("4_mlgqr")
 display_name = "Rocks"
-region = 3
 ground = 2
 mesh = ExtResource("8_jh32y")
 min_count = 1

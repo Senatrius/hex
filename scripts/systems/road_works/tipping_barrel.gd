@@ -1,7 +1,5 @@
 class_name TippingBarrel
 extends RoadWork
-## A big barrel over the road that a sprayer near it keeps full. It tips over
-## whoever comes first and everyone round them, and covers them at once.
 
 ## Hexes from which a sprayer fills it.
 @export_range(1, 8) var filled_within: int = 4
@@ -30,16 +28,14 @@ func _meet(first: Enemy) -> bool:
 	if _wait > 0.0 or sprayer == null:
 		return false
 	_wait = every
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and not enemy.flying \
+	for enemy in Enemy.all():
+		if not enemy.flying \
 				and enemy.global_position.distance_to(first.global_position) <= spill_cells * cell_length():
 			sprayer.douse(enemy)
 	_tip(sprayer.liquid.color)
 	return true
 
 
-## The nearest sprayer that can fill it, or null.
 func _find_sprayer() -> SprayerTower:
 	var best: SprayerTower = null
 	for tower: Tower in system.tower_builder.towers.values():

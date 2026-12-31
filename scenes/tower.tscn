@@ -20,13 +20,9 @@ script = ExtResource("1_tower")
 display_name = "Arrow tower"
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 25.0
-fire_interval = 1.5
 turret = NodePath("Head")
 muzzle = NodePath("Head")
 levels = ExtResource("lv_levels")
-crit_chance = 0.05
-crit_multiplier = 2.0
 
 [node name="Base" type="MeshInstance3D" parent="." unique_id=1596098447]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -0.1, 0)

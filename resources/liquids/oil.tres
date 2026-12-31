@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_liquid")
 display_name = "Oil"
-state_name = "oily"
 fill_seconds = 0.8
 speed_factor = 0.85
 burn_seconds = 4.0

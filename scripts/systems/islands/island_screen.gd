@@ -1,8 +1,5 @@
 class_name IslandScreen
 extends CanvasLayer
-## Shows an IslandRun: its goals during the game, and how it went once the
-## island is won or the camp falls, with the game paused behind it. Placeholder
-## until there is a proper HUD.
 
 @export var run: IslandRun
 @export var save: IslandSave
@@ -21,7 +18,6 @@ var _continue: Button
 
 
 func _ready() -> void:
-	# The results stand over a paused game.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	run.goals_changed.connect(_refresh)
@@ -35,7 +31,6 @@ func _refresh() -> void:
 	if run.island == null:
 		return
 	if run.island is EndlessIsland:
-		# Only a line to read.
 		_toggle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toggle.text = "Capitals %d/%d   Best wave %d" % [run.wave_spawner.capitals_taken(),
 				run.wave_spawner.capital_count(), _best_wave()]
@@ -51,9 +46,7 @@ func _best_wave() -> int:
 
 
 func _list_goals(box: VBoxContainer) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
+	Ui.clear(box)
 	for goal in run.island.goals:
 		var row := Label.new()
 		var met := run.is_met(goal)
@@ -113,17 +106,15 @@ func _start_over() -> void:
 
 
 func _build_ui() -> void:
-	# Bottom right, the list opening upwards.
 	var corner := VBoxContainer.new()
 	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(corner)
-	_goals = VBoxContainer.new()
+	_goals = Ui.column(corner)
 	_goals.visible = false
 	_goals.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner.add_child(_goals)
 	_toggle = Button.new()
 	_toggle.focus_mode = Control.FOCUS_NONE
 	_toggle.toggle_mode = true
@@ -131,50 +122,19 @@ func _build_ui() -> void:
 	_toggle.toggled.connect(func(on: bool) -> void: _goals.visible = on)
 	corner.add_child(_toggle)
 
-	# Over everything else, and nothing behind it can be clicked.
 	layer = 10
-	_screen = ColorRect.new()
-	(_screen as ColorRect).color = Color(0.0, 0.0, 0.0, 0.55)
-	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column := Ui.window(self, 0.55, 14)
+	_screen = get_child(-1)
 	_screen.visible = false
-	add_child(_screen)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(centre)
-	var panel := PanelContainer.new()
-	centre.add_child(panel)
-	var margin := MarginContainer.new()
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 28)
-	panel.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	margin.add_child(column)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 30)
+	_title = Ui.label(column, "", 30)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_title)
-	_stats = Label.new()
+	_stats = Ui.label(column)
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_stats)
-	_results = VBoxContainer.new()
-	column.add_child(_results)
-	_earned = Label.new()
-	_earned.add_theme_font_size_override("font_size", 20)
+	_results = Ui.column(column)
+	_earned = Ui.label(column, "", 20)
 	_earned.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_earned)
-	var buttons := HBoxContainer.new()
+	var buttons := Ui.row(column, 12)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 12)
-	column.add_child(buttons)
-	_continue = Button.new()
-	_continue.pressed.connect(_set_results_open.bind(false))
-	buttons.add_child(_continue)
-	var again := Button.new()
-	again.text = "Start over"
-	again.pressed.connect(_start_over)
-	buttons.add_child(again)
-	var leave := Button.new()
-	leave.text = "Back to the builder" if run.island is BuiltIsland else "To the sea map"
-	leave.pressed.connect(save.leave)
-	buttons.add_child(leave)
+	_continue = Ui.button(buttons, "", _set_results_open.bind(false))
+	Ui.button(buttons, "Start over", _start_over)
+	Ui.button(buttons, "Back to the builder" if run.island is BuiltIsland else "To the sea map", save.leave)

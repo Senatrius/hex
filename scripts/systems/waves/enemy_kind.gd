@@ -1,9 +1,5 @@
 class_name EnemyKind
 extends Resource
-## A kind of enemy as the wave generator sees it (see WavePlan): its scene
-## (stats, defences and look live on the scene's Enemy root), what it costs
-## out of a wave's threat budget, and how it comes and goes over the waves.
-## One .tres per kind in resources/enemies/.
 
 @export var display_name: String = "Grunt"
 @export var scene: PackedScene
@@ -35,13 +31,10 @@ extends Resource
 @export_range(0.1, 5.0, 0.05) var escort_top_speed: float = 1.0
 
 
-## A stat of the enemy its scene makes (an Enemy property, such as weakness),
-## read from the scene without making one.
 func stat(property: StringName) -> Variant:
 	return stat_of(scene, property)
 
 
-## The same for any enemy scene.
 static func stat_of(packed: PackedScene, property: StringName) -> Variant:
 	var state := packed.get_state()
 	for i in state.get_node_property_count(0):
@@ -54,8 +47,6 @@ static func stat_of(packed: PackedScene, property: StringName) -> Variant:
 	return script.get_property_default_value(property) if script != null else null
 
 
-## "flies, weak to pierce, armour 2" or "" for its defences and gifts, with the
-## numbers of `balance`.
 func defences(balance: GameBalance) -> String:
 	var stat := func(property: StringName) -> Variant: return balance.stat_of(scene, property)
 	var parts: PackedStringArray = []
@@ -84,8 +75,6 @@ func defences(balance: GameBalance) -> String:
 		parts.append("draws the fire of every tower in reach")
 	if stat.call(&"cargo_count") > 0:
 		parts.append("drops %d when killed" % stat.call(&"cargo_count"))
-	if stat.call(&"siege_damage") > 1.0:
-		parts.append("breaks barricades")
 	if stat.call(&"coat_factor") < 1.0:
 		parts.append("hard to glue or freeze")
 	if stat.call(&"cuts_nets"):

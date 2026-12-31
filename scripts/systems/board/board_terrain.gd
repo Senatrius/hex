@@ -1,18 +1,9 @@
 class_name BoardTerrain
 extends RefCounted
-## The board's meshes: a flat top per land hex (six triangles) and a wall down
-## to every lower neighbour (two). Water hexes have no terrain; one sheet
-## covers them all. Colours and detail come from the shaders.
 
-
-## The hexes' terrain, in map space. Walls next to water or the map's edge
-## reach down to `floor_y`. Only reads the grid, so worker threads can build
-## several chunks at once. Surface
-## arrays, or empty when the hexes are all water.
 static func build_chunk(grid: HexGrid, hexes: Array, floor_y: float) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
-	# x unused, y levels below the top; UV2.x the wall's height in levels.
 	var uvs := PackedVector2Array()
 	var uv2s := PackedVector2Array()
 	for hex: Vector2i in hexes:
@@ -54,7 +45,6 @@ static func build_chunk(grid: HexGrid, hexes: Array, floor_y: float) -> Array:
 	return arrays
 
 
-## The sea: one flat sheet under the whole map and `margin` hexes beyond it.
 static func water_mesh(grid: HexGrid, margin: float) -> PlaneMesh:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(grid.origin.x, grid.origin.z) * 2.0 + Vector2.ONE * margin * 2.0 * grid.hex_size

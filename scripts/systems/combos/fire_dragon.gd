@@ -1,10 +1,6 @@
 class_name FireDragon
 extends Node3D
-## A dragon of flame flying low along a road once, burning everyone it passes
-## (see the Dragon combo). Its head is a scene child; its body is copies of
-## `segment` following it, weaving up and down.
 
-## Emitted every frame with where its head is over the road.
 signal passed(point: Vector3)
 
 ## Cells per second.
@@ -26,14 +22,12 @@ signal passed(point: Vector3)
 ## Size, in cells (the head is about one unit long).
 @export var size_cells: float = 0.6
 
-## Set before it enters the tree. The route is in map space.
 var route: Curve3D
 var map_transform := Transform3D.IDENTITY
 var cell_length := 1.0
 var damage := 0.0
 var burn_dps := 0.0
 var burn_seconds := 4.0
-## The tally of what sent it, or null.
 var source: TowerTally
 
 var _flown := 0.0
@@ -73,7 +67,6 @@ func _place() -> void:
 		_put(_body[i], _flown - (i + 1) * segment_gap * cell_length, 1.0 - 0.75 * i / _body.size())
 
 
-## Puts `part` where the dragon was `at` along its way.
 func _put(part: Node3D, at: float, size: float) -> void:
 	part.visible = at >= 0.0 and at <= route.get_baked_length()
 	if not part.visible:
@@ -93,13 +86,8 @@ func _point(at: float) -> Vector3:
 
 
 func _burn() -> void:
-	var here := head.global_position
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or _hit.has(enemy.get_instance_id()):
-			continue
-		var at := enemy.global_position
-		if Vector2(here.x, here.z).distance_to(Vector2(at.x, at.z)) <= radius_cells * cell_length:
+	for enemy in Enemy.near(head.global_position, radius_cells * cell_length):
+		if not _hit.has(enemy.get_instance_id()):
 			_hit[enemy.get_instance_id()] = true
 			enemy.ignite(burn_dps, burn_seconds, true, source)
 			enemy.take_damage(damage, Damage.Type.FIRE, false, source)

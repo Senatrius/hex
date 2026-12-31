@@ -1,39 +1,27 @@
 class_name FormationPanel
 extends CanvasLayer
-## Next to the TowerPanel: what the selected tower can be formed into with those
-## round it, what that does and a button for it. Once formed, how that is doing.
-## Placeholder until there is a proper HUD.
-##
-## Scene setup: a node with this script in the main scene.
 
 @export var tower_builder: TowerBuilder
 @export var formation_system: FormationSystem
 
 const GAP := 8
-## Below the tower buttons, which it would cover.
 const TOP := 160
 const LIVE_SECONDS := 0.25
 
-## Used again rather than built anew, so a button under the mouse stays put.
 var _cards: Array[FormationCard] = []
 var _column: VBoxContainer
 var _live_in := 0.0
 
 
 func _ready() -> void:
-	var screen := MarginContainer.new()
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var screen := Ui.overlay(self)
 	screen.add_theme_constant_override("margin_right",
 			TowerPanel.MARGIN + ceili(TowerPanel.OUTER_WIDTH) + GAP)
 	screen.add_theme_constant_override("margin_top", TOP)
-	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(screen)
-	_column = VBoxContainer.new()
+	_column = Ui.column(screen, GAP)
 	_column.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_column.add_theme_constant_override("separation", GAP)
 	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(_column)
 	tower_builder.refreshed.connect(_refresh)
 	formation_system.changed.connect(_refresh)
 	_refresh()
@@ -48,7 +36,6 @@ func _process(delta: float) -> void:
 				card.refresh_live()
 
 
-## The selected tower's formation, then what else it could be formed into.
 func _refresh() -> void:
 	var shown: Array[Formation] = []
 	var tower := null if tower_builder.is_placing() else tower_builder.selected_tower()

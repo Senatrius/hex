@@ -1,10 +1,8 @@
 class_name EndlessRecords
-## The furthest wave cleared in the endless mode, for each biome and size.
 
 const PATH := "user://endless.save"
 const VERSION := 1
 
-## "biome/size" -> wave.
 static var _best: Dictionary = {}
 static var _loaded := false
 
@@ -14,7 +12,6 @@ static func best_wave(biome: Biome, size: MapSize) -> int:
 	return _best.get(_key(biome, size), 0)
 
 
-## Wave `wave` was cleared on `island`. Returns whether that is a new record.
 static func report(island: EndlessIsland, wave: int) -> bool:
 	if wave <= best_wave(island.biome, island.map_size):
 		return false

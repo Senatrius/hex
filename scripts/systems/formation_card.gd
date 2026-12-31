@@ -1,10 +1,6 @@
 class_name FormationCard
 extends PanelContainer
-## One formation in the FormationPanel: its name, what it does, its numbers, and
-## a button to form it or take it apart. One that stands also shows how charged
-## it is and what it has done.
 
-## The button of `formation` was pressed.
 signal pressed(formation: Formation)
 
 const WIDTH := 260.0
@@ -44,8 +40,8 @@ func _init() -> void:
 		grid.columns = 2
 		grid.add_theme_constant_override("v_separation", 0)
 		box.add_child(grid)
-	_damage = _add_row(_live, "Damage done")
-	_kills = _add_row(_live, "Kills")
+	_damage = Ui.stat(_live, "Damage done")
+	_kills = Ui.stat(_live, "Kills")
 	_charge.max_value = 1.0
 	_charge.show_percentage = false
 	_charge.custom_minimum_size.y = 8.0
@@ -55,7 +51,6 @@ func _init() -> void:
 	box.add_child(_button)
 
 
-## `replaced`: the formations that forming it would break.
 func show_formation(formation: Formation, replaced: Array[Formation]) -> void:
 	_formation = formation
 	var stands := formation.effect != null
@@ -87,7 +82,6 @@ func refresh_live() -> void:
 		_charge.value = (_formation.effect as ChargedCombo).charge
 
 
-## An offer has no effect yet: asks one that never enters the tree.
 static func _facts_of(formation: Formation) -> Array[PackedStringArray]:
 	if formation.effect != null:
 		return formation.effect.facts()
@@ -102,21 +96,6 @@ func _show_facts(facts: Array[PackedStringArray]) -> void:
 	if facts == _facts_shown:
 		return
 	_facts_shown = facts
-	for label in _facts.get_children():
-		_facts.remove_child(label)
-		label.queue_free()
+	Ui.clear(_facts)
 	for fact in facts:
-		_add_row(_facts, fact[0]).text = fact[1]
-
-
-## A line with a name on the left; returns the label on its right.
-static func _add_row(grid: GridContainer, text: String) -> Label:
-	var name_label := Label.new()
-	name_label.text = text
-	name_label.modulate.a = 0.7
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_child(name_label)
-	var value := Label.new()
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	grid.add_child(value)
-	return value
+		Ui.stat(_facts, fact[0]).text = fact[1]

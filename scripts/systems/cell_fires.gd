@@ -1,9 +1,5 @@
 class_name CellFires
 extends RefCounted
-## Burning ground kept per cell: at most one GroundFire on a cell, rekindled
-## rather than doubled when lit again. The fires are children of `parent`.
-## A fire is forgotten the moment it leaves the tree (it frees itself when it
-## burns out), so a burnt-out fire is never looked up after it is freed.
 
 var parent: Node
 var fire_scene: PackedScene
@@ -15,9 +11,6 @@ func _init(p_parent: Node, p_fire_scene: PackedScene) -> void:
 	fire_scene = p_fire_scene
 
 
-## Sets `hex` alight at `at` (global position), or rekindles the fire already
-## there. Returns true if it wasn't burning. `source` is the tally of the tower
-## that lights it, if one does.
 func light(hex: Vector2i, at: Vector3, cell_length: float, seconds: float,
 		damage_per_second: float, source: TowerTally = null) -> bool:
 	var fire := _fire_at(hex)
@@ -40,7 +33,6 @@ func is_burning(hex: Vector2i) -> bool:
 	return _fire_at(hex) != null
 
 
-## Whether any cell is burning.
 func any() -> bool:
 	for hex in _fires:
 		if _fire_at(hex) != null:
@@ -48,7 +40,6 @@ func any() -> bool:
 	return false
 
 
-## The cells burning now.
 func cells() -> Array[Vector2i]:
 	var burning: Array[Vector2i] = []
 	for hex in _fires:
@@ -57,7 +48,6 @@ func cells() -> Array[Vector2i]:
 	return burning
 
 
-## Puts every fire out at once (they stop burning this frame).
 func put_out() -> void:
 	for fire in _fires.values():
 		fire.set_physics_process(false)
@@ -65,7 +55,6 @@ func put_out() -> void:
 	_fires.clear()
 
 
-## The live fire on `hex`, or null.
 func _fire_at(hex: Vector2i) -> GroundFire:
 	var fire: GroundFire = _fires.get(hex)
 	if fire == null or fire.is_queued_for_deletion():

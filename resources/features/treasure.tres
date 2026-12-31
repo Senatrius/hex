@@ -26,4 +26,3 @@ min_count = 1
 max_count = 1
 min_scale = 1.0
 max_scale = 1.0
-spread = 0.1

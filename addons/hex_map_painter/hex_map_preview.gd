@@ -1,14 +1,8 @@
 @tool
 extends Node3D
-## The painter's helpers in the viewport: the brush outline, and optionally a
-## quick look at the map instead of the real terrain: water with the hex grid
-## on it and a plain hex column for every land cell, coloured by level. Lives
-## under the MapGenerator in map space and is never saved.
 
 const WATER_SHADER := preload("water_grid.gdshader")
-## Column width as a part of a full hex, so the grid shows between columns.
 const COLUMN_INSET := 0.9
-## The brush outline floats this far above the columns, as a part of hex_size.
 const BRUSH_LIFT := 0.03
 
 var _map: MapGenerator
@@ -20,13 +14,10 @@ var _brush: MeshInstance3D
 var _brush_material: StandardMaterial3D
 
 
-## `grid` is a plain, unwarped grid of the same data, matching the columns.
-## Without `columns`, only the brush outline is shown, over the real terrain.
 func setup(map: MapGenerator, grid: HexGrid, columns: bool = true) -> void:
 	_map = map
 	_grid = grid
 	_data = map.map_data
-	# Low to high, as the strategy map colours open ground.
 	_level_colors.resize(map.level_count + 1)
 	for level in _level_colors.size():
 		_level_colors[level] = map.board.map_low.lerp(map.board.map_high,
@@ -63,7 +54,6 @@ func setup(map: MapGenerator, grid: HexGrid, columns: bool = true) -> void:
 	add_child(_water_plane())
 
 
-## Redraws the columns of these cells (indices into the map data's levels).
 func update_cells(indices: PackedInt32Array) -> void:
 	if _columns == null:
 		return
@@ -71,7 +61,6 @@ func update_cells(indices: PackedInt32Array) -> void:
 		_update_column(index)
 
 
-## Outlines the cells the brush would paint. Empty hides it.
 func show_brush(hexes: Array[Vector2i]) -> void:
 	if hexes.is_empty():
 		_brush.mesh = null
@@ -94,7 +83,6 @@ func _update_column(index: int) -> void:
 	var row := index / _data.width
 	var level := mini(_data.levels[index], _map.level_count)
 	var hex := HexGrid.offset_to_axial(column, row)
-	# Water cells get no column: scaled to nothing.
 	var height := _grid.level_to_y(level)
 	var basis := Basis.from_scale(Vector3.ONE * (1.0 if level > 0 else 0.0))
 	basis.y *= height
@@ -102,7 +90,6 @@ func _update_column(index: int) -> void:
 	_columns.multimesh.set_instance_color(index, _level_colors[level] if level > 0 else Color.BLACK)
 
 
-## A hex column of the given corner radius, from y 0 to y 1.
 static func _column_mesh(radius: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -110,12 +97,10 @@ static func _column_mesh(radius: float) -> ArrayMesh:
 	for corner in 6:
 		var a := _corner(corner, radius)
 		var b := _corner(corner + 1, radius)
-		# Top: a fan around the centre.
 		tool.set_normal(Vector3.UP)
 		tool.add_vertex(top)
 		tool.add_vertex(a + top)
 		tool.add_vertex(b + top)
-		# Side: a quad facing out.
 		var outward := ((a + b) * 0.5).normalized()
 		tool.set_normal(outward)
 		for vertex: Vector3 in [a, a + top, b + top, a, b + top, b]:
@@ -123,14 +108,12 @@ static func _column_mesh(radius: float) -> ArrayMesh:
 	return tool.commit()
 
 
-## Corner `i` of a hex of `radius`: corners lie along +-X, as in HexGrid.
 static func _corner(i: int, radius: float) -> Vector3:
 	var angle := TAU * i / 6.0
 	return Vector3(cos(angle), 0.0, sin(angle)) * radius
 
 
 func _water_plane() -> MeshInstance3D:
-	# Covers the map's cells with a margin of a few hexes.
 	var bounds := AABB()
 	var first := true
 	for hex: Vector2i in _grid.heights:

@@ -1,6 +1,5 @@
 class_name BoulderMod
 extends TowerMod
-## Changes how boulders roll.
 
 ## How much harder a boulder hits after every enemy it rolls over.
 @export_range(0.0, 1.0, 0.05) var gain: float = 0.0

@@ -1,9 +1,6 @@
 @tool
 class_name SceneryModel
 extends Resource
-## One kind of thing scattered over the map (a pine, a boulder), with cheaper
-## meshes for further away. A HexFeature can mix several. Plain data: the map
-## loads it.
 
 ## The full mesh, for up close.
 @export var mesh: Mesh
@@ -19,7 +16,6 @@ extends Resource
 @export_range(0.0, 10.0, 0.05) var weight: float = 1.0
 
 
-## The mesh for the near level, with surface_materials put on.
 func near_mesh() -> Mesh:
 	if mesh == null or surface_materials.is_empty():
 		return mesh

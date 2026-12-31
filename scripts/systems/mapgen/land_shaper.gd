@@ -1,32 +1,18 @@
 class_name LandShaper
 extends RefCounted
-## The first half of making a map: the lie of the land. Follows the hex map
-## tutorials of Catlike Coding where it can (land that comes up and goes down in
-## chunks, a water cycle for where it is wet), but keeps the ground flat and in
-## clear steps, since roads have to be planned on it.
-##
-## Everything is drawn from `dice`, so the same seed always gives the same map.
 
-## The highest level that isn't mountain: roads and towns go there.
 const VALLEY_TOP := 7
-## How often the water cycle goes round. More changes little.
 const CLIMATE_ROUNDS := 16
 
 var field: HexField
 var recipe: MapRecipe
 var dice := RandomNumberGenerator.new()
 
-## Per cell: its level (0 is water), and what is painted on it, by the Map's
-## region numbers.
 var levels := PackedInt32Array()
 var regions := PackedByteArray()
-## How wet each cell is, 0 to 1.
 var moisture := PackedFloat32Array()
 
-## How many more times each came up than it went down.
 var _mass := PackedInt32Array()
-## How far inside the waters land may come up in each cell is: 1 in the
-## middle, 0 or less where there is always sea.
 var _room := PackedFloat32Array()
 
 
@@ -60,7 +46,6 @@ func land_count() -> int:
 	return field.count - levels.count(0)
 
 
-## Steps to the nearest water from each cell (0 on water).
 func coast_distance() -> PackedFloat32Array:
 	var water := PackedInt32Array()
 	var costs := PackedFloat32Array()
@@ -72,18 +57,14 @@ func coast_distance() -> PackedFloat32Array:
 	return field.ways(water, costs).cost
 
 
-## Noise with its own seed. `size` is about how many hexes a patch of it is
-## across.
 func noise(size: float, octaves := 2) -> FastNoiseLite:
 	var made := FastNoiseLite.new()
 	made.seed = dice.randi() & 0x7fffffff
-	# Cells are 1.73 apart in the field's units.
 	made.frequency = 0.5 / (size * HexGrid.SQRT3)
 	made.fractal_octaves = octaves
 	return made
 
 
-## The value that `share` of `cells` have more than, in `values`.
 static func top_share(values: PackedFloat32Array, cells: PackedInt32Array, share: float) -> float:
 	if cells.is_empty() or share <= 0.0:
 		return INF
@@ -94,7 +75,6 @@ static func top_share(values: PackedFloat32Array, cells: PackedInt32Array, share
 	return sorted[clampi(floori(sorted.size() * (1.0 - share)), 0, sorted.size() - 1)]
 
 
-## An oval turned any way with a wavy edge, so maps don't come out square.
 func _mark_waters() -> void:
 	var waves := noise(11.0)
 	var ragged := noise(6.0)
@@ -105,10 +85,8 @@ func _mark_waters() -> void:
 		var at := field.at[cell]
 		var part := (at / half).rotated(turned)
 		part.y *= slim
-		# Between a circle and a square, to use the corners a little.
 		var out := pow(pow(absf(part.x), 2.6) + pow(absf(part.y), 2.6), 1.0 / 2.6)
 		_room[cell] = 1.0 - out + waves.get_noise_2dv(at) * recipe.wave
-		# Ragged there too, where the map's edge would cut it off straight.
 		var column := cell % field.width
 		@warning_ignore("integer_division")
 		var row := cell / field.width
@@ -118,8 +96,6 @@ func _mark_waters() -> void:
 			_room[cell] = 0.0
 
 
-## Brings chunks of land up out of the sea, and some down again, until there is
-## enough of it.
 func _raise_land() -> void:
 	var starts := _split()
 	var scale := field.count / 4096.0
@@ -145,13 +121,11 @@ func _raise_land() -> void:
 		levels[cell] = 1 if _mass[cell] > 0 and not field.is_border(cell, 1) else 0
 
 
-## Where chunks may start: one place, or several with sea between them.
 func _split() -> Array[PackedInt32Array]:
 	var roll := dice.randf() * (recipe.one_land + recipe.two_lands + recipe.isles)
 	var parts := 1
 	if roll >= recipe.one_land:
 		parts = 2 if roll < recipe.one_land + recipe.two_lands else dice.randi_range(3, 5)
-	# Directions from the middle, an even part of a turn from each other.
 	var turned := dice.randf() * TAU
 	var starts: Array[PackedInt32Array] = []
 	for part in parts:
@@ -164,7 +138,6 @@ func _split() -> Array[PackedInt32Array]:
 			starts[0].append(cell)
 			continue
 		var part := floori(fposmod(field.at[cell].angle() - turned, TAU) / TAU * parts) % parts
-		# Far enough from the lines between the parts.
 		var own := turned + (part + 0.5) * TAU / parts
 		var out := field.at[cell].rotated(-own)
 		var half := PI / parts
@@ -174,7 +147,6 @@ func _split() -> Array[PackedInt32Array]:
 	return starts.filter(func(place: PackedInt32Array) -> bool: return not place.is_empty())
 
 
-## `size` cells round `start`, nearest first, some a little late.
 func _chunk(start: int, size: int) -> PackedInt32Array:
 	var cells := PackedInt32Array()
 	var seen: Dictionary[int, bool] = {start: true}
@@ -199,7 +171,6 @@ func _chunk(start: int, size: int) -> PackedInt32Array:
 	return cells
 
 
-## Tiny rocks in the sea go, and so do puddles.
 func _drop_specks() -> void:
 	for wet: bool in [false, true]:
 		var mask := PackedByteArray()
@@ -212,7 +183,6 @@ func _drop_specks() -> void:
 					levels[cell] = 1 if wet else 0
 
 
-## Gently rolling ground with plateaus where most land came up.
 func _lay_ground() -> void:
 	var rolling := noise(9.0)
 	var bluffs := noise(12.0)
@@ -238,8 +208,6 @@ func _lay_ground() -> void:
 			levels[cell] = mini(levels[cell] + 3, VALLEY_TOP)
 
 
-## Mountain ridges: the creases of a noise that is itself bent by another, so
-## they wander.
 func _raise_ridges() -> void:
 	if recipe.ridges <= 0.0:
 		return
@@ -269,7 +237,6 @@ func _raise_ridges() -> void:
 					VALLEY_TOP + 1, recipe.ridge_top)
 
 
-## Cones with a crater. Returns the craters' middles.
 func _raise_volcanoes() -> PackedInt32Array:
 	var craters := PackedInt32Array()
 	if recipe.volcanoes == 0:
@@ -282,7 +249,6 @@ func _raise_volcanoes() -> PackedInt32Array:
 	for tries in 60:
 		if craters.size() >= wanted or spots.is_empty():
 			break
-		# The furthest inland of a few.
 		var best: int = spots[dice.randi() % spots.size()]
 		for i in 6:
 			var other: int = spots[dice.randi() % spots.size()]
@@ -295,7 +261,6 @@ func _raise_volcanoes() -> PackedInt32Array:
 		for cell in field.count:
 			var steps := field.distance(cell, crater)
 			var away := field.at[cell].distance_to(field.at[crater])
-			# Folds in its sides, none at the rim.
 			away *= 1.0 + folds.get_noise_2dv(field.at[cell]) * clampf((steps - 2) * 0.2, 0.0, 0.7)
 			if away > radius or levels[cell] == 0:
 				continue
@@ -310,7 +275,6 @@ func _raise_volcanoes() -> PackedInt32Array:
 	return craters
 
 
-## Single hexes sticking out of or into a cliff join what is round them.
 func _smooth_cliffs() -> void:
 	for turn in 2:
 		var before := levels.duplicate()
@@ -359,9 +323,6 @@ func _lower_banks(cell: int) -> void:
 			levels[other] = 2
 
 
-## Water rises from the sea into clouds, drifts with the wind, and rains down,
-## most of all where high ground is in the way; then it seeps downhill. What
-## stays on the ground is how wet a cell is.
 func _run_climate() -> void:
 	var wind := dice.randi() % 6
 	var clouds := PackedFloat32Array()
@@ -386,7 +347,6 @@ func _run_climate() -> void:
 			var rain := cloud * 0.25
 			cloud -= rain
 			wet += rain
-			# High ground can't hold as much cloud over it.
 			var most := 1.0 - level / 24.0
 			if cloud > most:
 				wet += cloud - most
@@ -413,9 +373,6 @@ func _run_climate() -> void:
 		moisture = next_wet
 
 
-## Every river has one of a few mouths, and follows the easiest way there through
-## the land: so they are long, and join up on the way. They start where it is
-## high and wet, inland.
 func _carve_rivers() -> void:
 	var land := land_count()
 	var left := roundi(recipe.rivers * land)
@@ -437,7 +394,6 @@ func _carve_rivers() -> void:
 				+ maxf(6.0 - coast[cell], 0.0) * 1.5
 	var mouths := _pick_mouths(shores, maxi(roundi(left / 45.0), 1))
 	var down := field.ways(mouths, costs)
-	# Rivers carved so far, and how many run through each cell.
 	var flow: Dictionary[int, int] = {}
 	var paths: Array[PackedInt32Array] = []
 	for tries in 200:
@@ -473,7 +429,6 @@ func _carve_rivers() -> void:
 		for i in path.size():
 			levels[path[i]] = 0
 			_lower_banks(path[i])
-			# Wider where rivers have joined, and before the sea.
 			if flow[path[i]] >= 2 or (path.size() > 18 and i > path.size() * 0.75):
 				var side := field.near[path[i] * 6 + 1]
 				if side != HexField.NONE and levels[side] <= VALLEY_TOP and not flow.has(side):
@@ -490,7 +445,6 @@ func _carve_rivers() -> void:
 					levels[side] = 1
 
 
-## `count` of `shores`, each the furthest from the ones before of a few tried.
 func _pick_mouths(shores: PackedInt32Array, count: int) -> PackedInt32Array:
 	var mouths := PackedInt32Array()
 	while mouths.size() < count and not shores.is_empty():
@@ -515,8 +469,6 @@ func _is_near(cell: int, cells: Dictionary[int, int], reach: int) -> bool:
 	return false
 
 
-## Streams from `crater` to the sea, always lower than the ground they run
-## through, with places where they have cooled and can be crossed.
 func _pour_lava(crater: int) -> void:
 	var rough := noise(3.0, 2)
 	var costs := PackedFloat32Array()
@@ -526,13 +478,11 @@ func _pour_lava(crater: int) -> void:
 		if levels[cell] == 0:
 			sea.append(cell)
 		costs[cell] = 1.0 + (rough.get_noise_2dv(field.at[cell]) + 0.6) * 5.0
-		# Out over the rim, not back in.
 		if field.distance(cell, crater) <= 2:
 			costs[cell] = -1.0
 	var down := field.ways(sea, costs)
 	var turned := dice.randf() * TAU
 	for stream in recipe.streams:
-		# From the rim, each on its own side.
 		var ahead := Vector2.from_angle(turned + TAU * stream / recipe.streams)
 		var start := crater
 		for cell in field.disc(crater, 3):

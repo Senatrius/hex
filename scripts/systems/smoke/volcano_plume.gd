@@ -1,6 +1,5 @@
 class_name VolcanoPlume
 extends Node3D
-## The smoke and glow over the crater, and the eruption. Only looks.
 
 ## Always there.
 @export var column: CPUParticles3D

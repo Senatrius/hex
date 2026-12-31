@@ -1,8 +1,5 @@
 class_name GreatBombard
 extends ChargedCombo
-## A roller with three cannons behind it in a diamond: together they load a
-## huge boulder and shoot it far up the road, where most enemies are. It
-## leaves a crater, then rolls back down the road through everyone else.
 
 ## The boulder in the air (a scene with a GreatBoulder root) and on the road
 ## (one with a RollingBoulder root).
@@ -60,7 +57,6 @@ func targets() -> Array[Enemy]:
 	return enemies_near(formation.core.road_cell_position(spot), blast_cells, false, flight_seconds)
 
 
-## The road cell to aim at: where most enemies will be when the boulder lands.
 func best_spot() -> RoadNetwork.Cell:
 	return busiest_cell(least_cells, most_cells, blast_cells, false, flight_seconds)
 
@@ -93,7 +89,6 @@ func _on_landed(point: Vector3, spot: RoadNetwork.Cell) -> void:
 	for enemy in enemies_near(point, blast_cells, false):
 		enemy.knock_back(knock_cells)
 		enemy.take_damage(power * landing_seconds, Damage.Type.CRUSH, true, formation.tally)
-	# And back down the road.
 	var core := formation.core
 	var path: Array[RoadNetwork.Cell] = []
 	for cell in core.road.chain_to_camp(spot):

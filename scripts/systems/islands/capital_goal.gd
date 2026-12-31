@@ -1,7 +1,5 @@
 class_name CapitalGoal
 extends IslandGoal
-## Capture the capital, which wins the island.
-
 
 func summary() -> String:
 	return "Capture the capital"

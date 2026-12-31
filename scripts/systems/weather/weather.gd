@@ -1,7 +1,5 @@
 class_name Weather
 extends MultiMeshInstance3D
-## Something falling (or rising) through the air wherever the camera looks:
-## snow, ash. Only looks. Its material is a weather.gdshader.
 
 const GROUP := &"weather"
 
@@ -17,14 +15,12 @@ const GROUP := &"weather"
 var _gust_left := 0.0
 var _share := 0.0
 var _is_stormy := false
-## Seconds it has been falling at its usual speed.
 var _clock := 0.0
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Placed by the shader, so never culled.
 	custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1
@@ -39,12 +35,10 @@ func _ready() -> void:
 	_share = usual
 
 
-## A burst of it, for `seconds`.
 func gust(seconds: float) -> void:
 	_gust_left = maxf(_gust_left, seconds)
 
 
-## As much of it as there is, until it is switched off again.
 func set_storm(on: bool) -> void:
 	_is_stormy = on
 

@@ -1,6 +1,5 @@
 class_name FastGoal
 extends IslandGoal
-## Win early.
 
 @export_range(1, 200) var by_wave: int = 25
 

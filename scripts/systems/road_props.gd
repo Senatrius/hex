@@ -1,27 +1,15 @@
 class_name RoadProps
 extends RefCounted
-## Lays roadside props (RoadProp, listed on each region's RoadStyle) along the
-## road's path. Where a prop goes depends only on the map position and the
-## cell, so laying or tearing back road never shuffles props on the rest of
-## it. Props stay inside their own road cell (towers can't stand there) and
-## off ground that drops away from the road.
 
-## How far (a part of hex_size) the ground beside the road may be above or
-## below it for a prop to stand there.
 const MAX_STEP := 0.12
 const NOISE_SAMPLES := 2048
 
 
-## A Node3D of MultiMeshes (one per mesh) with every prop along the road.
-## `cells` from RoadMesh.cell_paths(); `style_of`
-## gives each hex its RoadStyle; `allowed` says if a hex may have props at all
-## (`func(spot: RoadSpot) -> bool`); `scale` is the road mesh's scale, which
-## props share. Map space.
-static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style_of: Callable,
+static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style: RoadStyle,
 		allowed: Callable, scale: float) -> Node3D:
-	var placed := {}  # [mesh, cast_shadows, material] -> Array[Transform3D]
-	var posts := {}  # [mesh, cast_shadows, material] -> {snapped position: Transform3D}
-	var thresholds := {}  # RoadProp -> noise value below which it's there
+	var placed := {}
+	var posts := {}
+	var thresholds := {}
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = 4711
@@ -30,21 +18,15 @@ static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style_of: Cal
 		road_hexes[entry.spot.hex] = true
 	for entry: RoadMesh.CellPaths in cells:
 		var spot := entry.spot
-		# Plain road only: one way through, not the camp, not a deck.
 		if entry.from == null or entry.paths.size() != 1 or spot.deck:
 			continue
 		if not allowed.call(spot):
-			continue
-		var style := style_of.call(spot.hex) as RoadStyle
-		if style == null or style.props.is_empty():
 			continue
 		var path: Array = _road_stretch(entry.paths[0])
 		if path.size() < 3:
 			continue
 		for prop_index in style.props.size():
 			var prop: RoadProp = style.props[prop_index]
-			if prop == null or prop.meshes.is_empty():
-				continue
 			if not thresholds.has(prop):
 				thresholds[prop] = _threshold(noise, prop)
 			for side: int in [1, -1]:
@@ -81,8 +63,6 @@ static func build(grid: HexGrid, cells: Array[RoadMesh.CellPaths], style_of: Cal
 	return holder
 
 
-## The part of a piece's path that is plain road (no ladder or bridge), as
-## points, the longest such run.
 static func _road_stretch(path: Array) -> Array:
 	var best: Array = []
 	var run: Array = []
@@ -96,8 +76,6 @@ static func _road_stretch(path: Array) -> Array:
 	return run if run.size() > best.size() else best
 
 
-## The noise value under which `prop.chance` of the roadside has the prop
-## (simplex noise isn't spread evenly, so this is measured).
 static func _threshold(noise: FastNoiseLite, prop: RoadProp) -> float:
 	if prop.chance <= 0.0:
 		return -INF
@@ -111,23 +89,16 @@ static func _threshold(noise: FastNoiseLite, prop: RoadProp) -> float:
 	return values[int(prop.chance * (NOISE_SAMPLES - 1))]
 
 
-## Whether `side` of the road on `hex` has `prop`.
 static func _is_there(grid: HexGrid, noise: FastNoiseLite, prop: RoadProp, prop_index: int,
 		threshold: float, hex: Vector2i, side: int) -> bool:
 	var centre := grid.axial_to_world(hex) / (grid.hex_size * prop.clump_size)
 	var shift := 97.0 * (prop_index + 1)
 	var value := noise.get_noise_2d(centre.x + shift, centre.z)
-	if prop.sides == RoadProp.Sides.ONE:
-		# Another noise picks the side.
-		var pick := noise.get_noise_2d(centre.x - shift, centre.z + 389.0)
-		return value < threshold and (pick >= 0.0) == (side == 1)
 	if side == -1:
 		value = noise.get_noise_2d(centre.x + shift + 211.0, centre.z + 211.0)
 	return value < threshold
 
 
-## Where `side` (1 or -1) of the road is at path point `i`: `offset` out from
-## the road, on the flat map.
 static func _beside(path: Array, i: int, side: int, offset: float) -> Vector2:
 	var a: Vector3 = path[maxi(i - 1, 0)]
 	var b: Vector3 = path[mini(i + 1, path.size() - 1)]
@@ -136,10 +107,6 @@ static func _beside(path: Array, i: int, side: int, offset: float) -> Vector2:
 	return Vector2(p.x, p.z) + Vector2(-along.y, along.x) * offset * side
 
 
-## Whether a prop may stand at `point` beside `spot`'s road (height `road_y`):
-## nearest to this cell's centre or another road cell's (never where a tower
-## could go), on
-## ground about level with the road. Returns the ground height there, or NAN.
 static func _ground(grid: HexGrid, spot: RoadSpot, point: Vector2, road_y: float,
 		road_hexes: Dictionary) -> float:
 	var nearest := spot.hex
@@ -169,7 +136,7 @@ static func _scatter(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp,
 		var size := scale * rng.randf_range(prop.min_scale, prop.max_scale)
 		var turn := rng.randf() * TAU
 		var y := _ground(grid, spot, point, (path[i] as Vector3).y, road_hexes)
-		if is_nan(y) or mesh == null:
+		if is_nan(y):
 			continue
 		var basis := Basis.IDENTITY
 		if prop.random_turn:
@@ -178,15 +145,10 @@ static func _scatter(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp,
 				Transform3D(basis.scaled(Vector3.ONE * size), Vector3(point.x, y, point.y)))
 
 
-## A fence along `side` of the cell's road: the line beside the road split
-## into whole segments, each a mesh stretched to fit, with posts at the joints
-## (shared with the next cell's fence, so runs join up).
 static func _line(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp, side: int,
 		scale: float, rng: RandomNumberGenerator, road_hexes: Dictionary, placed: Dictionary,
 		posts: Dictionary) -> void:
 	var offset := prop.side_offset * grid.hex_size
-	# The line beside the road, without the loops the inside of a tight bend
-	# would make.
 	var line := PackedVector3Array()
 	var heights := PackedFloat32Array()
 	for i in path.size():
@@ -206,11 +168,10 @@ static func _line(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp, si
 		var step := Vector2(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z).length()
 		lengths.append(lengths[i - 1] + step)
 	var total := lengths[lengths.size() - 1]
-	var unit := _length_along(prop.meshes[0], prop.segment_axis) * scale
+	var unit := prop.meshes[0].get_aabb().size.x * scale
 	if unit <= 0.0 or total <= 0.0:
 		return
 	var count := maxi(roundi(total / unit), 1)
-	# Joints, at the ground beside the road (NAN where nothing may stand).
 	var joints: Array[Vector3] = []
 	var j := 0
 	for n in count + 1:
@@ -227,9 +188,9 @@ static func _line(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp, si
 		var b := joints[n + 1]
 		var mesh: Mesh = prop.meshes[rng.randi() % prop.meshes.size()]
 		var size := scale * rng.randf_range(prop.min_scale, prop.max_scale)
-		if is_nan(a.y) or is_nan(b.y) or mesh == null:
+		if is_nan(a.y) or is_nan(b.y):
 			continue
-		_add(placed, [mesh, prop.cast_shadows, prop.material], _segment(mesh, prop.segment_axis, a, b, size))
+		_add(placed, [mesh, prop.cast_shadows, prop.material], _segment(mesh, a, b, size))
 		if prop.post_mesh != null:
 			for p: Vector3 in [a, b]:
 				var key := [prop.post_mesh, prop.cast_shadows, prop.material]
@@ -239,37 +200,20 @@ static func _line(grid: HexGrid, spot: RoadSpot, path: Array, prop: RoadProp, si
 				posts[key][snapped] = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale), p)
 
 
-## A segment mesh from `a` to `b`: its length axis along the line between
-## them (stretched to fit), upright, `size` across and up.
-static func _segment(mesh: Mesh, axis: RoadProp.Axis, a: Vector3, b: Vector3,
-		size: float) -> Transform3D:
+static func _segment(mesh: Mesh, a: Vector3, b: Vector3, size: float) -> Transform3D:
 	var along := b - a
 	var length := along.length()
 	var dir := along / length
 	var up := (Vector3.UP - dir * dir.dot(Vector3.UP)).normalized()
 	var aabb := mesh.get_aabb()
-	var stretch := length / _length_along(mesh, axis)
-	var basis: Basis
-	var middle: float
-	if axis == RoadProp.Axis.X:
-		basis = Basis(dir * stretch, up * size, dir.cross(up) * size)
-		middle = aabb.get_center().x
-	else:
-		basis = Basis(up.cross(dir) * size, up * size, dir * stretch)
-		middle = aabb.get_center().z
-	return Transform3D(basis, (a + b) * 0.5 - dir * middle * stretch)
+	var stretch := length / aabb.size.x
+	return Transform3D(Basis(dir * stretch, up * size, dir.cross(up) * size),
+			(a + b) * 0.5 - dir * aabb.get_center().x * stretch)
 
 
 static func _centre(grid: HexGrid, hex: Vector2i) -> Vector2:
 	var centre := grid.axial_to_world(hex)
 	return Vector2(centre.x, centre.z)
-
-
-static func _length_along(mesh: Mesh, axis: RoadProp.Axis) -> float:
-	if mesh == null:
-		return 0.0
-	var size := mesh.get_aabb().size
-	return size.x if axis == RoadProp.Axis.X else size.z
 
 
 static func _add(placed: Dictionary, key: Array, transform: Transform3D) -> void:

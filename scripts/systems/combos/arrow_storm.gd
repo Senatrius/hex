@@ -1,10 +1,6 @@
 class_name ArrowStorm
 extends Node3D
-## A cloud of arrows going up from several places and coming down over a round
-## stretch of ground, under a growing shadow. The arrows stay stuck in the
-## ground for a moment.
 
-## Now everyone under it is hit, `hits` times in all.
 signal hit(point: Vector3)
 
 @export var arrows: MultiMeshInstance3D
@@ -17,7 +13,6 @@ signal hit(point: Vector3)
 @export var arrow_cells: float = 0.5
 @export var stuck_seconds: float = 2.0
 
-## Set before it enters the tree (global space).
 var from: Array[Vector3] = []
 var to := Vector3.ZERO
 var cell_length := 1.0
@@ -39,7 +34,6 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	for i in count:
 		_starts.append(from[i % from.size()] + Vector3(randfn(0.0, 0.04), 0.0, randfn(0.0, 0.04)) * cell_length)
-		# Even over the disc.
 		var out := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius_cells * cell_length
 		_ends.append(to + Vector3(out.x, 0.0, out.y))
 		_delays.append(rain_seconds * i / count)

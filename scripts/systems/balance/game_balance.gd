@@ -1,11 +1,5 @@
 class_name GameBalance
 extends Resource
-## All the numbers a game is balanced with, in one file: gold, prices, towers,
-## enemies, how waves get harder, and the difficulties to choose from.
-##
-## Islands use PATH; one with a file of its own (Island.balance) uses that.
-## Everything here counts over what the scenes say. Which enemies come when,
-## and how tough one island is next to the others, is in its WaveProfile.
 
 const PATH := "res://resources/balance/default.tres"
 const NORMAL := &"normal"
@@ -71,12 +65,10 @@ const NORMAL := &"normal"
 var _by_scene: Dictionary[PackedScene, UnitBalance] = {}
 
 
-## The one islands use unless they have their own.
 static func usual() -> GameBalance:
 	return load(PATH)
 
 
-## The difficulty with that id; Normal if there is none.
 func difficulty(id: StringName) -> Difficulty:
 	var normal: Difficulty = null
 	for each in difficulties:
@@ -87,7 +79,6 @@ func difficulty(id: StringName) -> Difficulty:
 	return normal if normal != null else Difficulty.new()
 
 
-## A copy of `scene` with its numbers from here.
 func make(scene: PackedScene) -> Node:
 	var node := scene.instantiate()
 	var unit := _unit(scene)
@@ -96,7 +87,6 @@ func make(scene: PackedScene) -> Node:
 	return node
 
 
-## The number `property` that copies of `scene` get.
 func stat_of(scene: PackedScene, property: StringName) -> Variant:
 	var unit := _unit(scene)
 	if unit != null:
@@ -106,7 +96,6 @@ func stat_of(scene: PackedScene, property: StringName) -> Variant:
 	return EnemyKind.stat_of(scene, property)
 
 
-## Gold after every wave for a site with `feature`.
 func income_of(feature: HexFeature) -> int:
 	if feature.reward == 0:
 		return 0

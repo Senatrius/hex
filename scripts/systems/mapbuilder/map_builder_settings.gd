@@ -1,6 +1,5 @@
 class_name MapBuilderSettings
 extends Resource
-## What the map builder offers.
 
 const PATH := "res://resources/map_builder/settings.tres"
 
@@ -18,7 +17,6 @@ static func current() -> MapBuilderSettings:
 	return load(PATH)
 
 
-## The land with that id; the first if there is none.
 func land(id: StringName) -> Biome:
 	for each in lands:
 		if each.id == id:
@@ -26,7 +24,6 @@ func land(id: StringName) -> Biome:
 	return lands[0]
 
 
-## The land `island` is.
 func land_of(island: Island) -> Biome:
 	for each in lands:
 		if each.look == island.look:

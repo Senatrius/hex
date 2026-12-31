@@ -1,32 +1,13 @@
 @tool
 class_name HexFeature
 extends Resource
-## Something scattered over the hexes it is painted on: trees for a forest,
-## boulders for rocks. MapGenerator places the items; where they go depends only
-## on the hex and the item's number, so repainting the map elsewhere never
-## shuffles them.
 
-## A feature can also make its hexes a site the road can connect to.
 enum Site {
 	NONE,
 	SETTLEMENT,
-	## Every hex of it is a landmark of its own, which the road runs past
-	## instead of into (see LandmarkSystem). `mesh` only marks it in the editor.
 	LANDMARK
 }
 
-enum Region {
-	NONE,
-	FOREST,
-	GRASSLAND,
-	ROCKFIELD,
-	MOUNTAINS,
-	WETLAND,
-	DESERT,
-	TUNDRA
-}
-
-## What the board's ground looks like under a feature or region.
 enum Ground {
 	GRASS,
 	FOREST,
@@ -38,18 +19,14 @@ enum Ground {
 	LAVA
 }
 
-## How the board places `models`.
 enum Layout {
-	## Spread over the whole region.
 	SCATTER,
-	## In rows along the edges where its ground ends (hedges).
 	EDGES = 2
 }
 
 @export var display_name: String = "Feature"
 
 @export var site: Site = Site.NONE
-@export var region: Region = Region.NONE
 ## The ground on its hexes.
 @export var ground: Ground = Ground.GRASS
 ## Nothing can be built on it: no road, no tower. Only a bridge gets over it (lava).
@@ -67,25 +44,21 @@ enum Layout {
 ## early it is besieged.
 @export_range(0, 100) var garrison_wave: int = 0
 @export var capital: bool = false
-## The item, for a feature with a single simple one. Regions can use `models`
-## instead.
+## Marks a landmark in the editor.
 @export var mesh: Mesh
 @export_range(0, 64) var min_count: int = 3
 @export_range(0, 64) var max_count: int = 6
 @export var min_scale: float = 0.8
 @export var max_scale: float = 1.2
 @export var random_turn: bool = true
-@export_range(0.1, 1.0) var spread: float = 0.85
 @export_range(0.0, 0.5) var color_variation: float = 0.15
 
-## What the region does to towers and enemies in it (see RegionEffects).
+## What the region does to towers in it (see RegionEffects).
 @export var rules: Array[RegionRule] = []
-## How roads look in this region (see RoadStyle). None: RoadBuilder's.
-@export var road_style: RoadStyle
 
 @export_group("Region scatter")
 ## What grows in the region: several kinds mixed, each with cheaper meshes for
-## further away (see SceneryModel). Used instead of `mesh` when not empty.
+## further away (see SceneryModel).
 @export var models: Array[SceneryModel] = []
 @export var layout: Layout = Layout.SCATTER
 ## EDGES: gap between two in a row, as a part of hex_size.
@@ -119,7 +92,6 @@ enum Layout {
 @export_group("")
 
 
-## What to place: `models`, or `mesh` as a model of its own.
 func scenery_models() -> Array[SceneryModel]:
 	if town != null:
 		return town.models()

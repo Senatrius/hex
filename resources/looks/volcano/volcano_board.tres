@@ -1,30 +1,28 @@
-[gd_resource type="Resource" script_class="BoardStyle" format=3]
+[gd_resource type="Resource" script_class="BoardStyle" format=3 uid="uid://dkmscgivypyof"]
 
-[ext_resource type="Texture2D" path="res://assets/images/board/dirt.png" id="1_ush5t"]
-[ext_resource type="Texture2D" path="res://assets/images/board/field.png" id="2_kmn3h"]
-[ext_resource type="Texture2D" path="res://assets/images/board/grass.png" id="3_2vm7f"]
-[ext_resource type="Texture2D" path="res://assets/images/board/rock.png" id="4_u6v7i"]
-[ext_resource type="Script" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
-[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="9_noise"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/forest.svg" id="10_forest"]
-[ext_resource type="Texture2D" path="res://assets/icons/map/rock.svg" id="11_rock"]
+[ext_resource type="Texture2D" uid="uid://b7f47em0pukdc" path="res://assets/images/board/dirt.png" id="1_ush5t"]
+[ext_resource type="Texture2D" uid="uid://41h1upxsv1si" path="res://assets/images/board/field.png" id="2_kmn3h"]
+[ext_resource type="Texture2D" uid="uid://bplv8xtjvd3rc" path="res://assets/images/board/rock.png" id="4_u6v7i"]
+[ext_resource type="Texture2D" uid="uid://cyt2182a8u7dg" path="res://assets/images/board/grass_06_roughness_1k.png" id="4_w1qd4"]
+[ext_resource type="Script" uid="uid://bj67wyywtpt3a" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
+[ext_resource type="Texture2D" uid="uid://1dqdm5ewi5po" path="res://assets/images/board/noise.png" id="9_noise"]
+[ext_resource type="Texture2D" uid="uid://b1as351rfe83v" path="res://assets/icons/map/forest.svg" id="10_forest"]
+[ext_resource type="Texture2D" uid="uid://c44rb07lpoorq" path="res://assets/icons/map/rock.svg" id="11_rock"]
 
 [resource]
 script = ExtResource("5_xapco")
-grass_tex = ExtResource("3_2vm7f")
+grass_tex = ExtResource("4_w1qd4")
 dirt_tex = ExtResource("1_ush5t")
 rock_tex = ExtResource("4_u6v7i")
 field_tex = ExtResource("2_kmn3h")
 noise_tex = ExtResource("9_noise")
-forest_icon = ExtResource("10_forest")
-rock_icon = ExtResource("11_rock")
 texture_strength = 0.7
-grass_a = Color(0.33, 0.30, 0.30, 1)
+grass_a = Color(0.33, 0.3, 0.3, 1)
 grass_b = Color(0.43, 0.39, 0.37, 1)
-grass_high = Color(0.37, 0.31, 0.30, 1)
+grass_high = Color(0.37, 0.31, 0.3, 1)
 forest_floor = Color(0.24, 0.21, 0.22, 1)
 dirt = Color(0.46, 0.38, 0.33, 1)
-rock = Color(0.30, 0.28, 0.30, 1)
+rock = Color(0.3, 0.28, 0.3, 1)
 field = Color(0.55, 0.47, 0.34, 1)
 sand = Color(0.24, 0.22, 0.24, 1)
 earth_side = Color(0.33, 0.26, 0.24, 1)
@@ -33,15 +31,16 @@ line_strength = 0.42
 edge_light = 0.35
 contact_shade = 0.45
 deep = Color(0.06, 0.12, 0.16, 1)
-mid = Color(0.10, 0.20, 0.24, 1)
+mid = Color(0.1, 0.2, 0.24, 1)
 shallow = Color(0.27, 0.38, 0.38, 1)
-foam = Color(0.70, 0.72, 0.70, 1)
-map_low = Color(0.60, 0.55, 0.52, 1)
-map_high = Color(0.48, 0.41, 0.40, 1)
+foam = Color(0.7, 0.72, 0.7, 1)
+map_low = Color(0.6, 0.55, 0.52, 1)
+map_high = Color(0.48, 0.41, 0.4, 1)
 map_forest = Color(0.42, 0.38, 0.38, 1)
-map_rock = Color(0.40, 0.37, 0.39, 1)
-map_town = Color(0.80, 0.68, 0.52, 1)
+map_rock = Color(0.4, 0.37, 0.39, 1)
 map_field = Color(0.72, 0.62, 0.44, 1)
-map_line = Color(0.14, 0.10, 0.11, 1)
+map_line = Color(0.14, 0.1, 0.11, 1)
 map_sea = Color(0.28, 0.38, 0.43, 1)
 map_shallow = Color(0.44, 0.52, 0.53, 1)
+forest_icon = ExtResource("10_forest")
+rock_icon = ExtResource("11_rock")

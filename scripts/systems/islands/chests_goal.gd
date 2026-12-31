@@ -1,6 +1,5 @@
 class_name ChestsGoal
 extends IslandGoal
-## Open treasure chests.
 
 ## How many. 0: every one on the island.
 @export_range(0, 50) var count: int = 0

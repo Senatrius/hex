@@ -1,14 +1,11 @@
 class_name LookoutPoint
 extends Node3D
-## Someone who points out enemies to snipers: every sniper on the island can
-## shoot into the cells it watches, whatever its own reach.
 
 const GROUP := &"lookout_points"
 
 ## Hexes round its own it watches.
 @export_range(0, 4) var watches_within: int = 1
 
-## The hex it stands on; nothing is watched without one.
 var hex := HexGrid.NO_HEX:
 	set(value):
 		if hex == value:

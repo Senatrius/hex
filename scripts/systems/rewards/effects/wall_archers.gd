@@ -1,8 +1,5 @@
 class_name WallArchers
 extends RewardEffect
-## Archers on the walls of every captured settlement, those captured before the
-## reward and after: each settlement shoots at enemies inside it or on a cell
-## next to it, the one furthest along the road first.
 
 @export var damage: float = 3.0
 ## Seconds between volleys, per settlement.
@@ -13,7 +10,6 @@ extends RewardEffect
 @export var wall_height: float = 0.25
 @export var projectile_scene: PackedScene
 
-## Seconds until each captured settlement (by site index) shoots again.
 var _cooldowns: Dictionary[int, float] = {}
 
 
@@ -39,7 +35,6 @@ func _physics_process(delta: float) -> void:
 			_shoot(site, builder.map, targets[i % targets.size()])
 
 
-## The cells a settlement's archers cover: its own and every cell touching it.
 static func covered_cells(site: MapSite, grid: HexGrid) -> Dictionary[Vector2i, bool]:
 	var covered: Dictionary[Vector2i, bool] = {}
 	for hex in site.cells:
@@ -50,12 +45,7 @@ static func covered_cells(site: MapSite, grid: HexGrid) -> Dictionary[Vector2i, 
 
 
 func _targets(site: MapSite, grid: HexGrid) -> Array[Enemy]:
-	var covered := covered_cells(site, grid)
-	var targets: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and covered.has(enemy.cell):
-			targets.append(enemy)
+	var targets := Enemy.on_hexes(covered_cells(site, grid))
 	targets.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.remaining_distance() < b.remaining_distance())
 	return targets

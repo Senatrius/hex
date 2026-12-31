@@ -12,11 +12,8 @@ roughness = 0.7
 
 [node name="Runner" type="Node3D" unique_id=388185749]
 script = ExtResource("1_enemy")
-max_health = 50.0
 climb_speed = 0.39999999999999997
-bounty = 4
 aim_height = 0.3
-momentum_per_cell = 0.12
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1127708337]
 transform = Transform3D(1, 0, 0, 0, 0.94, 0.342, 0, -0.342, 0.94, 0, 0.3, 0.05)

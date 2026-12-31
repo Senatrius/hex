@@ -1,12 +1,7 @@
 class_name Liquid
 extends Resource
-## Something sprayed over enemies (see SprayerTower and Coating): how it
-## changes them while it sticks, and what other towers make of it. One .tres
-## per liquid in resources/liquids/.
 
 @export var display_name: String = "Water"
-## The word for an enemy covered in it ("wet").
-@export var state_name: String = "wet"
 
 @export_group("Coat")
 ## Seconds under the spray until an enemy is covered.
@@ -46,12 +41,10 @@ extends Resource
 ## Drawn round an enemy it has stopped (about one unit wide). Optional.
 @export var stop_mesh: Mesh
 
-## Overlays shared by every enemy, from barely covered to covered.
 const TINT_STEPS := 5
 var _overlays: Array[StandardMaterial3D] = []
 
 
-## The see-through layer over an enemy covered this much (0 to 1).
 func overlay(share: float) -> StandardMaterial3D:
 	if _overlays.is_empty():
 		for step in TINT_STEPS:
@@ -63,7 +56,6 @@ func overlay(share: float) -> StandardMaterial3D:
 	return _overlays[clampi(ceili(share * TINT_STEPS) - 1, 0, TINT_STEPS - 1)]
 
 
-## "slows to 70%, lightning leaps further" and so on, for the player.
 func summary() -> String:
 	var parts: PackedStringArray = []
 	if speed_factor < 1.0:

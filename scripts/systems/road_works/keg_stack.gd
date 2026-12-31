@@ -1,7 +1,5 @@
 class_name KegStack
 extends RoadWork
-## Powder kegs beside the road: a cannon's shell landing near sets them off
-## (see PowderKeg).
 
 @export var keg: PowderKeg
 
@@ -16,5 +14,4 @@ func reset() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Nobody sets it off by walking.
 	pass

@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="SceneryModel" format=3]
+[gd_resource type="Resource" script_class="SceneryModel" format=3 uid="uid://bqmcsrs7q4hjs"]
 
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_ifooj"]
+[ext_resource type="Script" uid="uid://ch4q27nfn23kv" path="res://scripts/systems/board/scenery_lod.gd" id="1_ifooj"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/lod/rock_far.res" id="2_2pck0"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/rock_2_Rock_2.res" id="3_3s24n"]
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_h28ep"]
+[ext_resource type="ArrayMesh" uid="uid://ccuf41kr5lkbp" path="res://assets/meshes/rock_2_Rock_2.res" id="3_3s24n"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="4_h28ep"]
 [ext_resource type="Material" path="res://resources/scenery/rock_material.tres" id="5_mpty5"]
 
 [sub_resource type="Resource" id="Resource_7fyw4"]
@@ -16,4 +16,4 @@ script = ExtResource("4_h28ep")
 mesh = ExtResource("3_3s24n")
 lods = Array[ExtResource("1_ifooj")]([SubResource("Resource_7fyw4")])
 surface_materials = Array[Material]([ExtResource("5_mpty5")])
-tints = Array[Color]([Color(0.50, 0.52, 0.54, 1), Color(0.56, 0.57, 0.58, 1), Color(0.44, 0.46, 0.49, 1)])
+tints = Array[Color]([Color(0.5, 0.52, 0.54, 1), Color(0.56, 0.57, 0.58, 1), Color(0.44, 0.46, 0.49, 1)])

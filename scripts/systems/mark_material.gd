@@ -1,14 +1,8 @@
 class_name MarkMaterial
 extends StandardMaterial3D
-## The look of whatever marks hexes: outlines, reach, the held road piece. Flat
-## and see-through, over the strategy map's road, and it shows through deep
-## snow and smoke (and what they hide), though not through towers or hills.
 
-## What snow and smoke stamp on the screen wherever they can be seen (the same
-## number is in deep_snow.gdshader and ash_smoke.gdshader).
 const COVER_STAMP := 1
 
-## Use this instead of albedo_color, which only changes part of it.
 var color: Color:
 	set(value):
 		color = value
@@ -18,7 +12,6 @@ var color: Color:
 
 func _init(p_color := Color.WHITE) -> void:
 	_flatten(self)
-	# The parts with something in front, where that is snow or smoke.
 	var through := StandardMaterial3D.new()
 	_flatten(through)
 	through.depth_test = BaseMaterial3D.DEPTH_TEST_INVERTED
@@ -30,7 +23,6 @@ func _init(p_color := Color.WHITE) -> void:
 	color = p_color
 
 
-## Has the mesh's vertex colours tint it too.
 func use_vertex_colors(is_srgb := false) -> void:
 	for material: StandardMaterial3D in [self, next_pass]:
 		material.vertex_color_use_as_albedo = true

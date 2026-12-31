@@ -28,12 +28,8 @@ emission = Color(0.2, 0.7, 0.25, 1)
 
 [node name="Healer" type="Node3D" unique_id=102013200]
 script = ExtResource("1_enemy")
-max_health = 35.0
-speed = 0.5
-bounty = 5
 aim_height = 0.36
 weakness = 1
-heal_per_second = 1.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1044701992]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)

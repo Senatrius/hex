@@ -1,7 +1,5 @@
 class_name Cooperage
 extends RewardEffect
-## An enemy that dies with a sprayer's liquid on it bursts: everyone near it
-## gets a good part of a full cover of the same.
 
 ## The dead one must have been covered at least this far.
 @export_range(0.0, 1.0, 0.05) var covered_from: float = 0.3
@@ -13,7 +11,7 @@ extends RewardEffect
 
 func _ready() -> void:
 	system.wave_spawner.enemy_spawned.connect(_watch)
-	for enemy in enemies():
+	for enemy in Enemy.all():
 		_watch(enemy)
 
 
@@ -27,7 +25,7 @@ func _on_died(dead: Enemy) -> void:
 		return
 	var spray := coating.spray
 	var radius := radius_cells * HexGrid.SQRT3 * system.road_builder().map.grid.hex_size
-	for enemy in enemies():
+	for enemy in Enemy.all():
 		if enemy != dead and not enemy.flying \
 				and enemy.global_position.distance_to(dead.global_position) <= radius:
 			enemy.coat(spray, share)

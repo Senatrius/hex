@@ -1,19 +1,12 @@
 class_name HexField
 extends RefCounted
-## A block of hexes as flat arrays, for working out whole maps quickly: cells
-## are numbers, row * width + column, like HexMapData's. Knows each cell's
-## neighbours and where it lies, and measures ways across them.
 
-## No cell: off the map, or none found.
 const NONE := -1
 
 var width: int
 var height: int
 var count: int
-## Six per cell, in the order of HexGrid.DIRECTIONS; NONE off the map.
 var near := PackedInt32Array()
-## Where each cell's middle lies, hexes one unit from middle to corner, with the
-## map's middle at zero.
 var at := PackedVector2Array()
 var hexes: Array[Vector2i] = []
 
@@ -42,7 +35,6 @@ func index(hex: Vector2i) -> int:
 	return spot.y * width + spot.x
 
 
-## The cells next to `cell`, on the map.
 func around(cell: int) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	for k in 6:
@@ -51,7 +43,6 @@ func around(cell: int) -> PackedInt32Array:
 	return found
 
 
-## Every cell on the map at most `reach` steps from `cell`, itself first.
 func disc(cell: int, reach: int) -> PackedInt32Array:
 	var found := PackedInt32Array([cell])
 	for hex in HexGrid.within(hexes[cell], reach):
@@ -65,7 +56,6 @@ func distance(a: int, b: int) -> int:
 	return HexGrid.distance(hexes[a], hexes[b])
 
 
-## The cells from `a` straight to `b`, both included.
 func line(a: int, b: int) -> PackedInt32Array:
 	var cells := PackedInt32Array()
 	for hex in HexGrid.line(hexes[a], hexes[b]):
@@ -73,7 +63,6 @@ func line(a: int, b: int) -> PackedInt32Array:
 	return cells
 
 
-## Whether `cell` is within `border` cells of the edge of the map.
 func is_border(cell: int, border: int) -> bool:
 	var column := cell % width
 	@warning_ignore("integer_division")
@@ -81,8 +70,6 @@ func is_border(cell: int, border: int) -> bool:
 	return column < border or row < border or column >= width - border or row >= height - border
 
 
-## The cheapest ways from `sources` to everywhere. `costs` is what stepping
-## onto each cell costs (in quarters at the finest); below 0 it can't be.
 func ways(sources: PackedInt32Array, costs: PackedFloat32Array) -> Ways:
 	var found := Ways.new(count)
 	var buckets: Array[PackedInt32Array] = [sources.duplicate()]
@@ -90,7 +77,6 @@ func ways(sources: PackedInt32Array, costs: PackedFloat32Array) -> Ways:
 		found.cost[cell] = 0.0
 	var step := 0
 	while step < buckets.size():
-		# Grows while it is gone through only by later buckets.
 		for cell in buckets[step]:
 			if roundi(found.cost[cell] * 4.0) != step:
 				continue
@@ -110,8 +96,6 @@ func ways(sources: PackedInt32Array, costs: PackedFloat32Array) -> Ways:
 	return found
 
 
-## Steps from `sources` to each cell going only over cells that are `open`, with
-## a level less than `cliff` apart from one to the next.
 func walk(sources: PackedInt32Array, open: PackedByteArray, levels: PackedInt32Array, cliff: int) -> Ways:
 	var found := Ways.new(count)
 	var queue := sources.duplicate()
@@ -131,7 +115,6 @@ func walk(sources: PackedInt32Array, open: PackedByteArray, levels: PackedInt32A
 	return found
 
 
-## Groups of touching cells for which `mask` isn't 0, the biggest first.
 func groups(mask: PackedByteArray) -> Array[PackedInt32Array]:
 	var seen := PackedByteArray()
 	seen.resize(count)
@@ -154,11 +137,8 @@ func groups(mask: PackedByteArray) -> Array[PackedInt32Array]:
 	return found
 
 
-## What ways() and walk() find out.
 class Ways:
-	## To each cell; -1 where there is no way.
 	var cost := PackedFloat32Array()
-	## The cell before each on its way; NONE at a source.
 	var back := PackedInt32Array()
 
 	func _init(count: int) -> void:
@@ -170,7 +150,6 @@ class Ways:
 	func reaches(cell: int) -> bool:
 		return cost[cell] >= 0.0
 
-	## From `cell` back to the source it is nearest to, both included.
 	func path(cell: int) -> PackedInt32Array:
 		var cells := PackedInt32Array()
 		while cell != NONE:

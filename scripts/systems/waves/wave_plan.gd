@@ -1,22 +1,8 @@
 class_name WavePlan
 extends RefCounted
-## Makes an island's waves from its WaveProfile, in order, each from a threat
-## budget spent on the kinds coming that wave.
-##
-## Which kinds come has a memory: each kind is on or off. A kind that came
-## last wave comes again with its stickiness (grunts run for stretches, a
-## surprise kind is a one-off); one that didn't starts with its start chance,
-## from its first wave on. At most max_kinds come at once; if none would, the
-## profile's first kind does. Every boss_every-th generated wave also brings the
-## profile's boss, the rest of it a little smaller. Hand-made waves (set pieces) replace generated
-## ones, and the kinds in them count as having come. Everything is seeded per
-## wave from the profile's seed, so the same island always gets the same waves
-## and later waves can be shown ahead.
 
 var profile: WaveProfile
-## Groups of each wave made so far, wave 1 first.
 var _waves: Array = []
-## Kinds that came in the last wave made.
 var _on: Array[EnemyKind] = []
 
 
@@ -24,7 +10,6 @@ func _init(p_profile: WaveProfile) -> void:
 	profile = p_profile
 
 
-## The enemies of wave `wave` (from 1), before the branching extra.
 func wave(number: int) -> Array[WaveGroup]:
 	while _waves.size() < number:
 		_waves.append(_make(_waves.size() + 1))
@@ -33,7 +18,6 @@ func wave(number: int) -> Array[WaveGroup]:
 	return groups
 
 
-## How many enemies wave `number` has, before the branching extra.
 func count(number: int) -> int:
 	var total := 0
 	for group in wave(number):
@@ -75,7 +59,6 @@ func _make(number: int) -> Array[WaveGroup]:
 	var guards := profile.guards(number)
 	if guards > 0:
 		budget = maxf(budget - guards * profile.guard_kind.threat, 0.0)
-	# An equal share of the budget each; what's left buys the cheapest.
 	var share := budget / coming.size()
 	var spent := 0.0
 	var cheapest := coming[0]
@@ -94,7 +77,6 @@ func _make(number: int) -> Array[WaveGroup]:
 			if group.kind == cheapest:
 				group.count += extra
 	if bosses > 0:
-		# Last, behind its escort.
 		groups.append(_group(profile.boss_kind, bosses))
 	if guards > 0:
 		groups.append(_group(profile.guard_kind, guards))

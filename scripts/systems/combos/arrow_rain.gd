@@ -1,8 +1,5 @@
 class_name ArrowRain
 extends ChargedCombo
-## Five arrow towers, two rows deep beside the road: every so often they all
-## shoot straight up, and a stretch of road goes dark under the arrows coming
-## down where most enemies will be. Fliers are hit too.
 
 ## The arrows in the air (a scene with an ArrowStorm root).
 @export var storm_scene: PackedScene
@@ -43,7 +40,6 @@ func facts() -> Array[PackedStringArray]:
 	return rows
 
 
-## The road cell to aim at: where most enemies will be half way through.
 func best_spot() -> RoadNetwork.Cell:
 	return busiest_cell(least_cells, most_cells, radius_cells * 0.8, true, _lead())
 

@@ -1,7 +1,5 @@
 class_name IronPost
 extends RoadWork
-## An iron post beside the road: arrows that hit someone near it glance off and
-## fly on to others. It lends every arrow tower a RicochetMod while it stands.
 
 ## How near it that works, in cells.
 @export var works_within: float = 1.5
@@ -28,7 +26,6 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# The road may have been laid differently since, and moved it.
 	_mod.at = global_position
 
 

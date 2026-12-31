@@ -1,17 +1,8 @@
 class_name MapMaker
 extends RefCounted
-## Makes a whole map from a MapRecipe, a size and a seed: the same three always
-## give the same map. LandShaper makes the land; this makes it a place to play
-## on, as one would by hand: valleys joined by passes, settlements and
-## capitals far apart on flat ground, chests and landmarks between them, and
-## what grows where.
-##
-## It only works on plain data, so it can run on a worker thread.
 
-## A step this high is a cliff: no road goes up it without a ladder.
 const CLIFF := 3
 
-## The Map's features and regions, by the numbers they are painted with.
 const SETTLEMENT := 1
 const CHEST := 2
 const CAPITAL := 3
@@ -24,14 +15,10 @@ const ROCKS := 2
 const DEEP_SNOW := 4
 const LAVA := 5
 
-## Valleys smaller than this are left as they are.
 const SMALLEST_VALLEY := 14
-## Lands cut off by the sea have places on them from this size on.
 const SMALLEST_LAND := 60
-## Lands further than this many hexes of water from the rest have none.
 const WIDEST_STRAIT := 6
 const CAPITAL_CELLS := 12
-## A map that comes out unfit is made again, a bit differently, this often.
 const TRIES := 12
 
 var field: HexField
@@ -43,11 +30,9 @@ var features := PackedByteArray()
 var _moisture: PackedFloat32Array
 var _shaper: LandShaper
 var _dice := RandomNumberGenerator.new()
-## Where roads can come without ladders, on every land big enough.
 var _open := PackedByteArray()
 
 
-## A map of `size` by `size` hexes with `capitals` capitals.
 static func make(recipe: MapRecipe, size: int, capitals: int, map_seed: int) -> HexMapData:
 	var field := HexField.new(size, size)
 	var maker: MapMaker
@@ -62,12 +47,10 @@ func _init(p_field: HexField, p_recipe: MapRecipe, p_seed: int) -> void:
 	field = p_field
 	recipe = p_recipe
 	_shaper = LandShaper.new(field, recipe, p_seed)
-	# Its own dice: changing how the land is made doesn't shuffle the rest.
 	_dice.seed = hash([p_seed, "places"])
 	features.resize(field.count)
 
 
-## Returns whether the map is fit to play on.
 func _run(capitals: int) -> bool:
 	_shaper.shape()
 	levels = _shaper.levels
@@ -98,8 +81,6 @@ func _is_valley(cell: int) -> bool:
 	return levels[cell] > 0 and levels[cell] <= LandShaper.VALLEY_TOP and regions[cell] != LAVA
 
 
-## Valleys a road can go all over without ladders, the biggest first, as each
-## cell's number in that order (-1: in none). Returns how big each is.
 func _find_valleys(into: PackedInt32Array) -> PackedInt32Array:
 	var mask := _valley_mask()
 	var found: Array[PackedInt32Array] = []
@@ -140,14 +121,11 @@ func _valley_mask() -> PackedByteArray:
 	return mask
 
 
-## Cuts a way from every valley and plateau to a bigger one on the same land.
 func _join_valleys() -> void:
 	var left_alone: Dictionary[int, bool] = {}
 	for turn in 40:
 		var valley := PackedInt32Array()
 		var sizes := _find_valleys(valley)
-		# The smallest one that isn't joined yet, so passes add up to a net
-		# rather than all leading to the biggest.
 		var chosen := -1
 		for i in range(sizes.size() - 1, 0, -1):
 			if sizes[i] >= SMALLEST_VALLEY and not left_alone.has(valley.find(i)):
@@ -170,12 +148,9 @@ func _join_valleys() -> void:
 			left_alone[first] = true
 			continue
 		_dig(ways.path(best))
-		# Whatever came of it, not this one again.
 		left_alone[first] = true
 
 
-## What digging through each cell costs, looking for a short way that takes
-## little digging. Not through water or lava.
 func _digging_costs() -> PackedFloat32Array:
 	var costs := PackedFloat32Array()
 	costs.resize(field.count)
@@ -187,9 +162,7 @@ func _digging_costs() -> PackedFloat32Array:
 	return costs
 
 
-## Makes `path`, from one valley to another, one gentle slope two hexes wide.
 func _dig(path: PackedInt32Array) -> void:
-	# Between neighbours there is no room for a slope: it starts further back.
 	while path.size() < 4 + absi(levels[path[0]] - levels[path[-1]]) / 2:
 		var before := path.size()
 		_lengthen(path, true)
@@ -203,7 +176,6 @@ func _dig(path: PackedInt32Array) -> void:
 		levels[path[i]] = level
 		if i == 0 or i == path.size() - 1:
 			continue
-		# One hex beside it goes along.
 		for k in 2:
 			var side := field.near[path[i] * 6 + k]
 			if side != HexField.NONE and levels[side] > 0 and regions[side] != LAVA \
@@ -212,7 +184,6 @@ func _dig(path: PackedInt32Array) -> void:
 				break
 
 
-## Goes one hex on from the end of `path`, away from it, staying on level ground.
 func _lengthen(path: PackedInt32Array, at_start: bool) -> void:
 	var end := path[0] if at_start else path[-1]
 	var other_end := path[-1] if at_start else path[0]
@@ -226,8 +197,6 @@ func _lengthen(path: PackedInt32Array, at_start: bool) -> void:
 			return
 
 
-## More passes where two spots lie close but a long walk apart: ways round
-## make a map worth planning on.
 func _cut_shortcuts() -> void:
 	var wanted := maxi(roundi(field.count / 900.0), 2)
 	for turn in wanted * 3:
@@ -252,8 +221,6 @@ func _cut_shortcuts() -> void:
 			wanted -= 1
 
 
-## The biggest valley, and those big enough that a bridge or ladder reaches
-## from it or from one of the others.
 func _find_open() -> void:
 	_open.resize(field.count)
 	var valley := PackedInt32Array()
@@ -286,11 +253,8 @@ func _find_open() -> void:
 		_open[cell] = 1
 
 
-## Capitals first, as far from each other as they can be, then settlements
-## wherever it is furthest from all others. Returns whether there was room.
 func _place_towns(capitals: int, settlements: int) -> bool:
 	var taken := PackedInt32Array()
-	# Not a town yet, but it keeps the first capital off the middle.
 	var start := _furthest(PackedInt32Array([field.index(HexGrid.offset_to_axial(field.width / 2, field.height / 2))]), 2, 0.4)
 	for i in capitals + settlements:
 		var is_capital := i < capitals
@@ -307,7 +271,6 @@ func _place_towns(capitals: int, settlements: int) -> bool:
 		for k in ground.size():
 			levels[ground[k]] = level
 			regions[ground[k]] = 0
-		# The disc comes middle first, so what is left out lies at its edge.
 		for cell in _by_distance(ground, spot).slice(0, cells):
 			features[cell] = CAPITAL if is_capital else SETTLEMENT
 	return true
@@ -322,8 +285,6 @@ func _by_distance(cells: PackedInt32Array, from: int) -> Array:
 	return sorted
 
 
-## The spot with level ground `reach` round it that is furthest from `others`.
-## `luck` is how much chance has a say, as a part of the distance.
 func _furthest(others: PackedInt32Array, reach: int, luck: float) -> int:
 	var best := HexField.NONE
 	var most := -INF
@@ -344,8 +305,6 @@ func _nearest(cell: int, others: PackedInt32Array) -> int:
 	return least
 
 
-## Whether it is open ground without big steps `reach` round `cell`, with no
-## place on it yet.
 func _is_level(cell: int, reach: int) -> bool:
 	for other in field.disc(cell, reach):
 		if _open[other] == 0 or features[other] != 0 or absi(levels[other] - levels[cell]) > 1:
@@ -353,8 +312,6 @@ func _is_level(cell: int, reach: int) -> bool:
 	return true
 
 
-## Chests and landmarks, taking turns, each where it is furthest from
-## everything so far among a good number of spots, and where it makes sense.
 func _place_finds() -> void:
 	var land := _shaper.land_count()
 	var chests := maxi(roundi(float(land) / recipe.land_per_chest), 2)
@@ -393,7 +350,6 @@ func _place_finds() -> void:
 			taken.append(best)
 
 
-## How well `find` suits `cell`, in hexes of distance it is worth.
 func _fitness(find: int, cell: int) -> float:
 	match find:
 		LOOSE_CLIFF, WATCHTOWER:
@@ -404,7 +360,6 @@ func _fitness(find: int, cell: int) -> float:
 		GROVE:
 			return _moisture[cell] * 6.0
 		TOLL_BOOTH:
-			# In a narrow place.
 			var closed := 0
 			for other in field.disc(cell, 3):
 				closed += 1 - _open[other]
@@ -412,8 +367,6 @@ func _fitness(find: int, cell: int) -> float:
 	return 0.0
 
 
-## Rocks on the mountains and scattered over the valleys, woods where it is
-## wet, deep snow in hollows.
 func _grow_cover() -> void:
 	var patches := _shaper.noise(7.0)
 	var stones := _shaper.noise(4.0)
@@ -453,7 +406,6 @@ func _grow_cover() -> void:
 			regions[cell] = DEEP_SNOW
 		elif wood[cell] > woods_from:
 			regions[cell] = FOREST
-	# Specks look like mistakes.
 	for kind: int in [ROCKS, DEEP_SNOW, FOREST]:
 		var mask := PackedByteArray()
 		mask.resize(field.count)

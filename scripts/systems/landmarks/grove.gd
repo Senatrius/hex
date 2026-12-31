@@ -1,6 +1,5 @@
 class_name Grove
 extends Landmark
-## Every few seconds roots come up and hold a random enemy or two in place.
 
 @export var every: float = 4.0
 @export_range(1, 10) var targets: int = 2
@@ -16,7 +15,6 @@ func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0 or not awake:
 		return
-	# Not those already held: that would do nothing.
 	var free := passing().filter(func(enemy: Enemy) -> bool: return not enemy.is_held())
 	if free.is_empty():
 		return

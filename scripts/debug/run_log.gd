@@ -1,14 +1,5 @@
 class_name RunLog
 extends Node
-## Writes down how a game went, for balancing: which towers stood when and what
-## they did, wave by wave. One JSON file per game in DIR, written again after
-## every wave, so a game given up halfway is in it too. A game that is left and
-## loaded goes on in the same file.
-##
-## Only in debug builds: in a released game this does nothing.
-##
-## Scene setup: a node with this script in the main scene, last in IslandSave's
-## `systems` (it looks up the towers and formations those load).
 
 const DIR := "user://run_logs"
 const VERSION := 1
@@ -22,7 +13,6 @@ const VERSION := 1
 @export var landmark_system: LandmarkSystem
 
 
-## A tower or a combo: `entry` is what goes into the file.
 class Subject:
 	var entry: Dictionary
 	var tally: TowerTally
@@ -63,7 +53,6 @@ func _ready() -> void:
 	settlement_growth.building_built.connect(
 			func(site: MapSite, building: Building, _hex: Vector2i) -> void:
 				_note("built %s in %s" % [building.display_name, _name_of(site)]))
-	# After everyone else has dealt with the end of the wave.
 	wave_spawner.wave_finished.connect(func(wave: int) -> void: _on_wave_finished.call_deferred(wave))
 	run.camp_lost.connect(_on_camp_lost)
 
@@ -76,7 +65,6 @@ static func is_on() -> bool:
 	return OS.is_debug_build()
 
 
-## Shows the player where the files are.
 static func open_folder() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	OS.shell_open(ProjectSettings.globalize_path(DIR))
@@ -117,7 +105,6 @@ func _note(text: String) -> void:
 	_data["events"].append({"wave": wave_spawner.wave, "what": text})
 
 
-## Selling counts as spending less, not as earning.
 func _on_gold_changed(gold: int) -> void:
 	if gold > _gold:
 		_data["gold_earned"] += gold - _gold
@@ -153,7 +140,6 @@ func _on_tower_levelled(tower: Tower) -> void:
 func _on_tower_sold(tower: Tower) -> void:
 	if not _towers.has(tower):
 		return
-	# The refund came in as earned.
 	var refund := tower_builder.refund_for(tower)
 	_data["gold_earned"] -= refund
 	_data["gold_spent"] -= refund
@@ -264,7 +250,6 @@ func load_state(state: Dictionary) -> void:
 	_seconds = state["seconds"]
 	_data = state["data"].duplicate(true)
 	_gold = treasury.gold
-	# What stands now was noted as new while it loaded: back to its own entry.
 	_towers.clear()
 	for entry: Dictionary in _data["towers"]:
 		var tower: Tower = tower_builder.towers.get(_hex_of(entry))

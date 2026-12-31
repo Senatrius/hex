@@ -36,7 +36,6 @@ directional_shadow_max_distance = 420.0
 transform = Transform3D(-0.17057824, -0.72771376, 0.66433114, 0.11039594, 0.65585303, 0.74677277, -0.97914034, 0.20072265, -0.031537615, -9.386517, 17.84935, 0)
 fov = 39.8
 script = ExtResource("3_camera")
-edge_margin = 8
 max_distance = 480.0
 strategy_map = false
 

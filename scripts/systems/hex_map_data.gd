@@ -1,15 +1,8 @@
 @tool
 class_name HexMapData
 extends Resource
-## A hand-made map: the level of every hex, stored by offset coordinates
-## (column and row, like the grid's layout; HexGrid.offset_to_axial converts).
-## Level 0 is water. Each cell can also hold one feature (a forest, rocks...):
-## an index into the MapGenerator's `features` list, plus one, 0 for none.
-## Painted in the editor with the Hex Map Painter plugin.
 
-## Emitted when cells change level, with their indices into `levels`.
 signal cells_changed(indices: PackedInt32Array)
-## Emitted when cells change feature, with their indices into `features`.
 signal features_changed(indices: PackedInt32Array)
 signal regions_changed(indices: PackedInt32Array)
 
@@ -41,7 +34,6 @@ func _init() -> void:
 	features.resize(_width * _height)
 	regions.resize(_width * _height)
 
-## A number that changes with anything painted on the map.
 func fingerprint() -> int:
 	return hash([_width, _height, levels, features, regions])
 
@@ -64,10 +56,7 @@ func get_region(column: int, row: int) -> int:
 		return 0
 	return regions[index_of(column, row)]
 
-## Sets cells' features by index ({index: feature}) and tells listeners which
-## changed.
 func set_features(changes: Dictionary) -> void:
-	# Maps saved before features existed load without any.
 	if features.size() != levels.size():
 		features.resize(levels.size())
 	var changed := PackedInt32Array()
@@ -81,7 +70,6 @@ func set_features(changes: Dictionary) -> void:
 		emit_changed()
 
 func set_regions(changes: Dictionary) -> void:
-	# Maps saved before features existed load without any.
 	if regions.size() != levels.size():
 		regions.resize(levels.size())
 	var changed := PackedInt32Array()
@@ -94,7 +82,6 @@ func set_regions(changes: Dictionary) -> void:
 		regions_changed.emit(changed)
 		emit_changed()
 
-## Sets cells by index ({index: level}) and tells listeners which changed.
 func set_levels(changes: Dictionary) -> void:
 	var changed := PackedInt32Array()
 	for index: int in changes:
@@ -107,40 +94,18 @@ func set_levels(changes: Dictionary) -> void:
 		emit_changed()
 
 
-## Another map painted the same. (duplicate() would share the cells, so painting
-## one would paint both.)
 func copy() -> HexMapData:
 	var other := HexMapData.new()
 	other.become(self)
 	return other
 
 
-## Takes over everything painted on `other`.
 func become(other: HexMapData) -> void:
 	width = other.width
 	height = other.height
 	levels = other.levels.duplicate()
 	features = other.features.duplicate()
 	regions = other.regions.duplicate()
-
-
-## A map sampled from a greyscale image the way heightmaps always were: each
-## cell takes the pixel at its spot, black = 0 (water), white = level_count.
-static func from_image(image: Image, columns: int, rows: int, level_count: int) -> HexMapData:
-	var data := HexMapData.new()
-	data.width = columns
-	data.height = rows
-	var image_width := image.get_width()
-	var image_height := image.get_height()
-	for row in rows:
-		for column in columns:
-			var u := float(column) / float(maxi(columns - 1, 1))
-			var v := float(row) / float(maxi(rows - 1, 1))
-			var pixel := image.get_pixel(roundi(u * float(image_width - 1)),
-					roundi(v * float(image_height - 1)))
-			data.levels[data.index_of(column, row)] = clampi(
-					roundi(pixel.r * level_count), 0, level_count)
-	return data
 
 
 func _resize(new_width: int, new_height: int) -> void:
@@ -157,11 +122,9 @@ func _resize(new_width: int, new_height: int) -> void:
 	emit_changed()
 
 
-## A copy of a per-cell array for a new size, keeping the cells both share.
 func _resized(cells: PackedByteArray, new_width: int, new_height: int) -> PackedByteArray:
 	var resized := PackedByteArray()
 	resized.resize(new_width * new_height)
-	# On load the arrays are still empty here and get filled right after.
 	if cells.size() == _width * _height:
 		for row in mini(_height, new_height):
 			for column in mini(_width, new_width):

@@ -1,7 +1,5 @@
 class_name RoadWorkKind
 extends Resource
-## One kind of road work: a special piece from a chest, put onto road that is
-## already laid (see RoadWorks). One .tres per kind in resources/road_works/.
 
 @export var display_name: String = "Road work"
 ## What it does, for the player.

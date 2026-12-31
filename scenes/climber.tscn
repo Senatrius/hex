@@ -20,10 +20,6 @@ roughness = 0.9
 
 [node name="Climber" type="Node3D"]
 script = ExtResource("1_enemy")
-max_health = 8.0
-speed = 1.2
-climb_speed = 1.0
-bounty = 2
 aim_height = 0.32
 weakness = 2
 

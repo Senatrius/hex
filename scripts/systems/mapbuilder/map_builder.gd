@@ -1,26 +1,12 @@
 class_name MapBuilder
 extends Node3D
-## Where maps are painted in the game: on the real terrain, as any kind of land
-## there is, and tried out at the press of a button. Made for the developer for
-## now, so the sea map only offers it in debug builds; the panels are
-## placeholders. The work is done by MapBrush (painting), MapDraft (files),
-## MapHistory (undo) and MapCheck (what is wrong with a map).
-##
-## Left mouse paints, Ctrl+click picks a hex's level; the camera moves as in
-## the game.
 
-## The map changed, or what can be undone.
 signal changed
-## The map being made is another one, or another kind of land.
 signal map_shown
-## MapCheck has looked again.
 signal checked(problems: Array[MapCheck.Problem])
 
 const PATH := "res://scenes/map_builder.tscn"
-## Seconds without painting before the map is checked again.
 const CHECK_AFTER := 0.5
-## How far beside a landmark still points at it, when clearing (a part of
-## hex_size).
 const LANDMARK_REACH := 0.55
 
 @export var settings: MapBuilderSettings
@@ -35,12 +21,10 @@ const LANDMARK_REACH := 0.55
 @export var brush_lift: float = 0.08
 
 
-## What is being worked on. It stays while a map is tried out.
 class Session:
 	var draft: MapDraft
 	var history := MapHistory.new()
 	var brush := MapBrush.new()
-	## Where the camera was, or empty for over the island.
 	var view: Dictionary = {}
 
 	func _init(p_draft: MapDraft) -> void:
@@ -60,35 +44,27 @@ var history: MapHistory:
 		return _session.history
 var map: MapGenerator
 
-## The map data whose changes the map follows.
 var _watched: HexMapData
-## Only the names on the map and the landmarks' models.
 var _places: Node3D
 var _outline: MeshInstance3D
 var _outline_material: MarkMaterial
 var _hovered := HexGrid.NO_HEX
 var _until_check := -1.0
-## The check on its way on another thread, or null, and that thread's task.
 var _check: MapCheck
 var _check_task := -1
-## The map is being built: nothing can be painted yet.
 var _is_loading := false
-## Counts the times a map was shown, so one that is overtaken stops.
 var _shown := 0
-## The light as the scene has it, for lands without a look of their own.
 var _usual_light: Dictionary = {}
 
 
-## Leaves the current scene for the map builder.
 static func enter(tree: SceneTree) -> void:
 	tree.change_scene_to_file(PATH)
 
 
 func _ready() -> void:
 	_usual_light = {"color": sun.light_color, "energy": sun.light_energy, "sky": sky.environment}
-	_outline = MeshInstance3D.new()
-	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outline_material = HexBand.material()
+	_outline = HexBand.node("Outline")
+	_outline_material = _outline.material_override
 	add_child(_outline)
 	if _session == null:
 		_session = Session.new(MapDraft.create("New map", settings.lands[0].id,
@@ -98,14 +74,12 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# A worker must be waited for before it is forgotten.
 	if _check != null:
 		WorkerThreadPool.wait_for_task_completion(_check_task)
 		_check = null
 
 
 func _notification(what: int) -> void:
-	# The window is being closed (Alt+F4 too).
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_keep()
 
@@ -115,7 +89,6 @@ func _process(delta: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(_check_task)
 		var done := _check
 		_check = null
-		# Painted on meanwhile: the next one has the last word.
 		if _until_check < 0.0:
 			checked.emit(done.problems)
 	if _is_loading or _check != null or _until_check < 0.0 or brush.is_painting():
@@ -126,7 +99,6 @@ func _process(delta: float) -> void:
 		_check_task = WorkerThreadPool.add_task(_check.run)
 
 
-# Before the panels: a stroke may end over one of them.
 func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
@@ -176,7 +148,6 @@ func land() -> Biome:
 	return settings.land(draft.land)
 
 
-## Makes the map another kind of land; what is painted stays.
 func set_land(to: Biome) -> void:
 	if to.id == draft.land:
 		return
@@ -186,8 +157,6 @@ func set_land(to: Biome) -> void:
 	_show_map()
 
 
-## Works on `other` from now on. The one before is saved first. Returns
-## whether that went well.
 func open(other: MapDraft) -> bool:
 	if not _keep():
 		return false
@@ -219,8 +188,6 @@ func _go_back_and_forth(step: Callable) -> void:
 		_on_painted()
 
 
-## Gives the map another width and height. `keep` is what stays in place (see
-## MapResize). Returns how many hexes of land were cut off.
 func resize(width: int, height: int, keep: Vector2i) -> int:
 	_end_stroke()
 	if _is_loading or (width == draft.data.width and height == draft.data.height):
@@ -234,11 +201,8 @@ func resize(width: int, height: int, keep: Vector2i) -> int:
 	return edit.lost_land()
 
 
-## Shows the map again after everything on it moved by `shift` columns and
-## rows, with the camera still over the same land.
 func _show_resized(shift: Vector2i) -> void:
 	var view := camera.save_state()
-	# Maps lie with their middle at zero, so that moves things too.
 	var moved := Vector3(1.5 * shift.y, 0.0, HexGrid.SQRT3 * shift.x) * map.hex_size + map.grid.origin \
 			- HexGrid.origin_of(draft.data.width, draft.data.height, map.hex_size)
 	view["focus"] += map.global_transform.basis * moved
@@ -256,7 +220,6 @@ func save() -> Error:
 	return draft.save()
 
 
-## Plays the map as it is, from the beginning.
 func try_out() -> void:
 	if not _keep():
 		return
@@ -280,7 +243,6 @@ func look_at_hex(hex: Vector2i) -> void:
 	camera.glide_to(map.global_transform * at)
 
 
-## Saves the draft if there is anything new in it.
 func _keep() -> bool:
 	_end_stroke()
 	if not draft.is_changed:
@@ -291,14 +253,11 @@ func _keep() -> bool:
 	return error == OK
 
 
-## Loads the draft's map behind a cover, and all that can be painted on it, so
-## that painting never has to wait for something.
 func _show_map() -> void:
 	_shown += 1
 	var this_one := _shown
 	_is_loading = true
 	panel.cover("Loading the map...")
-	# The cover has to be on screen before the work begins.
 	await _frames(2)
 	if this_one != _shown or not is_inside_tree():
 		return
@@ -318,7 +277,6 @@ func _frames(count: int) -> void:
 			await get_tree().process_frame
 
 
-## One of every model and name that can be put on the map.
 func _models() -> Array[Node3D]:
 	var models: Array[Node3D] = []
 	for kind in settings.landmarks:
@@ -330,14 +288,12 @@ func _models() -> Array[Node3D]:
 	return models
 
 
-## Builds the terrain from the draft, as its kind of land.
 func _build_map() -> void:
 	if map != null:
 		remove_child(map)
 		map.queue_free()
 	map = map_scene.instantiate()
 	var data := draft.data
-	# The same way the game sets one up.
 	var island := Island.new()
 	island.map_data = data
 	land().give_to(island)
@@ -364,7 +320,6 @@ func _build_map() -> void:
 	_on_painted()
 
 
-## Follows changes to `data`, whoever makes them (brush, undo or redo).
 func _watch(data: HexMapData) -> void:
 	if data == _watched:
 		return
@@ -414,9 +369,6 @@ func _on_painted() -> void:
 	changed.emit()
 
 
-## The hex under `at` on the screen. To clear places, pointing at a landmark's
-## model or name counts as pointing at its hex: they stand up over the hexes
-## behind it.
 func _pick(at: Vector2) -> Vector2i:
 	if brush.clears_features():
 		var landmark := _landmark_at(at)
@@ -428,8 +380,6 @@ func _pick(at: Vector2) -> Vector2i:
 	return hex if map.grid.has_hex(hex) else HexGrid.NO_HEX
 
 
-## The landmark whose model or name is at `at` on the screen, or NO_HEX. The
-## one nearest the camera if there are more.
 func _landmark_at(at: Vector2) -> Vector2i:
 	var found := HexGrid.NO_HEX
 	var nearest := INF
@@ -448,7 +398,6 @@ func _landmark_at(at: Vector2) -> Vector2i:
 	return found
 
 
-## Outlines what the brush would paint round `hex`.
 func _hover(hex: Vector2i) -> void:
 	_hovered = hex
 	var cells := brush.cells(hex)
@@ -464,7 +413,6 @@ func _hover(hex: Vector2i) -> void:
 	_outline.global_transform = map.global_transform
 
 
-## Puts the landmarks' models on the map, and names on every place.
 func _show_places() -> void:
 	if _places != null:
 		_places.queue_free()
@@ -486,7 +434,6 @@ func _show_places() -> void:
 
 func _landmark_model(kind: LandmarkKind) -> Node3D:
 	var model := kind.scene.instantiate() as Node3D
-	# Only its looks: there is no game here for it to work in.
 	model.set_script(null)
 	return model
 
@@ -497,7 +444,6 @@ func _name_place(hex: Vector2i, text: String) -> void:
 	_places.add_child(label)
 
 
-## Where a place's name hangs, from its hex.
 func _name_offset() -> Vector3:
 	return Vector3.UP * map.grid.hex_size * 2.2
 

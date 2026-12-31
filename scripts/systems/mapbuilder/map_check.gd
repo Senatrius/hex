@@ -1,18 +1,12 @@
 class_name MapCheck
 extends RefCounted
-## Looks over a painted map for what would make it unplayable or probably isn't
-## meant: places no road gets to, no capital, land cut off by the map's edge...
-## It knows the rules of the road (see RoadNetwork), not whether a map is fun.
 
-## Free land that can be walked to, below which there is hardly room to play.
 const LITTLE_ROOM := 60
 
 
 class Problem:
 	var text: String
-	## Where it is, or NO_HEX for the whole map.
 	var hex: Vector2i
-	## The map can't be played (through) like this. Otherwise it may be meant.
 	var is_serious: bool
 
 	func _init(p_text: String, p_hex: Vector2i, p_is_serious: bool) -> void:
@@ -23,7 +17,6 @@ class Problem:
 
 var problems: Array[Problem] = []
 
-## The map as it was when the check began, so it can go on changing.
 var _data: HexMapData
 var _regions: Array[HexFeature] = []
 var _sites: Array[MapSite] = []
@@ -33,14 +26,10 @@ var _cliff_levels := 0
 var _flooded_level := 0
 var _field: HexField
 var _levels := PackedInt32Array()
-## Cells the road's enemies can walk from the biggest stretch of land without
-## ladders and bridges, and with them.
 var _on_foot: HexField.Ways
 var _somehow: HexField.Ways
 
 
-## A check of the map `map` shows as it is now. Ground up to `flooded_level`
-## goes under water now and then (0: none does).
 func _init(map: MapGenerator, flooded_level: int = 0) -> void:
 	_data = map.map_data.copy()
 	_regions = map.regions.duplicate()
@@ -51,11 +40,8 @@ func _init(map: MapGenerator, flooded_level: int = 0) -> void:
 	_flooded_level = flooded_level
 
 
-## Finds what is wrong with it. Takes a while on a big map; it can be done on
-## another thread.
 func run() -> void:
 	_look()
-	# The worst first.
 	var together := _together()
 	problems = together.filter(func(problem: Problem) -> bool: return problem.is_serious)
 	problems.append_array(together.filter(func(problem: Problem) -> bool: return not problem.is_serious))
@@ -73,8 +59,6 @@ func _look() -> void:
 	_check_places()
 
 
-## Finds the biggest stretch of land and where a road can go from it. Returns
-## whether there is any land.
 func _find_ways() -> bool:
 	var land := PackedByteArray()
 	land.resize(_field.count)
@@ -85,7 +69,6 @@ func _find_ways() -> bool:
 		var region := _regions[painted - 1] if painted > 0 and painted <= _regions.size() else null
 		var is_barrier := _levels[cell] > 0 and region != null and region.is_barrier
 		land[cell] = int(_levels[cell] > 0 and not is_barrier)
-		# Bridges go over water and barriers, ladders up cliffs.
 		costs[cell] = 1.0
 	var mainland := PackedInt32Array()
 	var seen := PackedByteArray()
@@ -103,7 +86,6 @@ func _find_ways() -> bool:
 	return true
 
 
-## The land that can be walked to from `start`; marks it in `seen`.
 func _stretch_from(start: int, land: PackedByteArray, seen: PackedByteArray) -> PackedInt32Array:
 	var stretch := PackedInt32Array([start])
 	seen[start] = 1
@@ -149,7 +131,6 @@ func _check_places() -> void:
 		_check_place("The %s" % _landmarks[hex].display_name.to_lower(), around)
 
 
-## Whether a road gets to `cells`, or past them.
 func _check_place(what: String, cells: Array[Vector2i]) -> void:
 	var on_foot := false
 	var somehow := false
@@ -168,7 +149,6 @@ func _check_place(what: String, cells: Array[Vector2i]) -> void:
 		_add("%s goes under water at high tide." % what, cells[0], false)
 
 
-## The problems, with those that say the same as one that counts them.
 func _together() -> Array[Problem]:
 	var counts: Dictionary[String, int] = {}
 	for problem in problems:

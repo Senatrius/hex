@@ -1,7 +1,5 @@
 class_name GreatBoulder
 extends Node3D
-## The great bombard's boulder in the air: a high arc to where it lands, with a
-## ring closing in on the spot, then a burst and a crater that fades.
 
 signal landed(point: Vector3)
 
@@ -14,7 +12,6 @@ signal landed(point: Vector3)
 @export var arc_cells: float = 4.0
 @export var crater_seconds: float = 6.0
 
-## Set before it enters the tree (global space).
 var from := Vector3.ZERO
 var to := Vector3.ZERO
 var cell_length := 1.0

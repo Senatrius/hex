@@ -10,7 +10,6 @@
 [resource]
 script = ExtResource("4_mlgqr")
 display_name = "Palm grove"
-region = 1
 ground = 1
 mesh = ExtResource("7_nakos")
 min_count = 11

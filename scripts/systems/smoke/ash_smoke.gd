@@ -1,23 +1,11 @@
 class_name AshSmoke
 extends Node3D
-## Volcanic smoke over an island (Island.has_smoke), lying on whole hexes. The
-## player can't see what is under it, and towers can't aim there. Everything the
-## player holds clears the hexes round it, each kind its own number of steps.
-##
-## The island lies clear until the player lands (places the camp). Then the
-## volcano erupts, and the smoke rolls down from it.
-##
-## An AshCloud can lay more of it over what is clear; next to nothing sees
-## through that.
 
 const GROUP := &"ash_smoke"
 
-## The smoke lies low: ground higher than this stands out of it.
 const TOP_LEVEL := 6
 const CHECK_SECONDS := 0.1
-## The most a layer may heap up, in hex sizes (for culling).
 const TALLEST := 3.0
-## Its mesh is finest where it rolls down to the ground (see HexSheet.build()).
 const EDGE_CROWDING := 1.7
 
 @export var map: MapGenerator
@@ -45,21 +33,14 @@ const EDGE_CROWDING := 1.7
 @export var far_cuts: int = 3
 @export var far_from: float = 26.0
 
-## Whether there is any on this island. Set by IslandScene.
 var is_on := false
-## Hexes in smoke.
 var hidden: Dictionary[Vector2i, bool] = {}
-## Hexes more that towers clear, and whether they see through ash clouds as if
-## there were none (a Beacon's doing).
 var beacon_clears := 0
 var has_beacon := false
 
-## Hex -> how many hexes round it are kept clear.
 var _clearers: Dictionary[Vector2i, int] = {}
-## Hexes under the ash cloud, and what is kept clear of it.
 var _cloud: Dictionary[Vector2i, bool] = {}
 var _cloud_clearers: Dictionary[Vector2i, int] = {}
-## Every hex low enough for it to lie on.
 var _low: Array[Vector2i] = []
 var _cover: HexCover
 var _crater := HexGrid.NO_HEX
@@ -68,7 +49,6 @@ var _plume: VolcanoPlume
 
 
 func _ready() -> void:
-	# Physics after the enemies have walked.
 	process_physics_priority = 10
 	add_to_group(GROUP)
 	if not is_on:
@@ -79,7 +59,6 @@ func _ready() -> void:
 	_cover = HexCover.new(map.board_cells())
 	_make_layers()
 	_raise_plume()
-	# After a saved game has loaded.
 	_look_round.call_deferred(true)
 
 
@@ -91,19 +70,16 @@ func has_landed() -> bool:
 	return road_builder.network != null and road_builder.network.has_camp()
 
 
-## Every hex smoke can lie on.
 func low_hexes() -> Array[Vector2i]:
 	return _low
 
 
-## Lays an ash cloud over `hexes`, instead of where it was.
 func set_cloud(hexes: Dictionary[Vector2i, bool]) -> void:
 	if hexes != _cloud:
 		_cloud = hexes
 		_cover_again(0)
 
 
-## The volcano, for all to see. Changes nothing.
 func erupt() -> void:
 	get_tree().call_group(Weather.GROUP, &"gust", 6.0)
 	if _plume != null:
@@ -115,12 +91,10 @@ func _physics_process(delta: float) -> void:
 	if _check_in <= 0.0:
 		_check_in = CHECK_SECONDS
 		_look_round()
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
+	for enemy in Enemy.all():
 		enemy.visible = not enemy.is_hidden()
 
 
-## Works out again what is in smoke, if anything that clears it has changed.
 func _look_round(at_once := false) -> void:
 	var clearers := _find_clearers()
 	var cloud_clearers := _find_cloud_clearers(clearers)
@@ -132,15 +106,12 @@ func _look_round(at_once := false) -> void:
 	_cloud_clearers = cloud_clearers
 	if landed:
 		erupt()
-		# Down from the volcano, all over the island.
 		added = [_crater]
 	_cover_again(1000 if landed else 6, added)
 	if at_once:
 		_cover.finish()
 
 
-## Has the smoke lie where it should now. The change spreads out from `middles`,
-## a step at a time, for at most `most_steps`.
 func _cover_again(most_steps: int, middles: Array = []) -> void:
 	hidden = _find_smoke()
 	Enemy.smoke = hidden
@@ -156,7 +127,6 @@ func _find_clearers() -> Dictionary[Vector2i, int]:
 	var road := road_builder.network
 	for cell in road.nodes():
 		found[cell.hex] = road_clears
-	# What the road has reached shows itself.
 	for index: int in road.connected_sites():
 		for hex in road.sites[index].cells:
 			found[hex] = town_clears if road.captured.has(index) else 0
@@ -170,7 +140,6 @@ func _find_clearers() -> Dictionary[Vector2i, int]:
 	return found
 
 
-## What the same things clear of an ash cloud.
 func _find_cloud_clearers(clearers: Dictionary[Vector2i, int]) -> Dictionary[Vector2i, int]:
 	var found: Dictionary[Vector2i, int] = {}
 	if clearers.is_empty():
@@ -188,7 +157,6 @@ func _find_cloud_clearers(clearers: Dictionary[Vector2i, int]) -> Dictionary[Vec
 	return found
 
 
-## The land up to TOP_LEVEL, and the sea along the shore.
 func _find_low_hexes() -> Array[Vector2i]:
 	var low: Array[Vector2i] = []
 	for hex: Vector2i in map.grid.heights:
@@ -218,8 +186,6 @@ static func _clear(smoke: Dictionary[Vector2i, bool], clearers: Dictionary[Vecto
 		for other in HexGrid.within(hex, clearers[hex]):
 			smoke.erase(other)
 
-
-# --- The look ---
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d() as RtsCamera
@@ -254,7 +220,6 @@ func _raise_plume() -> void:
 			continue
 		for hex in region.cells:
 			var level := map.grid.get_height(hex) * 10
-			# In the middle of the crater, not on its edge.
 			for direction in HexGrid.DIRECTIONS:
 				level += 1 if map.region_cells.get(hex + direction, -1) == region.index else 0
 			if level > most:
@@ -263,7 +228,6 @@ func _raise_plume() -> void:
 	if _crater == HexGrid.NO_HEX or plume_scene == null:
 		return
 	_plume = plume_scene.instantiate()
-	# Before it is in the tree: its smoke starts as if it had been there a while.
 	_plume.position = map.grid.axial_to_world(_crater) \
 			+ Vector3.UP * map.grid.level_to_y(map.grid.get_height(_crater))
 	add_child(_plume)

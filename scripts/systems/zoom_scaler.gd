@@ -1,14 +1,9 @@
 class_name ZoomScaler
 extends Node
-## Keeps some nodes at the size a ZoomScale gives them as the camera zooms.
-## Make one with a ZoomScale, add it to the tree and track() the nodes.
 
 enum Mode {
-	## Resizes it, and moves it towards or away from the pivot.
 	RESIZE,
-	## Only moves it (particles and labels, which have sizes of their own).
 	MOVE,
-	## Changes a Label3D's text size or a Sprite3D's size, where it is.
 	LABEL,
 }
 
@@ -36,9 +31,6 @@ func factor() -> float:
 	return zoom_scale.factor() if zoom_scale != null else 1.0
 
 
-## Resizes `node` from now on. What it is like now is its size at scale 1.
-## `pivot` (in its parent's space) is the point that stays put, such as the
-## ground under it. Track a node again after moving or resizing it.
 func track(node: Node3D, pivot := Vector3.ZERO, mode := Mode.RESIZE) -> void:
 	var entry := Entry.new()
 	entry.node = node
@@ -73,7 +65,6 @@ func _apply(entry: Entry, size: float) -> void:
 			entry.node.scale = entry.scale * size
 	var label := entry.node as Label3D
 	if label != null:
-		# The strategy map has its own.
 		label.modulate.a = 1.0 - ZoomScale.map_blend
 		label.outline_modulate.a = 1.0 - ZoomScale.map_blend
 	entry.node.position = entry.pivot + (entry.position - entry.pivot) * size

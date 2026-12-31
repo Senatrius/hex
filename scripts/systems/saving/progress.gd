@@ -1,20 +1,13 @@
 class_name Progress
-## What the player has achieved for good, over all games: the goals met on each
-## island, the renown they paid, and what was unlocked with it. Each goal pays
-## only once.
 
 const PATH := "user://progress.save"
 const VERSION := 1
 
-## Island id -> goal id -> renown it paid.
 static var _earned: Dictionary = {}
-## Unlock id -> renown paid for it, so a later change of price takes nothing
-## back.
 static var _bought: Dictionary = {}
 static var _loaded := false
 
 
-## Pays for those of `goals` that haven't paid on `island` before.
 static func earn(island: Island, goals: Array[IslandGoal]) -> void:
 	_load()
 	var paid: Dictionary = _earned.get_or_add(island.id, {})
@@ -27,7 +20,6 @@ static func earn(island: Island, goals: Array[IslandGoal]) -> void:
 	_save()
 
 
-## The ids of the goals that have paid on `island`.
 static func goals_met(island: Island) -> Array:
 	_load()
 	return _earned.get(island.id, {}).keys()
@@ -46,12 +38,10 @@ static func total_renown() -> int:
 	return total
 
 
-## Won in this or an earlier game: goals only pay once the capital is taken.
 static func has_won(island: Island) -> bool:
 	return not goals_met(island).is_empty()
 
 
-## The renown not spent yet. Spending doesn't count against opening islands.
 static func renown_left() -> int:
 	_load()
 	return total_renown() - _sum(_bought)
@@ -62,7 +52,6 @@ static func has_bought(unlock: Unlock) -> bool:
 	return _bought.has(unlock.id)
 
 
-## Pays for `unlock`, for good. Returns whether there was enough renown.
 static func buy(unlock: Unlock) -> bool:
 	if has_bought(unlock) or renown_left() < unlock.cost:
 		return false

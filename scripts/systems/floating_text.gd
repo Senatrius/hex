@@ -1,14 +1,10 @@
 class_name FloatingText
 extends Label3D
-## A short word that rises off the board and fades ("+1", "Dropped!"), then
-## frees itself.
 
 const SCALE: ZoomScale = preload("res://resources/zoom_scales/label.tres")
 
 
-## Shows `words` at `at` (global space) for `seconds`, as a child of `parent`.
-static func pop(parent: Node, words: String, at: Vector3, color: Color, hex_size: float,
-		seconds: float = 1.0) -> void:
+static func make(words: String, color: Color, size: float) -> FloatingText:
 	var label := FloatingText.new()
 	label.text = words
 	label.modulate = color
@@ -16,7 +12,21 @@ static func pop(parent: Node, words: String, at: Vector3, color: Color, hex_size
 	label.no_depth_test = true
 	label.font_size = 40
 	label.outline_size = 10
-	label.pixel_size = 0.008 * hex_size * SCALE.factor()
+	label.pixel_size = 0.008 * size
+	return label
+
+
+static func tag(words: String, color: Color) -> FloatingText:
+	var label := make(words, color, 0.15)
+	label.fixed_size = true
+	label.font_size = 28
+	label.outline_size = 8
+	return label
+
+
+static func pop(parent: Node, words: String, at: Vector3, color: Color, hex_size: float,
+		seconds: float = 1.0) -> void:
+	var label := make(words, color, hex_size * SCALE.factor())
 	parent.add_child(label)
 	label.global_position = at
 	var tween := label.create_tween().set_parallel()

@@ -1,13 +1,14 @@
 class_name Surveyor
 extends RewardEffect
-## Shuffles another kind of road piece into the cards.
 
 @export var piece: RoadPiece
 
 
 func _ready() -> void:
-	system.road_builder().add_piece(piece)
+	var pieces := system.road_builder().hand.pieces
+	if not pieces.has(piece):
+		pieces.append(piece)
 
 
 func stop() -> void:
-	system.road_builder().remove_piece(piece)
+	system.road_builder().hand.pieces.erase(piece)

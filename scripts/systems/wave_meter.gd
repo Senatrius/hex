@@ -1,12 +1,5 @@
 class_name WaveMeter
 extends CanvasLayer
-## Shows the waves to come, the next at the top: what enemies each brings, how
-## many, and the island's event if it is there then. Hover over a wave for what
-## its enemies are like; the mouse wheel looks further ahead. The waves are
-## known however far ahead (see WavePlan), so this only reads them.
-##
-## Placeholder UI. What a real one needs is WaveSpawner.coming_groups(),
-## WaveSpawner.enemy_level() and IslandEvent.covers().
 
 @export var wave_spawner: WaveSpawner
 @export var island_events: IslandEvents
@@ -18,16 +11,11 @@ extends CanvasLayer
 
 const ROW_HEIGHT := 30.0
 const ICON_SIZE := 22.0
-## Between one kind of enemy and the next.
 const GAP := 12.0
-## How far below the middle of the screen it ends: clear of the tower buttons
-## above it, with the chest counter right under it (RoadWorks.TOP).
 const BOTTOM := 62.0
 
 var _rows: VBoxContainer
-## Waves looked ahead past the next.
 var _ahead := 0
-## What is shown at the moment, so it is only made again when that changes.
 var _key: Array = []
 
 
@@ -47,11 +35,9 @@ func _ready() -> void:
 	wave_spawner.waves_changed.connect(refresh)
 	wave_spawner.closed_ends_changed.connect(refresh)
 	wave_spawner.road_builder.road_changed.connect(refresh)
-	# After a saved game has loaded.
 	_refresh.call_deferred()
 
 
-## The first wave shown: the one under way, or the next.
 func first_wave() -> int:
 	return maxi(wave_spawner.wave + (0 if wave_spawner.running else 1), 1) + _ahead
 
@@ -68,9 +54,7 @@ func _refresh() -> void:
 	if key == _key:
 		return
 	_key = key
-	for row in _rows.get_children():
-		_rows.remove_child(row)
-		row.queue_free()
+	Ui.clear(_rows)
 	for wave in waves:
 		_rows.add_child(_make_row(wave[0], wave[1]))
 
@@ -91,11 +75,9 @@ func _make_row(number: int, groups: Array) -> Control:
 		style.border_width_left = 4
 		style.border_color = Color.WHITE if is_now else event.color
 	row.add_theme_stylebox_override("panel", style)
-	var line := HBoxContainer.new()
+	var line := Ui.row(row, int(GAP))
 	line.custom_minimum_size.y = ROW_HEIGHT
-	line.add_theme_constant_override("separation", int(GAP))
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(line)
 	var name_tag := _text("Now" if is_now else str(number))
 	name_tag.custom_minimum_size.x = 30.0
 	line.add_child(name_tag)
@@ -103,9 +85,8 @@ func _make_row(number: int, groups: Array) -> Control:
 		var color := Color.WHITE
 		if group.kind != null and (group.kind.guards_bosses or group.kind.stat(&"boss")):
 			color = boss_color
-		var pair := HBoxContainer.new()
+		var pair := Ui.row(line)
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(pair)
 		if group.kind != null and group.kind.icon != null:
 			pair.add_child(_picture(group.kind.icon, color))
 		var count := _text(str(group.count) if group.kind == null or group.kind.icon != null
@@ -136,7 +117,6 @@ func _event_in(number: int) -> IslandEvent:
 	return event if event != null and event.covers(number) else null
 
 
-## Everything there is to know about wave `number`.
 func _describe(number: int, groups: Array, event: IslandEvent) -> String:
 	var level := wave_spawner.enemy_level(number)
 	var lines: PackedStringArray = ["Wave %d%s" % [number, ", enemies level %d" % level if level > 1 else ""]]

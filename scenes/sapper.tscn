@@ -30,13 +30,8 @@ roughness = 0.5
 
 [node name="Sapper" type="Node3D" unique_id=89768323]
 script = ExtResource("1_enemy")
-max_health = 25.0
-camp_damage = 2
-bounty = 5
 aim_height = 0.34
 weakness = 3
-armour = 1.0
-siege_damage = 6.0
 cuts_nets = true
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1244337247]

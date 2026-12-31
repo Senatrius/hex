@@ -1,9 +1,5 @@
 class_name RoadSpikes
 extends RewardEffect
-## Spikes on every `every`th road cell, counted along the road from the camp,
-## on the road built so far and on road laid later. An enemy stepping onto a
-## spiked cell is slowed and takes damage, once per cell. Settlement cells are
-## left alone.
 
 @export_range(2, 10) var every: int = 4
 @export var damage: float = 3.0
@@ -20,16 +16,10 @@ extends RewardEffect
 @export var spread: float = 0.1
 @export var spike_material: Material
 
-## The spiked cells' hexes.
 var cells: Dictionary[Vector2i, bool] = {}
-## The spiked road cells themselves (on the ground or a deck).
 var spots: Array[RoadSpot] = []
-## (hex, 1 on a deck or 0) of each spiked road cell, so an enemy on a bridge
-## isn't hurt by spikes on the road under it, nor the other way round.
 var _layers: Dictionary[Vector3i, bool] = {}
 
-## Instance id of each enemy that stepped on spikes → the cell it last did, so
-## standing on (or crawling over) one cell hurts once.
 var _hurt_on: Dictionary[int, Vector2i] = {}
 var _spikes: MultiMeshInstance3D
 
@@ -44,7 +34,6 @@ func _ready() -> void:
 	refresh()
 
 
-## Works out the spiked cells again and redraws them.
 func refresh() -> void:
 	var builder := system.road_builder()
 	var road := builder.network
@@ -64,16 +53,14 @@ func refresh() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.flying \
+	for enemy in Enemy.all():
+		if enemy.flying \
 				or not _layers.has(_layer_key(enemy.cell, enemy.on_deck())):
 			continue
 		var id := enemy.get_instance_id()
 		if _hurt_on.get(id, HexGrid.NO_HEX) == enemy.cell:
 			continue
 		_hurt_on[id] = enemy.cell
-		# Slow first: the damage may kill it.
 		enemy.slow(slow_factor, slow_seconds)
 		enemy.take_damage(damage, Damage.Type.PIERCE)
 
@@ -94,11 +81,9 @@ func _draw(map: MapGenerator, road: RoadNetwork) -> void:
 	multimesh.instance_count = spots.size() * spikes_per_cell
 	var i := 0
 	for road_cell in spots:
-		# Where the road runs through the cell (it curves at turns).
 		var centre := road.road_point(road_cell as RoadNetwork.Cell) if road != null \
 				else grid.axial_to_world(road_cell.hex)
 		for k in spikes_per_cell:
-			# One in the middle, the rest round it, each leaning outwards a bit.
 			var angle := TAU * k / maxf(spikes_per_cell - 1, 1)
 			var offset := Vector3.ZERO if k == 0 else Vector3(cos(angle), 0.0, sin(angle)) * spread * size
 			var spot := centre + offset

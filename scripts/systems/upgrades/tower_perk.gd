@@ -1,8 +1,5 @@
 class_name TowerPerk
 extends Resource
-## One of the two upgrades offered at a milestone level (see TowerLevels):
-## changes to the tower's stats, and optionally a new behaviour (`mod`) or a
-## new target pattern.
 
 @export var display_name: String = ""
 @export_multiline var description: String = ""

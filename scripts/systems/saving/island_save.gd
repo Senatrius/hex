@@ -1,20 +1,6 @@
 class_name IslandSave
 extends Node
-## Keeps the game on this island, so the player can leave and come back.
-##
-## The game is saved between waves, when nothing moves: after each wave, and
-## when the player leaves. Whoever leaves in the middle of a wave comes back to
-## just before it (that state is kept in memory while the wave runs). When the
-## camp falls the save goes.
-##
-## Each of `systems` has save_state() -> Dictionary (plain values, resources by
-## their path) and load_state(state). They load in the order of the list: road
-## before what stands on it.
-##
-## Scene setup: the last node in the main scene, so everything else is ready
-## when it loads.
 
-## Add one when older saves can't be loaded any more.
 const VERSION := 1
 
 @export var run: IslandRun
@@ -23,25 +9,21 @@ const VERSION := 1
 @export var wave_spawner: WaveSpawner
 @export var systems: Array[Node] = []
 
-## The state before the wave that is running; empty between waves.
 var _before_wave: Dictionary = {}
 
 
 func _ready() -> void:
 	wave_spawner.wave_starting.connect(func() -> void: _before_wave = _gather())
-	# After everyone else has dealt with the end of the wave.
 	wave_spawner.wave_finished.connect(func(_wave: int) -> void: _on_wave_finished.call_deferred())
 	wave_spawner.camp_destroyed.connect(erase)
 	_load()
 
 
 func _notification(what: int) -> void:
-	# The window is being closed (Alt+F4 too).
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save()
 
 
-## Saves the game: as it is now, or as it was before the wave that is running.
 func save() -> Error:
 	if run.over or not has_started():
 		return OK
@@ -51,7 +33,6 @@ func save() -> Error:
 	return error
 
 
-## Saves the game and leaves the island; stays if it couldn't be saved.
 func leave() -> Error:
 	var error := save()
 	if error == OK:
@@ -59,8 +40,6 @@ func leave() -> Error:
 	return error
 
 
-## The wave the saved game on `island` has got to, or -1 if there is none that
-## can still be loaded.
 static func saved_wave(island: Island) -> int:
 	var data := SaveFile.read(_path_of(island))
 	if not _fits(data, island.map_data):
@@ -68,28 +47,21 @@ static func saved_wave(island: Island) -> int:
 	return data["systems"]["WaveSpawner"]["wave"]
 
 
-## The id of the difficulty the saved game on `island` is played on, or empty if
-## there is no game that can still be loaded.
 static func saved_difficulty(island: Island) -> StringName:
 	var data := SaveFile.read(_path_of(island))
 	if not _fits(data, island.map_data):
 		return &""
-	# Saves from before there was a choice.
 	return data.get("difficulty", GameBalance.NORMAL)
 
 
-## The Island.origin() of the island with that id's saved game; empty if there
-## is none.
 static func saved_origin(island_id: StringName) -> Dictionary:
 	return SaveFile.read(_path_for(island_id)).get("origin", {})
 
 
-## Gives up the saved game on `island`.
 static func erase_of(island: Island) -> void:
 	SaveFile.erase(_path_of(island))
 
 
-## Whether there is anything to save yet.
 func has_started() -> bool:
 	return road_builder.network != null and road_builder.network.has_camp()
 
@@ -99,7 +71,6 @@ func erase() -> void:
 	SaveFile.erase(_path())
 
 
-## Gives this game up and starts the island from the beginning.
 func start_over() -> void:
 	erase()
 	get_tree().paused = false
@@ -145,20 +116,15 @@ func _load() -> void:
 	road_builder.refresh()
 
 
-## Changes whenever the map is painted: a road and towers saved on another map
-## may not fit it.
 static func _fingerprint(map_data: HexMapData) -> int:
 	return map_data.fingerprint() if map_data != null else 0
 
 
-## Whether the save in `data` can be loaded on `map_data`.
 static func _fits(data: Dictionary, map_data: HexMapData) -> bool:
 	return data.get("version") == VERSION and data.get("map") == _fingerprint(map_data) \
 			and _has_all_resources(data)
 
 
-## Whether every file the save names is still there (a road piece or building
-## may have been renamed since).
 static func _has_all_resources(value: Variant) -> bool:
 	if value is Dictionary:
 		return _has_all_resources(value.keys()) and _has_all_resources(value.values())

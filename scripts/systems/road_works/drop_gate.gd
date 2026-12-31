@@ -1,8 +1,5 @@
 class_name DropGate
 extends RoadWork
-## A gate that comes up only now and then: enemies wait in front of it and go
-## on in one tight bunch, which is what cannons and lightning like. Waiting
-## counts as being held, so those with good footing push through.
 
 ## Seconds between two openings, and how long it stays open.
 @export var every: float = 5.0

@@ -1,12 +1,17 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dcv8l0tnyhbim"]
 
-[ext_resource type="Shader" path="res://assets/shaders/board/scenery.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/images/board/noise.png" id="2_noise"]
+[ext_resource type="Shader" uid="uid://bahuuwufw1twa" path="res://assets/shaders/board/scenery.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://1dqdm5ewi5po" path="res://assets/images/board/noise.png" id="2_noise"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/cloud_strength = 0.22
+shader_parameter/cloud_size = 45.0
 shader_parameter/second_color = Color(0.95, 0.99, 1, 1)
 shader_parameter/mesh_height = 1.5
 shader_parameter/foot_shade = 0.35
+shader_parameter/snow_cap = 0.0
+shader_parameter/snow_color = Color(0.88, 0.92, 0.97, 1)
+shader_parameter/map_blend = 0.0

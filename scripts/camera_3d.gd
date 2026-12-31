@@ -1,47 +1,19 @@
 class_name RtsCamera
 extends Camera3D
-## An RTS camera that orbits a focus point on the ground.
-##   Pan: WASD or arrow keys, right mouse drag (grabs the ground), screen edges
-##        when edge_scroll is on.
-##   Rotate: Q / E, or hold the middle mouse button and drag (up and down tilts).
-##   Zoom: mouse wheel, or pinch on a trackpad.
-##   Strategy map: zoom out past max_distance, or M (see StrategyMap). The
-##        camera swings up to look straight down; zooming in swings it back.
-## The view it starts with is whatever the camera's transform is in the scene.
-## Movement eases towards its target, the same at any frame rate.
 
-## Input actions it uses, with their default keys. Any missing from the project
-## are added on start, so they can be rebound in Project Settings > Input Map.
-const DEFAULT_KEYS: Dictionary[StringName, Array] = {
-	&"camera_left": [KEY_A, KEY_LEFT],
-	&"camera_right": [KEY_D, KEY_RIGHT],
-	&"camera_forward": [KEY_W, KEY_UP],
-	&"camera_back": [KEY_S, KEY_DOWN],
-	&"camera_rotate_left": [KEY_Q],
-	&"camera_rotate_right": [KEY_E],
-	&"strategy_map": [KEY_M],
-}
-## Looking straight down, near enough (exactly 90 has no up direction).
 const MAP_PITCH := deg_to_rad(89.5)
 
-## The strategy map came up or went (map_blend moved): 0 is the board, 1 the map.
 signal map_blend_changed(blend: float)
 
 ## Keeps the focus over the map and on top of the terrain. Without one the
 ## camera still works, over a flat ground at height 0.
 @export var map: MapGenerator
 
-## Start zoomed out over the middle of the island, whatever its map. Otherwise
-## where the camera stands in the scene.
-@export var start_over_island: bool = true
 
 @export_group("Pan")
-## How fast keys and screen edges pan, in zoom distances per second, so it
+## How fast keys pan, in zoom distances per second, so it
 ## feels the same zoomed in and out.
 @export var pan_speed: float = 1.0
-@export var edge_scroll: bool = false
-## How close to the window edge, in pixels, the mouse must be to scroll.
-@export var edge_margin: int = 12
 
 @export_group("Rotate")
 ## Degrees per second for the rotate keys.
@@ -84,33 +56,24 @@ signal map_blend_changed(blend: float)
 ## when zoomed out.
 @export_range(0.001, 0.2, 0.001) var near_share: float = 0.02
 
-## The point the camera orbits and looks at, in global space.
 var focus := Vector3.ZERO
-## Rotation around the focus, in radians.
 var yaw := 0.0
-## Angle below the horizon, in radians.
 var pitch := deg_to_rad(50.0)
 var distance := 20.0
 
-## Whether the strategy map is up, or coming up.
 var map_view := false
-## How far the switch has got: 0 the board, 1 the strategy map.
 var map_blend := 0.0
 
-## Where the board's view goes back to when M closes the map.
 var _board_distance := 0.0
 var _board_focus := Vector3.ZERO
-## The focus the map was opened on, to tell if the player has moved it since.
 var _map_focus := Vector3.ZERO
 var _target_focus := Vector3.ZERO
 var _target_yaw := 0.0
 var _target_pitch := 0.0
 var _target_distance := 0.0
-## Ground point held by a right mouse drag, and the height of its plane.
 var _grab_point := Vector3.ZERO
 var _grab_height := 0.0
 var _grabbing := false
-## The map's hexes as a rectangle in map space (x and z), found once per grid.
 var _bounds := Rect2()
 var _bounds_grid: HexGrid
 
@@ -120,27 +83,16 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	for action: StringName in DEFAULT_KEYS:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action)
-		for keycode: Key in DEFAULT_KEYS[action]:
-			var key := InputEventKey.new()
-			key.physical_keycode = keycode
-			InputMap.action_add_event(action, key)
 	_start_from_current_view()
-	if start_over_island and _grid() != null:
+	if _grid() != null:
 		go_over_island()
 
 
-## Works out focus, yaw, pitch and distance from the transform set in the
-## scene, so the game starts with the same view the editor shows.
 func _start_from_current_view() -> void:
 	var forward := -global_basis.z
 	pitch = clampf(asin(clampf(-forward.y, -1.0, 1.0)),
 			deg_to_rad(min_pitch), deg_to_rad(max_pitch))
 	yaw = atan2(-forward.x, -forward.z)
-	# Where the view meets the ground, if it does at all.
 	var ground := _ground_height(global_position)
 	if forward.y < -0.01:
 		distance = (global_position.y - ground) / -forward.y
@@ -154,7 +106,6 @@ func _start_from_current_view() -> void:
 	_apply()
 
 
-## Goes to where it sees the most, over the middle of the island.
 func go_over_island() -> void:
 	var grid := _grid()
 	var middle := Vector3.ZERO
@@ -166,8 +117,7 @@ func go_over_island() -> void:
 	if count > 0:
 		middle /= count
 	else:
-		# Nothing but sea: the middle of that.
-		_clamp_to_map(focus)  # Finds _bounds.
+		_clamp_to_map(focus)
 		middle = Vector3(_bounds.get_center().x, 0.0, _bounds.get_center().y)
 	focus = _clamp_to_map(map.global_transform * middle)
 	focus.y = _ground_height(focus)
@@ -205,14 +155,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Moves over to `point` (global), as if the player had. Not on the strategy map.
 func glide_to(point: Vector3) -> void:
 	if not map_view:
 		_target_focus = _clamp_to_map(point)
 
 
-## Opens the strategy map on the whole island, or goes back to the board where
-## it was opened from (or where the player has moved to on the map).
 func toggle_map() -> void:
 	if map_view:
 		var moved := _flat_distance(_target_focus, _map_focus) > 1.0
@@ -244,13 +191,11 @@ static func _flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## The zoom that fits the whole map on screen, seen from above.
 func _whole_map_distance() -> float:
 	if _grid() == null:
 		return map_min_distance * 2.0
-	_clamp_to_map(focus)  # Finds _bounds.
+	_clamp_to_map(focus)
 	var size := _bounds.size + Vector2.ONE * _grid().hex_size * 3.0
-	# As wide and high as it is on screen, turned by yaw.
 	var wide := absf(size.x * cos(_target_yaw)) + absf(size.y * sin(_target_yaw))
 	var high := absf(size.x * sin(_target_yaw)) + absf(size.y * cos(_target_yaw))
 	var view := get_viewport().get_visible_rect().size
@@ -271,8 +216,6 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 				_zoom(zoom_step)
 				get_viewport().set_input_as_handled()
 		MOUSE_BUTTON_RIGHT:
-			# Not marked as handled: a right click without dragging still
-			# reaches whatever uses it, such as cancelling tower placement.
 			_grabbing = false
 			if button.pressed:
 				_grab_height = focus.y
@@ -283,11 +226,8 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 
 
 func _process(delta: float) -> void:
-	# The camera doesn't speed up with the game.
 	delta = GameSpeed.real_seconds(delta)
 	var move := Input.get_vector(&"camera_left", &"camera_right", &"camera_forward", &"camera_back")
-	if edge_scroll:
-		move = (move + _edge_direction()).limit_length(1.0)
 	if move != Vector2.ZERO:
 		var right := Vector3(cos(_target_yaw), 0.0, -sin(_target_yaw))
 		var back := Vector3(sin(_target_yaw), 0.0, cos(_target_yaw))
@@ -302,8 +242,6 @@ func _process(delta: float) -> void:
 		map_blend = blend
 		ZoomScale.map_blend = blend
 
-	# Exponential easing: the same feel at any frame rate. Calmer while the
-	# strategy map comes or goes, so it glides along with the camera's swing.
 	var weight := 1.0 - exp(-(2.8 / map_transition if switching else smoothing) * delta)
 	focus.x = lerpf(focus.x, _target_focus.x, weight)
 	focus.z = lerpf(focus.z, _target_focus.z, weight)
@@ -316,15 +254,12 @@ func _process(delta: float) -> void:
 		map_blend_changed.emit(map_blend)
 
 
-## Moves the focus so the grabbed ground point sits under `screen_position`.
 func _drag_to(screen_position: Vector2) -> void:
 	var point: Variant = _ground_point(screen_position, _grab_height)
 	if point == null:
 		return
 	var shift: Vector3 = _grab_point - point
 	shift.y = 0.0
-	# The drag moves the camera directly, without easing, so the ground stays
-	# stuck to the mouse.
 	var moved := _clamp_to_map(focus + shift)
 	_target_focus += moved - focus
 	focus = moved
@@ -351,37 +286,17 @@ func _apply() -> void:
 	var offset := Vector3(sin(yaw) * cos(down), sin(down), cos(yaw) * cos(down))
 	global_position = focus + offset * distance
 	near = maxf(distance * near_share, 0.05)
-	# Enemies, towers and markers grow as it zooms out.
 	var grid := _grid()
 	ZoomScale.view_distance = distance / (grid.hex_size if grid != null else 1.0)
 	look_at(focus, Vector3.UP)
 
 
-## Where the mouse ray meets the flat plane at `height`, or null if it misses.
 func _ground_point(screen_position: Vector2, height: float) -> Variant:
 	var plane := Plane(Vector3.UP, height)
 	return plane.intersects_ray(project_ray_origin(screen_position),
 			project_ray_normal(screen_position))
 
 
-## -1 to 1 on each axis while the mouse is near a window edge.
-func _edge_direction() -> Vector2:
-	var viewport := get_viewport()
-	var mouse := viewport.get_mouse_position()
-	var size := viewport.get_visible_rect().size
-	var direction := Vector2.ZERO
-	if mouse.x < edge_margin:
-		direction.x = -1.0
-	elif mouse.x > size.x - edge_margin:
-		direction.x = 1.0
-	if mouse.y < edge_margin:
-		direction.y = -1.0
-	elif mouse.y > size.y - edge_margin:
-		direction.y = 1.0
-	return direction
-
-
-## The top of the terrain at a global position (water counts as level 0).
 func _ground_height(position: Vector3) -> float:
 	var grid := _grid()
 	if grid == null:
@@ -392,7 +307,6 @@ func _ground_height(position: Vector3) -> float:
 	return (map.global_transform * local).y
 
 
-## Keeps a global position over the map's hexes.
 func _clamp_to_map(position: Vector3) -> Vector3:
 	var grid := _grid()
 	if grid == null:
@@ -424,7 +338,6 @@ static func _map_bounds(grid: HexGrid) -> Rect2:
 	return bounds
 
 
-## Where it looks from (on the board, even with the strategy map open).
 func save_state() -> Dictionary:
 	return {
 		"focus": _board_focus if map_view else _target_focus,

@@ -1,7 +1,5 @@
 class_name LooseCliff
 extends Landmark
-## Now and then rocks come down where most enemies are, and take a share of
-## their full health, so it counts as much in late waves.
 
 @export var every: float = 9.0
 ## Share of its full health each enemy hit loses, before armour and what makes
@@ -31,7 +29,6 @@ func _physics_process(delta: float) -> void:
 	_let_loose(_busiest(there))
 
 
-## Where rocks let loose now would hit most of `enemies`.
 func _busiest(enemies: Array[Enemy]) -> Vector3:
 	var spots: Array[Vector3] = []
 	for enemy in enemies:
@@ -63,7 +60,6 @@ func _let_loose(at: Vector3) -> void:
 		var fall := func(t: float) -> void:
 			rock.global_position = from.lerp(to, t) + Vector3.UP * size * 1.2 * 4.0 * t * (1.0 - t) * 0.5
 			rock.rotation = Vector3(t * 9.0 + i, t * 5.0, i)
-		# In step with the enemies: where it lands counts.
 		var tween := rock.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		tween.tween_method(fall, 0.0, 1.0, fall_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 		if i == 0:
@@ -77,9 +73,8 @@ func _land(at: Vector3) -> void:
 	dust.radius = radius_cells * cell_length()
 	system.add_child(dust)
 	dust.global_position = at
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.flying \
+	for enemy in Enemy.all():
+		if enemy.flying \
 				or _apart(at, enemy.global_position) > radius_cells * cell_length():
 			continue
 		var share := health_share * (boss_share if enemy.boss else 1.0)

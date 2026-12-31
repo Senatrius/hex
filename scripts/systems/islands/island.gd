@@ -1,7 +1,5 @@
 class_name Island
 extends Resource
-## An island of the campaign: its name and what there is to achieve on it.
-## One .tres per island in resources/islands/.
 
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
@@ -43,12 +41,10 @@ extends Resource
 @export var goals: Array[IslandGoal] = []
 
 
-## Has `map` build this island, its way. Before it is ready.
 func set_up(map: MapGenerator) -> void:
 	if map_data != null:
 		map.map_data = map_data
 	if capital != null:
-		# A copy: the scene's own list is shared.
 		map.features = map.features.duplicate()
 		var usual := map.features.find_custom(func(feature: HexFeature) -> bool: return feature.capital)
 		map.features[usual] = capital
@@ -58,18 +54,14 @@ func set_up(map: MapGenerator) -> void:
 		look.dress(map)
 
 
-## Whether it is played until the camp falls, with nothing to win (see
-## EndlessIsland).
 func is_endless() -> bool:
 	return false
 
 
-## What its save keeps besides the game, for islands that aren't files.
 func origin() -> Dictionary:
 	return {}
 
 
-## The renown there is to earn on it.
 func full_renown() -> int:
 	var sum := 0
 	for goal in goals:

@@ -1,8 +1,5 @@
 class_name SkyFlash
 extends DirectionalLight3D
-## Lightning somewhere in the clouds: the whole island lights up for a moment,
-## softly. Now and then by itself, and whenever somebody calls flash(). Never
-## if the player has flashes switched off (Settings.flashes).
 
 const GROUP := &"sky_flash"
 
@@ -26,7 +23,6 @@ func _ready() -> void:
 	_wait = randf_range(least_pause, most_pause)
 
 
-## Lights the sky up, `strength` 0 to 1 of the brightest.
 func flash(strength: float) -> void:
 	if Settings.flashes():
 		_strength = maxf(_strength, strength)
@@ -38,7 +34,6 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = randf_range(least_pause, most_pause)
 		flash(far_off)
-	# It swells for a moment instead of jumping there, which is easier on the eyes.
 	light_energy = move_toward(light_energy, _strength * brightest, delta * brightest * 8.0)
 	_strength = maxf(_strength - delta / fade_seconds, 0.0)
 	visible = light_energy > 0.0

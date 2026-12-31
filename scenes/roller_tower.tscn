@@ -25,15 +25,10 @@ albedo_color = Color(0.52, 0.48, 0.43, 1)
 
 [node name="RollerTower" type="Node3D" unique_id=879748801]
 script = ExtResource("1_tower")
-roll_cells = 5
 boulder_scene = ExtResource("2_boulder")
-stagger_seconds = 0.2
 display_name = "Roller"
-cost = 35
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("3_pattern")
-damage = 12.0
-fire_interval = 3.0
 muzzle_height = 0.4
 zoom_scale = ExtResource("zoom_scale")
 hits_fliers = false

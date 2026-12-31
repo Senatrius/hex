@@ -1,9 +1,6 @@
 @tool
 class_name TownStyle
 extends Resource
-## What a kind of town is built from (see TownPlan for where it all goes).
-## House models face -Z, their footprint is their mesh's bounding box, and they
-## share one scale.
 
 ## Mixed by their weights.
 @export var houses: Array[SceneryModel] = []
@@ -36,7 +33,6 @@ extends Resource
 @export_range(0, 30) var props_per_hex: int = 5
 
 
-## Everything TownPlan places, in the order its items number them.
 func models() -> Array[SceneryModel]:
 	var all: Array[SceneryModel] = []
 	all.append_array(houses)

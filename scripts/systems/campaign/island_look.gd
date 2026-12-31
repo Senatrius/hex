@@ -1,8 +1,5 @@
 class_name IslandLook
 extends Resource
-## How an island looks, for those that aren't plain green: the ground and the
-## sea, what grows where, the roads, the light and the weather. Anything left
-## empty stays as the scenes have it.
 
 @export var board: BoardStyle
 ## Instead of the Map's, in the same order, since maps are painted with their
@@ -23,7 +20,6 @@ extends Resource
 @export var weather: PackedScene
 
 
-## Has `map` build itself this way. Before it is ready.
 func dress(map: MapGenerator) -> void:
 	if board != null:
 		map.board = board
@@ -38,7 +34,6 @@ func dress(map: MapGenerator) -> void:
 func light(sun: DirectionalLight3D, sky: WorldEnvironment) -> void:
 	sun.light_color = sun_color
 	sun.light_energy = sun_energy
-	# A copy: the scene's own is shared by every island.
 	sky.environment = sky.environment.duplicate()
 	sky.environment.ambient_light_color = ambient_color
 	sky.environment.ambient_light_energy = ambient_energy

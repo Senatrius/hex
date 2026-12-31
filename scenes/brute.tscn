@@ -21,13 +21,8 @@ roughness = 0.4
 
 [node name="Brute" type="Node3D" unique_id=1558015600]
 script = ExtResource("1_enemy")
-max_health = 40.0
-speed = 0.5
-camp_damage = 2
-bounty = 4
 aim_height = 0.45
 weakness = 2
-armour = 3.0
 coat_factor = 0.5
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1275879910]

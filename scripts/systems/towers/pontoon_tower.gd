@@ -1,24 +1,9 @@
 class_name PontoonTower
 extends Tower
-## Pontoon: built only on water. Its harpoon hits the best enemy in its cells:
-## one weak enough (see execute_rule) is dragged into the water and killed
-## outright, a finisher for tanky enemies; any other takes `damage` and is
-## pulled back `pull_cells` along the road. On a bridge, or wading, enemies are
-## easier to drag under.
 
-enum ExecuteRule {
-	## At or below `execute_share` of its full health.
-	SHARE_OF_HEALTH,
-	## At or below `execute_health`.
-	FLAT_HEALTH,
-}
-
-## The most health, as a share, anything can be dragged under from.
 const MOST_SHARE := 0.9
 
-@export var execute_rule: ExecuteRule = ExecuteRule.SHARE_OF_HEALTH
 @export_range(0.05, 1.0, 0.05) var execute_share: float = 0.35
-@export var execute_health: float = 10.0
 ## How much more health an enemy with water under it may have left (see
 ## Enemy.is_over_water()): this many times as much.
 @export_range(1.0, 3.0, 0.05) var over_water_factor: float = 1.5
@@ -37,7 +22,6 @@ const MOST_SHARE := 0.9
 @export var drags_cell: bool = false
 @export_group("")
 
-## One rope per harpoon (the first made in _ready).
 var _ropes: Array[Beam] = []
 
 
@@ -46,25 +30,18 @@ func _ready() -> void:
 	_rope(0)
 
 
-## Whether the harpoon would drag `enemy` under.
 func can_execute(enemy: Enemy) -> bool:
 	var factor := over_water_factor if enemy.is_over_water() else 1.0
-	# Bosses don't fall for what buildings teach it.
 	if not enemy.boss and _is_beside_water(enemy.cell):
 		factor *= _beside_water_factor()
-	if execute_rule == ExecuteRule.FLAT_HEALTH:
-		return enemy.health <= execute_health * factor
 	var learnt := 0.0 if enemy.boss else learnt_share()
 	return enemy.health <= _limit(factor, learnt) * enemy.max_health
 
 
-## The share of health it drags under from, where the ground makes it `factor`
-## times as much.
 func _limit(factor: float, learnt: float) -> float:
 	return minf((execute_share + learnt) * factor, maxf(MOST_SHARE, execute_share))
 
 
-## What its kills have added to execute_share (see PontoonMod).
 func learnt_share() -> float:
 	var learnt := 0.0
 	for mod in mods:
@@ -106,12 +83,11 @@ func _attack() -> bool:
 		_rope(i).flash(from, enemy.aim_point(), kill_color if executed else rope_color,
 				rope_width * cell_length, rope_time)
 		if executed:
-			# Dragged under: whatever health it has left.
 			enemy.kill(tally)
 			continue
 		if pull_cells > 0.0:
 			if drags_cell:
-				for other in _enemies_on(enemy.cell):
+				for other in Enemy.on_hexes({enemy.cell: true}):
 					if other != enemy:
 						other.slide_back(pull_cells)
 			enemy.slide_back(pull_cells)
@@ -119,17 +95,6 @@ func _attack() -> bool:
 	return true
 
 
-## Living enemies standing on `hex`.
-func _enemies_on(hex: Vector2i) -> Array[Enemy]:
-	var found: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and enemy.cell == hex:
-			found.append(enemy)
-	return found
-
-
-## Rope number `index`, made when first needed.
 func _rope(index: int) -> Beam:
 	while _ropes.size() <= index:
 		var beam := Beam.new()
@@ -137,7 +102,6 @@ func _rope(index: int) -> Beam:
 		add_child(beam)
 		_ropes.append(beam)
 	return _ropes[index]
-
 
 
 func stat_rows() -> Array[PackedStringArray]:
@@ -150,6 +114,4 @@ func stat_rows() -> Array[PackedStringArray]:
 
 
 func _limit_text(factor: float) -> String:
-	if execute_rule == ExecuteRule.FLAT_HEALTH:
-		return "%s health" % _short(execute_health * factor)
 	return "%d%% health" % roundi(_limit(factor, learnt_share()) * 100.0)

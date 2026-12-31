@@ -1,7 +1,5 @@
 class_name Trapdoor
 extends RoadWork
-## Swallows whoever steps on it, however tough, then takes a while to close
-## again. Bosses are too big for it.
 
 @export var every: float = 12.0
 @export var fall_seconds: float = 0.45

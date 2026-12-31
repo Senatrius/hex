@@ -44,14 +44,10 @@ rings = 3
 [node name="SprayerTower" type="Node3D" unique_id=1265129094 node_paths=PackedStringArray("jets")]
 script = ExtResource("1_tower")
 liquid = ExtResource("3_liquid")
-burn_dps = 5.0
 jets = [NodePath("Jet1"), NodePath("Jet2"), NodePath("Jet3")]
 display_name = "Sprayer"
-cost = 45
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 0.0
-fire_interval = 0.25
 muzzle_height = 1.0
 zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")

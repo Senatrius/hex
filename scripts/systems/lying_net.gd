@@ -1,18 +1,13 @@
 class_name LyingNet
 extends Node3D
-## A net left on the road: it catches everyone who walks into it, once each,
-## until it falls apart. Its model is a disc of radius 1 on the ground.
 
 const FADE_SECONDS := 0.5
 
 var _tower: NetTower
 var _left := 0.0
-## Who it has caught already (enemy instance ids).
 var _met: Dictionary[int, bool] = {}
 
 
-## Lies at `point` for `seconds`, thrown by `tower`. Those `caught` as it
-## landed aren't caught again.
 func lie(tower: NetTower, point: Vector3, seconds: float, caught: Array[Enemy]) -> void:
 	_tower = tower
 	_left = seconds
@@ -31,9 +26,8 @@ func _physics_process(delta: float) -> void:
 		tween.tween_property(self, "scale", scale * Vector3(1.0, 0.01, 1.0), FADE_SECONDS)
 		tween.tween_callback(queue_free)
 		return
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.flying \
+	for enemy in Enemy.all():
+		if enemy.flying \
 				or _met.has(enemy.get_instance_id()):
 			continue
 		var gap := enemy.global_position - global_position

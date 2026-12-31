@@ -1,6 +1,5 @@
 class_name Beacon
 extends RewardEffect
-## Towers clear more of the smoke, and see through ash clouds (see AshSmoke).
 
 ## Hexes more that each clears.
 @export_range(0, 5) var clears_more: int = 1

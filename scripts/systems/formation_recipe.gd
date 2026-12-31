@@ -1,9 +1,5 @@
 class_name FormationRecipe
 extends Resource
-## A shape of towers (and road or water cells) that do something together. The
-## core stands at offset (0, 0). Once the shape is complete the
-## player can form it into a structure: every tower keeps working, and
-## `link_scene` adds what they do together.
 
 @export var display_name: String = "Formation"
 ## Its layout and what it does, for those who don't have it yet.

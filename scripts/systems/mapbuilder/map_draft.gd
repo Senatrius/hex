@@ -1,28 +1,19 @@
 class_name MapDraft
 extends RefCounted
-## A map being made in the map builder. It is kept in a file of plain values
-## (see SaveFile), so one from someone else can't bring in code. To become a
-## campaign map it is exported as a HexMapData file, which only works while the
-## game runs from the editor.
 
 const FOLDER := "user://maps"
 const EXTENSION := "map"
 const VERSION := 1
 const EXPORT_FOLDER := "res://resources/maps"
-## The smallest map to make and the largest, in hexes on a side.
 const LEAST_HEXES := 16
 const MOST_HEXES := 512
 
 var title := "New map"
-## The id of what kind of land it is (see MapBuilderSettings.lands).
 var land: StringName
 var data: HexMapData
-## The name of the file it is exported to, without folder and ending.
 var export_name := ""
-## Something was changed since it was last saved.
 var is_changed := false
 
-## The file it was last saved in.
 var _path := ""
 
 
@@ -42,7 +33,6 @@ static func blank(width: int, height: int) -> HexMapData:
 	return data
 
 
-## The titles of all saved maps.
 static func saved_titles() -> PackedStringArray:
 	var titles: PackedStringArray = []
 	if DirAccess.dir_exists_absolute(FOLDER):
@@ -53,7 +43,6 @@ static func saved_titles() -> PackedStringArray:
 	return titles
 
 
-## `wanted`, or with a number behind it if a saved map has that title already.
 static func free_title(wanted: String) -> String:
 	var base := wanted.validate_filename().strip_edges()
 	if base.is_empty():
@@ -67,7 +56,6 @@ static func free_title(wanted: String) -> String:
 	return found
 
 
-## The saved map with that title, or null if it can't be read.
 static func open(saved_title: String) -> MapDraft:
 	var path := _path_for(saved_title)
 	var file := SaveFile.read(path)
@@ -89,7 +77,6 @@ static func erase(saved_title: String) -> void:
 	SaveFile.erase(_path_for(saved_title))
 
 
-## Gives it another title; the saved file follows the next time it is saved.
 func rename(wanted: String) -> void:
 	if wanted == title:
 		return
@@ -126,11 +113,8 @@ func export_path() -> String:
 	return "%s/%s.tres" % [EXPORT_FOLDER, export_name]
 
 
-## Writes it as a map the campaign can use, over the one of that name if there
-## is one.
 func export() -> Error:
 	var path := export_path()
-	# The one already loaded, so islands using it show the change at once.
 	var target: HexMapData = load(path) if ResourceLoader.exists(path) else HexMapData.new()
 	target.become(data)
 	return ResourceSaver.save(target, path)
@@ -140,8 +124,6 @@ static func _path_for(any_title: String) -> String:
 	return "%s/%s.%s" % [FOLDER, any_title.validate_filename(), EXTENSION]
 
 
-## Whether `file` is a whole map: it may come from an older version, or from
-## anywhere.
 static func _is_sound(file: Dictionary) -> bool:
 	if file.get("version") != VERSION:
 		return false

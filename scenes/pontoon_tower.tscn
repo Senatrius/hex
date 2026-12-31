@@ -26,11 +26,8 @@ roughness = 0.4
 [node name="PontoonTower" type="Node3D" unique_id=890394238 node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
 display_name = "Pontoon"
-cost = 35
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 20.0
-fire_interval = 5.0
 muzzle_height = 0.4
 turret = NodePath("Gun")
 zoom_scale = ExtResource("zoom_scale")

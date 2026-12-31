@@ -1,8 +1,5 @@
 class_name SprayerTower
 extends Tower
-## Sprayer: doesn't hurt anyone at first. It showers everyone round it with a liquid
-## that sticks (see Liquid and Coating), changing how they move and what other
-## towers do to them. Water at first; an upgrade picks what else to spray.
 
 @export var liquid: Liquid
 ## How fast it covers enemies, as a multiple of the liquid's own rate.
@@ -67,36 +64,27 @@ extends Tower
 @export_range(0.0, 1.0, 0.05) var puddle_opacity: float = 0.22
 @export_group("")
 
-## Reach of everything that passes between neighbours, in cells.
 const NEAR_CELLS := 1.0
-## Seconds between two looks at the trail.
 const TRAIL_INTERVAL := 0.1
-## How covered an enemy must be to drip.
 const DRIPPING := 0.4
 
 var _spray := Spray.new()
 var _spray_left := 0.0
 var _puddles: MultiMeshInstance3D
-## The cells and liquid they were drawn for.
 var _puddles_shown: Array = []
 var _trail_puddles: MultiMeshInstance3D
-## Road cells puddles may lie on past its own, and the seconds left of those
-## that do.
 var _trail_reach: Dictionary[Vector2i, bool] = {}
 var _trail: Dictionary[Vector2i, float] = {}
 var _trail_wait := 0.0
 var _fires: CellFires
-## Set while passing damage on, so it isn't passed on again.
 var _sharing := false
 
 
 func _init() -> void:
 	damage_type = Damage.Type.NONE
-	# It falls on the road: fliers pass over it.
 	hits_fliers = false
 
 
-## It doesn't pick targets.
 func chooses_targets() -> bool:
 	return false
 
@@ -133,7 +121,6 @@ func _attack() -> bool:
 		return false
 	_update_spray()
 	for enemy in under:
-		# One before it may have taken it along.
 		if enemy.is_alive():
 			_coat(enemy, _spray.share_in(fire_interval))
 		if enemy.is_alive() and enemy.is_burning():
@@ -145,13 +132,11 @@ func _attack() -> bool:
 	return true
 
 
-## Covers `enemy` in its liquid at once, wherever it is.
 func douse(enemy: Enemy) -> void:
 	_update_spray()
 	_coat(enemy, 1.0)
 
 
-## The spray as the tower's stats are now.
 func _update_spray() -> void:
 	_spray.liquid = liquid
 	_spray.flow = flow
@@ -168,7 +153,6 @@ func _coat(enemy: Enemy, share: float) -> void:
 		_on_covered(enemy)
 
 
-## Its liquid has just covered `enemy`, and stopped it if it does that.
 func _on_covered(enemy: Enemy) -> void:
 	if slip_cells > 0.0:
 		enemy.pull_back(slip_cells)
@@ -194,20 +178,11 @@ func _on_covered(enemy: Enemy) -> void:
 			_coat(other, snap_share)
 
 
-## Everyone else within a cell of `enemy`.
 func _near(enemy: Enemy) -> Array[Enemy]:
-	var near: Array[Enemy] = []
-	var here := Vector2(enemy.global_position.x, enemy.global_position.z)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var other := node as Enemy
-		if other != null and other != enemy and other.is_alive() and (hits_fliers or not other.flying) \
-				and here.distance_to(Vector2(other.global_position.x, other.global_position.z)) \
-				<= NEAR_CELLS * cell_length:
-			near.append(other)
-	return near
+	return Enemy.near(enemy.global_position, NEAR_CELLS * cell_length).filter(func(other: Enemy) -> bool:
+		return other != enemy and (hits_fliers or not other.flying))
 
 
-## Whether this tower's liquid has `enemy` stopped.
 func _has_stopped(enemy: Enemy) -> bool:
 	return enemy.coating != null and enemy.coating.spray == _spray and enemy.coating.is_stopping()
 
@@ -227,7 +202,6 @@ func _on_covered_died(enemy: Enemy) -> void:
 		_shatter(enemy)
 
 
-## Ice flies: hurts and chills everyone near `enemy`.
 func _shatter(enemy: Enemy) -> void:
 	if shatter_share <= 0.0:
 		return
@@ -241,21 +215,18 @@ func _on_caught_fire(enemy: Enemy) -> void:
 		return
 	var burst := burn_dps * flash_seconds
 	for other in _near(enemy):
-		# Those already burning had theirs: a packed squad must not multiply it.
 		if other.is_alive() and not other.is_burning():
 			other.take_damage(burst, Damage.Type.FIRE, false, tally)
 	enemy.take_damage(burst, Damage.Type.FIRE, false, tally)
 
 
 func _tear(id: int) -> void:
-	# It may have died by now.
 	var enemy := instance_from_id(id) as Enemy
 	if enemy != null and enemy.is_alive():
 		var share := tear_share * (0.2 if enemy.boss else 1.0)
 		enemy.take_damage(enemy.max_health * share, Damage.Type.NONE, false, tally, false)
 
 
-## Sets the road `enemy` stands on alight.
 func _burn_puddle(enemy: Enemy) -> void:
 	if road == null or enemy.flying:
 		return
@@ -267,17 +238,14 @@ func _burn_puddle(enemy: Enemy) -> void:
 	_fires.light(enemy.cell, road_cell_position(spot), cell_length, puddle_fire_seconds, burn_dps, tally)
 
 
-## Enemies dripping with its liquid leave puddles past its cells; puddles
-## cover whoever walks through, and dry up.
 func _update_trail() -> void:
 	var before := _trail.keys()
 	for hex: Vector2i in before:
 		_trail[hex] -= TRAIL_INTERVAL
 		if _trail[hex] <= 0.0:
 			_trail.erase(hex)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.flying or not _trail_reach.has(enemy.cell):
+	for enemy in Enemy.all():
+		if enemy.flying or not _trail_reach.has(enemy.cell):
 			continue
 		if _trail.has(enemy.cell):
 			_coat(enemy, _spray.share_in(TRAIL_INTERVAL) * trail_flow)
@@ -289,7 +257,6 @@ func _update_trail() -> void:
 		_trail_puddles = _draw_puddles(_trail_puddles, hexes)
 
 
-## Works out where puddles may lie: up to trail_cells past its own cells.
 func _update_trail_reach() -> void:
 	_trail_reach.clear()
 	if trail_cells <= 0:
@@ -302,13 +269,11 @@ func _update_trail_reach() -> void:
 				_trail_reach[hex] = true
 
 
-## Sets the spray's colour and reach, and the puddles.
 func _update_look() -> void:
 	if liquid == null or grid == null:
 		return
 	var reach := reach_pattern().reach + 0.35
 	for jet in jets:
-		# From the top of the tower to the ground `reach` cells out.
 		var time := jet.lifetime
 		var out := reach * cell_length / time
 		var fall := jet.gravity.length()
@@ -319,7 +284,6 @@ func _update_look() -> void:
 		jet.scale_amount_min = drop_cells * cell_length
 		jet.scale_amount_max = drop_cells * cell_length * 2.0
 		jet.color = liquid.color
-	# Most level-ups leave the puddles as they are.
 	var puddles := [target_cells(), liquid]
 	if _puddles == null or puddles != _puddles_shown:
 		_puddles_shown = puddles
@@ -327,7 +291,6 @@ func _update_look() -> void:
 	_update_trail_reach()
 
 
-## A puddle on each of `hexes` that is land, in place of `old`.
 func _draw_puddles(old: MultiMeshInstance3D, hexes: Array[Vector2i]) -> MultiMeshInstance3D:
 	if old != null:
 		old.free()

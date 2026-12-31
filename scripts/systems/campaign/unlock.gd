@@ -1,9 +1,5 @@
 class_name Unlock
 extends Resource
-## Something the player buys with renown on the sea map, for good: a recipe, a
-## settlement building or a road work. What no Unlock names is there from the
-## start. No island may need one. One .tres each in resources/unlocks/, listed
-## in the Campaign.
 
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
@@ -21,15 +17,12 @@ func description() -> String:
 	return (item as Building).description() if item is Building else item.description
 
 
-## The heading it goes under.
 func group() -> String:
 	if item is FormationRecipe:
 		return "Recipes"
 	return "Settlement buildings" if item is Building else "Road works"
 
 
-## The towers it is no use without. A building that helps several kinds is
-## fine with any of them, so it is only named when there is one.
 func needed_towers() -> Array[PackedScene]:
 	var needed: Array[PackedScene] = []
 	if item is FormationRecipe:

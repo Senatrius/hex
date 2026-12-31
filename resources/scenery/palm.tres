@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="SceneryModel" format=3]
+[gd_resource type="Resource" script_class="SceneryModel" format=3 uid="uid://drol1r5nsqcbk"]
 
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="1_jw122"]
+[ext_resource type="Script" uid="uid://ch4q27nfn23kv" path="res://scripts/systems/board/scenery_lod.gd" id="1_jw122"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/reef/palm_far.res" id="2_apcx7"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/reef/palm.res" id="3_i6gg6"]
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="4_xpcvn"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="4_xpcvn"]
 
 [sub_resource type="Resource" id="Resource_57u0l"]
 script = ExtResource("1_jw122")

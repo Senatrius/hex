@@ -1,7 +1,5 @@
 class_name Difficulty
 extends Resource
-## How hard the player wants an island: it only multiplies numbers of the
-## island's GameBalance, so towers and enemies stay what they are.
 
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName

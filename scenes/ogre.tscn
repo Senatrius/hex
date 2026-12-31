@@ -31,15 +31,10 @@ roughness = 0.9
 
 [node name="Ogre" type="Node3D" unique_id=252608110]
 script = ExtResource("1_enemy")
-max_health = 120.0
-speed = 0.35
 climb_speed = 0.2
-camp_damage = 6
-bounty = 30
 zoom_scale = ExtResource("zoom_scale")
 aim_height = 0.8
 head_height = 1.6
-armour = 2.0
 coat_factor = 0.25
 boss = true
 

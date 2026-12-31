@@ -1,7 +1,5 @@
 class_name BountyBoard
 extends RewardEffect
-## More of the big enemies in every wave, and they pay more: a gamble that
-## pays off with towers that can take them.
 
 ## The kinds it brings more of, besides the bosses.
 @export var kinds: Array[EnemyKind] = []

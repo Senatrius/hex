@@ -1,7 +1,5 @@
 class_name TurningPlate
 extends RoadWork
-## A steel plate over a bend of the road that sends ballista bolts round it (see
-## Deflector).
 
 @export var deflector: Deflector
 
@@ -30,5 +28,4 @@ func _find_ways() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# It is for bolts, not for who walks here.
 	pass

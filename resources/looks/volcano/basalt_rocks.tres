@@ -10,7 +10,6 @@
 [resource]
 script = ExtResource("feature")
 display_name = "Rocks"
-region = 3
 ground = 2
 min_count = 1
 max_count = 7

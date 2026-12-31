@@ -1,6 +1,5 @@
 class_name CampHealthGoal
 extends IslandGoal
-## Win with enough of the camp's health left.
 
 ## The most health that may be lost.
 @export_range(0, 100) var may_lose: int = 0
@@ -26,6 +25,5 @@ func is_met(run: IslandRun) -> bool:
 	return run.wave_spawner.camp_health >= run.full_camp_health - may_lose
 
 
-## Nothing heals the camp.
 func is_out_of_reach(run: IslandRun) -> bool:
 	return not is_met(run)

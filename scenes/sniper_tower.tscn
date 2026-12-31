@@ -40,17 +40,12 @@ roughness = 0.4
 [node name="SniperTower" type="Node3D" unique_id=693296973 node_paths=PackedStringArray("turret")]
 script = ExtResource("1_tower")
 display_name = "Sniper"
-cost = 50
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 250.0
-fire_interval = 10.0
 muzzle_height = 1.12
 turret = NodePath("Gun")
 zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")
-crit_chance = 1.0
-crit_multiplier = 2.0
 
 [node name="Post" type="MeshInstance3D" parent="." unique_id=981163480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

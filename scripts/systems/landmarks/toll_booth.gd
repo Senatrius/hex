@@ -1,7 +1,5 @@
 class_name TollBooth
 extends Landmark
-## Enemies pay to walk past: every so many of them drop some gold, each
-## enemy counting once.
 
 @export var gold: int = 1
 @export_range(1, 50) var enemies_per_payment: int = 4
@@ -9,8 +7,6 @@ extends Landmark
 ## Goes up a little for everyone who pays. Optional.
 @export var barrier: Node3D
 
-## Who has gone past this wave (enemy instance ids), and how many since the
-## last payment.
 var _passed: Dictionary[int, bool] = {}
 var _count := 0
 

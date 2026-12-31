@@ -1,22 +1,12 @@
 class_name HexCover
 extends RefCounted
-## Something that lies over whole hexes: snow, smoke. Keeps how much of it lies
-## on each, 0 to 1, as a small texture with one texel per hex, laid out like
-## BoardCells. cover.gdshaderinc makes one mass of it that rounds off along the
-## border of every bare hex.
-##
-## Which hexes are covered is decided elsewhere, and at once; here it only comes
-## and goes smoothly, hex by hex.
 
-## Seconds a hex takes to clear or to be covered.
 var change_seconds := 0.45
-## Seconds between one step and the next (see set_covered()).
 var step_seconds := 0.07
 
 var _cells: BoardCells
 var _size := Vector2i.ZERO
 var _amounts: Dictionary[Vector2i, float] = {}
-## What each changing hex is changing to, and how long until it starts.
 var _targets: Dictionary[Vector2i, float] = {}
 var _waits: Dictionary[Vector2i, float] = {}
 var _data := PackedByteArray()
@@ -30,15 +20,11 @@ func _init(cells: BoardCells) -> void:
 	_texture = ImageTexture.create_from_image(_image())
 
 
-## Points a cover's material at this and at the board.
 func apply(material: ShaderMaterial, grid: HexGrid) -> void:
 	_cells.apply(material, grid)
 	material.set_shader_parameter(&"cover_tex", _texture)
 
 
-## From now on it lies on `hexes` and nowhere else. `steps` tells how many steps
-## later than the first each changing hex goes (func(hex) -> int), so a change
-## can spread out from somewhere.
 func set_covered(hexes: Dictionary[Vector2i, bool], steps := Callable()) -> void:
 	for hex in hexes:
 		_change(hex, 1.0, steps)
@@ -47,7 +33,6 @@ func set_covered(hexes: Dictionary[Vector2i, bool], steps := Callable()) -> void
 			_change(hex, 0.0, steps)
 
 
-## Skips to the end of all changes.
 func finish() -> void:
 	for hex in _targets:
 		_set_amount(hex, _targets[hex])
@@ -56,7 +41,6 @@ func finish() -> void:
 	_texture.update(_image())
 
 
-## Goes on with the changes. Call every frame.
 func advance(delta: float) -> void:
 	if _targets.is_empty():
 		return
@@ -71,7 +55,6 @@ func advance(delta: float) -> void:
 	_texture.update(_image())
 
 
-## How much lies on `hex` as drawn now, 0 to 1.
 func amount(hex: Vector2i) -> float:
 	return _amounts.get(hex, 0.0)
 

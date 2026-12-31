@@ -1,6 +1,5 @@
 class_name WarDrum
 extends RoadWork
-## Towers on the hexes touching it shoot faster.
 
 @export var changes: Array[StatChange] = []
 ## What sprayers get instead: they spray all the time, so shooting more often

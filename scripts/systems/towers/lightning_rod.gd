@@ -1,8 +1,5 @@
 class_name LightningRod
 extends Node3D
-## The tip of a storm rod: lightning towers near it always strike it first while
-## an enemy is close to it, and their lightning jumps on from there (see
-## ChainTower). So the player picks where lightning lands.
 
 const GROUP := &"lightning_rods"
 
@@ -12,8 +9,6 @@ const GROUP := &"lightning_rods"
 @export_range(0.5, 4.0, 0.1) var close_cells: float = 1.5
 @export_range(0, 10) var more_jumps: int = 2
 
-## The hex it stands on, its middle, and the length of a cell. Set by what it
-## is part of.
 var hex := HexGrid.NO_HEX
 var foot := Vector3.ZERO
 var cell_length := 1.0
@@ -31,12 +26,10 @@ func is_close(enemy: Enemy) -> bool:
 	return _away(enemy) <= close_cells * cell_length
 
 
-## The enemy closest to it, or null if none is close.
 func nearest_enemy() -> Enemy:
 	var best: Enemy = null
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and is_close(enemy) \
+	for enemy in Enemy.all():
+		if is_close(enemy) \
 				and (best == null or _away(enemy) < _away(best)):
 			best = enemy
 	return best

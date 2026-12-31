@@ -1,7 +1,5 @@
 class_name IconRow
 extends RefCounted
-## Puts map icons side by side in one picture, each on a dark disc, so a single
-## Sprite3D facing the camera can show them all in a straight row.
 
 const DISC := 72
 const GAP := 8

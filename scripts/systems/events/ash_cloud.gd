@@ -1,9 +1,5 @@
 class_name AshCloud
 extends IslandEvent
-## Banks of ash drift over the island, one behind the other, and hide what is
-## under them, road included (see AshSmoke.set_cloud()). A tower under one only
-## sees the hexes next to it. The first reaches the road soon after the wave
-## starts, wherever the road is, and they keep coming until the wave is over.
 
 @export_category("Rule")
 ## Of a bank, and of the clear air behind it, in hexes.
@@ -14,15 +10,12 @@ extends IslandEvent
 ## How far from the road the first one starts, in hexes.
 @export_range(0, 20) var head_start: int = 3
 
-## Where each hex the smoke can lie on is along the wind, in whole hexes.
 var _along: Dictionary[Vector2i, int] = {}
-## How far the first bank's front has come on the same scale.
 var _front := 0.0
 
 
 func _start(_at_once: bool) -> void:
 	var map := events.smoke.map
-	# Another way each time, but always the same for this wave of this island.
 	var dice := hash([events.wave_spawner.wave, map.sites.size(), map.grid.heights.size()])
 	var wind := _on_plane(map, HexGrid.DIRECTIONS[posmod(dice, 6)]) - _on_plane(map, Vector2i.ZERO)
 	_along.clear()
@@ -50,7 +43,6 @@ func _physics_process(delta: float) -> void:
 		_drift()
 
 
-## Lays the banks where they are now.
 func _drift() -> void:
 	var cloud: Dictionary[Vector2i, bool] = {}
 	var front := floori(_front)

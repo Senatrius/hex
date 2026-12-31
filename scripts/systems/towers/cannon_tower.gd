@@ -1,7 +1,5 @@
 class_name CannonTower
 extends Tower
-## Cannon: slow shells that burst among a squad. Whoever is right where one
-## lands is knocked back down the road, and it sets off any PowderKeg near by.
 
 @export_group("Blast")
 ## Cells the enemies at the centre are knocked back, and how near the centre
@@ -10,8 +8,6 @@ extends Tower
 @export var knock_radius_cells: float = 0.3
 @export_group("")
 
-## How far off its way a shell skips to stay on the road (cosine): the road may
-## turn by 60 degrees.
 const SKIP_BEND := 0.4
 
 
@@ -21,7 +17,6 @@ func _fire(target: Enemy) -> Projectile:
 	return shell
 
 
-## Times its shells skip on (see CannonMod).
 func _skips() -> int:
 	var skips := 0
 	for mod in mods:
@@ -30,7 +25,6 @@ func _skips() -> int:
 	return skips
 
 
-## Sends a shell that landed at `point` on, the way it was flying.
 func _skip(point: Vector3, along: Vector3, power: float, skips_left: int) -> void:
 	var skipping: CannonMod = null
 	for mod in mods:
@@ -51,8 +45,6 @@ func _skip(point: Vector3, along: Vector3, power: float, skips_left: int) -> voi
 	shell.lob(to, power * skipping.skip_share, splash_cells * cell_length)
 
 
-## Where a shell skipping on from `point` along `along` comes down: on the next
-## road cell more or less that way, or straight on, `cells` away.
 func _next_landing(point: Vector3, along: Vector3, cells: float) -> Vector3:
 	var here := map_transform.affine_inverse() * point
 	var ahead := map_transform.basis.inverse() * along
@@ -76,16 +68,11 @@ func _next_landing(point: Vector3, along: Vector3, cells: float) -> Vector3:
 	return map_transform * Vector3(flat.x, grid.road_y(flat, level), flat.y)
 
 
-## It came from `from` and did `power`; `skips_left` is how often it goes on.
 func _on_shell_landed(point: Vector3, from: Vector3, power: float, skips_left: int) -> void:
 	for node in get_tree().get_nodes_in_group(PowderKeg.GROUP):
 		(node as PowderKeg).set_off(point, power, tally)
 	if skips_left > 0:
 		_skip(point, point - from, power, skips_left)
-	var centre := Vector2(point.x, point.z)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and (hits_fliers or not enemy.flying) \
-				and centre.distance_to(Vector2(enemy.global_position.x, enemy.global_position.z)) \
-				<= knock_radius_cells * cell_length:
+	for enemy in Enemy.near(point, knock_radius_cells * cell_length):
+		if hits_fliers or not enemy.flying:
 			enemy.knock_back(knock_cells)

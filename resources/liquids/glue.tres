@@ -17,7 +17,6 @@ rings = 5
 [resource]
 script = ExtResource("1_liquid")
 display_name = "Glue"
-state_name = "sticky"
 fill_seconds = 2.2
 speed_factor = 0.45
 stop_seconds = 1.2

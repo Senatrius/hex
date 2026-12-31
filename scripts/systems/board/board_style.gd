@@ -1,9 +1,6 @@
 @tool
 class_name BoardStyle
 extends Resource
-## How the board looks: ground textures, colours, grid lines and water. The
-## terrain itself is flat hexes (see BoardTerrain); everything here is drawn by
-## its shaders.
 
 const TERRAIN_SHADER := preload("res://assets/shaders/board/board_terrain.gdshader")
 const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")

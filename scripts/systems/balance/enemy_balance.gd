@@ -1,7 +1,5 @@
 class_name EnemyBalance
 extends UnitBalance
-## The numbers of a kind of enemy, as it is in wave 1 of an island of
-## difficulty 1. Which waves it comes in is up to its EnemyKind.
 
 @export var health: float = 10.0
 ## Cells per second.

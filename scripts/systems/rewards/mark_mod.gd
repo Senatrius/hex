@@ -1,7 +1,5 @@
 class_name MarkMod
 extends TowerMod
-## Marks the enemy each shot hits (see Enemy.mark()): while it is marked it
-## takes more damage from everything.
 
 @export var seconds: float = 5.0
 ## What it takes, as a multiple of normal.
@@ -11,10 +9,6 @@ extends TowerMod
 
 
 func on_shot_landed(tower: Tower, point: Vector3) -> void:
-	var centre := Vector2(point.x, point.z)
-	for node in tower.get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and centre.distance_to(Vector2(
-				enemy.global_position.x, enemy.global_position.z)) <= radius_cells * tower.cell_length:
-			enemy.mark(seconds)
-			enemy.expose(exposure, seconds)
+	for enemy in Enemy.near(point, radius_cells * tower.cell_length):
+		enemy.mark(seconds)
+		enemy.expose(exposure, seconds)

@@ -59,14 +59,9 @@ roughness = 0.9
 
 [node name="SupplyCart" type="Node3D" unique_id=1209406757]
 script = ExtResource("1_enemy")
-max_health = 300.0
-speed = 0.4
-camp_damage = 3
-bounty = 15
 weakness = 3
 resistance = 1
 cargo_scene = ExtResource("2_cargo")
-cargo_count = 4
 coat_factor = 0.6
 
 [node name="Bed" type="MeshInstance3D" parent="." unique_id=52448734]

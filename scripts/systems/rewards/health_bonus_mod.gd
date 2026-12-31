@@ -1,8 +1,5 @@
 class_name HealthBonusMod
 extends TowerMod
-## The tower does `factor` times its damage to enemies below (or, with
-## `when_above`, above) `threshold` of their full health: finishing off the
-## wounded, or opening on the fresh.
 
 ## Share of full health.
 @export_range(0.0, 1.0, 0.05) var threshold: float = 0.3

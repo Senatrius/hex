@@ -1,13 +1,9 @@
 class_name SiteWalls
 extends RefCounted
-## Builds the walls round towns out of their WallStyle's meshes, following the
-## ground, and the gates where roads come in.
 
 const FAR_PIECES := 4
 
 
-## A Node3D with every town's wall. `items` gets every piece by hex, as
-## MapGenerator.set_clearings() needs them, so gates can take their place.
 static func build(grid: HexGrid, sites: Array[MapSite], items: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Walls"
@@ -18,8 +14,6 @@ static func build(grid: HexGrid, sites: Array[MapSite], items: Dictionary) -> No
 	return root
 
 
-## Gates for `ways` ([hex outside, hex of the town] each) and, by hex, the
-## stretch of wall each replaces (see MapGenerator.set_clearings()).
 static func build_gates(grid: HexGrid, ways: Array[Array], site_at: Callable, cleared: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Gates"
@@ -55,7 +49,6 @@ static func _build_wall(root: Node3D, grid: HexGrid, site: MapSite, style: WallS
 	var far_pieces: Array = []
 	var hexes: Array[Vector2i] = []
 	var far_hexes: Array[Vector2i] = []
-	# By corner and level: one on two levels needs a post on each.
 	var posts: Dictionary[Vector3i, Transform3D] = {}
 	for hex in site.cells:
 		var level := grid.get_height(hex)
@@ -92,7 +85,6 @@ static func _build_wall(root: Node3D, grid: HexGrid, site: MapSite, style: WallS
 		root.add_child(_instances(style.post, posts.values()))
 
 
-## `count` pieces from `a` to `b`, one side of `hex`.
 static func _append_side(pieces: Array, hexes: Array[Vector2i], mesh: Mesh, count: int, grid: HexGrid,
 		hex: Vector2i, a: Vector2, b: Vector2, scale: float) -> void:
 	for i in count:
@@ -101,8 +93,6 @@ static func _append_side(pieces: Array, hexes: Array[Vector2i], mesh: Mesh, coun
 		hexes.append(hex)
 
 
-## `mesh` from `a` to `b` on the ground at `level`, its outside away from
-## `inside`: stretched to fit along the wall, `scale` the other ways.
 static func _piece_at(mesh: Mesh, grid: HexGrid, level: int, a: Vector2, b: Vector2, inside: Vector2,
 		scale: float) -> Transform3D:
 	var from := Vector3(a.x, grid.surface_y(a, level), a.y)

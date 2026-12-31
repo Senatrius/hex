@@ -1,19 +1,14 @@
 class_name MapBuilderPanel
 extends CanvasLayer
-## The map builder's controls: tools on the left, the brush at the bottom, and
-## the map's name, land, files and what MapCheck found on the right. Placeholder until there is
-## a proper one: everything it does goes through MapBuilder.
 
 const LEFT_WIDTH := 240.0
 const RIGHT_WIDTH := 268.0
 const BRUSH_WIDTH := 480.0
-## Between the panels and the window's edge.
 const EDGE := 12
 const SERIOUS := Color(1.0, 0.55, 0.45)
 const MINOR := Color(1.0, 0.86, 0.5)
 const FINE := Color(0.6, 0.95, 0.55)
 
-## The tools that shape the land; the others need a choice of what to paint.
 const LAND_MODES: Array[MapBrush.Mode] = [MapBrush.Mode.SET, MapBrush.Mode.RAISE,
 		MapBrush.Mode.LOWER, MapBrush.Mode.FLATTEN, MapBrush.Mode.SMOOTH, MapBrush.Mode.ERODE,
 		MapBrush.Mode.MOUNTAIN, MapBrush.Mode.VALLEY]
@@ -33,7 +28,6 @@ var _land: OptionButton
 var _width: SpinBox
 var _height: SpinBox
 var _resize: Button
-## What stays in place when the map gets another size (see MapResize).
 var _keep := Vector2i.ZERO
 var _cover: ColorRect
 var _cover_text: Label
@@ -42,11 +36,8 @@ var _redo: Button
 var _export: Button
 var _note: Label
 var _problems: VBoxContainer
-## Export would replace a map and was pressed once: it asks to be sure.
 var _is_sure := false
-## The controls are being set to what is so, not by the player.
 var _is_refreshing := false
-## The brush's size while no landmark is painted: those are one hex each.
 var _wide_size := 2
 
 
@@ -63,7 +54,6 @@ func set_up(builder: MapBuilder) -> void:
 	builder.checked.connect(_show_problems)
 
 
-## Hides everything behind `text` while something loads.
 func cover(text: String) -> void:
 	_cover_text.text = text
 	_cover.show()
@@ -77,7 +67,6 @@ func say(text: String) -> void:
 	_note.text = text
 
 
-## Stops typing, so the keys move the camera again.
 func let_go() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused != null:
@@ -102,7 +91,6 @@ func _update_resize() -> void:
 func _on_resize() -> void:
 	let_go()
 	var lost := _builder.resize(int(_width.value), int(_height.value), _keep)
-	# Said once the map is there again, which clears what was said before.
 	if lost > 0:
 		await _builder.map_shown
 		say("%d hexes of land were cut off. Undo brings them back." % lost)
@@ -194,19 +182,18 @@ func _show_problems(problems: Array[MapCheck.Problem]) -> void:
 	for row in _problems.get_children():
 		row.queue_free()
 	if problems.is_empty():
-		_problems.add_child(_text("Nothing wrong with it.", FINE))
+		Ui.paragraph(_problems, "Nothing wrong with it.").modulate = FINE
 	for problem in problems:
 		var color := SERIOUS if problem.is_serious else MINOR
 		if problem.hex == HexGrid.NO_HEX:
-			_problems.add_child(_text(problem.text, color))
+			Ui.paragraph(_problems, problem.text).modulate = color
 			continue
-		var row := _button(problem.text, _builder.look_at_hex.bind(problem.hex))
+		var row := Ui.button(_problems, problem.text, _builder.look_at_hex.bind(problem.hex))
 		row.tooltip_text = "Show where"
 		row.flat = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_theme_color_override("font_color", color)
-		_problems.add_child(row)
 
 
 func _build_left() -> void:
@@ -228,17 +215,14 @@ func _build_brush() -> void:
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(panel)
-	var margin := _margin(panel)
-	var column := VBoxContainer.new()
+	var margin := Ui.margin(panel, 12)
+	var column := Ui.column(margin)
 	column.custom_minimum_size.x = BRUSH_WIDTH
-	margin.add_child(column)
-	_help = _text("", Color(1.0, 1.0, 1.0, 0.8))
+	_help = Ui.paragraph(column)
+	_help.modulate = Color(1.0, 1.0, 1.0, 0.8)
 	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_help)
-	var row := HBoxContainer.new()
+	var row := Ui.row(column, 16)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	column.add_child(row)
 	_size = _number(row, "Size", 1.0, MapBrush.MAX_SIZE, 1.0,
 			func(value: float) -> void: _builder.set_brush_size(int(value)))
 	_size.tooltip_text = "[ and ] change it too."
@@ -271,40 +255,31 @@ func _build_right() -> void:
 		_builder.set_land(_builder.settings.lands[index]))
 	column.add_child(_land)
 	_build_size(column)
-	var steps := HBoxContainer.new()
-	column.add_child(steps)
-	_undo = _button("Undo", _builder.undo)
-	_redo = _button("Redo", _builder.redo)
+	var steps := Ui.row(column)
+	_undo = Ui.button(steps, "Undo", _builder.undo)
+	_redo = Ui.button(steps, "Redo", _builder.redo)
 	for button: Button in [_undo, _redo]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		steps.add_child(button)
 	column.add_child(HSeparator.new())
-	var play := _button("Play this map", _builder.try_out)
+	var play := Ui.button(column, "Play this map", _builder.try_out)
 	play.custom_minimum_size.y = 44.0
-	column.add_child(play)
-	column.add_child(_button("Save", _on_save))
+	Ui.button(column, "Save", _on_save)
 	if MapDraft.can_export():
-		_export = _button("", _on_export)
-		column.add_child(_export)
-	column.add_child(_button("New or open...", func() -> void: _open_screen.open()))
-	column.add_child(_button("Back to the sea", _builder.leave))
-	_note = _text("", Color(1.0, 1.0, 1.0, 0.8))
-	column.add_child(_note)
+		_export = Ui.button(column, "", _on_export)
+	Ui.button(column, "New or open...", func() -> void: _open_screen.open())
+	Ui.button(column, "Back to the sea", _builder.leave)
+	_note = Ui.paragraph(column)
+	_note.modulate = Color(1.0, 1.0, 1.0, 0.8)
 	column.add_child(HSeparator.new())
 	_heading(column, "Map check")
-	_problems = VBoxContainer.new()
-	column.add_child(_problems)
+	_problems = Ui.column(column)
 
 
-## The map's width and height, and which part of it stays where it is.
 func _build_size(column: Container) -> void:
 	_heading(column, "Size in hexes")
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	column.add_child(row)
-	var numbers := VBoxContainer.new()
+	var row := Ui.row(column, 12)
+	var numbers := Ui.column(row)
 	numbers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(numbers)
 	var on_changed := func(_value: float) -> void: _update_resize()
 	_width = _number(numbers, "Width", MapDraft.LEAST_HEXES, MapDraft.MOST_HEXES, 1.0, on_changed)
 	_height = _number(numbers, "Height", MapDraft.LEAST_HEXES, MapDraft.MOST_HEXES, 1.0, on_changed)
@@ -318,15 +293,13 @@ func _build_size(column: Container) -> void:
 	var group := ButtonGroup.new()
 	for y: int in [-1, 0, 1]:
 		for x: int in [-1, 0, 1]:
-			var side := _button("", func() -> void: _keep = Vector2i(x, y))
+			var side := Ui.button(sides, "", func() -> void: _keep = Vector2i(x, y))
 			side.toggle_mode = true
 			side.button_group = group
 			side.button_pressed = _keep == Vector2i(x, y)
 			side.custom_minimum_size = Vector2(22.0, 22.0)
 			side.tooltip_text = "What stays in place: the map grows and shrinks on the other sides."
-			sides.add_child(side)
-	_resize = _button("Resize", _on_resize)
-	column.add_child(_resize)
+	_resize = Ui.button(column, "Resize", _on_resize)
 
 
 func _build_cover() -> void:
@@ -334,20 +307,15 @@ func _build_cover() -> void:
 	_cover.color = Color(0.1, 0.2, 0.28)
 	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_cover)
-	_cover_text = Label.new()
+	_cover_text = Ui.label(_cover, "", 24)
 	_cover_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cover_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cover_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_cover_text.add_theme_font_size_override("font_size", 24)
-	_cover.add_child(_cover_text)
 	_cover.hide()
 
 
-## Buttons for painting each of `painted`, and for clearing them.
 func _fill(grid: GridContainer, painted: Array[HexFeature], mode: MapBrush.Mode) -> void:
-	for button in grid.get_children():
-		grid.remove_child(button)
-		button.queue_free()
+	Ui.clear(grid)
 	var brush := _builder.brush
 	var current := brush.region if mode == MapBrush.Mode.REGION else brush.feature
 	for i in painted.size():
@@ -365,24 +333,12 @@ func _side(preset: Control.LayoutPreset, width: float) -> VBoxContainer:
 	if preset == Control.PRESET_RIGHT_WIDE:
 		panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(panel)
-	var margin := _margin(panel)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	margin.add_child(scroll)
-	var column := VBoxContainer.new()
+	var margin := Ui.margin(panel, 12)
+	var scroll := Ui.scroll(margin)
+	var column := Ui.column(scroll, 6)
 	column.custom_minimum_size.x = width
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 6)
-	scroll.add_child(column)
 	return column
-
-
-func _margin(panel: PanelContainer) -> MarginContainer:
-	var margin := MarginContainer.new()
-	for edge: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + edge, 12)
-	panel.add_child(margin)
-	return margin
 
 
 func _grid(column: Container) -> GridContainer:
@@ -393,24 +349,20 @@ func _grid(column: Container) -> GridContainer:
 
 
 func _tool(grid: Container, text: String, on_pressed: Callable) -> Button:
-	var button := _button(text, on_pressed)
+	var button := Ui.button(grid, text, on_pressed)
 	button.toggle_mode = true
 	button.button_group = _tools
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 14)
 	button.tooltip_text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_child(button)
 	return button
 
 
 func _number(column: Container, text: String, low: float, high: float, step: float,
 		on_changed: Callable) -> SpinBox:
-	var row := HBoxContainer.new()
-	column.add_child(row)
-	var label := Label.new()
-	label.text = text
-	row.add_child(label)
+	var row := Ui.row(column)
+	Ui.label(row, text)
 	var number := SpinBox.new()
 	number.min_value = low
 	number.max_value = high
@@ -418,30 +370,10 @@ func _number(column: Container, text: String, low: float, high: float, step: flo
 	number.value_changed.connect(func(value: float) -> void:
 		if not _is_refreshing:
 			on_changed.call(value))
-	# Typed or not: the keys are the camera's again after it.
 	number.get_line_edit().text_submitted.connect(func(_text: String) -> void: let_go())
 	row.add_child(number)
 	return number
 
 
-func _button(text: String, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(on_pressed)
-	return button
-
-
 func _heading(column: Container, text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 17)
-	column.add_child(label)
-
-
-func _text(text: String, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.modulate = color
-	return label
+	Ui.label(column, text, 17)

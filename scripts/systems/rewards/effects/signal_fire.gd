@@ -1,7 +1,5 @@
 class_name SignalFire
 extends RewardEffect
-## Towers near the player's settlements get stat changes (more reach, by
-## default). The placing preview shows it too.
 
 const SOURCE := &"signal_fire"
 
@@ -9,13 +7,11 @@ const SOURCE := &"signal_fire"
 @export_range(1, 10) var near: int = 2
 @export var changes: Array[StatChange] = []
 
-## Hexes the player's settlements covered when last asked.
 var _town_cells := 0
 
 
 func _ready() -> void:
 	system.tower_builder.add_changes_source(SOURCE, changes_at)
-	# Settlements get captured and grow.
 	system.road_builder().road_changed.connect(_on_road_changed)
 
 

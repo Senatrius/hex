@@ -1,14 +1,5 @@
 class_name RollerTower
 extends Tower
-## Roller: faces a road cell next to it and, when an enemy is on its stretch
-## of road, sends a boulder rolling from that cell along the road, away from
-## the camp (towards the enemies), for `roll_cells` cells. It follows bends;
-## at a fork it takes the longest branch. Every enemy it rolls over takes
-## `damage` once. Rewards long unbranched roads, however they wind. Its target
-## cells are the stretch it rolls, and follow the road as it grows.
-##
-## Slopes matter: downhill a boulder gets further and hits harder the lower it
-## has come, uphill the other way round (see RollingBoulder.force_at()).
 
 ## How many road cells a boulder rolls on level ground.
 @export_range(2, 20) var roll_cells: int = 6
@@ -34,18 +25,14 @@ extends Tower
 @export var boulder_gap: float = 0.5
 @export_group("")
 
-## Road size the cached stretch was worked out for (see target_cells()).
 var _stretch_key := -1
 
 
 func _init() -> void:
-	# Its kind of damage, unless its scene says otherwise.
 	damage_type = Damage.Type.CRUSH
-	# On the ground: fliers pass over it.
 	hits_fliers = false
 
 
-## It doesn't pick targets.
 func chooses_targets() -> bool:
 	return false
 
@@ -59,7 +46,6 @@ func covered_cells_at(hex: Vector2i, p_facing: int) -> Array[Vector2i]:
 	return roll_path(start)
 
 
-## Only facing road it can roll a boulder onto.
 func can_stand_at(hex: Vector2i, p_facing: int) -> bool:
 	return not covered_cells_at(hex, p_facing).is_empty()
 
@@ -78,8 +64,6 @@ func remove_mod(mod: TowerMod) -> void:
 	_stretch_key = -1
 
 
-## The most road cells a boulder may roll while the road doesn't go uphill, or
-## 0 if it stops as usual.
 func rolls_on_cells() -> int:
 	var most := 0
 	for mod in mods:
@@ -87,7 +71,6 @@ func rolls_on_cells() -> int:
 	return most
 
 
-## How much harder a boulder hits after every enemy it rolls over.
 func boulder_gain() -> float:
 	var gain := 0.0
 	for mod in mods:
@@ -95,7 +78,6 @@ func boulder_gain() -> float:
 	return gain
 
 
-## The hexes it rolls over from `start` away from the camp, taking the longest branch at forks (see roll_cells_from()).
 func roll_path(start: Vector2i) -> Array[Vector2i]:
 	var hexes: Array[Vector2i] = []
 	for cell in roll_cells_from(road.get_cell(start)):
@@ -103,10 +85,6 @@ func roll_path(start: Vector2i) -> Array[Vector2i]:
 	return hexes
 
 
-## The road cells it rolls over from `start` away from the camp, taking the
-## longest branch at forks: roll_cells of them on level ground, up to twice as
-## many downhill, and further with rolls_on_cells(). On a hex with road under a bridge too, it rolls on
-## the ground road (RoadNetwork.get_cell()).
 func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
 	var on := rolls_on_cells()
 	var way := road.longest_way_up(start, maxi(roll_cells * 2, on))
@@ -119,13 +97,11 @@ func roll_cells_from(start: RoadNetwork.Cell) -> Array[RoadNetwork.Cell]:
 	return way
 
 
-## Levels the end of its stretch lies below the start.
 func roll_drop() -> int:
 	var start := road.get_cell(cell + HexGrid.DIRECTIONS[posmod(facing, 6)]) if road != null else null
 	return _level_of(start) - _level_of(roll_cells_from(start)[-1]) if start != null else 0
 
 
-## A bridge is as good as level 0: it hangs over the water.
 func _level_of(road_cell: RoadNetwork.Cell) -> int:
 	return grid.get_height(road_cell.hex)
 
@@ -143,8 +119,6 @@ func stat_rows() -> Array[PackedStringArray]:
 
 
 func _physics_process(delta: float) -> void:
-	# The stretch follows the road: work it out again when the road grows or
-	# shrinks.
 	if road != null:
 		var key := road.addition_count() * 4096 + road.road_cells().size()
 		if key != _stretch_key:
@@ -162,7 +136,6 @@ func _attack() -> bool:
 	var curve := road.route_along_cells(path).curve
 	_roll(curve)
 	for i in range(1, boulders_per_roll):
-		# A method, not a lambda: the connection goes if the tower is sold.
 		get_tree().create_timer(boulder_gap * i, false, true).timeout.connect(_roll_later.bind(curve))
 	return true
 

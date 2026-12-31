@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="TowerRegionRule" format=3 uid="uid://b2aanqnu233jb"]
+[gd_resource type="Resource" script_class="RegionRule" format=3 uid="uid://b2aanqnu233jb"]
 
-[ext_resource type="Script" uid="uid://d225ndp3ig2ii" path="res://scripts/systems/regions/tower_region_rule.gd" id="1_rule"]
+[ext_resource type="Script" uid="uid://b774b0x4bvyg5" path="res://scripts/systems/regions/region_rule.gd" id="1_rule"]
 [ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_change"]
 
 [sub_resource type="Resource" id="Resource_reach"]

@@ -1,9 +1,5 @@
 class_name Beam
 extends MeshInstance3D
-## A straight, camera-facing strip between two points that fades out: ropes,
-## tracers, laser sights. Add one as a child of whatever shoots and call
-## flash(). It is top_level, so it stays where it was drawn if its parent
-## turns.
 
 var _left := 0.0
 var _time := 1.0
@@ -29,8 +25,6 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## Draws the strip from `from` to `to` (global space), `width` wide, and fades
-## it out over `seconds`. A new flash replaces the last one.
 func flash(from: Vector3, to: Vector3, color: Color, width: float, seconds: float) -> void:
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var to_camera := (camera.global_position - from) if camera != null else Vector3.UP
@@ -49,8 +43,3 @@ func flash(from: Vector3, to: Vector3, color: Color, width: float, seconds: floa
 	_time = maxf(seconds, 0.001)
 	_left = _time
 	set_process(true)
-
-
-## Whether a flash is still showing.
-func is_showing() -> bool:
-	return _left > 0.0

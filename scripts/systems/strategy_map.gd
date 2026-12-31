@@ -1,15 +1,6 @@
 class_name StrategyMap
 extends Node3D
-## The strategy map: zoomed out past the camera's limit (or on M), the board
-## turns into a flat map seen from above, with a bold road and a token for
-## everything that matters: towers, the camp, settlements, spawn points, and
-## counters where enemies are. The game goes on underneath, and cards, towers
-## and sieges work as on the board; only the drawing changes.
-##
-## The board's own things are on render layer 1 and vanish by the camera not
-## drawing that layer; the map's are on ZoomScale.MAP_LAYER.
 
-## The icons over a settlement: their height, and how high they are, in tokens.
 const HELPS_HEIGHT := 0.7
 const HELPS_AT := 0.9
 
@@ -17,11 +8,8 @@ const HELPS_AT := 0.9
 @export var map: MapGenerator
 @export var road_builder: RoadBuilder
 @export var tower_builder: TowerBuilder
-## Shows its buildings. Optional.
 @export var settlement_growth: SettlementGrowth
-## Shows its landmarks and chests. Optional.
 @export var landmark_system: LandmarkSystem
-## Shows the road works. Optional.
 @export var road_works: RoadWorks
 ## Its shadows are switched off on the map.
 @export var sun: DirectionalLight3D
@@ -53,8 +41,6 @@ const HELPS_AT := 0.9
 @export var spawn_icon: Texture2D = preload("res://assets/icons/map/spawn.svg")
 
 @export_group("Reach")
-## Tints the cells towers can shoot into, more for every tower that can.
-@export var show_reach := true
 @export var reach_color := Color(0.20, 0.42, 0.72, 0.16)
 
 @export_group("Enemies")
@@ -65,20 +51,15 @@ const HELPS_AT := 0.9
 @export_range(0.5, 10.0, 0.1) var group_cells: float = 2.5
 @export_group("")
 
-## Drawing order of the map's parts, which ignore depth. ZoomScale.MARK_ORDER
-## (the held piece, outlines on cells) comes between the road and the tokens.
 enum Order { REACH = 1, OUTLINE, ROAD, DISC = 7, RING, ICON, TEXT_EDGE, TEXT }
 
-## Seconds between checks whether the tokens are out of date.
 const CHECK_INTERVAL := 0.2
 
 
-## A disc with an icon, a number or both, and text under it.
 class Token:
 	extends Node3D
 	var parts: Array[SpriteBase3D] = []
 	var labels: Array[Label3D] = []
-	## Compared to an ordinary token.
 	var size := 1.0
 	var faded := 1.0
 
@@ -89,12 +70,9 @@ var _outline: MeshInstance3D
 var _road: MeshInstance3D
 var _tokens: Node3D
 var _reports: Node3D
-## The tokens there should be and those there are, by what they stand for
-## (["tower", hex]): [what it shows, how to make it] and [what it shows, Token].
 var _wanted: Dictionary[Array, Array] = {}
 var _shown: Dictionary[Array, Array] = {}
 var _shown_grid: HexGrid
-## The cells each tower covered when the reach was last drawn.
 var _reach_shown: Dictionary[Vector2i, Array] = {}
 var _road_dirty := true
 var _check_in := 0.0
@@ -114,7 +92,6 @@ func _ready() -> void:
 	add_child(_reports)
 	visible = false
 	camera.cull_mask &= ~ZoomScale.MAP_LAYER
-	# The terrain and outlines are on both layers, so they show either way.
 	camera.map_blend_changed.connect(_on_blend_changed)
 	road_builder.road_changed.connect(func() -> void: _road_dirty = true)
 
@@ -142,7 +119,6 @@ func _on_blend_changed(blend: float) -> void:
 	_blend = blend
 	visible = blend > 0.0
 	map.set_map_blend(blend)
-	# Only the board, both while it switches, only the map.
 	var board_layer := 1
 	if blend <= 0.0:
 		camera.cull_mask = (camera.cull_mask | board_layer) & ~ZoomScale.MAP_LAYER
@@ -152,8 +128,7 @@ func _on_blend_changed(blend: float) -> void:
 			camera.cull_mask &= ~board_layer
 		else:
 			camera.cull_mask |= board_layer
-	if sun != null:
-		sun.shadow_enabled = blend < 1.0
+	sun.shadow_enabled = blend < 1.0
 	if was <= 0.0 and blend > 0.0:
 		_check_in = 0.0
 		_report_in = 0.0
@@ -167,7 +142,6 @@ func _on_blend_changed(blend: float) -> void:
 func _process(delta: float) -> void:
 	if _blend <= 0.0:
 		return
-	# As often as ever, however fast the game runs.
 	delta = GameSpeed.real_seconds(delta)
 	_check_in -= delta
 	if _check_in <= 0.0:
@@ -178,7 +152,6 @@ func _process(delta: float) -> void:
 		_report_in = report_interval
 		_report_enemies()
 	_size_tokens()
-	# Outlines get thicker further out; no need to redraw them for every bit.
 	if absf(ZoomScale.view_distance / maxf(_laid_for, 0.001) - 1.0) > 0.1:
 		_refresh_outlines()
 
@@ -188,13 +161,10 @@ func _refresh_outlines() -> void:
 	road_builder.refresh_outlines()
 	tower_builder.refresh_highlight()
 	tower_builder.selector.refresh_outlines()
-	if settlement_growth != null:
-		settlement_growth.refresh_outlines()
-	if road_works != null:
-		road_works.refresh_outlines()
+	settlement_growth.refresh_outlines()
+	road_works.refresh_outlines()
 
 
-## Redraws what has changed since the last check.
 func _check() -> void:
 	if map.grid == null or road_builder.network == null:
 		return
@@ -216,7 +186,6 @@ func _draw_road() -> void:
 	_road.global_transform = map.global_transform
 
 
-## Flat strips along every path, `width` wide.
 func _strips(cells: Array[RoadMesh.CellPaths], width: float, as_outline: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -245,11 +214,8 @@ func _road_color(kind: int) -> Color:
 	return ladder_color if kind == RoadMesh.KIND_LADDER else road_color
 
 
-## Brings the tokens up to date. Only those that show something new are made
-## again: there can be a hundred, and a level-up changes one.
 func _draw_tokens() -> void:
 	if _shown_grid != map.grid:
-		# Another map: everything stands elsewhere.
 		_shown_grid = map.grid
 		for key in _shown:
 			_shown[key][1].queue_free()
@@ -266,20 +232,17 @@ func _draw_tokens() -> void:
 				road.captured.has(site.index), site.raided_waves, site.kind_name,
 				site.garrison(), site.reward(), site.helps.duplicate()],
 				_make_site_token.bind(site, connected.has(site.index)))
-	if settlement_growth != null:
-		for placed in settlement_growth.all_placed():
-			var raided := map.sites[map.site_cells[placed.hex]].raided_waves > 0
-			_want([&"building", placed.hex], [placed.building, raided],
-					_make_building_token.bind(placed.hex, placed.building, raided))
-	if landmark_system != null:
-		for hex in landmark_system.landmarks:
-			var landmark := landmark_system.landmarks[hex]
-			_want([&"landmark", hex], [landmark.title, landmark.awake],
-					_make_landmark_token.bind(landmark))
-	if road_works != null:
-		for hex in road_works.placed:
-			var kind := road_works.placed[hex].kind
-			_want([&"work", hex], [kind], _make_plain_token.bind(hex, ours, kind.map_icon, 1.0))
+	for placed in settlement_growth.all_placed():
+		var raided := map.sites[map.site_cells[placed.hex]].raided_waves > 0
+		_want([&"building", placed.hex], [placed.building, raided],
+				_make_building_token.bind(placed.hex, placed.building, raided))
+	for hex in landmark_system.landmarks:
+		var landmark := landmark_system.landmarks[hex]
+		_want([&"landmark", hex], [landmark.title, landmark.awake],
+				_make_landmark_token.bind(landmark))
+	for hex in road_works.placed:
+		var kind := road_works.placed[hex].kind
+		_want([&"work", hex], [kind], _make_plain_token.bind(hex, ours, kind.map_icon, 1.0))
 	for exit in road.open_exits():
 		_want([&"spawn", exit.cell, exit.node.deck], [], _make_plain_token.bind(
 				exit.cell, hostile, spawn_icon, 0.95))
@@ -296,8 +259,6 @@ func _draw_tokens() -> void:
 	_size_tokens()
 
 
-## Asks for a token: `key` says which, `state` is everything it shows, and
-## `make` makes it.
 func _want(key: Array, state: Array, make: Callable) -> void:
 	_wanted[key] = [state, make]
 
@@ -330,11 +291,9 @@ func _make_site_token(site: MapSite, connected: bool) -> Token:
 	return token
 
 
-## The towers its buildings help, in a row above it.
 func _add_helps(token: Token, site: MapSite) -> void:
 	var row := IconRow.of(site.helps)
 	var share := HELPS_HEIGHT * row.get_width() / row.get_height()
-	# Over other places' names: it is what routes are planned by.
 	_add_sprite(token, row, Color.WHITE, Order.TEXT, share)
 	(token.parts[-1] as Sprite3D).offset.y = HELPS_AT * row.get_width() / share
 
@@ -354,7 +313,6 @@ func _make_landmark_token(landmark: Landmark) -> Token:
 	if not is_chest:
 		_add_name(token, landmark.title)
 	elif landmark.awake:
-		# Opened: nothing more to get there.
 		token.faded = 0.45
 	return token
 
@@ -365,13 +323,10 @@ func _make_plain_token(hex: Vector2i, color: Color, icon: Texture2D, size: float
 	return token
 
 
-## Text under a token.
 func _add_name(token: Token, text: String) -> void:
 	_add_text(token, text, Vector2(0.0, -0.78), 0.5, text_color, Color(1.0, 0.98, 0.9))
 
 
-## The site's cell nearest its middle (not one it grew into: a building stands
-## there).
 func _middle_cell(site: MapSite) -> Vector2i:
 	var middle := site.centre(map.grid)
 	var best: Vector2i = site.cells[0]
@@ -407,14 +362,11 @@ func _add_sprite(token: Token, texture: Texture2D, color: Color, order: int, sha
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.render_priority = order
 	sprite.layers = ZoomScale.MAP_LAYER
-	# At size 1: a token one world unit across (see _size_tokens()).
 	sprite.set_meta(&"pixel_size", share / texture.get_width())
 	token.add_child(sprite)
 	token.parts.append(sprite)
 
 
-## Text on or under a token. `at` is its place on screen and `height` its size,
-## both in token widths.
 func _add_text(token: Token, text: String, at: Vector2, height: float, color: Color,
 		edge: Color) -> void:
 	var label := Label3D.new()
@@ -431,14 +383,11 @@ func _add_text(token: Token, text: String, at: Vector2, height: float, color: Co
 	label.outline_render_priority = Order.TEXT_EDGE
 	label.layers = ZoomScale.MAP_LAYER
 	label.set_meta(&"pixel_size", height / label.font_size)
-	# In pixels of its own text, so it stays put at any size and turn.
 	label.offset = at * label.font_size / height
 	token.add_child(label)
 	token.labels.append(label)
 
 
-## Tokens cover a part of their hex, but never get smaller on screen than
-## min_token_pixels.
 func _size_tokens() -> void:
 	if map.grid == null:
 		return
@@ -459,9 +408,6 @@ func _size_tokens() -> void:
 
 
 func _draw_reach() -> void:
-	_reach.visible = show_reach
-	if not show_reach:
-		return
 	var reach: Dictionary[Vector2i, Array] = {}
 	for hex: Vector2i in tower_builder.towers:
 		reach[hex] = tower_builder.towers[hex].target_cells()
@@ -491,19 +437,17 @@ func _draw_reach() -> void:
 	_reach.global_transform = map.global_transform
 
 
-## Counters where enemies are, on the cell of the foremost of each group.
 func _report_enemies() -> void:
 	for token in _reports.get_children():
 		token.queue_free()
 	var enemies: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and enemy.cell != HexGrid.NO_HEX and not enemy.is_hidden():
+	for enemy in Enemy.all():
+		if enemy.cell != HexGrid.NO_HEX and not enemy.is_hidden():
 			enemies.append(enemy)
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.remaining_distance() < b.remaining_distance())
 	var near := group_cells * HexGrid.SQRT3 * map.grid.hex_size
-	var groups: Array = []  # [leader, count]
+	var groups: Array = []
 	for enemy in enemies:
 		var joined := false
 		for group: Array in groups:

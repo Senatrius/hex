@@ -1,7 +1,5 @@
 class_name SnareLines
 extends RoadWork
-## Lines strung over the road: fliers tangle in them and stay on the ground
-## for a while, where everything can reach them.
 
 @export var grounded_seconds: float = 6.0
 @export var fall_damage_share: float = 0.1

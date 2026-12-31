@@ -1,30 +1,21 @@
 class_name FormationHints
 extends Node3D
-## A bright border runs round towers that can be formed (see
-## FormationSystem.offers): click one to see into what. And while the player is building (placing a
-## tower, holding a card, or with a tower selected), shows where a recipe that is
-## at least half there still needs something: the missing hexes glow, with the
-## recipe's name. If only levels or an upgrade are missing, it says so.
 
 const REFRESH_SECONDS := 0.2
-## The share of a recipe's towers that must stand before it hints.
 const NEAR := 0.5
 const TOWER_COLOR := Color(0.66, 0.4, 1.0, 0.75)
 const ROAD_COLOR := Color(1.0, 0.8, 0.3, 0.75)
 const READY_COLOR := Color(1.0, 0.95, 0.6)
-## Width of the border round towers that can be formed, as a part of a hex.
 const READY_WIDTH := 0.09
 const LIFT := 0.06
 
 
-## A recipe as good as it could be somewhere.
 class Hint:
 	var recipe: FormationRecipe
 	var core := Vector2i.ZERO
 	var towers := 0
 	var missing_towers: Array[Vector2i] = []
 	var missing_road: Array[Vector2i] = []
-	## What the towers standing there still lack ("level 5", "Oil").
 	var lacks: PackedStringArray = []
 
 
@@ -32,12 +23,10 @@ class Hint:
 		return missing_towers.is_empty() and missing_road.is_empty() and lacks.is_empty()
 
 
-## The system whose recipes it shows. Set before it enters the tree.
 var system: FormationSystem
 
 var _wait := 0.0
 var _shown_key := 0
-## What the board was like when the hints were last worked out, and those.
 var _board_key := 0
 var _hints: Array[Hint] = []
 
@@ -61,8 +50,6 @@ func _process(delta: float) -> void:
 	_show(_hints, _ready_ones())
 
 
-## The offers to mark: of those that share towers only the first, the best
-## recipe's.
 func _ready_ones() -> Array[Formation]:
 	var marked: Array[Formation] = []
 	var used: Array[Tower] = []
@@ -74,7 +61,6 @@ func _ready_ones() -> Array[Formation]:
 	return marked
 
 
-## Changes when a hint might: towers, their levels and facing, combos, road.
 func _key_of_board() -> int:
 	var parts: Array = [system.tower_builder.road_builder.network.nodes().size(),
 			system.tower_builder.road_builder.network.addition_count()]
@@ -89,9 +75,6 @@ func _is_building() -> bool:
 			or builder.road_builder.is_holding() or builder.selected_tower() != null)
 
 
-## The nearest `recipe` is to complete anywhere: the fewest towers missing. Null
-## if it is under half there, can't be finished, stands already, or could be
-## formed now.
 func best_hint(recipe: FormationRecipe) -> Hint:
 	var count := 1
 	for slot in recipe.slots:
@@ -101,13 +84,11 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 	for tower: Tower in system.tower_builder.towers.values():
 		if not system.can_take(tower, recipe):
 			continue
-		# Any tower that fits a slot could be in it, so try it in each.
 		for orientation in FormationSystem.ORIENTATIONS:
 			for at in _places(recipe, tower):
 				var hint := _look(recipe, tower.cell - FormationSystem.orient(at, orientation), orientation)
 				if hint == null or hint.towers < count * NEAR:
 					continue
-				# With one tower of two, only where the road is right already.
 				if count < 3 and not hint.missing_road.is_empty():
 					continue
 				if best == null or hint.towers > best.towers or (hint.towers == best.towers
@@ -116,7 +97,6 @@ func best_hint(recipe: FormationRecipe) -> Hint:
 	return null if best != null and best.is_complete() else best
 
 
-## The places in `recipe` a tower like `tower` can have.
 func _places(recipe: FormationRecipe, tower: Tower) -> Array[Vector2i]:
 	var places: Array[Vector2i] = []
 	if FormationSystem.is_kind(tower, recipe.core_scene):
@@ -127,8 +107,6 @@ func _places(recipe: FormationRecipe, tower: Tower) -> Array[Vector2i]:
 	return places
 
 
-## `recipe` with its core on `core`: what is there and what isn't, or null if
-## something is in the way for good.
 func _look(recipe: FormationRecipe, core: Vector2i, orientation: int) -> Hint:
 	var hint := Hint.new()
 	hint.recipe = recipe
@@ -199,21 +177,17 @@ func _show(hints: Array[Hint], ready_ones: Array[Formation]) -> void:
 		_label(grid, hint.core if hint.missing_towers.is_empty() else hint.missing_towers[0], words)
 
 
-## A line round all of `hexes` together.
 func _border(grid: HexGrid, hexes: Array[Vector2i]) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(READY_COLOR)
 	HexBand.add_outline(st, grid, hexes, READY_WIDTH, LIFT * grid.hex_size)
-	var border := MeshInstance3D.new()
+	var border := HexBand.node("Border")
 	border.mesh = st.commit()
-	border.material_override = HexBand.material()
-	border.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(border)
 	border.global_transform = system.tower_builder.map.global_transform
 
 
-## A see-through hexagon on the ground of `hex`.
 func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	var patch := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
@@ -226,7 +200,6 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 	mesh.material = material
 	patch.mesh = mesh
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Corners along X, like the hexes.
 	patch.rotation.y = PI / 6.0
 	add_child(patch)
 	patch.global_position = _spot(grid, hex)
@@ -236,15 +209,7 @@ func _glow(grid: HexGrid, hex: Vector2i, color: Color) -> void:
 
 
 func _label(grid: HexGrid, hex: Vector2i, words: String) -> void:
-	var label := Label3D.new()
-	label.text = words
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.fixed_size = true
-	label.font_size = 28
-	label.outline_size = 8
-	label.pixel_size = 0.0012
-	label.modulate = Color(0.88, 0.8, 1.0)
+	var label := FloatingText.tag(words, Color(0.88, 0.8, 1.0))
 	add_child(label)
 	label.global_position = _spot(grid, hex) + Vector3.UP * 0.5 * grid.hex_size
 

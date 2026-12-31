@@ -1,8 +1,5 @@
 class_name Dragon
 extends ChargedCombo
-## Three flamethrowers in line behind each other, facing down a straight road,
-## and an oil sprayer at the back. When there's enough fire and oil, a dragon
-## of flame flies out along the road, round every bend, and leaves it burning.
 
 ## The dragon (a scene with a FireDragon root).
 @export var dragon_scene: PackedScene
@@ -46,8 +43,6 @@ func facts() -> Array[PackedStringArray]:
 	return rows
 
 
-## The road cells it would fly over: straight ahead of the towers and on from
-## there, away from the camp or towards it, whichever way that is.
 func flight() -> Array[RoadNetwork.Cell]:
 	var road := formation.core.road
 	var ahead := formation.cells.keys()
@@ -70,12 +65,7 @@ func targets() -> Array[Enemy]:
 	var on_way: Dictionary[Vector2i, bool] = {}
 	for cell in flight():
 		on_way[cell.hex] = true
-	var found: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and on_way.has(enemy.cell):
-			found.append(enemy)
-	return found
+	return Enemy.on_hexes(on_way)
 
 
 func _let_go() -> void:
@@ -94,7 +84,6 @@ func _let_go() -> void:
 	add_child(dragon)
 
 
-## Sets the road on fire behind it.
 func _on_dragon_passed(point: Vector3, path: Array[RoadNetwork.Cell]) -> void:
 	var core := formation.core
 	var hex := core.grid.world_to_axial(core.map_transform.affine_inverse() * point)

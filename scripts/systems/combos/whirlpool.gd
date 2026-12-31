@@ -1,9 +1,5 @@
 class_name Whirlpool
 extends ChargedCombo
-## Four pontoons in a horseshoe round a water cell, with the road (a bridge,
-## most likely) along the open side. The water in the middle turns faster and
-## faster, then opens: it holds and wears down everyone near it, and swallows
-## those the pontoons could drag under. Fliers and bosses don't go down.
 
 ## Seconds it stays open.
 @export var open_seconds: float = 4.0

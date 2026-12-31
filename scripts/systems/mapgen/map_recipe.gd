@@ -1,8 +1,5 @@
 class_name MapRecipe
 extends Resource
-## What kind of land MapMaker makes: how much of it, how high, how wet, and
-## what lies on it. One per biome in resources/endless/. Shares are of the
-## land, so the same recipe fits every size.
 
 @export_group("Coast")
 ## How much of the map is land.

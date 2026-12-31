@@ -1,9 +1,5 @@
 class_name FlameTower
 extends Tower
-## A flamethrower: no projectiles, it burns every enemy in its target cells (a
-## short cone the way it faces) a little at a time, `damage` each attack.
-## Strong against groups, so angling it down a stretch of road matters. The
-## flame keeps going while it has something to burn.
 
 ## Flames shown while it burns. Optional. Its emission points along -Z; its
 ## speed is set so the flames reach the end of the pattern.
@@ -35,18 +31,14 @@ extends Tower
 @export_group("")
 
 var _flame_left := 0.0
-## Seconds each enemy in its flames has been there, by instance id (see
-## FlameMod).
 var _heated: Dictionary[int, float] = {}
 var _scorch: CellFires
 
 
 func _init() -> void:
-	# Its kind of damage, unless its scene says otherwise.
 	damage_type = Damage.Type.FIRE
 
 
-## It doesn't pick targets.
 func chooses_targets() -> bool:
 	return false
 
@@ -63,13 +55,10 @@ func _targets_changed() -> void:
 		_size_flame()
 
 
-## Makes the flame reach the end of its pattern.
 func _size_flame() -> void:
 	if flame != null:
 		var reached := reach_pattern()
 		var reach := reached.reach if reached != null else 2
-		# Particles fly the pattern's length in their lifetime (the tower may be
-		# scaled, so do it in the flame's own space).
 		var scale_factor := flame.global_basis.get_scale().z
 		flame.initial_velocity_min = reach * cell_length / flame.lifetime / maxf(scale_factor, 0.001)
 		flame.initial_velocity_max = flame.initial_velocity_min * 1.15
@@ -90,7 +79,6 @@ func _physics_process(delta: float) -> void:
 		flame.emitting = burning
 
 
-## How hot its flames set things alight at `point` (see Projectile.FLAMES).
 func heat_at(point: Vector3) -> float:
 	if grid == null or not _targets.has(grid.world_to_axial(map_transform.affine_inverse() * point)):
 		return 0.0
@@ -109,7 +97,6 @@ func _attack() -> bool:
 					afterburn_spreads, tally)
 		if smoke_slow < 1.0:
 			enemy.slow(smoke_slow, fire_interval + 0.1)
-		# Many weak hits: armour all but stops it. The fire it leaves burns on.
 		enemy.take_damage(damage * _heat_factor(enemy), damage_type, true, tally)
 	if scorch_seconds > 0.0:
 		_scorch_road()
@@ -117,8 +104,6 @@ func _attack() -> bool:
 	return true
 
 
-## Counts how long everyone has been in its flames; whoever got out has cooled
-## down.
 func _heat_up(targets: Array[Enemy]) -> void:
 	var heated: Dictionary[int, float] = {}
 	for enemy in targets:
@@ -127,8 +112,6 @@ func _heat_up(targets: Array[Enemy]) -> void:
 	_heated = heated
 
 
-## What the flames' damage to `enemy` is multiplied by for the time it has been
-## in them.
 func _heat_factor(enemy: Enemy) -> float:
 	var factor := 1.0
 	for mod in mods:
@@ -139,12 +122,10 @@ func _heat_factor(enemy: Enemy) -> float:
 	return factor
 
 
-## Damage per second it does to whoever stays in its flames.
 func flame_dps() -> float:
 	return damage / maxf(fire_interval, 0.01)
 
 
-## Sets the road cells in its flames alight (or keeps them burning).
 func _scorch_road() -> void:
 	if road == null:
 		return
@@ -152,6 +133,5 @@ func _scorch_road() -> void:
 		_scorch = CellFires.new(self, fire_scene)
 	for hex in target_cells():
 		if road.has_cell(hex):
-			# On the ground road, or on the deck if that's all the road there is.
 			_scorch.light(hex, road_cell_position(road.get_cell(hex)), cell_length,
 					scorch_seconds, scorch_dps)

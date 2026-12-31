@@ -1,14 +1,7 @@
 class_name FirstDraw
 extends Node3D
-## Draws things once, behind something that covers the screen, so that the pause
-## for getting them ready (compiling their shaders, sending their meshes to the
-## graphics card) comes while the game loads and not when the player first uses
-## them. Free it after FRAMES frames.
 
-## Drawn frames it takes for everything to have been used.
 const FRAMES := 3
-## They stand in rows of this many, each this big, with the camera one away.
-## They have to show: some drivers only get ready what reaches a pixel.
 const COLUMNS := 16
 const SIZE := 0.03
 
@@ -16,17 +9,13 @@ var _count := 0
 
 
 func _ready() -> void:
-	# They need to be in the tree to start.
 	for particles in find_children("*", "CPUParticles3D", true, false) \
 			+ find_children("*", "GPUParticles3D", true, false):
 		particles.set(&"emitting", true)
 
 
-## Draws `meshes`, scattered ones and single ones, and `models` in front of
-## `camera`. Models are freed with it.
 static func of(camera: Camera3D, meshes: Array[Mesh], models: Array[Node3D]) -> FirstDraw:
 	var all := FirstDraw.new()
-	# Between near and far, wherever the camera is zoomed to.
 	var away := maxf(camera.near * 4.0, 1.0)
 	all.position = Vector3.FORWARD * away
 	all.scale = Vector3.ONE * away
@@ -49,9 +38,6 @@ static func of(camera: Camera3D, meshes: Array[Mesh], models: Array[Node3D]) -> 
 	return all
 
 
-## One of each of `scenes` for of(), and of every scene they name in turn (a
-## tower's shot, what that leaves where it lands, a cart's cargo...). Only their
-## looks: no scripts, and everything in them showing.
 static func looks_of(scenes: Array[PackedScene]) -> Array[Node3D]:
 	var looks: Array[Node3D] = []
 	var seen: Dictionary[PackedScene, bool] = {}
@@ -68,7 +54,6 @@ static func looks_of(scenes: Array[PackedScene]) -> Array[Node3D]:
 			if node.get_script() == null:
 				continue
 			for property in node.get_property_list():
-				# Exported ones only: others may want the tree.
 				if property["type"] == TYPE_OBJECT and property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE \
 						and property["usage"] & PROPERTY_USAGE_EDITOR:
 					var named := node.get(property["name"]) as PackedScene

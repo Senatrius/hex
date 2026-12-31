@@ -1,10 +1,5 @@
 class_name IslandPicture
-## Draws a map as a flat picture, in the strategy map's colours.
 
-
-## The land of `data` as a mesh in the XY plane, around its middle, hexes one
-## unit from middle to corner. `generator` knows what the painted numbers mean
-## and gives the colours; it needn't be in the tree.
 static func build(data: HexMapData, generator: MapGenerator) -> ArrayMesh:
 	var grid := HexGrid.from_data(data, generator.level_count, 1.0, 1.0)
 	var land: Array[Vector2i] = []
@@ -18,7 +13,6 @@ static func build(data: HexMapData, generator: MapGenerator) -> ArrayMesh:
 	var middle := bounds.get_center()
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
-	# Shallow water round the coast first, the land over it.
 	for hex in land:
 		if _is_coast(grid, hex):
 			_add_hex(points, colors, _flat(grid, hex) - middle, 2.6, generator.board.map_shallow)

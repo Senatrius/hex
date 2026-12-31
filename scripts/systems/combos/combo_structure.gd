@@ -1,12 +1,5 @@
 class_name ComboStructure
 extends Node3D
-## What a formation is built into: something under each of its towers, walls
-## between those next to each other, and pieces of its own. It rises out of the
-## ground when the player forms it.
-##
-## Its pieces are children of this node, all optional, standing on y = 0. Sizes
-## are in cells (from the middle of one hex to the next), but for those that
-## are stretched: `wall` and `kerb` are one unit long along Z.
 
 ## Copied under every tower but the core, looking (-Z) the way the tower does.
 @export var foot: Node3D
@@ -49,8 +42,6 @@ func _process(_delta: float) -> void:
 		flags[i].rotation.y = 0.35 * sin(Time.get_ticks_msec() * 0.003 + i * 1.3)
 
 
-## Builds it round `formation`: rising piece by piece, or standing at once (in a
-## game that is loaded).
 func build(formation: Formation, at_once: bool) -> void:
 	_formation = formation
 	var core := formation.core
@@ -80,7 +71,6 @@ func build(formation: Formation, at_once: bool) -> void:
 				.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
-## Puts the core back on the ground.
 func take_down() -> void:
 	if _rising != null:
 		_rising.kill()
@@ -89,7 +79,6 @@ func take_down() -> void:
 		_formation.core.position = _core_stood
 
 
-## Where trees would be in the way (see ComboEffect.cleared_ground()).
 func cleared_ground() -> Dictionary:
 	var grid := _formation.core.grid
 	var cleared := {}
@@ -113,7 +102,6 @@ func cleared_ground() -> Dictionary:
 	return cleared
 
 
-## The pairs of towers a wall runs between.
 func _links() -> Array[Array]:
 	var towers := _formation.members() if core_linked else _formation.feeders
 	var pairs: Array[Array] = []
@@ -132,7 +120,6 @@ func _put_copy(template: Node3D, at: Transform3D, delay: float) -> void:
 	_put(copy, at, delay)
 
 
-## Brings `piece` up out of the ground to `at`.
 func _put(piece: Node3D, at: Transform3D, delay: float) -> void:
 	piece.global_transform = at
 	if _rising == null:
@@ -158,7 +145,6 @@ func _lift_core(share: float) -> void:
 		_formation.core.position = _core_stood + Vector3.UP * share * core_lift * _length
 
 
-## On the ground under `tower`, looking the way it does.
 func _standing(tower: Tower) -> Transform3D:
 	var ahead := tower.grid.axial_to_world(tower.cell + HexGrid.DIRECTIONS[tower.facing]) \
 			- tower.grid.axial_to_world(tower.cell)
@@ -166,7 +152,6 @@ func _standing(tower: Tower) -> Transform3D:
 	return Transform3D(Basis.looking_at(ahead).scaled(Vector3.ONE * _length), tower.global_position)
 
 
-## From `a` to `b`: along the slope, but always upright.
 func _between(a: Vector3, b: Vector3) -> Transform3D:
 	var along := b - a
 	return Transform3D(Basis(Vector3.UP.cross(along).normalized() * _length, Vector3.UP * _length, along),

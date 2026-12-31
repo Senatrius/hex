@@ -1,7 +1,5 @@
 class_name AlarmBell
 extends RoadWork
-## Rings when an enemy walks past: every net thrower near it throws a net there
-## at once, on top of its usual ones. Then it needs a while.
 
 @export var every: float = 8.0
 ## Hexes from which net throwers hear it.

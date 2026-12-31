@@ -1,6 +1,5 @@
 class_name NetMod
 extends TowerMod
-## Changes what nets do. A NetTower looks for these among its mods.
 
 ## Seconds a net stays on the road where it landed, catching whoever walks in.
 @export_range(0.0, 30.0, 0.5) var lie_seconds: float = 0.0

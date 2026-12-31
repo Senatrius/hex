@@ -1,7 +1,5 @@
 class_name EndlessMode
 extends Resource
-## The endless mode: islands made up on the spot, played until the camp falls.
-## Which kinds and sizes there are to pick from, and the waves on them.
 
 @export var biomes: Array[Biome] = []
 @export var sizes: Array[MapSize] = []
@@ -9,16 +7,12 @@ extends Resource
 @export var waves: WaveProfile
 
 
-## The island of that kind, size and seed: the same three always give the same
-## one. Making the map takes a moment, but
-## it can be done on a worker thread.
 func make_island(biome: Biome, size: MapSize, map_seed: String) -> EndlessIsland:
 	var island := EndlessIsland.new(biome, size, map_seed, waves)
 	island.map_data = MapMaker.make(biome.recipe, size.hexes, size.capitals, hash([biome.id, map_seed]))
 	return island
 
 
-## The island of the game in progress, or null.
 func saved_island() -> EndlessIsland:
 	var origin := IslandSave.saved_origin(EndlessIsland.ID)
 	var found_biome := biomes.filter(func(biome: Biome) -> bool: return biome.id == origin.get("biome"))

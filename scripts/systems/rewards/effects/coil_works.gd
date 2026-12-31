@@ -1,7 +1,5 @@
 class_name CoilWorks
 extends RewardEffect
-## Lightning towers near each other keep an arc running between them, and it
-## shocks every enemy that goes through it.
 
 ## The most hexes between two towers it joins, and arcs a tower can have.
 @export_range(1, 8) var reach: int = 3
@@ -18,19 +16,15 @@ extends RewardEffect
 ## In cells.
 @export var arc_width: float = 0.03
 
-## Seconds between two looks at who is in an arc. The fastest enemies move much
-## less than touch_cells meanwhile.
 const CHECK_SECONDS := 0.05
 const FLICKER := 0.06
 
-## Pairs of towers with an arc between them.
 var arcs: Array[Array] = []
 
 var _mesh: MeshInstance3D
 var _shape := RandomNumberGenerator.new()
 var _check_in := 0.0
 var _flicker_in := 0.0
-## [arc's towers' ids, enemy's id] -> seconds until it can be shocked again.
 var _resting: Dictionary[Vector3i, float] = {}
 
 
@@ -42,7 +36,6 @@ func _ready() -> void:
 	_find_arcs()
 
 
-## Joins the nearest pairs first.
 func _find_arcs() -> void:
 	var towers: Array[Tower] = []
 	for tower: Tower in system.tower_builder.towers.values():
@@ -75,7 +68,7 @@ func _physics_process(delta: float) -> void:
 			_resting.erase(key)
 	if arcs.is_empty():
 		return
-	var there := enemies()
+	var there := Enemy.all()
 	for arc in arcs:
 		var a: Tower = arc[0]
 		var b: Tower = arc[1]

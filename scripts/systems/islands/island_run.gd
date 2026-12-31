@@ -1,42 +1,23 @@
 class_name IslandRun
 extends Node
-## One game on an island: follows its goals, and says when it is over. Taking
-## the capital wins it; the player may then play on for the goals that stay
-## open. What was reached by then stays reached, even if the camp falls later.
-## IslandScreen shows it all.
-##
-## An endless island has nothing to win: the game goes on until the camp falls,
-## and the furthest wave cleared is kept (EndlessRecords).
-##
-## Scene setup: a node with this script in the main scene.
 
-## A goal was met or may have come closer.
 signal goals_changed
-## The wave in which the capital was taken is over.
 signal island_won
-## The camp fell.
 signal camp_lost
 
 @export var wave_spawner: WaveSpawner
 @export var landmark_system: LandmarkSystem
 
-## Set by IslandScene, before anything is ready.
 var island: Island
-## What the player chose. Set by IslandScene too.
 var difficulty: Difficulty
-## The capital is taken.
 var won := false
-## The camp has fallen.
 var over := false
 var full_camp_health := 0
-## Enemies killed so far.
 var kills := 0
-## An endless game got further than any before it.
 var is_record := false
 
 var _met: Dictionary[IslandGoal, bool] = {}
 var _announced := false
-## Ids of the goals that had paid their renown before this game.
 var _paid_before: Array = []
 
 
@@ -54,29 +35,23 @@ func _ready() -> void:
 	landmark_system.landmarks_changed.connect(_look_again)
 
 
-## Whether `goal` is reached for good. Those judged at the win aren't before
-## it, however well it looks.
 func is_met(goal: IslandGoal) -> bool:
 	return _met.has(goal)
 
 
-## Whether `goal` can't be reached any more in this game.
 func is_missed(goal: IslandGoal) -> bool:
 	return not is_met(goal) and (over or (won and not goal.stays_open()) \
 			or goal.is_out_of_reach(self))
 
 
-## Whether `goal` paid its renown in an earlier game. It pays only once.
 func has_paid_before(goal: IslandGoal) -> bool:
 	return _paid_before.has(goal.id)
 
 
-## Whether the island hadn't been won in any game before this one.
 func is_first_win() -> bool:
 	return won and _paid_before.is_empty()
 
 
-## The renown this game has brought: none unless the island is won.
 func renown() -> int:
 	var sum := 0
 	if won:
@@ -94,7 +69,6 @@ func opened_chests() -> int:
 	return landmark_system.chests().filter(func(chest: Chest) -> bool: return chest.opened).size()
 
 
-## Settlements on the island, not counting the capital.
 func settlement_count() -> int:
 	return wave_spawner.road_builder.map.sites.filter(
 			func(site: MapSite) -> bool: return site.is_settlement() and not site.is_capital()).size()
@@ -117,7 +91,6 @@ func _look_again() -> void:
 	goals_changed.emit()
 
 
-## Pays the renown of the goals met, for good.
 func _collect() -> void:
 	if won:
 		Progress.earn(island, _met.keys())
@@ -167,7 +140,6 @@ func save_state() -> Dictionary:
 
 func load_state(state: Dictionary) -> void:
 	won = state["won"]
-	# Its results have been shown.
 	_announced = won
 	kills = state["kills"]
 	is_record = state.get("is_record", false)

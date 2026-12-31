@@ -1,8 +1,6 @@
 @tool
 class_name MapStroke
 extends MapEdit
-## What one stroke of a MapBrush changed, to undo it and do it again: for each
-## layer of the map, cell index -> value, before and after.
 
 var data: HexMapData
 var levels_before := {}
@@ -33,7 +31,6 @@ func is_empty() -> bool:
 	return levels_after.is_empty() and features_after.is_empty() and regions_after.is_empty()
 
 
-## The stroke is over: keeps only the cells that ended up different.
 func close() -> void:
 	_close(levels_before, levels_after, data.levels)
 	_close(features_before, features_after, data.features)

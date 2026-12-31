@@ -1,17 +1,10 @@
 class_name StatChange
 extends Resource
-## One change to a tower's stat (a property of the tower, by name), made by an
-## upgrade choice (TowerPerk). Changes are applied in the order the choices
-## were taken, after level growth.
 
 enum Op {
-	## value × amount (0.5 halves it).
 	MULTIPLY,
-	## value + amount (rounded for whole-number stats).
 	ADD,
-	## value ÷ amount: for times between things, so 2 is twice as often.
 	DIVIDE,
-	## amount itself (for a yes/no stat, anything but 0 is yes).
 	SET,
 }
 

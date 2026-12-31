@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="TowerLevels" format=3 uid="uid://kna7tuhhi5c7"]
 
-[ext_resource type="Script" uid="uid://4ddq5pcxninv" path="res://scripts/systems/upgrades/level_growth.gd" id="1_level_growth"]
 [ext_resource type="Script" uid="uid://xo3pivfga5hj" path="res://scripts/systems/upgrades/stat_change.gd" id="2_stat_change"]
 [ext_resource type="Script" uid="uid://dm0epvp2w3xl5" path="res://scripts/systems/upgrades/tower_perk.gd" id="3_tower_perk"]
 [ext_resource type="Script" uid="uid://baqi1xt7mmgkr" path="res://scripts/systems/upgrades/tower_milestone.gd" id="4_tower_milestone"]
@@ -8,21 +7,6 @@
 [ext_resource type="Resource" uid="uid://cmiu0xahnschp" path="res://resources/liquids/frost.tres" id="l_frost"]
 [ext_resource type="Resource" uid="uid://bugs4s4i1y1r6" path="res://resources/liquids/glue.tres" id="l_glue"]
 [ext_resource type="Resource" path="res://resources/liquids/oil.tres" id="l_oil"]
-
-[sub_resource type="Resource" id="Resource_1"]
-script = ExtResource("1_level_growth")
-property = &"flow"
-percent_per_level = 4.0
-
-[sub_resource type="Resource" id="Resource_2"]
-script = ExtResource("1_level_growth")
-property = &"wear_seconds"
-percent_per_level = 3.0
-
-[sub_resource type="Resource" id="Resource_3"]
-script = ExtResource("1_level_growth")
-property = &"burn_dps"
-percent_per_level = 7.0
 
 [sub_resource type="Resource" id="Resource_4"]
 script = ExtResource("3_tower_perk")
@@ -297,5 +281,4 @@ choices = Array[ExtResource("3_tower_perk")]([SubResource("Resource_46"), SubRes
 
 [resource]
 script = ExtResource("5_tower_levels")
-growth = Array[ExtResource("1_level_growth")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
 milestones = Array[ExtResource("4_tower_milestone")]([SubResource("Resource_7"), SubResource("Resource_57"), SubResource("Resource_58"), SubResource("Resource_59")])

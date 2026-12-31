@@ -1,7 +1,5 @@
 class_name Chest
 extends Landmark
-## A treasure chest: opens for good when the road first runs past it (see
-## LandmarkSystem.chest_opened and RoadWorks, which gives what is in it).
 
 ## Swings open.
 @export var lid: Node3D
@@ -23,7 +21,6 @@ func set_road(is_awake: bool, hexes: Dictionary[Vector2i, bool]) -> void:
 	system.chest_opened.emit(self)
 
 
-## Already opened in an earlier sitting: no swing, and nothing in it.
 func set_opened() -> void:
 	opened = true
 	if lid != null:

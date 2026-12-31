@@ -1,8 +1,5 @@
 class_name BarricadeCrew
 extends RewardEffect
-## Before each wave the player may close some open ends of the road (see
-## WaveSpawner.close_end()): click one, then the button. They open again after
-## the wave.
 
 @export_range(1, 5) var ends: int = 1
 @export var color: Color = Color(0.75, 0.6, 0.42)
@@ -27,7 +24,6 @@ func stop() -> void:
 	system.wave_spawner.max_closed_ends -= ends
 
 
-## A beam across every closed end, with a word over it.
 func _draw_marks() -> void:
 	for mark in _marks.get_children():
 		mark.queue_free()
@@ -51,18 +47,10 @@ func _draw_marks() -> void:
 		var ahead := Vector3(there.x - here.x, 0.0, there.z - here.z)
 		beam.global_transform = map.global_transform \
 				* Transform3D(Basis.looking_at(ahead), at + Vector3.UP * 0.11 * size)
-		var label := Label3D.new()
-		label.text = "Closed"
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		# Also on the strategy map, over its tokens.
+		var label := FloatingText.make("Closed", color.lightened(0.3), size)
 		label.layers |= ZoomScale.MAP_LAYER
 		label.render_priority = 20
 		label.outline_render_priority = 19
-		label.font_size = 40
-		label.outline_size = 10
-		label.pixel_size = 0.008 * size
-		label.modulate = color.lightened(0.3)
 		_marks.add_child(label)
 		label.global_position = map.global_transform * (at + Vector3.UP * 0.55 * size)
 		_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)

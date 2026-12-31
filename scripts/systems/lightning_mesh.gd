@@ -1,10 +1,6 @@
 class_name LightningMesh
 extends RefCounted
-## Draws lightning: jagged ribbons facing the camera. In global space, so give
-## the mesh to a node at the origin.
 
-
-## A node for such a mesh: unlit, see-through, and staying at the origin.
 static func make_node(color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.top_level = true
@@ -18,9 +14,6 @@ static func make_node(color: Color) -> MeshInstance3D:
 	return node
 
 
-## Ribbons `width` wide through each of `paths` (arrays of points), kinked
-## `kinks` times between two points by up to `jag` of their distance. `rng`
-## decides the shape: the same seed draws the same bolt.
 static func build(paths: Array, width: float, camera: Camera3D, rng: RandomNumberGenerator,
 		kinks: int = 2, jag: float = 0.06) -> ImmediateMesh:
 	var mesh := ImmediateMesh.new()

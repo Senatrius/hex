@@ -1,6 +1,5 @@
 class_name LightningPylon
 extends TowerLandmark
-## Feeds lightning towers near it, with an arc from its tip to each of them.
 
 ## Where the arcs start.
 @export var tip: Node3D
@@ -17,16 +16,7 @@ var _shape := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	super()
-	_arcs = MeshInstance3D.new()
-	_arcs.name = "Arcs"
-	_arcs.top_level = true
-	_arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = arc_color
-	_arcs.material_override = material
+	_arcs = LightningMesh.make_node(arc_color)
 	add_child(_arcs)
 	_arcs.global_transform = Transform3D.IDENTITY
 

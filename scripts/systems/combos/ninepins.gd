@@ -1,8 +1,5 @@
 class_name Ninepins
 extends ChargedCombo
-## A roller and a net thrower at the two ends of a straight of five road cells.
-## Nets drop over the whole straight at once and pin everyone down, then an
-## oversized boulder comes through from the roller's end.
 
 ## The net that falls (a NetDrape scene) and the boulder (a RollingBoulder
 ## scene).
@@ -31,10 +28,8 @@ extends ChargedCombo
 
 var _roller: RollerTower
 var _net: NetTower
-## The straight, from the roller's end.
 var _lane: Array[Vector2i] = []
 var _boulder_in := -1.0
-## Those pinned this time (instance ids), for the strike.
 var _pinned: Array[int] = []
 
 
@@ -66,12 +61,7 @@ func facts() -> Array[PackedStringArray]:
 
 
 func targets() -> Array[Enemy]:
-	var found: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and _lane.has(enemy.cell):
-			found.append(enemy)
-	return found
+	return Enemy.all().filter(func(enemy: Enemy) -> bool: return _lane.has(enemy.cell))
 
 
 func _let_go() -> void:
@@ -121,7 +111,6 @@ func _roll() -> void:
 	add_child(boulder)
 
 
-## Nobody left standing out of three or more: a strike.
 func _call_it() -> void:
 	if not is_inside_tree() or _pinned.size() < 3:
 		return
@@ -135,7 +124,6 @@ func _call_it() -> void:
 
 
 func _show_charge(delta: float) -> void:
-	# The boulder stays until it rolls.
 	var share := 1.0 if _boulder_in >= 0.0 else charge
 	loaded.scale = Vector3.ONE * maxf(share * boulder_cells * _roller.cell_length, 0.001)
 	loaded.rotate_y(delta * 0.6)

@@ -1,9 +1,5 @@
 class_name Citadel
 extends ComboEffect
-## A sniper ringed by six arrow towers, built into one fortress with the sniper
-## on top of the keep. All seven reach further, and fight as one: the sniper
-## picks a target (by its own targeting order) and marks it, every arrow tower
-## that can reach it goes for it, and it takes more damage from everything.
 
 const CHANGES := &"citadel"
 const LOOK_INTERVAL := 0.1
@@ -16,7 +12,6 @@ const LOOK_INTERVAL := 0.1
 @export_group("Look")
 @export var laser_color: Color = Color(1.0, 0.25, 0.15)
 
-## Who the fortress is shooting at, or null.
 var target: Enemy
 
 var _sniper: Tower
@@ -55,14 +50,11 @@ func _physics_process(delta: float) -> void:
 		target.expose(exposure, LOOK_INTERVAL * 4.0)
 
 
-## Whether any of its towers can hit `enemy`.
 func _can_reach(enemy: Variant) -> bool:
 	return is_instance_valid(enemy) and enemy.is_alive() and formation.members().any(
 			func(tower: Tower) -> bool: return tower.target_cells().has(enemy.cell))
 
 
-## Picks the next target for all of them: the sniper's choice of everyone any
-## of them can hit.
 func _choose() -> void:
 	target = null
 	for tower in formation.members():

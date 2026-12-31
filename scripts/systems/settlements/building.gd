@@ -1,9 +1,5 @@
 class_name Building
 extends Resource
-## Something a captured settlement can add, such as a Forge's powder mill: a
-## model standing on a new cell of the settlement, and what it does for the
-## whole island (a Reward). What each kind of settlement can build is in its
-## RewardPool.
 
 @export var display_name: String = "Building"
 ## What it does, for as long as its settlement isn't raided.
@@ -15,6 +11,5 @@ extends Resource
 @export var map_icon: Texture2D
 
 
-## Shown to the player before building.
 func description() -> String:
 	return reward.description if reward != null else ""

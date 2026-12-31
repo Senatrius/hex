@@ -1,17 +1,7 @@
 class_name LandmarkSystem
 extends Node3D
-## Puts the landmarks painted on the map (MapGenerator.landmarks) on the board,
-## and wakes those the road runs next to. They stay awake for as long as that
-## road stands. Towers in reach of a TowerLandmark get its stat changes, also
-## while placing them.
-##
-## Scene setup: a node with this script in the main scene. Its exports default
-## to the siblings named RoadBuilder, TowerBuilder and WaveSpawner; `kinds` must
-## be filled in there (loading them from this script would go in a circle).
 
-## Landmarks were placed, or some woke up or fell asleep.
 signal landmarks_changed
-## The road ran past a chest for the first time.
 signal chest_opened(chest: Chest)
 
 const SOURCE := &"landmarks"
@@ -27,7 +17,6 @@ const SOURCE := &"landmarks"
 @export var awake_color := Color(0.75, 0.95, 0.7)
 @export var asleep_color := Color(0.82, 0.82, 0.82)
 
-## Every landmark, by its hex.
 var landmarks: Dictionary[Vector2i, Landmark] = {}
 
 var _labels: Dictionary[Vector2i, Label3D] = {}
@@ -35,12 +24,6 @@ var _label_scaler: ZoomScaler
 
 
 func _ready() -> void:
-	if road_builder == null:
-		road_builder = get_parent().get_node_or_null("RoadBuilder") as RoadBuilder
-	if tower_builder == null:
-		tower_builder = get_parent().get_node_or_null("TowerBuilder") as TowerBuilder
-	if wave_spawner == null:
-		wave_spawner = get_parent().get_node_or_null("WaveSpawner") as WaveSpawner
 	_label_scaler = ZoomScaler.new(label_scale)
 	add_child(_label_scaler)
 	map().sites_changed.connect(_place_all)
@@ -56,8 +39,6 @@ func map() -> MapGenerator:
 	return road_builder.map
 
 
-## The stat changes awake landmarks make to `tower` on `hex`. Several of one
-## kind don't add up.
 func changes_for(tower: Tower, hex: Vector2i) -> Array[StatChange]:
 	var changes: Array[StatChange] = []
 	for landmark in _helping(tower, hex):
@@ -66,7 +47,6 @@ func changes_for(tower: Tower, hex: Vector2i) -> Array[StatChange]:
 	return changes
 
 
-## Every chest on the map, opened or not.
 func chests() -> Array[Chest]:
 	var found: Array[Chest] = []
 	for landmark: Landmark in landmarks.values():
@@ -75,7 +55,6 @@ func chests() -> Array[Chest]:
 	return found
 
 
-## What landmarks near `hex` do for `tower`, for the player.
 func note_for(tower: Tower, hex: Vector2i) -> String:
 	var lines: PackedStringArray = []
 	for landmark in _helping(tower, hex):
@@ -86,8 +65,6 @@ func note_for(tower: Tower, hex: Vector2i) -> String:
 	return "\n".join(lines)
 
 
-## The landmarks that change `tower` when it stands on `hex`: one of each
-## kind, an awake one if there is.
 func _helping(tower: Tower, hex: Vector2i) -> Array[TowerLandmark]:
 	var best: Dictionary[String, TowerLandmark] = {}
 	for landmark: Landmark in landmarks.values():
@@ -102,7 +79,6 @@ func _helping(tower: Tower, hex: Vector2i) -> Array[TowerLandmark]:
 	return found
 
 
-## Puts one on every hex painted with one.
 func _place_all() -> void:
 	for hex in landmarks:
 		landmarks[hex].queue_free()
@@ -140,7 +116,6 @@ func _scene_of(feature: HexFeature) -> PackedScene:
 	return null
 
 
-## Wakes the landmarks that have road next to them.
 func _update_road() -> void:
 	var road := road_builder.network
 	if road == null:
@@ -165,7 +140,6 @@ func _update_road() -> void:
 		landmarks_changed.emit()
 
 
-## Lights up those the held piece would wake.
 func _update_tempted() -> void:
 	for hex in landmarks:
 		landmarks[hex].set_tempted(road_builder.planned_hexes.any(
@@ -173,17 +147,10 @@ func _update_tempted() -> void:
 	_update_labels()
 
 
-## Its name floats over it; what it does shows when it is pointed at or the
-## held piece would wake it.
 func _make_label(landmark: Landmark) -> Label3D:
 	var size := map().grid.hex_size
-	var label := Label3D.new()
+	var label := FloatingText.make("", awake_color, size)
 	label.name = "LandmarkLabel"
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.font_size = 40
-	label.outline_size = 10
-	label.pixel_size = 0.008 * size
 	add_child(label)
 	label.global_position = landmark.global_position + Vector3.UP * 2.0 * size
 	_label_scaler.track(label, Vector3.ZERO, ZoomScaler.Mode.LABEL)
@@ -203,7 +170,6 @@ func _update_labels() -> void:
 				else asleep_color
 
 
-## Everything else about landmarks follows from the road.
 func save_state() -> Dictionary:
 	var opened: Array[Vector2i] = []
 	for chest in chests():

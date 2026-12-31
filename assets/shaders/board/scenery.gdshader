@@ -1,18 +1,12 @@
 shader_type spatial;
 render_mode specular_disabled;
-// Trees, bushes and rocks on the board: the instance colour, darker near the
-// ground so a forest reads as one mass, under the same clouds as the ground.
-// Vertices with a vertex colour alpha of 0 are the second part (a trunk).
 #include "clouds.gdshaderinc"
 
 uniform vec3 second_color : source_color = vec3(0.12, 0.07, 0.04);
-// Height of the mesh, in its own units, for the shading.
 uniform float mesh_height = 1.0;
 uniform float foot_shade : hint_range(0.0, 1.0) = 0.45;
-// Snow lying on whatever faces up (BoardStyle.snow_cap): 0 none, 1 thick.
 uniform float snow_cap : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 snow_color : source_color = vec3(0.88, 0.92, 0.97);
-// Sinks into the ground as the strategy map comes up (1: gone).
 uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
 
 varying float up;

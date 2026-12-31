@@ -1,8 +1,5 @@
 class_name PierceMod
 extends TowerMod
-## Shots don't stop at their target: from where each lands, a PiercingBolt flies
-## on in the same direction (seen from above) for a few more cells, hitting
-## every enemy it passes once. Rewards long straight roads.
 
 ## The bolt that flies on (a scene with a PiercingBolt root).
 @export var scene: PackedScene

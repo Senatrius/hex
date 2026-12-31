@@ -1,31 +1,18 @@
 class_name TownPlan
 extends RefCounted
-## Lays out a town: a square on its middle hex, streets from there to its other
-## hexes, houses facing the square, the streets and (with their backs to the
-## wall) the middle, then small things in between. Everything keeps clear of
-## everything else by its real footprint.
-##
-## The same town always gets the same plan. Hexes it grows into are planned
-## last, so what stands already stays where it is.
 
-## A building waits on the middle of a hex the town grew into: this much of it
-## (a part of hex_size) stays free.
 const BUILDING_ROOM := 0.45
 const PROP_TRIES := 5
-## Plots are kept by squares this wide (in hex sizes), to find those near by.
 const SQUARE := 1.5
 
 
-## Something to place.
 class Item:
-	## Index into TownStyle.models().
 	var model := 0
 	var point := Vector2.ZERO
 	var scale := 1.0
 	var turn := 0.0
 
 
-## Ground that is taken: its outline, and a circle round it for quick checks.
 class Plot:
 	var outline: PackedVector2Array
 	var middle := Vector2.ZERO
@@ -39,14 +26,12 @@ class Plot:
 			reach = maxf(reach, middle.distance_to(point))
 
 
-## What to place, by the hex it stands on.
 var items: Dictionary[Vector2i, Array] = {}
 
 var _grid: HexGrid
 var _style: TownStyle
 var _models: Array[SceneryModel] = []
 var _cells: Dictionary[Vector2i, bool] = {}
-## Taken ground, by every square it may reach into.
 var _plots: Dictionary[Vector2i, Array] = {}
 var _houses_on: Dictionary[Vector2i, int] = {}
 var _rng := RandomNumberGenerator.new()
@@ -86,8 +71,6 @@ func _init(grid: HexGrid, site: MapSite) -> void:
 		_scatter_props(hex)
 
 
-## Streets from the square to every hex, each by the shortest way: [from, to]
-## in map space.
 func _lay_streets(heart: Vector2i) -> Array[Array]:
 	var streets: Array[Array] = []
 	var reached: Dictionary[Vector2i, bool] = {heart: true}
@@ -116,7 +99,6 @@ func _lay_streets(heart: Vector2i) -> Array[Array]:
 
 
 func _pave(model: SceneryModel, point: Vector2, scale: float, turn: float) -> void:
-	# Lies flat, so not across a step.
 	if model != null and _is_level(point, scale * 0.5):
 		_add(_models.find(model), point, scale, turn)
 
@@ -125,8 +107,6 @@ func _house_models() -> Array:
 	return range(_style.houses.size())
 
 
-## Houses round the square, facing it. `once`: only one, trying all round.
-## Returns whether any fitted.
 func _build_round(middle: Vector2, radius: float, choices: Array, once: bool) -> bool:
 	var any := false
 	var angle := _rng.randf() * TAU
@@ -142,8 +122,6 @@ func _build_round(middle: Vector2, radius: float, choices: Array, once: bool) ->
 	return any
 
 
-## Houses along the left of the street from `a` to `b`, facing it. As
-## _build_round().
 func _build_along(a: Vector2, b: Vector2, choices: Array, once: bool) -> bool:
 	var any := false
 	var length := a.distance_to(b)
@@ -160,7 +138,6 @@ func _build_along(a: Vector2, b: Vector2, choices: Array, once: bool) -> bool:
 	return any
 
 
-## Houses with their backs to the wall.
 func _build_by_wall(hex: Vector2i) -> void:
 	var corners := _grid.corners_2d(hex)
 	for k in 6:
@@ -175,8 +152,6 @@ func _build_by_wall(hex: Vector2i) -> void:
 			at += (size + _style.house_gap * _grid.hex_size) / a.distance_to(b) if size > 0.0 else 0.12
 
 
-## Puts one of `choices` at `edge` (the middle of its front, or of its back with
-## `from_behind`), facing `towards`, if it fits. Returns how wide it is, or 0.
 func _build(edge: Vector2, towards: Vector2, choices: Array, from_behind := false) -> float:
 	var model: int = choices[_pick(choices)]
 	var scale := _style.house_scale * _grid.hex_size \
@@ -207,7 +182,6 @@ func _scatter_props(hex: Vector2i) -> void:
 				break
 
 
-## Index into `choices` of one of those models, by their weights.
 func _pick(choices: Array) -> int:
 	var total := 0.0
 	for model: int in choices:
@@ -220,7 +194,6 @@ func _pick(choices: Array) -> int:
 	return choices.size() - 1
 
 
-## Places it if its footprint, and `gap` round it, is free.
 func _place(model: int, point: Vector2, scale: float, turn: float, gap: float) -> bool:
 	var outline := _footprint(_models[model].mesh.get_aabb(), point, scale, turn, 0.0)
 	var level := _grid.get_height(_hex_at(point))
@@ -271,7 +244,6 @@ func _squares_of(plot: Plot) -> Array[Vector2i]:
 	return squares
 
 
-## Whether `point`, on `hex`, is closer than wall_gap to the wall.
 func _is_by_wall(point: Vector2, hex: Vector2i) -> bool:
 	var corners := _grid.corners_2d(hex)
 	for k in 6:
@@ -299,17 +271,14 @@ func _hex_at(point: Vector2) -> Vector2i:
 	return _grid.world_to_axial(Vector3(point.x, 0.0, point.y))
 
 
-## The turn round Y that has -Z look along `direction`.
 static func _turn_to(direction: Vector2) -> float:
 	return atan2(-direction.x, -direction.y)
 
 
-## The corners of `box` seen from above, standing at `point`, with `gap` round it.
 static func _footprint(box: AABB, point: Vector2, scale: float, turn: float, gap: float) -> PackedVector2Array:
 	var low := Vector2(box.position.x, box.position.z) * scale - Vector2.ONE * gap
 	var high := Vector2(box.end.x, box.end.z) * scale + Vector2.ONE * gap
 	var outline := PackedVector2Array()
 	for corner: Vector2 in [low, Vector2(high.x, low.y), high, Vector2(low.x, high.y)]:
-		# Round Y the other way than Vector2.rotated(), as Z is its Y here.
 		outline.append(point + corner.rotated(-turn))
 	return outline

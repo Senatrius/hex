@@ -1,7 +1,5 @@
 class_name PumpHouse
 extends RewardEffect
-## Sprayers standing next to water get stat changes (a longer reach and more
-## flow, by default). The placing preview shows it too.
 
 const SOURCE := &"pump_house"
 

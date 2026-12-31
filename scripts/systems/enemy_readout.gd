@@ -1,13 +1,5 @@
 class_name EnemyReadout
 extends CanvasLayer
-## Health bars over hurt enemies, and the damage they take as numbers that rise
-## and fade, coloured by its type. Only looks, and only the player's choice
-## (Settings).
-##
-## All of it is drawn by one control, over the 3D picture and under the rest of
-## the UI, so a big wave costs little.
-##
-## Scene setup: a node with this script in the main scene.
 
 @export var wave_spawner: WaveSpawner
 
@@ -44,12 +36,10 @@ extends CanvasLayer
 
 var _canvas: Control
 var _numbers: Array[Number] = []
-## The number still adding up, by enemy (instance id) and damage type.
 var _open: Dictionary[Vector2i, Number] = {}
 
 
 func _ready() -> void:
-	# Over the 3D picture, under the HUD.
 	layer = 0
 	_canvas = Control.new()
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,7 +56,6 @@ func _process(delta: float) -> void:
 	for key: Vector2i in _open.keys():
 		if _open[key].age > gather_seconds:
 			_open.erase(key)
-	# Made in this order, so the oldest are in front.
 	while not _numbers.is_empty() and (_numbers[0].age > shown_seconds or _numbers.size() > most_numbers):
 		_numbers.pop_front()
 	_canvas.queue_redraw()
@@ -90,12 +79,11 @@ func _on_hurt(enemy: Enemy, amount: float, type: Damage.Type) -> void:
 
 func _draw_all() -> void:
 	var camera := get_viewport().get_camera_3d()
-	# The strategy map has its own counters.
 	if camera == null or ZoomScale.map_blend > 0.5:
 		return
 	if Settings.health_bars():
-		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-			_draw_bar(camera, node as Enemy)
+		for enemy in Enemy.all():
+			_draw_bar(camera, enemy)
 	var font := _canvas.get_theme_default_font()
 	for number in _numbers:
 		_draw_number(camera, font, number)
@@ -109,7 +97,6 @@ func _draw_bar(camera: Camera3D, enemy: Enemy) -> void:
 	if camera.is_position_behind(top):
 		return
 	var at := camera.unproject_position(top)
-	# About as wide as the enemy is on the screen.
 	var beside := camera.unproject_position(top + camera.global_basis.x * enemy.basis.get_scale().x)
 	var width := clampf(at.distance_to(beside), least_width, most_width) * (boss_width if enemy.boss else 1.0)
 	var bar := Rect2(at - Vector2(width * 0.5, bar_height + 4.0), Vector2(width, bar_height))
@@ -130,7 +117,6 @@ func _draw_number(camera: Camera3D, font: Font, number: Number) -> void:
 	var text := short(number.amount)
 	var size := weak_font_size if number.is_weak else font_size
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	# Fast at first, then slower.
 	var at := camera.unproject_position(number.at) \
 			+ Vector2(number.aside - width * 0.5, -14.0 - rise * (1.0 - pow(1.0 - part, 2.0)))
 	var color := number.color
@@ -140,12 +126,10 @@ func _draw_number(camera: Camera3D, font: Font, number: Number) -> void:
 	_canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
-## Just above `enemy`'s head, where it is drawn right now.
 func _over(enemy: Enemy) -> Vector3:
 	return enemy.get_global_transform_interpolated() * Vector3(0.0, enemy.head_height, 0.0)
 
 
-## "0.6", "24", "1.3k".
 static func short(amount: float) -> String:
 	if amount < 9.95:
 		return str(snappedf(amount, 0.1)).trim_suffix(".0")
@@ -154,9 +138,7 @@ static func short(amount: float) -> String:
 	return "%sk" % str(snappedf(amount / 1000.0, 0.1)).trim_suffix(".0")
 
 
-## One number on its way up.
 class Number:
-	## In the world, so it stays put when the camera moves.
 	var at: Vector3
 	var aside: float
 	var amount := 0.0

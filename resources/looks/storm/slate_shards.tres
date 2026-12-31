@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="SceneryModel" format=3]
+[gd_resource type="Resource" script_class="SceneryModel" format=3 uid="uid://djcgn0l6iep06"]
 
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="model"]
-[ext_resource type="Script" path="res://scripts/systems/board/scenery_lod.gd" id="lod"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/storm/slate_shards.res" id="near"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/storm/slate_shards_far.res" id="far"]
+[ext_resource type="Script" uid="uid://ch4q27nfn23kv" path="res://scripts/systems/board/scenery_lod.gd" id="lod"]
+[ext_resource type="Script" uid="uid://dasirm1a0gqew" path="res://scripts/systems/board/scenery_model.gd" id="model"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/storm/slate_shards.res" id="near"]
 
 [sub_resource type="Resource" id="Lod_far"]
 script = ExtResource("lod")
@@ -14,5 +14,5 @@ from_distance = 16.0
 script = ExtResource("model")
 mesh = ExtResource("near")
 lods = Array[ExtResource("lod")]([SubResource("Lod_far")])
-tints = Array[Color]([Color(0.44, 0.46, 0.49, 1), Color(0.38, 0.40, 0.44, 1), Color(0.50, 0.52, 0.54, 1)])
+tints = Array[Color]([Color(0.44, 0.46, 0.49, 1), Color(0.38, 0.4, 0.44, 1), Color(0.5, 0.52, 0.54, 1)])
 weight = 1.2

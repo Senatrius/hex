@@ -1,7 +1,5 @@
 class_name Rebound
 extends RoadWork
-## A sprung wall of logs: a boulder that reaches it is thrown back the way it
-## came and rolls over everyone a second time. Enemies climb through.
 
 ## What gives when a boulder hits it.
 @export var wall: Node3D

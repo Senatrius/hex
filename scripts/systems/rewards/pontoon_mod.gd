@@ -1,7 +1,5 @@
 class_name PontoonMod
 extends TowerMod
-## Changes whom pontoons drag under. A PontoonTower looks for these among its
-## mods.
 
 ## How much more health an enemy may have left on road beside water: this many
 ## times as much, on top of what being over water does.

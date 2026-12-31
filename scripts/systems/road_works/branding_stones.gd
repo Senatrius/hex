@@ -1,7 +1,5 @@
 class_name BrandingStones
 extends RoadWork
-## Marks everyone who walks between them: they take more damage from
-## everything for a while.
 
 @export var exposure: float = 1.25
 @export var seconds: float = 6.0

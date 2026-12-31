@@ -1,19 +1,10 @@
 class_name RoadPiece
 extends Resource
-## A road card: one or more cells laid in a row onto an open end of the road.
-## Every open end points at one cell (see RoadNetwork.Exit): the piece's first
-## cell goes there, and each of its cells sends the road on in a direction of
-## its own, its exit. Pieces have no left or right: the player flips a piece
-## either way when playing it (see variants()).
 
-## One way of playing a piece: its turns and branches as drawn, or mirrored,
-## with the piece's special rules.
 class Way:
 	var turns: Array[int] = []
 	var branches: Array[int] = []
-	## See RoadPiece.crosses_cliffs.
 	var crosses_cliffs := false
-	## See RoadPiece.bridge.
 	var bridge := false
 
 	func _init(p_turns: Array[int], p_branches: Array[int] = []) -> void:
@@ -45,8 +36,6 @@ class Way:
 @export_range(0.0, 10.0, 0.1) var weight: float = 1.0
 
 
-## The ways the piece can be played: as drawn and mirrored. A piece that
-## mirrors onto itself (a straight, a Y) has one.
 func variants() -> Array[Way]:
 	var ways: Array[Way] = [_way(turns, branches)]
 	var mirrored := _way(_negated(turns), _negated(branches))
@@ -55,7 +44,6 @@ func variants() -> Array[Way]:
 	return ways
 
 
-## How many cells the piece adds.
 func length() -> int:
 	return turns.size()
 
@@ -64,7 +52,6 @@ func is_fork() -> bool:
 	return not branches.is_empty()
 
 
-## A short note on what's special about the piece, for its card, or "".
 func special() -> String:
 	if crosses_cliffs:
 		return "climbs cliffs"
@@ -89,8 +76,6 @@ static func _negated(values: Array[int]) -> Array[int]:
 	return negated
 
 
-## Whether two ways lay the same road: the same cells, and the same set of
-## exits from the last one (a Y's two exits mirror onto each other).
 static func _same(a: Way, b: Way) -> bool:
 	if a.turns.slice(0, -1) != b.turns.slice(0, -1):
 		return false

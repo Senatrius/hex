@@ -1,8 +1,5 @@
 class_name Biome
 extends Resource
-## A kind of island the endless mode makes: the land's recipe, how it looks,
-## and what is special about it. The campaign's islands of the same kind use
-## the same look, event and buildings.
 
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName
@@ -23,7 +20,6 @@ extends Resource
 @export_range(0, 5) var flooded_level: int = 0
 
 
-## Makes `island` this kind of land.
 func give_to(island: Island) -> void:
 	island.top_level = top_level
 	island.look = look

@@ -1,10 +1,5 @@
 class_name CapitalDefence
 extends Node
-## The settlements supply the capital nearest to them: each one the enemy still
-## holds gives its garrison something, by its kind (RewardPool.supply), and
-## capturing it cuts that off for good. So every capture makes a capital's
-## siege easier, and which ones to take first depends on the player's towers.
-## Campaign islands have one capital, endless ones several.
 
 @export var reward_system: RewardSystem
 
@@ -22,8 +17,6 @@ func capitals() -> Array[MapSite]:
 	return _sites().filter(func(site: MapSite) -> bool: return site.is_capital())
 
 
-## The capital `site` supplies, taken or not: the one nearest to it. Null if
-## there is none.
 func capital_of(site: MapSite) -> MapSite:
 	var nearest: MapSite = null
 	for capital in capitals():
@@ -33,12 +26,10 @@ func capital_of(site: MapSite) -> MapSite:
 	return nearest
 
 
-## Whether `site` still supplies its capital: neither has been captured.
 func is_supplying(site: MapSite) -> bool:
 	return supply_of(site) != null and not _is_captured(site) and not _is_captured(capital_of(site))
 
 
-## What `site` gives its capital (its part of its kind's supply), or null.
 func supply_of(site: MapSite) -> CapitalSupply:
 	var pool := reward_system.pool_of(site)
 	var capital := capital_of(site)
@@ -53,7 +44,6 @@ func supply_of(site: MapSite) -> CapitalSupply:
 	return part
 
 
-## Everything `capital` still gets, added up.
 func total(capital: MapSite) -> CapitalSupply:
 	var sum := CapitalSupply.new()
 	for site in _sites():
@@ -65,8 +55,6 @@ func total(capital: MapSite) -> CapitalSupply:
 	return sum
 
 
-## "+15 troops", "armour 2, shields 8" and so on, for the player. The troops
-## are those `capital` gets.
 func describe(supply: CapitalSupply, capital: MapSite) -> String:
 	var parts: PackedStringArray = []
 	if supply.troops_share > 0.0 and capital != null:
@@ -78,7 +66,6 @@ func describe(supply: CapitalSupply, capital: MapSite) -> String:
 	return ", ".join(parts)
 
 
-## The state of `capital`, line by line, for its panel.
 func report(capital: MapSite) -> String:
 	if _is_captured(capital):
 		return "It is yours."
@@ -100,12 +87,10 @@ func report(capital: MapSite) -> String:
 	return "\n".join(lines)
 
 
-## Works out each capital's garrison and what its label says.
 func refresh() -> void:
 	for capital in capitals():
 		var sum := total(capital)
 		capital.extra_garrison = roundi(capital.own_garrison() * sum.troops_share)
-		# The troops are in the garrison's number already.
 		sum.troops_share = 0.0
 		capital.note = describe(sum, capital)
 
@@ -126,11 +111,9 @@ func _on_siege_won(site: MapSite) -> void:
 	if supply != null and not _is_captured(capital):
 		reward_system.wave_spawner.add_message("The capital no longer gets its %s."
 				% describe(supply, capital).trim_prefix("+"))
-	# The capitals' labels.
 	reward_system.road_builder().refresh()
 
 
-## Gives a defender of a capital what the garrison has.
 func _equip(site: MapSite, enemy: Enemy) -> void:
 	if site == null or not site.is_capital():
 		return

@@ -1,17 +1,7 @@
 class_name Thunderstorm
 extends IslandEvent
-## Rain soaks every enemy, so lightning leaps further between them and loses
-## nothing, and it puts out fires. Lightning comes down near the road, mostly
-## on high ground: the hex glows first, then enemies on it are hurt and stunned,
-## and a tower on it is knocked out for a while.
-##
-## Lightning towers are lightning rods: a bolt that would land near one goes
-## into it instead, and it stores it (see ChainTower.store_bolt()). So do
-## whatever is in MASTS (a StormMast), for the nearest lightning tower.
 
 const SOURCE := &"thunderstorm"
-## Nodes with caught_at(hex: Vector2i) -> Vector2i: where they catch a bolt
-## meant for `hex`, or HexGrid.NO_HEX if they don't.
 const MASTS := &"storm_masts"
 
 @export_category("Rain")
@@ -64,7 +54,6 @@ var _nothing: Array[StatChange] = []
 var _strength := 0.0
 var _dice := RandomNumberGenerator.new()
 var _wait := 0.0
-## Bolts on their way: hex -> seconds until it lands.
 var _coming: Dictionary[Vector2i, float] = {}
 var _marks: Dictionary[Vector2i, MeshInstance3D] = {}
 var _bolt: MeshInstance3D
@@ -95,7 +84,6 @@ func _start(_at_once: bool) -> void:
 	Enemy.rain_quench = quench
 	events.tower_builder.add_changes_source(SOURCE, changes_at)
 	get_tree().call_group(Weather.GROUP, &"set_storm", true)
-	# The same bolts every time this wave is played on the same road.
 	_dice.seed = hash([events.wave_spawner.wave, _map().grid.heights.size()])
 	_wait = bolt_every
 
@@ -107,7 +95,6 @@ func _stop() -> void:
 	get_tree().call_group(Weather.GROUP, &"set_storm", false)
 	for hex: Vector2i in _coming.keys():
 		_forget(hex)
-	# What is stored leaks away with the storm.
 	for rod in _rods():
 		rod.stored = 0
 
@@ -116,7 +103,6 @@ func changes_at(tower: Tower, _hex: Vector2i) -> Array[StatChange]:
 	return _slower_flames if tower is FlameTower else _nothing
 
 
-## For the placing hint and the selected tower's text.
 func note_for(tower: Tower, hex: Vector2i) -> String:
 	if not is_on and not events.is_coming():
 		return ""
@@ -149,7 +135,6 @@ func _physics_process(delta: float) -> void:
 			strike(hex)
 
 
-## Where the next bolt goes: near the road, on high ground more often than not.
 func pick_hex() -> Vector2i:
 	var road := events.wave_spawner.road_builder.network
 	var grid := _map().grid
@@ -170,7 +155,6 @@ func pick_hex() -> Vector2i:
 	return best
 
 
-## Lightning comes down on `hex`, or on whatever catches it.
 func strike(hex: Vector2i) -> void:
 	var rod := _rod_near(hex)
 	var mast := _mast_for(hex) if rod == null else HexGrid.NO_HEX
@@ -193,16 +177,10 @@ func _hit(hex: Vector2i) -> void:
 	var tower: Tower = events.tower_builder.towers.get(hex)
 	if tower != null:
 		tower.knock_out(out_seconds)
-	var at := _top_of(hex)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive():
-			continue
-		var gap := enemy.global_position - at
-		if Vector2(gap.x, gap.z).length() <= hit_cells * _cell():
-			enemy.slow(0.0, stun_seconds)
-			enemy.take_damage(enemy.max_health * health_share * (boss_share if enemy.boss else 1.0),
-					Damage.Type.SHOCK)
+	for enemy in Enemy.near(_top_of(hex), hit_cells * _cell()):
+		enemy.slow(0.0, stun_seconds)
+		enemy.take_damage(enemy.max_health * health_share * (boss_share if enemy.boss else 1.0),
+				Damage.Type.SHOCK)
 
 
 func _rods() -> Array[ChainTower]:
@@ -221,7 +199,6 @@ func _nearest_rod(hex: Vector2i) -> ChainTower:
 	return best
 
 
-## The lightning tower that catches a bolt meant for `hex`, or null.
 func _rod_near(hex: Vector2i) -> ChainTower:
 	var rod := _nearest_rod(hex)
 	return rod if rod != null and HexGrid.distance(rod.cell, hex) <= rod_reach else null
@@ -243,7 +220,6 @@ func _cell() -> float:
 	return HexGrid.SQRT3 * _map().grid.hex_size
 
 
-## The middle of `hex`, on the ground, in global space.
 func _top_of(hex: Vector2i) -> Vector3:
 	var grid := _map().grid
 	var at := grid.axial_to_world(hex)
@@ -251,14 +227,10 @@ func _top_of(hex: Vector2i) -> Vector3:
 	return _map().global_transform * at
 
 
-# --- The look ---
-
-## A bolt from the sky to the first of `points`, and on through the rest.
 func _show_bolt(points: Array[Vector3]) -> void:
 	var sky := points[0] + Vector3(_dice.randf_range(-1.5, 1.5), sky_height, _dice.randf_range(-1.5, 1.5)) * _cell()
 	var camera := get_viewport().get_camera_3d()
 	var paths: Array = [[sky] as Array[Vector3] + points]
-	# Two that fizzle out on the way down.
 	for i in 2:
 		var from := sky.lerp(points[0], _dice.randf_range(0.3, 0.65))
 		paths.append([from, from + Vector3(_dice.randf_range(-1.8, 1.8), _dice.randf_range(-2.4, -1.2),
@@ -271,7 +243,6 @@ func _show_bolt(points: Array[Vector3]) -> void:
 	get_tree().call_group(SkyFlash.GROUP, &"flash", 0.55)
 
 
-## A glowing hex, yellow where it is dangerous.
 func _make_mark(hex: Vector2i) -> MeshInstance3D:
 	var mark := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -286,7 +257,6 @@ func _make_mark(hex: Vector2i) -> MeshInstance3D:
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mark.layers |= ZoomScale.MAP_LAYER
 	add_child(mark)
-	# A cylinder's first corner is on Z, a hex's on X.
 	mark.global_transform = Transform3D(_map().global_basis * Basis(Vector3.UP, PI / 6.0),
 			_top_of(hex) + Vector3.UP * _map().grid.hex_size * 0.05)
 	return mark
@@ -303,7 +273,6 @@ func _process(delta: float) -> void:
 		var color := danger_color
 		if _rod_near(hex) != null or _mast_for(hex) != HexGrid.NO_HEX:
 			color = caught_color
-		# Brighter and brighter until it lands.
 		var near := 1.0 - _coming[hex] / maxf(warning_seconds, 0.01)
 		color.a *= lerpf(0.35, 1.0, near * near)
 		(_marks[hex].material_override as MarkMaterial).color = color

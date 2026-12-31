@@ -1,8 +1,5 @@
 class_name RecipeSketch
 extends Control
-## A FormationRecipe's layout as a small drawing: its towers as discs with the
-## first letter of their name, road and water as filled hexes. One way of
-## turning it; it may be built in any, and mirrored.
 
 const TOWER := Color(0.95, 0.85, 0.55)
 const ROAD := Color(0.72, 0.58, 0.40)
@@ -18,7 +15,6 @@ var recipe: FormationRecipe:
 		_measure()
 		queue_redraw()
 
-## Moves the drawing's middle to that of the control.
 var _middle := Vector2.ZERO
 
 

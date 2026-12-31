@@ -1,7 +1,5 @@
 class_name BuiltIsland
 extends Island
-## An island to try out a map from the map builder on, with every tower there
-## is. Leaving it leads back to the builder. It earns nothing.
 
 const ID := &"map_builder"
 
@@ -11,7 +9,6 @@ func _init(draft: MapDraft = null, p_land: Biome = null, p_waves: WaveProfile = 
 		return
 	id = ID
 	display_name = draft.title
-	# A copy: towns grow and the draft must stay as painted.
 	map_data = draft.data.copy()
 	p_land.give_to(self)
 	waves = p_waves

@@ -1,11 +1,7 @@
 class_name Blizzard
 extends IslandEvent
-## Snow blows over the island: towers that shoot far reach less far, and cold
-## liquids cover enemies faster. Flamethrowers don't mind it and keep the towers
-## round them warm, and so does whatever is in SHELTERS (a Hearth).
 
 const SOURCE := &"blizzard"
-## Nodes with keeps_warm(hex: Vector2i) -> bool.
 const SHELTERS := &"blizzard_shelters"
 
 @export_category("Rule")
@@ -36,7 +32,6 @@ func _ready() -> void:
 	whiteout.visible = false
 	var builder := events.tower_builder
 	builder.add_note_source(SOURCE, note_for)
-	# Whatever can change who is warm, or who reaches far.
 	for change: Signal in [builder.tower_built, builder.tower_sold, builder.tower_levelled,
 			events.reward_system.reward_started, events.reward_system.reward_stopped]:
 		change.connect(func(_what: Object) -> void: _refresh())
@@ -55,14 +50,12 @@ func _stop() -> void:
 	get_tree().call_group(Weather.GROUP, &"set_storm", false)
 
 
-## What it does to `tower` standing on `hex`.
 func changes_at(tower: Tower, hex: Vector2i) -> Array[StatChange]:
 	if _is_cold(tower):
 		return _colder
 	return _shorter if _reaches_far(tower) and not is_warm(tower, hex) else _nothing
 
 
-## Whether the blizzard doesn't bother `tower` on `hex`.
 func is_warm(tower: Tower, hex: Vector2i) -> bool:
 	if tower is FlameTower:
 		return true
@@ -74,7 +67,6 @@ func is_warm(tower: Tower, hex: Vector2i) -> bool:
 			func(shelter: Node) -> bool: return shelter.keeps_warm(hex))
 
 
-## For the placing hint and the selected tower's text.
 func note_for(tower: Tower, hex: Vector2i) -> String:
 	if not is_on and not events.is_coming():
 		return ""
@@ -95,7 +87,6 @@ func _is_cold(tower: Tower) -> bool:
 	return sprayer != null and sprayer.liquid != null and sprayer.liquid.is_cold
 
 
-## By the reach it has without the blizzard.
 func _reaches_far(tower: Tower) -> bool:
 	var reaching := tower.reach_pattern()
 	if reaching == null:

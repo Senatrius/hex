@@ -1,8 +1,5 @@
 class_name BallistaTower
 extends Tower
-## Ballista: its bolts go through everything between it and the end of its
-## line, a little weaker for each enemy already hit. Best looking down a
-## straight stretch of road.
 
 @export_group("Bolt")
 ## The bolt (a scene with a PiercingBolt root).
@@ -25,7 +22,6 @@ func _attack() -> bool:
 	return true
 
 
-## Sends a bolt through `target`, `aside` cells to the side of the muzzle.
 func _shoot(target: Enemy, aside: float) -> void:
 	_aim_at(target)
 	var from := muzzle_position()
@@ -43,8 +39,6 @@ func _shoot(target: Enemy, aside: float) -> void:
 	get_parent().add_child(bolt)
 
 
-## How far a bolt flies, in cells: to the far edge of its last cell, and on by
-## whatever its mods add.
 func bolt_reach() -> float:
 	var cells := reach_pattern().reach + 0.5
 	for mod in mods:
@@ -52,7 +46,6 @@ func bolt_reach() -> float:
 	return cells
 
 
-## `count` enemies were hit before this one.
 func _on_bolt_hit(enemy: Enemy, count: int) -> void:
 	var at := enemy.aim_point()
 	enemy.take_damage(shot_damage(enemy) * pow(pierce_falloff, count), damage_type,

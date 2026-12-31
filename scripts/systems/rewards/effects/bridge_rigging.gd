@@ -1,8 +1,5 @@
 class_name BridgeRigging
 extends RewardEffect
-## Once a wave, each bridge drops everyone on it as soon as enough enemies are
-## on it together. The fall kills, except bosses, which it hurts. The bridge is
-## whole again at once. Fliers don't fall.
 
 ## Enemies that must be on a bridge together to set it off.
 @export_range(1, 20) var enough: int = 3
@@ -10,9 +7,7 @@ extends RewardEffect
 @export_range(0.0, 1.0, 0.05) var boss_share: float = 0.3
 @export var color: Color = Color(1.0, 0.75, 0.45)
 
-## Which bridge each deck cell is part of: a run of decks one after another.
 var _bridges: Dictionary[RoadNetwork.Cell, int] = {}
-## Bridges that went off this wave.
 var _used: Dictionary[int, bool] = {}
 
 
@@ -28,7 +23,6 @@ func _find_bridges() -> void:
 	if road == null:
 		return
 	var count := 0
-	# Each cell comes after the one it was built onto.
 	for cell in road.nodes():
 		if not cell.deck:
 			continue
@@ -44,7 +38,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var road := system.road_builder().network
 	var on_bridge: Dictionary[int, Array] = {}
-	for enemy in enemies():
+	for enemy in Enemy.all():
 		if enemy.flying or not enemy.on_deck():
 			continue
 		var bridge: int = _bridges.get(road.get_deck(enemy.cell), -1)

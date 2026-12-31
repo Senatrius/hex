@@ -1,9 +1,5 @@
 class_name SeaOfFire
 extends ChargedCombo
-## A pontoon, a flamethrower and an oil sprayer, all touching at the shore. Oil
-## creeps out over the water as it charges, further and further, until all of it
-## goes up at once from the pontoon outwards, bridges over it and roads along
-## it included.
 
 ## Cells the oil spreads from the pontoon, over water it can flow to.
 @export_range(1, 8) var spread_cells: int = 4
@@ -21,7 +17,6 @@ extends ChargedCombo
 @export_group("Look")
 @export var oil_color: Color = Color(0.05, 0.045, 0.04, 0.8)
 
-## The water cells the oil can reach, ring by ring from the pontoon.
 var rings: Array[Array] = []
 
 var _flame: FlameTower
@@ -29,7 +24,6 @@ var _sprayer: SprayerTower
 var _core: Tower
 var _fires: CellFires
 var _oil: MultiMeshInstance3D
-## The ring that goes up next, or -1.
 var _next_ring := -1
 var _ring_wait := 0.0
 var _burnt: Dictionary[int, bool] = {}
@@ -48,7 +42,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	if _fires.any():
-		# No new oil before this has burnt off.
 		charge = 0.0
 	if _next_ring >= 0:
 		_ring_wait -= delta
@@ -68,7 +61,6 @@ func facts() -> Array[PackedStringArray]:
 	return rows
 
 
-## Everyone on the oil or on road next to it.
 func targets() -> Array[Enemy]:
 	var found: Array[Enemy] = []
 	for ring in rings:
@@ -82,11 +74,9 @@ func _let_go() -> void:
 	_ring_wait = 0.0
 
 
-## Sets ring number `index` on fire.
 func _light(index: int) -> void:
 	var up := _core.map_transform.basis.y.normalized() * 0.02 * _core.grid.hex_size
 	for hex: Vector2i in rings[index]:
-		# Up to the deck of a bridge over it, so it burns whoever is crossing.
 		var deck := _core.road.get_deck(hex) if _core.road != null else null
 		var at := _core.road_cell_position(deck) if deck != null else _core.cell_position(hex, true)
 		_fires.light(hex, at + up, _core.cell_length, burn_seconds, _sprayer.burn_dps * burn_factor,
@@ -100,19 +90,16 @@ func _light(index: int) -> void:
 		enemy.take_damage(hurt, Damage.Type.FIRE, false, formation.tally)
 
 
-## Enemies on the ground on `hexes` or a cell next to one, but `known`.
 func _enemies_by(hexes: Array, known: Array[Enemy]) -> Array[Enemy]:
 	var found: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive() or enemy.flying or known.has(enemy):
+	for enemy in Enemy.all():
+		if enemy.flying or known.has(enemy):
 			continue
 		if hexes.any(func(hex: Vector2i) -> bool: return HexGrid.distance(hex, enemy.cell) <= 1):
 			found.append(enemy)
 	return found
 
 
-## Follows the water out from the pontoon.
 func _find_rings() -> void:
 	var grid := _core.grid
 	var seen: Dictionary[Vector2i, bool] = {_core.cell: true}
@@ -130,7 +117,6 @@ func _find_rings() -> void:
 		rings.append(next)
 
 
-## A dark, shiny patch on every oily cell, in the order the oil gets there.
 func _lay_oil() -> void:
 	var size := _core.grid.hex_size
 	var patch := CylinderMesh.new()
@@ -153,10 +139,8 @@ func _lay_oil() -> void:
 	multimesh.mesh = patch
 	multimesh.instance_count = hexes.size()
 	var up := _core.map_transform.basis.y.normalized()
-	# A cylinder's first corner is along Z, a hex's along X.
 	var turn := _core.map_transform.basis * Basis(Vector3.UP, PI / 6.0)
 	for i in hexes.size():
-		# Bridge decks sit 0.08 hex above the water; the oil just above the water.
 		multimesh.set_instance_transform(i, Transform3D(turn, _core.cell_position(hexes[i], true) - up * 0.06 * size))
 	_oil = MultiMeshInstance3D.new()
 	_oil.top_level = true
@@ -167,7 +151,6 @@ func _lay_oil() -> void:
 
 
 func _show_charge(_delta: float) -> void:
-	# While it burns, all of it is still there.
 	var share := 1.0 if _next_ring >= 0 or _fires.any() else charge
 	_oil.multimesh.visible_instance_count = ceili(share * _oil.multimesh.instance_count)
 

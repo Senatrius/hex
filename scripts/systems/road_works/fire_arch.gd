@@ -1,7 +1,5 @@
 class_name FireArch
 extends RoadWork
-## An arch over the road that flamethrowers near it keep burning: whoever walks
-## under it while one stands there catches fire, and so do those round them.
 
 ## Hexes from which a flamethrower keeps it burning.
 @export_range(1, 8) var fed_within: int = 3

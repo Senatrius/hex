@@ -1,6 +1,5 @@
 class_name MapSize
 extends Resource
-## A size of island the endless mode makes.
 
 ## Names it in save files: never change it once players have saves.
 @export var id: StringName

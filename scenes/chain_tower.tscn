@@ -34,14 +34,9 @@ albedo_color = Color(0.6, 0.88, 1, 1)
 
 [node name="ChainTower" type="Node3D" unique_id=777584877]
 script = ExtResource("1_tower")
-jumps = 2
-damage_falloff = 0.7
 display_name = "Chain lightning"
-cost = 35
 map_icon = ExtResource("map_icon")
 pattern = ExtResource("2_pattern")
-damage = 25.0
-fire_interval = 2.0
 muzzle_height = 1.0
 zoom_scale = ExtResource("zoom_scale")
 levels = ExtResource("lv_levels")

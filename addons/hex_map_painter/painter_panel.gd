@@ -1,7 +1,5 @@
 @tool
 extends VBoxContainer
-## The painter's side panel in the 3D editor: paint mode, brush settings and
-## the button that turns the painted hexes into the real terrain.
 
 signal paint_mode_toggled(on: bool)
 signal build_requested
@@ -12,7 +10,6 @@ var level: int:
 		return int(_level.value)
 	set(value):
 		_level.value = value
-## 1 paints a single hex, 2 adds its neighbours, and so on.
 var brush_size: int:
 	get:
 		return int(_size.value)
@@ -24,23 +21,18 @@ var mode: MapBrush.Mode:
 	set(value):
 		_mode.select(_mode.get_item_index(value))
 		_on_mode_selected(_mode.selected)
-## Mountain and Valley: levels the slope drops per hex away from the brush.
 var steepness: float:
 	get:
 		return _steepness.value
-## Mountain and Valley: 0 gives perfect cones, 1 very uneven slopes.
 var roughness: float:
 	get:
 		return _roughness.value
-## Feature brush: 0 for none, otherwise the map's features[feature - 1].
 var feature: int:
 	get:
 		return _feature.get_selected_id()
-## Region brush: 0 for none, otherwise the map's regions[region - 1].
 var region: int:
 	get:
 		return _region.get_selected_id()
-## Paint on the real terrain, rebuilt as you go, instead of the column preview.
 var live: bool:
 	get:
 		return _live.button_pressed
@@ -131,7 +123,6 @@ func _init() -> void:
 	add_child(_status)
 
 
-## Fits the controls to the map being edited (null when none).
 func set_map(map: MapGenerator) -> void:
 	if map != null:
 		_level.max_value = map.level_count
@@ -158,7 +149,6 @@ func set_map(map: MapGenerator) -> void:
 	_status.text = ""
 
 
-## Shows the paint button pressed or not, without emitting the signal.
 func set_painting(on: bool) -> void:
 	_paint.set_pressed_no_signal(on)
 

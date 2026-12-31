@@ -1,13 +1,9 @@
 class_name FormationSlot
 extends Resource
-## One cell of a formation recipe, other than the core.
 
 enum Need {
-	## A tower stands here. It feeds the core.
 	TOWER,
-	## A road cell (not the camp).
 	ROAD,
-	## A water cell.
 	WATER,
 }
 

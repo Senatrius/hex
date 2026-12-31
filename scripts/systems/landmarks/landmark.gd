@@ -1,9 +1,5 @@
 class_name Landmark
 extends Node3D
-## Something on the map that works for the player for as long as road runs next
-## to it: it is asleep (grey) until then. LandmarkSystem places it and says
-## when it wakes; the subclasses do the work. Model it with a hex whose corners
-## are 1 unit from the middle, standing on the ground at the origin.
 
 ## What it does, in one line, for the player.
 @export var summary: String = ""
@@ -21,13 +17,11 @@ extends Node3D
 @export var awake_only: Array[Node3D] = []
 @export_group("")
 
-## Set by LandmarkSystem before it enters the tree.
 var system: LandmarkSystem
 var hex := HexGrid.NO_HEX
 var title := ""
 
 var awake := false
-## The road hexes its work reaches.
 var road_hexes: Dictionary[Vector2i, bool] = {}
 
 var _meshes: Array[MeshInstance3D] = []
@@ -40,8 +34,6 @@ func _ready() -> void:
 	_update_look()
 
 
-## Tells it the road changed: whether it is awake now, and the road hexes in
-## its reach.
 func set_road(is_awake: bool, hexes: Dictionary[Vector2i, bool]) -> void:
 	var woke := is_awake and not awake
 	var changed := is_awake != awake or hexes != road_hexes
@@ -55,7 +47,6 @@ func set_road(is_awake: bool, hexes: Dictionary[Vector2i, bool]) -> void:
 		_bounce()
 
 
-## Shows whether the held piece of road would wake it.
 func set_tempted(on: bool) -> void:
 	if _tempted != on:
 		_tempted = on
@@ -66,34 +57,24 @@ func is_tempted() -> bool:
 	return _tempted and not awake
 
 
-## What its label says while the held piece of road would wake it.
 func tempt_text() -> String:
 	return "Wakes up: " + summary
 
 
-## What its label says under its name while it is pointed at.
 func hover_text() -> String:
 	return summary if awake else summary + "\nAsleep: run the road past it."
 
 
-## Width of a cell (between two neighbours' middles), in global space.
 func cell_length() -> float:
 	return HexGrid.SQRT3 * system.map().grid.hex_size
 
 
-## Living enemies on the ground on the road in its reach.
 func passing() -> Array[Enemy]:
-	var found: Array[Enemy] = []
 	if not awake:
-		return found
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and not enemy.flying and road_hexes.has(enemy.cell):
-			found.append(enemy)
-	return found
+		return []
+	return Enemy.on_hexes(road_hexes).filter(func(enemy: Enemy) -> bool: return not enemy.flying)
 
 
-## Its state or the road in its reach changed. For subclasses.
 func _road_changed() -> void:
 	pass
 

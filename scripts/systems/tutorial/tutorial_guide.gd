@@ -1,14 +1,5 @@
 class_name TutorialGuide
 extends CanvasLayer
-## Shows the island's Tutorial: the step the player is at, with what it is about
-## outlined on the map. Nothing is locked meanwhile, and steps done early are
-## passed over. The player can put it away for the rest of the game.
-##
-## Where steps come by cue (Tutorial.by_cue), they are tips: each comes up once,
-## when what it is about does, until it is done or the player has read it.
-## Placeholder until there is a proper HUD.
-##
-## Scene setup: a node with this script in the main scene.
 
 @export var road_builder: RoadBuilder
 @export var wave_spawner: WaveSpawner
@@ -26,21 +17,14 @@ extends CanvasLayer
 
 const WIDTH := 290.0
 const CHECK_SECONDS := 0.2
-## How many hexes from the road's end a chest or landmark is worth a tip.
 const NEAR := 3
-## Water wider than this many hexes is no crossing to tell about.
 const WIDEST_CROSSING := 4
-## What the HUD covers at the screen's edges, in pixels: left, top, right, bottom.
 const COVERED := Vector4(330.0, 130.0, 40.0, 110.0)
 
-## Set by IslandScene, before anything is ready. None: no tutorial here.
 var tutorial: Tutorial
-## The step the player is at. With tips, the one shown, or -1.
 var step := 0
-## Put away by the player.
 var is_off := false
 
-## Tips done or read, by their number.
 var _done: Dictionary[int, bool] = {}
 var _panel: PanelContainer
 var _count: Label
@@ -50,7 +34,6 @@ var _read: Button
 var _marks: MeshInstance3D
 var _material: MarkMaterial
 var _marked: Array[Vector2i] = []
-## The step whose mark the camera has been shown.
 var _shown_step := -1
 var _check_in := 0.0
 
@@ -62,11 +45,9 @@ func _ready() -> void:
 	if tutorial.by_cue and _done.is_empty():
 		step = -1
 	_build_ui()
-	_marks = MeshInstance3D.new()
+	_marks = HexBand.node("Marks")
 	_marks.layers |= ZoomScale.MAP_LAYER
-	_marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_material = HexBand.material()
-	_marks.material_override = _material
+	_material = _marks.material_override
 	add_child(_marks)
 
 
@@ -76,7 +57,6 @@ func _process(delta: float) -> void:
 	if _check_in <= 0.0:
 		_check_in = CHECK_SECONDS
 		_look()
-	# Breathing, to catch the eye.
 	var glow := 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.004)
 	_material.color = Color(1.0, 1.0, 1.0, glow)
 
@@ -112,7 +92,6 @@ func _look() -> void:
 		_bring_into_view()
 
 
-## The tip shown stays until it is done; then the first whose time has come.
 func _pick_tip() -> void:
 	for i in tutorial.steps.size():
 		if not _done.has(i) and _is_done(tutorial.steps[i]):
@@ -164,8 +143,6 @@ func _has_come(tip: TutorialStep) -> bool:
 	return false
 
 
-## Whether water lies ahead of `exit` with land not far behind it, rather than
-## the open sea.
 func _is_at_crossing(exit: RoadNetwork.Exit) -> bool:
 	var grid := road_builder.map.grid
 	var step := HexGrid.DIRECTIONS[exit.direction]
@@ -179,12 +156,10 @@ func _is_at_crossing(exit: RoadNetwork.Exit) -> bool:
 		elif is_wet:
 			return true
 		elif i >= 1:
-			# Not ahead yet.
 			return false
 	return false
 
 
-## The hexes the road's open ends point at, and the ones after those.
 func _ahead() -> Array[Vector2i]:
 	var hexes: Array[Vector2i] = []
 	for exit in road_builder.network.open_exits():
@@ -193,7 +168,6 @@ func _ahead() -> Array[Vector2i]:
 	return hexes
 
 
-## Where towers see less far.
 func _is_dense_forest(hex: Vector2i) -> bool:
 	var map := road_builder.map
 	if not map.region_cells.has(hex):
@@ -202,8 +176,6 @@ func _is_dense_forest(hex: Vector2i) -> bool:
 	return region.definition.ground == HexFeature.Ground.FOREST and region.size() >= 6
 
 
-## The closed chest, or the sleeping landmark, nearest to where the road ends
-## and at most `reach` hexes from there. Null if there is none.
 func _nearest_landmark(is_chest: bool, reach: int) -> Landmark:
 	var nearest: Landmark = null
 	var least := reach + 1
@@ -275,7 +247,6 @@ func _hexes_of(at: TutorialStep) -> Array[Vector2i]:
 		TutorialStep.Mark.HEX:
 			hexes.append(HexGrid.offset_to_axial(at.cell.x, at.cell.y))
 		TutorialStep.Mark.ROAD_START:
-			# Towards the nearest settlement, of those where it can start.
 			var towards := _sites(false)
 			var best := HexGrid.NO_HEX
 			for direction in HexGrid.DIRECTIONS:
@@ -293,7 +264,6 @@ func _hexes_of(at: TutorialStep) -> Array[Vector2i]:
 			for site in _sites(at.mark == TutorialStep.Mark.CAPITAL):
 				hexes.append_array(site.cells)
 		TutorialStep.Mark.CHEST, TutorialStep.Mark.LANDMARK:
-			# Wherever the road went since.
 			var landmark := _nearest_landmark(at.mark == TutorialStep.Mark.CHEST, 1000)
 			if landmark != null:
 				hexes.append(landmark.hex)
@@ -325,7 +295,6 @@ func _mark(hexes: Array[Vector2i]) -> void:
 	_marks.global_transform = road_builder.map.global_transform
 
 
-## Moves the camera to what is marked, if the player can't see it.
 func _bring_into_view() -> void:
 	if _marked.is_empty():
 		return
@@ -358,12 +327,8 @@ func load_state(state: Dictionary) -> void:
 
 
 func _build_ui() -> void:
-	# In the middle of the left side.
-	var screen := MarginContainer.new()
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var screen := Ui.overlay(self)
 	screen.add_theme_constant_override("margin_left", 16)
-	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(screen)
 	_panel = PanelContainer.new()
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -376,30 +341,14 @@ func _build_ui() -> void:
 	back.set_content_margin_all(12)
 	_panel.add_theme_stylebox_override("panel", back)
 	screen.add_child(_panel)
-	var box := VBoxContainer.new()
+	var box := Ui.column(_panel, 8)
 	box.custom_minimum_size.x = WIDTH
-	box.add_theme_constant_override("separation", 8)
-	_panel.add_child(box)
-	_count = Label.new()
+	_count = Ui.label(box)
 	_count.modulate = mark_color
-	box.add_child(_count)
-	_text = Label.new()
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = WIDTH
-	box.add_child(_text)
+	_text = Ui.paragraph(box, "", WIDTH)
 	_sketch = RecipeSketch.new()
 	_sketch.visible = false
 	box.add_child(_sketch)
-	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
-	_read = _add_button(buttons, "Got it", _on_read)
-	_add_button(buttons, "No more tips" if tutorial.by_cue else "I know this already", _put_away)
-
-
-func _add_button(box: Container, text: String, pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(pressed)
-	box.add_child(button)
-	return button
+	var buttons := Ui.row(box)
+	_read = Ui.button(buttons, "Got it", _on_read)
+	Ui.button(buttons, "No more tips" if tutorial.by_cue else "I know this already", _put_away)

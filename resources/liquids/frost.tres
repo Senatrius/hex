@@ -18,7 +18,6 @@ rings = 1
 [resource]
 script = ExtResource("1_liquid")
 display_name = "Frost"
-state_name = "chilled"
 fill_seconds = 2.8
 is_cold = true
 stop_seconds = 2.0

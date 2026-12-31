@@ -1,21 +1,14 @@
 shader_type spatial;
 render_mode specular_disabled;
-// Houses and all that stands in towns, under the same clouds as the ground.
-// Roofs (vertex colour alpha 1) take the instance's colour. The rest takes
-// `swatches`, by the number in UV.x; UV.y is how much it glows.
 #include "clouds.gdshaderinc"
 
 uniform vec3 swatches[16] : source_color;
 uniform float glow = 1.4;
-// Height of the shade at the foot of things, in world units, and how dark.
 uniform float mesh_height = 1.2;
 uniform float foot_shade : hint_range(0.0, 1.0) = 0.25;
-// How much houses differ in brightness.
 uniform float variation : hint_range(0.0, 0.5) = 0.1;
-// Snow lying on whatever faces up (BoardStyle.snow_cap): 0 none, 1 thick.
 uniform float snow_cap : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 snow_color : source_color = vec3(0.88, 0.92, 0.97);
-// Sinks into the ground as the strategy map comes up (1: gone).
 uniform float map_blend : hint_range(0.0, 1.0) = 0.0;
 
 varying float up;

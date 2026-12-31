@@ -1,8 +1,5 @@
 class_name DeepSnow
 extends Node3D
-## Deep snow on the hexes of regions with a snow_depth: a thick layer on top of
-## the ground. Whatever is built on a hex clears it from all of that hex: road,
-## a tower, a settlement. Only looks, so far.
 
 const CHECK_SECONDS := 0.1
 
@@ -17,10 +14,8 @@ const CHECK_SECONDS := 0.1
 @export var far_cuts: int = 3
 @export var far_from: float = 26.0
 
-## Hexes with snow on them now.
 var covered: Dictionary[Vector2i, bool] = {}
 
-## All that have any when nothing is built.
 var _snowy: Dictionary[Vector2i, bool] = {}
 var _cover: HexCover
 var _parts: Array[MeshInstance3D] = []
@@ -30,7 +25,6 @@ var _check_in := 0.0
 func _ready() -> void:
 	map.regions_changed.connect(_build)
 	_build()
-	# A saved game has loaded by then: its road is clear already.
 	_settle.call_deferred()
 
 
@@ -46,7 +40,6 @@ func _process(delta: float) -> void:
 	_cover.advance(GameSpeed.real_seconds(delta))
 
 
-## Works out again where it lies.
 func _look_again() -> void:
 	var now := _snowy.duplicate()
 	if road_builder.network != null:
@@ -68,7 +61,6 @@ func _settle() -> void:
 		_cover.finish()
 
 
-## Finds the snow and lays it.
 func _build() -> void:
 	for part in _parts:
 		part.queue_free()

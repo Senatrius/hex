@@ -1,7 +1,5 @@
 class_name OilSeep
 extends Landmark
-## Oil on the road next to it: enemies walk out covered, and any fire sets
-## them alight.
 
 @export var liquid: Liquid
 ## Seconds it takes to wear off once they have left it.
@@ -23,7 +21,7 @@ func _physics_process(delta: float) -> void:
 	_spray.liquid = liquid
 	_spray.wear_seconds = wear_seconds
 	var spawner := system.wave_spawner
-	_spray.burn_dps = burn_share * spawner.balance.stat_of(spawner.enemy_scene, &"max_health") \
+	_spray.burn_dps = burn_share * spawner.balance.stat_of(spawner.grunt_scene, &"max_health") \
 			* spawner.health_factor(maxi(spawner.wave, 1))
 	for enemy in under:
 		enemy.coat(_spray, _spray.share_in(delta))

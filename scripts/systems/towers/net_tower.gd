@@ -1,11 +1,6 @@
 class_name NetTower
 extends Tower
-## Net thrower: lobs a net that hurts and tangles everyone it lands on for a
-## moment. Fliers in it crash and stay on the ground for a while, where sprays,
-## rollers, spikes and fire can reach them. Goes for fliers first unless told
-## otherwise.
 
-## A net caught `caught` (never empty).
 signal netted(caught: Array[Enemy])
 
 @export_group("Net")
@@ -37,7 +32,6 @@ func _fire(target: Enemy) -> Projectile:
 	return net
 
 
-## Throws a net at `target` at once, whatever its reload and reach.
 func throw_at(target: Enemy) -> void:
 	if dormant or is_out():
 		return
@@ -46,14 +40,13 @@ func throw_at(target: Enemy) -> void:
 	fired.emit()
 
 
-## Catches `enemy` in a net already lying there.
 func catch_late(enemy: Enemy) -> void:
 	enemy.take_damage(damage, damage_type, true, tally)
 	_catch(enemy)
 
 
 func _on_net_landed(point: Vector3) -> void:
-	var caught := _enemies_near(point, splash_cells)
+	var caught := Enemy.near(point, splash_cells * cell_length)
 	_leave_net(point, caught)
 	if caught.is_empty() or caught.any(func(enemy: Enemy) -> bool: return enemy.cuts_nets):
 		return
@@ -65,7 +58,6 @@ func _on_net_landed(point: Vector3) -> void:
 		netted.emit(caught)
 
 
-## Leaves the net on the ground if a NetMod says so, for those not `caught` yet.
 func _leave_net(point: Vector3, caught: Array[Enemy]) -> void:
 	for mod in mods:
 		var lying := mod as NetMod
@@ -76,7 +68,6 @@ func _leave_net(point: Vector3, caught: Array[Enemy]) -> void:
 		net.lie(self, point, lying.lie_seconds, caught)
 
 
-## The more there are in a net, the more it hurts each (see NetMod).
 func _hurt_crowd(caught: Array[Enemy]) -> void:
 	for mod in mods:
 		var barbed := mod as NetMod
@@ -90,7 +81,6 @@ func _hurt_crowd(caught: Array[Enemy]) -> void:
 
 func _catch(enemy: Enemy) -> void:
 	if not enemy.is_alive():
-		# Another one crashed on it.
 		return
 	if haul_cells > 0.0:
 		enemy.pull_back(haul_cells)
@@ -101,20 +91,9 @@ func _catch(enemy: Enemy) -> void:
 	if enemy.bring_down(grounded_seconds):
 		var hurt: Array[Enemy] = [enemy]
 		if crash_cells > 0.0:
-			hurt = _enemies_near(enemy.global_position, crash_cells)
+			hurt = Enemy.near(enemy.global_position, crash_cells * cell_length)
 		for other in hurt:
 			other.take_damage(fall_damage, Damage.Type.NONE, false, tally, false)
-
-
-func _enemies_near(point: Vector3, cells: float) -> Array[Enemy]:
-	var near: Array[Enemy] = []
-	var centre := Vector2(point.x, point.z)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive() and centre.distance_to(
-				Vector2(enemy.global_position.x, enemy.global_position.z)) <= cells * cell_length:
-			near.append(enemy)
-	return near
 
 
 func stat_rows() -> Array[PackedStringArray]:

@@ -20,13 +20,8 @@ roughness = 0.4
 
 [node name="ShieldBearer" type="Node3D" unique_id=1356896053]
 script = ExtResource("1_enemy")
-max_health = 200.0
-speed = 0.4
-camp_damage = 2
-bounty = 20
 aim_height = 0.38
 weakness = 4
-shield = 12.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=224436281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)

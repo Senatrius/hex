@@ -29,12 +29,8 @@ emission = Color(0.7, 0.35, 1, 1)
 
 [node name="Warden" type="Node3D" unique_id=1167921492]
 script = ExtResource("1_enemy")
-max_health = 100.0
-camp_damage = 2
-bounty = 15
 aim_height = 0.4
 head_height = 0.85
-bubble = 40.0
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1573108018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)

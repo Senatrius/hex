@@ -1,21 +1,5 @@
 class_name ChainTower
 extends Tower
-## Chain lightning: strikes the best enemy in its target cells, then jumps to
-## the nearest enemy within `jump_reach`, and on from there, up to `jumps`
-## times, each hit weaker. Weak against spread-out enemies, strong against
-## bunched ones (squads, slows, pins and holds bunch them). Jumps may leave the
-## target cells.
-##
-## With `continuous` (the Inductance upgrade) the strikes become one steady
-## arc: it strikes every fire_interval (short), stays on its target until that
-## dies or leaves, and hits harder the longer it does.
-##
-## A lightning rod on the road near it (LightningRod) is always struck first,
-## as long as an enemy is close to the rod, and the lightning jumps on from there.
-##
-## In a Thunderstorm it catches lightning that comes down near it and stores it
-## (store_bolt()). A stored bolt goes off with one of its next strikes and runs
-## through everyone it can jump to, however many there are.
 
 ## Jumps after the first strike.
 @export_range(0, 10) var jumps: int = 4
@@ -53,34 +37,23 @@ extends Tower
 @export var bolt_patience: float = 4.0
 @export_group("")
 
-## Seconds a stored bolt stays on screen, and how much wider it is.
 const BURST_SECONDS := 0.4
-## The most a jump can do, as a multiple of the first strike (see
-## TowerMod.jump_gain()).
 const MOST_JUMP_POWER := 3.0
 const BURST_WIDTH := 2.2
-## Seconds the sparks round a tower with a stored bolt keep one shape.
 const SPARK_FLICKER := 0.07
 
-## Seconds before a steady arc can hold an enemy in place again (separate
-## strikes are far enough apart).
 const ARC_STUN_PAUSE := 1.5
-## Seconds a steady arc keeps one shape.
 const ARC_FLICKER := 0.05
 
 var _bolt: MeshInstance3D
 var _bolt_left := 0.0
 var _material: StandardMaterial3D
-## The steady arc: the enemy it is on, seconds on it, its links ([from or null
-## for the tower, to]) and the seconds they still show.
 var _held: Enemy
 var _held_seconds := 0.0
 var _links: Array[Array] = []
 var _links_left := 0.0
-## When each enemy may be held in place again (instance id → seconds left).
 var _stun_waits: Dictionary[int, float] = {}
 var _shape := RandomNumberGenerator.new()
-## Bolts it holds, and how long it has had a target for the next one.
 var stored := 0
 var _bolt_waited := 0.0
 var _burst: MeshInstance3D
@@ -90,7 +63,6 @@ var _spark_wait := 0.0
 
 
 func _init() -> void:
-	# Its kind of damage, unless its scene says otherwise.
 	damage_type = Damage.Type.SHOCK
 
 
@@ -124,13 +96,10 @@ func _physics_process(delta: float) -> void:
 		_show_sparks(delta)
 
 
-## Takes in a bolt from the sky. One too many just goes into the ground.
 func store_bolt() -> void:
 	stored = mini(stored + 1, most_stored)
 
 
-## Lets a stored bolt go if it is worth it: through every enemy it can jump to
-## from the best one in reach.
 func _consider_release() -> void:
 	var targets := find_targets(1)
 	if targets.is_empty():
@@ -153,7 +122,6 @@ func _consider_release() -> void:
 		_strike(enemy, power)
 
 
-## Sparks jumping off its tip, more for every bolt it holds.
 func _show_sparks(delta: float) -> void:
 	_spark_wait -= delta
 	if _spark_wait > 0.0:
@@ -186,7 +154,6 @@ func _attack() -> bool:
 		return false
 	if continuous:
 		_hold(starts, rod)
-	# Turn first, so a muzzle on the turret is where the bolt starts.
 	if rod == null:
 		_aim_at(starts[0])
 	var from := muzzle_position()
@@ -213,13 +180,11 @@ func _attack() -> bool:
 			before = enemy
 		paths.append(points)
 		strikes.append(chain)
-	# Damage after working out the chains: a kill frees the enemy.
 	var power := damage * _arc_factor()
 	var gain := _jump_gain()
 	for chain in strikes:
 		var hit := power
 		for i in chain.size():
-			# Worked out before the strike: that may free the enemy.
 			var enemy: Enemy = chain[i]
 			if i > 0 and gain > 0.0:
 				hit = minf(hit * (damage_falloff + gain), power * MOST_JUMP_POWER)
@@ -230,11 +195,9 @@ func _attack() -> bool:
 	for mod in mods:
 		hit_too.append_array(mod.on_lightning(self, struck.keys(), power))
 	for enemy in hit_too:
-		# A spark coming down on each.
 		if not continuous:
 			paths.append([enemy.aim_point() + Vector3.UP * 0.8 * cell_length, enemy.aim_point()] as Array[Vector3])
 	if continuous:
-		# Until the next strike and a little over, so it never blinks.
 		_links_left = fire_interval * 1.5
 	else:
 		_draw_bolt(paths, bolt_width)
@@ -243,9 +206,6 @@ func _attack() -> bool:
 	return true
 
 
-## Keeps the steady arc on the enemy it is on for as long as it can reach it:
-## puts it first in `starts`, and counts the time. Only one that draws fire
-## pulls it away.
 func _hold(starts: Array[Enemy], rod: LightningRod) -> void:
 	if is_instance_valid(_held) and _held.is_alive() \
 			and (rod.is_close(_held) if rod != null else _targets.has(_held.cell)) \
@@ -260,18 +220,14 @@ func _hold(starts: Array[Enemy], rod: LightningRod) -> void:
 		_held_seconds = 0.0
 
 
-## What a steady arc's damage is multiplied by for the time it has held on.
 func _arc_factor() -> float:
 	return 1.0 + arc_growth * _arc_build_up() if continuous else 1.0
 
 
-## How far a steady arc has built up, 0 to 1.
 func _arc_build_up() -> float:
 	return clampf(_held_seconds / arc_growth_seconds, 0.0, 1.0)
 
 
-## Draws the steady arc again between its enemies where they are now, thicker
-## as it builds up.
 func _show_arc(delta: float) -> void:
 	for id in _stun_waits.keys():
 		_stun_waits[id] -= delta
@@ -281,7 +237,6 @@ func _show_arc(delta: float) -> void:
 	var paths: Array = []
 	if _links_left > 0.0 and not dormant:
 		for link in _links:
-			# Untyped: any of them may be gone by now.
 			var to: Variant = link[1]
 			var from: Variant = link[0]
 			if not is_instance_valid(to) or (from != null and not is_instance_valid(from)):
@@ -307,12 +262,10 @@ func _strike(enemy: Enemy, amount: float) -> void:
 	enemy.take_damage(amount, damage_type, true, tally)
 
 
-## Where lightning meets `node`, an enemy or a rod.
 static func _point_of(node: Node3D) -> Vector3:
 	return node.global_position if node is LightningRod else (node as Enemy).aim_point()
 
 
-## The nearest rod it strikes first: one in its reach with an enemy close to it.
 func _rod() -> LightningRod:
 	var best: LightningRod = null
 	for node in get_tree().get_nodes_in_group(LightningRod.GROUP):
@@ -331,20 +284,12 @@ func _jump_gain() -> float:
 	return gain
 
 
-## The enemies a strike on `start` hits, in order: from each, the nearest
-## enemy not hit yet within jump_reach (further for a wet one). Enemies in
-## `skip` (struck by another chain) are never jumped to. `without_end`: for as
-## long as there is one near enough, not just `jumps` times (and `more_jumps`).
 func chain_from(start: Enemy, skip: Dictionary[Enemy, bool] = {}, without_end := false,
 		more_jumps := 0) -> Array[Enemy]:
 	var chain: Array[Enemy] = [start]
 	var hit: Dictionary[Enemy, bool] = skip.duplicate()
 	hit[start] = true
-	var enemies: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_alive():
-			enemies.append(enemy)
+	var enemies := Enemy.all()
 	var current := start
 	var jumps_left := jumps + more_jumps
 	while true:
@@ -378,8 +323,6 @@ func _is_free_jump(enemy: Enemy) -> bool:
 	return false
 
 
-## Jagged ribbons, facing the camera, through each of `paths` (arrays of
-## points), `share` of a cell wide.
 func _draw_bolt(paths: Array, share: float) -> void:
 	_bolt.mesh = LightningMesh.build(paths, share * cell_length,
 			get_viewport().get_camera_3d(), _shape)
