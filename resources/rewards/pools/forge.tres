@@ -19,7 +19,7 @@
 
 [sub_resource type="Resource" id="Resource_supply"]
 script = ExtResource("3_supply")
-armour = 0.3
+armour = 0.54
 
 [resource]
 script = ExtResource("1_pool")

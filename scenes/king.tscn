@@ -91,7 +91,7 @@ rings = 6
 
 [node name="King" type="Node3D"]
 script = ExtResource("1_enemy")
-max_health = 250.0
+max_health = 450.0
 speed = 0.35
 climb_speed = 0.2
 camp_damage = 10

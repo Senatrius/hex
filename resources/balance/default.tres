@@ -86,12 +86,13 @@ enemy_health = 1.7
 [sub_resource type="Resource" id="Resource_fwbnl"]
 resource_name = "Grunt"
 script = ExtResource("6_ac7vx")
+health = 18.0
 scene = ExtResource("7_o0dub")
 
 [sub_resource type="Resource" id="Resource_ac7vx"]
 resource_name = "Runner"
 script = ExtResource("6_ac7vx")
-health = 20.0
+health = 30.0
 bounty = 4
 scene = ExtResource("8_jp7sn")
 other = Dictionary[StringName, float]({
@@ -102,7 +103,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_o0dub"]
 resource_name = "Climber"
 script = ExtResource("6_ac7vx")
-health = 8.0
+health = 15.0
 speed = 1.2
 bounty = 2
 scene = ExtResource("9_yas5u")
@@ -113,7 +114,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_jp7sn"]
 resource_name = "Brute"
 script = ExtResource("6_ac7vx")
-health = 40.0
+health = 55.0
 speed = 0.5
 bounty = 4
 camp_damage = 2
@@ -123,7 +124,7 @@ scene = ExtResource("10_onee3")
 [sub_resource type="Resource" id="Resource_yas5u"]
 resource_name = "Flier"
 script = ExtResource("6_ac7vx")
-health = 20.0
+health = 30.0
 speed = 0.75
 bounty = 2
 scene = ExtResource("11_mw0sw")
@@ -131,19 +132,19 @@ scene = ExtResource("11_mw0sw")
 [sub_resource type="Resource" id="Resource_onee3"]
 resource_name = "Healer"
 script = ExtResource("6_ac7vx")
-health = 35.0
+health = 48.0
 speed = 0.5
 bounty = 5
 scene = ExtResource("12_1k7c4")
 other = Dictionary[StringName, float]({
-&"heal_per_second": 1.0,
+&"heal_per_second": 1.8,
 &"heal_radius_cells": 1.5
 })
 
 [sub_resource type="Resource" id="Resource_mw0sw"]
 resource_name = "Shield Bearer"
 script = ExtResource("6_ac7vx")
-health = 120.0
+health = 135.0
 speed = 0.4
 bounty = 20
 camp_damage = 2
@@ -157,7 +158,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_1k7c4"]
 resource_name = "Sapper"
 script = ExtResource("6_ac7vx")
-health = 25.0
+health = 36.0
 bounty = 5
 camp_damage = 2
 armour = 1.0
@@ -166,18 +167,18 @@ scene = ExtResource("14_pwedw")
 [sub_resource type="Resource" id="Resource_7x4hv"]
 resource_name = "Warden"
 script = ExtResource("6_ac7vx")
-health = 60.0
+health = 80.0
 bounty = 15
 camp_damage = 2
 scene = ExtResource("15_y2e4c")
 other = Dictionary[StringName, float]({
-&"bubble": 40.0
+&"bubble": 50.0
 })
 
 [sub_resource type="Resource" id="Resource_pwedw"]
 resource_name = "Supply Cart"
 script = ExtResource("6_ac7vx")
-health = 160.0
+health = 170.0
 speed = 0.4
 bounty = 15
 camp_damage = 3
@@ -189,7 +190,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_y2e4c"]
 resource_name = "Raider"
 script = ExtResource("6_ac7vx")
-health = 25.0
+health = 36.0
 speed = 0.75
 bounty = 2
 scene = ExtResource("17_ipbok")
@@ -197,7 +198,7 @@ scene = ExtResource("17_ipbok")
 [sub_resource type="Resource" id="Resource_3qlgv"]
 resource_name = "Ogre"
 script = ExtResource("6_ac7vx")
-health = 200.0
+health = 250.0
 speed = 0.35
 bounty = 30
 camp_damage = 6
@@ -370,7 +371,7 @@ other = Dictionary[StringName, float]({
 
 [resource]
 script = ExtResource("2_balance")
-health_growth = 0.6
+health_growth = 0.32
 difficulties = Array[ExtResource("1_difficulty")]([SubResource("Difficulty_easy"), SubResource("Difficulty_normal"), SubResource("Difficulty_hard")])
 towers = Array[ExtResource("20_ky4o0")]([SubResource("Resource_ipbok"), SubResource("Resource_25m3r"), SubResource("Resource_ky4o0"), SubResource("Resource_nudky"), SubResource("Resource_5ng5d"), SubResource("Resource_xhskk"), SubResource("Resource_t134n"), SubResource("Resource_7uyqc"), SubResource("Resource_f76iw"), SubResource("Resource_djsqq")])
 enemies = Array[ExtResource("6_ac7vx")]([SubResource("Resource_fwbnl"), SubResource("Resource_ac7vx"), SubResource("Resource_o0dub"), SubResource("Resource_jp7sn"), SubResource("Resource_yas5u"), SubResource("Resource_onee3"), SubResource("Resource_mw0sw"), SubResource("Resource_1k7c4"), SubResource("Resource_7x4hv"), SubResource("Resource_pwedw"), SubResource("Resource_y2e4c"), SubResource("Resource_3qlgv")])

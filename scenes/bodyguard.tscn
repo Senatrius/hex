@@ -54,7 +54,7 @@ size = Vector3(0.03, 0.34, 0.42)
 
 [node name="Bodyguard" type="Node3D"]
 script = ExtResource("1_enemy")
-max_health = 90.0
+max_health = 125.0
 speed = 0.5
 camp_damage = 2
 bounty = 8

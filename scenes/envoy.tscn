@@ -61,14 +61,14 @@ ring_segments = 8
 
 [node name="Envoy" type="Node3D"]
 script = ExtResource("1_enemy")
-max_health = 80.0
+max_health = 144.0
 speed = 0.4
 camp_damage = 3
 bounty = 15
 aim_height = 0.369
 head_height = 0.984
 armour = 1.0
-heal_per_second = 3.0
+heal_per_second = 5.4
 coat_factor = 0.5
 
 [node name="Robe" type="MeshInstance3D" parent="."]
