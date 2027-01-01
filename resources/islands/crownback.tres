@@ -44,6 +44,7 @@ script = ExtResource("1_island")
 id = &"crownback"
 display_name = "Crownback Highlands"
 map_data = ExtResource("map")
+top_level = 32
 look = ExtResource("look")
 event = ExtResource("event")
 buildings = Array[ExtResource("building")]([ExtResource("b_hearth")])

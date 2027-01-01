@@ -27,6 +27,7 @@ var level_count: int = 0
 var cliff_levels := 3
 var water_y := -INF
 var lakes: Dictionary[Vector2i, bool] = {}
+var ice: Dictionary[Vector2i, bool] = {}
 
 func _init(p_hex_size: float = 0.5, p_height_step: float = 1.0) -> void:
 	hex_size = p_hex_size

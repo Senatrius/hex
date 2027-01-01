@@ -144,7 +144,7 @@ func regenerate() -> void:
 	grid.cliff_levels = cliff_levels
 	grid.water_y = water_surface_y()
 	for hex in _painted_hexes(map_data.regions):
-		_fill_lake(hex)
+		_fill_hex(hex)
 	_build_terrain()
 
 
@@ -209,16 +209,24 @@ func _is_lake(hex: Vector2i) -> bool:
 	return painted != null and painted.ground == HexFeature.Ground.WATER
 
 
-func _fill_lake(hex: Vector2i) -> void:
+func _is_ice(hex: Vector2i) -> bool:
+	var painted := region_definition_at(hex)
+	return painted != null and painted.ground == HexFeature.Ground.ICE
+
+
+func _fill_hex(hex: Vector2i) -> void:
+	grid.lakes.erase(hex)
+	grid.ice.erase(hex)
 	if _is_lake(hex):
 		grid.lakes[hex] = true
-	else:
-		grid.lakes.erase(hex)
+	elif _is_ice(hex):
+		grid.ice[hex] = true
 
 
 func update_regions(hexes: Array[Vector2i]) -> void:
 	if grid != null:
-		update_cells(hexes.filter(func(hex: Vector2i) -> bool: return _is_lake(hex) != grid.lakes.has(hex)))
+		update_cells(hexes.filter(func(hex: Vector2i) -> bool:
+			return _is_lake(hex) != grid.lakes.has(hex) or _is_ice(hex) != grid.ice.has(hex)))
 	_queue_scenery_update(hexes)
 
 
@@ -402,7 +410,7 @@ func _apply_pending() -> void:
 			continue
 		var offset := HexGrid.axial_to_offset(hex)
 		grid.heights[hex] = mini(map_data.get_level(offset.x, offset.y), level_count)
-		_fill_lake(hex)
+		_fill_hex(hex)
 		terrain_chunks[_chunk_of(hex)] = true
 		for direction in HexGrid.DIRECTIONS:
 			if grid.has_hex(hex + direction):

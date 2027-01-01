@@ -61,6 +61,10 @@ uniform float snow_line = 0.0;
 uniform sampler2D rock_icon : repeat_disable, filter_linear_mipmap;
 group_uniforms;
 
+uniform vec3 ice_deep : source_color = vec3(0.10, 0.34, 0.56);
+uniform vec3 ice_pale : source_color = vec3(0.62, 0.82, 0.93);
+uniform vec3 ice_snow : source_color = vec3(0.90, 0.95, 0.99);
+
 varying vec3 mpos;
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -242,11 +246,46 @@ float puddles(vec2 p, float rough, float dry, out float rings) {
 	return lies;
 }
 
+float held(vec2 local, ivec2 h, float ground, float rough) {
+	float inside = 1.0;
+	for (int k = 0; k < 6; k++) {
+		if (cell(h + hex_dir(k)).g == ground) { continue; }
+		float edge = SQ3 * 0.5 - dot(local, hex_centre(hex_dir(k)) / SQ3);
+		inside = min(inside, smoothstep(0.07, 0.10, edge + (rough - 0.5) * 0.06));
+	}
+	return inside;
+}
+
+Surface frozen_floor(vec2 p, float rough) {
+	float deep = smoothstep(0.35, 0.68, fbm(p * 0.8 + 3.0));
+	float wide = plates(p * 0.9 + (rough - 0.5) * 0.25).x;
+	float fine = plates(p * 2.3 + 20.0 + (rough - 0.5) * 0.3).x;
+	float px = max(fwidth(p.x), fwidth(p.y));
+	float crack = (1.0 - smoothstep(0.015, 0.03 + px, wide)) * 0.45 + (1.0 - smoothstep(0.012, 0.02 + px, fine)) * 0.15 * smoothstep(0.06, 0.02, px);
+	vec3 colour = mix(ice_pale, ice_deep, 0.10 + 0.35 * deep);
+	colour = mix(colour, ice_snow, min(crack, 0.85));
+	float drifts = smoothstep(0.46, 0.68, fbm(p * 0.9 + 41.0) + (rough - 0.5) * 0.25);
+	return Surface(mix(colour, ice_snow, drifts * 0.9), vec2(0.0), mix(0.16, 0.9, drifts), 1.0);
+}
+
+Surface frozen_fall(float rib, float down, float tall, out vec3 glow) {
+	float grain = fbm(vec2(mpos.x + mpos.z, mpos.y * 0.25) / hex_size * 6.0);
+	float pale = smoothstep(0.10, 0.75, rib * 0.9 + grain * 0.4);
+	vec3 colour = mix(ice_deep, ice_pale, pale);
+	float rime = smoothstep(0.35, 0.05, down) + smoothstep(0.5, 0.0, tall - down) * 0.8;
+	rime += smoothstep(0.35, 0.75, wnormal.y) + smoothstep(0.60, 0.72, grain) * 0.5;
+	colour = mix(colour, ice_snow, clamp(rime, 0.0, 1.0) * 0.9);
+	glow = ice_deep * 0.25 * (1.0 - pale);
+	return Surface(colour, vec2(0.0), mix(0.18, 0.7, clamp(rime, 0.0, 1.0)), 1.0);
+}
+
 void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout vec3 glow,
 		inout vec2 puddle) {
 	float down = side.y;
 	float tall = fall.x;
-	if (fall.y > 0.5) {
+	if (fall.y > 1.5) {
+		face = frozen_fall(side.x, down, tall, glow);
+	} else if (fall.y > 0.5) {
 		face = Surface(falling(p, side.y, side.x, normalize(wnormal.xz + 1e-4)), vec2(0.0), 0.5, 1.0);
 	} else if (wnormal.y > 0.5) {
 		ivec2 h = hex_at(p);
@@ -294,14 +333,8 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 		if (me.g == GROUND_FIELD) {
 			float a = floor(hash2(floor(hex_centre(h) / 6.0)) * 3.0) * 1.0472;
 			mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
-			float r2 = 1.0;
-			for (int k = 0; k < 6; k++) {
-				float same = cell(h + hex_dir(k)).g == GROUND_FIELD ? 1.0 : 0.0;
-				float e = SQ3 * 0.5 - dot(local, hex_centre(hex_dir(k)) / SQ3);
-				if (same < 0.5) { r2 = min(r2, smoothstep(0.07, 0.10, e + (rough - 0.5) * 0.06)); }
-			}
 			Spot rows = Spot(turn * s.uv, turn * s.dx, turn * s.dy, s.near);
-			lay(face, field * mix(0.92, 1.08, hash2(vec2(h))), FIELD, rows, r2);
+			lay(face, field * mix(0.92, 1.08, hash2(vec2(h))), FIELD, rows, held(local, h, GROUND_FIELD, rough));
 		}
 		lay(face, sand, SAND, s, beach * 0.9);
 		lay(face, mix(dirt, earth_side, 0.5) * 0.85, DIRT, s, bank_wet * 0.8);
@@ -313,6 +346,14 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 		if (snow_line > 0.0) {
 			float lying = smoothstep(-1.2, 0.8, me.r - snow_line + (fbm(p * 0.9 + 7.0) - 0.5) * 5.0);
 			lay(face, vec3(0.70, 0.76, 0.85), GRASS, s, lying);
+		}
+		if (me.g == GROUND_ICE) {
+			Surface ice = frozen_floor(p, rough);
+			float amount = held(local, h, GROUND_ICE, rough);
+			face.colour = mix(face.colour, ice.colour, amount);
+			face.bump *= 1.0 - amount;
+			face.rough = mix(face.rough, ice.rough, amount);
+			face.open = mix(face.open, 1.0, amount);
 		}
 		face.colour *= shade;
 		face.colour = mix(face.colour, face.colour * 1.45 + 0.03, light * edge_light * (1.0 - line * 0.5));
@@ -361,6 +402,7 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 			face.colour = mix(face.colour, vec3(0.68, 0.74, 0.84), lying * smoothstep(-0.8, 0.8, top - down * 0.7 - snow_line));
 		}
 		face.colour *= mix(1.0, 0.68, smoothstep(0.0, 1.0, down / max(tall, 0.5)));
+		if (me.g == GROUND_ICE) { face.colour = mix(ice_deep, ice_pale, 0.3 + 0.6 * rough); }
 		if (me.g == GROUND_LAVA) {
 			float run = fbm(vec2(uv.x * 9.0, uv.y * 1.6 - TIME * 0.25));
 			float heat = smoothstep(0.32, 0.62, run);
@@ -392,6 +434,7 @@ vec3 map_colour(vec2 p, vec2 screen_right, bool is_fall) {
 	}
 	else if (me.g == GROUND_LAVA) { return map_lava; }
 	else if (is_lake(me)) { colour = map_shallow; }
+	else if (me.g == GROUND_ICE) { colour = mix(map_shallow, map_snow, 0.35); }
 	else if (me.g == GROUND_SNOW) {
 		vec2 grain = fract(p * 3.2 + vec2(0.0, 0.5 * floor(p.x * 3.2))) - 0.5;
 		colour = mix(map_snow, map_line, 0.45 * (1.0 - smoothstep(0.13, 0.13 + px * 3.2, length(grain))) * smoothstep(0.12, 0.04, px));
