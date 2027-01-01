@@ -373,7 +373,7 @@ func _level_note(tower: Tower) -> String:
 
 
 func _notes_for(tower: Tower, hex: Vector2i) -> String:
-	var text := ""
+	var text := "" if tower.hits_fliers else "\nGround only: it can't hit fliers."
 	for source in _note_sources:
 		var note: String = _note_sources[source].call(tower, hex)
 		if note != "":

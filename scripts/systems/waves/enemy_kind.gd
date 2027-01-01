@@ -51,7 +51,7 @@ func defences(balance: GameBalance) -> String:
 	var stat := func(property: StringName) -> Variant: return balance.stat_of(scene, property)
 	var parts: PackedStringArray = []
 	if stat.call(&"flying"):
-		parts.append("flies")
+		parts.append("flies, so ground-only towers can't hit it")
 	var weak := Damage.name_of(stat.call(&"weakness"))
 	if not weak.is_empty():
 		parts.append("weak to " + weak)
