@@ -71,8 +71,6 @@ var _target_focus := Vector3.ZERO
 var _target_yaw := 0.0
 var _target_pitch := 0.0
 var _target_distance := 0.0
-var _grab_point := Vector3.ZERO
-var _grab_height := 0.0
 var _grabbing := false
 var _bounds := Rect2()
 var _bounds_grid: HexGrid
@@ -161,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					deg_to_rad(min_pitch), deg_to_rad(max_pitch))
 			get_viewport().set_input_as_handled()
 		elif _grabbing and motion.button_mask & MOUSE_BUTTON_MASK_RIGHT:
-			_drag_to(motion.position)
+			_drag(motion.position - motion.relative, motion.position)
 		return
 	var magnify := event as InputEventMagnifyGesture
 	if magnify != null and magnify.factor > 0.0:
@@ -236,13 +234,7 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 				_zoom(zoom_step)
 				get_viewport().set_input_as_handled()
 		MOUSE_BUTTON_RIGHT:
-			_grabbing = false
-			if button.pressed:
-				_grab_height = focus.y
-				var point: Variant = _ground_point(button.position, _grab_height)
-				if point != null:
-					_grab_point = point
-					_grabbing = true
+			_grabbing = button.pressed
 
 
 func _process(delta: float) -> void:
@@ -274,13 +266,12 @@ func _process(delta: float) -> void:
 		map_blend_changed.emit(map_blend)
 
 
-func _drag_to(screen_position: Vector2) -> void:
-	var point: Variant = _ground_point(screen_position, _grab_height)
-	if point == null:
+func _drag(from: Vector2, to: Vector2) -> void:
+	var start: Variant = _ground_point(from)
+	var end: Variant = _ground_point(to)
+	if start == null or end == null:
 		return
-	var shift: Vector3 = _grab_point - point
-	shift.y = 0.0
-	var moved := _clamp_to_map(focus + shift)
+	var moved := _clamp_to_map(focus + start - end)
 	_target_focus += moved - focus
 	focus = moved
 	_apply()
@@ -311,8 +302,8 @@ func _apply() -> void:
 	look_at(focus, Vector3.UP)
 
 
-func _ground_point(screen_position: Vector2, height: float) -> Variant:
-	var plane := Plane(Vector3.UP, height)
+func _ground_point(screen_position: Vector2) -> Variant:
+	var plane := Plane(Vector3.UP, focus.y)
 	return plane.intersects_ray(project_ray_origin(screen_position),
 			project_ray_normal(screen_position))
 
