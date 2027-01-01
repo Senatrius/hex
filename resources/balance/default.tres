@@ -143,7 +143,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_mw0sw"]
 resource_name = "Shield Bearer"
 script = ExtResource("6_ac7vx")
-health = 200.0
+health = 120.0
 speed = 0.4
 bounty = 20
 camp_damage = 2
@@ -166,7 +166,7 @@ scene = ExtResource("14_pwedw")
 [sub_resource type="Resource" id="Resource_7x4hv"]
 resource_name = "Warden"
 script = ExtResource("6_ac7vx")
-health = 100.0
+health = 60.0
 bounty = 15
 camp_damage = 2
 scene = ExtResource("15_y2e4c")
@@ -177,7 +177,7 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_pwedw"]
 resource_name = "Supply Cart"
 script = ExtResource("6_ac7vx")
-health = 300.0
+health = 160.0
 speed = 0.4
 bounty = 15
 camp_damage = 3
@@ -189,15 +189,15 @@ other = Dictionary[StringName, float]({
 [sub_resource type="Resource" id="Resource_y2e4c"]
 resource_name = "Raider"
 script = ExtResource("6_ac7vx")
-health = 125.0
+health = 25.0
 speed = 0.75
-bounty = 10
+bounty = 2
 scene = ExtResource("17_ipbok")
 
 [sub_resource type="Resource" id="Resource_3qlgv"]
 resource_name = "Ogre"
 script = ExtResource("6_ac7vx")
-health = 120.0
+health = 200.0
 speed = 0.35
 bounty = 30
 camp_damage = 6

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://dxhglmlwjg6uk"]
+[gd_resource type="Resource" script_class="HexFeature" format=3 uid="uid://bt4rmm5cb6vfa"]
 
 [ext_resource type="Script" uid="uid://dy4g67dly36d8" path="res://scripts/systems/hex_feature.gd" id="1_feature"]
 [ext_resource type="Script" uid="uid://das416osf6pcr" path="res://scripts/systems/waves/wave_group.gd" id="1_l1lhi"]
