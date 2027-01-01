@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrades/stat_change.gd" id="1_stat_change"]
+[ext_resource type="Script" path="res://scripts/systems/landmarks/tower_landmark.gd" id="2_tower_landmark"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/desert/giant_bones.res" id="3_bones"]
+
+[sub_resource type="Resource" id="Change"]
+script = ExtResource("1_stat_change")
+property = &"damage"
+op = 0
+amount = 1.4
+
+[node name="GiantBones" type="Node3D"]
+script = ExtResource("2_tower_landmark")
+summary = "Ballistas within 3 hexes tip their bolts with bone: 40% more damage."
+reach = 3
+changes = Array[ExtResource("1_stat_change")]([SubResource("Change")])
+only_towers = PackedStringArray("Ballista")
+
+[node name="Bones" type="MeshInstance3D" parent="."]
+rotation = Vector3(0, 1.05, 0)
+mesh = ExtResource("3_bones")

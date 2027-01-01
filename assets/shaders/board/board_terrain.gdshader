@@ -27,6 +27,7 @@ uniform vec3 field : source_color;
 uniform vec3 sand : source_color;
 uniform vec3 earth_side : source_color;
 uniform vec3 cliff_side : source_color;
+uniform float strata : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 crust : source_color = vec3(0.12, 0.08, 0.08);
 uniform vec3 lava : source_color = vec3(1.0, 0.33, 0.05);
 uniform vec3 lava_hot : source_color = vec3(1.0, 0.78, 0.28);
@@ -347,6 +348,14 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 			float lying = smoothstep(-1.2, 0.8, me.r - snow_line + (fbm(p * 0.9 + 7.0) - 0.5) * 5.0);
 			lay(face, vec3(0.70, 0.76, 0.85), GRASS, s, lying);
 		}
+		if (me.g == GROUND_RIVERBED) {
+			vec2 wide = plates(p * 1.9 + (rough - 0.5) * 0.2);
+			float fine = plates(p * 4.6 + 9.0 + (rough - 0.5) * 0.2).x;
+			float crack = 1.0 - smoothstep(0.02, 0.07 + px, wide.x);
+			crack = max(crack, (1.0 - smoothstep(0.02, 0.08 + px, fine)) * 0.45 * smoothstep(0.08, 0.03, px));
+			vec3 mud = mix(dirt, earth_side, 0.35) * mix(0.86, 1.06, wide.y);
+			lay(face, mix(mud, earth_side * 0.45, crack * 0.8), DIRT, s, held(local, h, GROUND_RIVERBED, rough));
+		}
 		if (me.g == GROUND_ICE) {
 			Surface ice = frozen_floor(p, rough);
 			float amount = held(local, h, GROUND_ICE, rough);
@@ -389,6 +398,9 @@ void board(vec2 p, vec2 side, vec2 fall, inout Surface face, inout vec3 n, inout
 		bool sandy = me.g == GROUND_SAND;
 		face = drawn(earth_side, EARTH, s);
 		lay(face, cliff_side, CLIFF, s, me.g == GROUND_ROCK ? 1.0 : max(smoothstep(cliff_levels - 0.6, cliff_levels - 0.4, tall), m.rock));
+		float layer = mpos.y / level_height * 0.62 + fbm(p * 0.35) * 1.4;
+		float band = mix(hash2(vec2(floor(layer), 3.0)), hash2(vec2(floor(layer) + 1.0, 3.0)), smoothstep(0.75, 0.95, fract(layer)));
+		face.colour *= 1.0 + strata * (band - 0.55) * 1.1;
 		float hangs = smoothstep(0.03, -0.03, down - 0.16 - rough * 0.34) * (1.0 - m.rock);
 		lay(face, grass_at(p, fbm(p * 5.0), me.r) * 0.9, GRASS, s, hangs);
 		lay(face, forest_floor * 0.9, FOREST, s, hangs * m.forest);
@@ -428,7 +440,7 @@ vec3 map_colour(vec2 p, vec2 screen_right, bool is_fall) {
 	else if (me.g == GROUND_FIELD) {
 		colour = map_field * mix(0.94, 1.0, step(0.5, fract(local.x * 3.5 + local.y * 2.0)));
 	}
-	else if (me.g == GROUND_SAND) {
+	else if (me.g == GROUND_SAND || me.g == GROUND_RIVERBED) {
 		float wave = abs(fract(local.y * 2.2 + 0.09 * sin(local.x * 9.0)) - 0.5);
 		colour = mix(vec3(0.96, 0.89, 0.68), vec3(0.45, 0.68, 0.80), 0.7 * (1.0 - smoothstep(0.07, 0.07 + px * 2.2, wave)) * smoothstep(0.12, 0.04, px));
 	}

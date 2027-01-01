@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="HexFeature" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/board/scenery_model.gd" id="1_mdjuk"]
+[ext_resource type="Resource" path="res://resources/looks/desert/cactus.tres" id="cactus"]
+[ext_resource type="Resource" path="res://resources/looks/desert/dry_shrub.tres" id="shrub"]
+[ext_resource type="Resource" path="res://resources/looks/desert/red_rock_2.tres" id="stone"]
+[ext_resource type="Script" path="res://scripts/systems/regions/region_rule.gd" id="4_4774q"]
+[ext_resource type="Script" path="res://scripts/systems/hex_feature.gd" id="5_v46j3"]
+
+[resource]
+script = ExtResource("5_v46j3")
+display_name = "Open ground"
+min_count = 0
+max_count = 4
+min_scale = 0.13
+max_scale = 0.24
+models = Array[ExtResource("1_mdjuk")]([ExtResource("cactus"), ExtResource("shrub"), ExtResource("stone")])
+clump_size = 0.8
+patchiness = 4.0
+edge_fade = 0.0

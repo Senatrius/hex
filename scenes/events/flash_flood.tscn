@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/icons/events/flash_flood.svg" id="icon"]
+[ext_resource type="Script" path="res://scripts/systems/events/flash_flood.gd" id="1_event"]
+
+[node name="FlashFlood" type="Node3D"]
+script = ExtResource("1_event")
+display_name = "Flash flood"
+icon = ExtResource("icon")
+color = Color(0.3, 0.72, 0.85, 1)
+description = "A wall of water runs down the dry riverbed soon after the wave starts. It hurts every enemy it hits, once.
+After that the riverbed is a river until the wave is over: towers in it can't shoot, and enemies wade through at two thirds of their speed."
+warning = "Dark clouds over the mountains: a flash flood comes down the riverbed after the next wave."
+first_wave = 7
+every = 5

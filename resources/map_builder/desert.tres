@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/endless/biome.gd" id="1_biome"]
+[ext_resource type="Resource" path="res://resources/looks/desert/desert_look.tres" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/events/flash_flood.tscn" id="event"]
+
+[resource]
+script = ExtResource("1_biome")
+id = &"desert"
+display_name = "Desert"
+summary = "Red mesas and sand. Paint a Dry riverbed one level below its banks, down to the sea: the flood runs that way."
+top_level = 20
+look = ExtResource("look")
+event = ExtResource("event")

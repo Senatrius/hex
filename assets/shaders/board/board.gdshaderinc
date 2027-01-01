@@ -16,6 +16,7 @@ const float GROUND_SNOW = 6.0;
 const float GROUND_LAVA = 7.0;
 const float GROUND_WATER = 8.0;
 const float GROUND_ICE = 9.0;
+const float GROUND_RIVERBED = 10.0;
 
 ivec2 hex_dir(int k) {
 	return k == 0 ? ivec2(0, 1) : k == 1 ? ivec2(1, 0) : k == 2 ? ivec2(1, -1)

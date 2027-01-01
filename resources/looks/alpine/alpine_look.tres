@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
 [ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
 [ext_resource type="Resource" path="res://resources/features/ice.tres" id="ice"]
+[ext_resource type="Resource" path="res://resources/features/riverbed.tres" id="riverbed"]
 [ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="life_kind"]
 [ext_resource type="Resource" path="res://resources/life/gulls.tres" id="life_gulls"]
 [ext_resource type="Resource" path="res://resources/life/boats.tres" id="life_boats"]
@@ -23,7 +24,7 @@
 [resource]
 script = ExtResource("look")
 board = ExtResource("board")
-regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid"), ExtResource("ice")])
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid"), ExtResource("ice"), ExtResource("riverbed")])
 sun_color = Color(1, 0.96, 0.88, 1)
 sun_energy = 1.0
 ambient_color = Color(0.70, 0.80, 0.96, 1)

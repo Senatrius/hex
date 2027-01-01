@@ -34,6 +34,8 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 ## Sides of small steps, and of cliffs.
 @export var earth_side := Color(0.52, 0.39, 0.27)
 @export var cliff_side := Color(0.50, 0.47, 0.44)
+## Bands of lighter and darker stone in cliffs: 0 none, 1 strong.
+@export_range(0.0, 1.0, 0.01) var strata := 0.0
 
 @export_group("Grid and edges")
 ## Half the grid lines' width, as a part of hex_size.
@@ -95,7 +97,7 @@ const WATER_SHADER := preload("res://assets/shaders/board/board_water.gdshader")
 
 func terrain_material() -> ShaderMaterial:
 	var material := _material(TERRAIN_SHADER, [&"noise_tex", &"grass_a", &"grass_b", &"grass_high", &"forest_floor", &"dirt",
-			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"line_width",
+			&"rock", &"field", &"sand", &"earth_side", &"cliff_side", &"strata", &"line_width",
 			&"line_strength", &"edge_light", &"contact_shade", &"map_low", &"map_high",
 			&"map_forest", &"map_rock", &"map_town", &"map_field", &"map_snow", &"map_lava", &"map_line", &"forest_icon",
 			&"rock_icon", &"wetness", &"puddle_sky", &"snow_line", &"mid", &"shallow", &"foam", &"map_shallow"])

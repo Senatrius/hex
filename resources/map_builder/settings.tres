@@ -18,8 +18,10 @@
 [ext_resource type="Resource" path="res://resources/landmarks/toll_booth.tres" id="lm_toll_booth"]
 [ext_resource type="Resource" path="res://resources/landmarks/watchtower.tres" id="lm_watchtower"]
 [ext_resource type="Resource" path="res://resources/landmarks/crystal.tres" id="lm_crystal"]
+[ext_resource type="Resource" path="res://resources/landmarks/giant_bones.tres" id="lm_giant_bones"]
 [ext_resource type="Resource" path="res://resources/waves/default.tres" id="waves"]
 [ext_resource type="Resource" path="res://resources/map_builder/cave.tres" id="cave"]
+[ext_resource type="Resource" path="res://resources/map_builder/desert.tres" id="desert"]
 
 [sub_resource type="Resource" id="small"]
 script = ExtResource("3_size")
@@ -44,7 +46,7 @@ capitals = 1
 
 [resource]
 script = ExtResource("1_settings")
-lands = Array[ExtResource("2_biome")]([ExtResource("green"), ExtResource("alpine"), ExtResource("reef"), ExtResource("snow"), ExtResource("storm"), ExtResource("volcano"), ExtResource("cave")])
+lands = Array[ExtResource("2_biome")]([ExtResource("green"), ExtResource("alpine"), ExtResource("reef"), ExtResource("snow"), ExtResource("storm"), ExtResource("volcano"), ExtResource("cave"), ExtResource("desert")])
 sizes = Array[ExtResource("3_size")]([SubResource("small"), SubResource("medium"), SubResource("large")])
-landmarks = Array[ExtResource("4_kind")]([ExtResource("lm_chest"), ExtResource("lm_grove"), ExtResource("lm_lightning_pylon"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_toll_booth"), ExtResource("lm_watchtower"), ExtResource("lm_crystal")])
+landmarks = Array[ExtResource("4_kind")]([ExtResource("lm_chest"), ExtResource("lm_grove"), ExtResource("lm_lightning_pylon"), ExtResource("lm_loose_cliff"), ExtResource("lm_oil_seep"), ExtResource("lm_toll_booth"), ExtResource("lm_watchtower"), ExtResource("lm_crystal"), ExtResource("lm_giant_bones")])
 waves = ExtResource("waves")

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="BoardStyle" format=3]
+
+[ext_resource type="Resource" path="res://resources/board/ground/ground_08.tres" id="g_ground_08"]
+[ext_resource type="Resource" path="res://resources/board/ground/ground_with_rocks.tres" id="g_earth"]
+[ext_resource type="Resource" path="res://resources/board/ground/brushed_field.tres" id="g_brushed_field"]
+[ext_resource type="Resource" path="res://resources/board/ground/grass_07.tres" id="g_grass_07"]
+[ext_resource type="Resource" path="res://resources/board/ground/grey_stone.tres" id="g_grey_stone"]
+[ext_resource type="Resource" path="res://resources/board/ground/sand.tres" id="g_sand"]
+[ext_resource type="Resource" path="res://resources/board/ground/roots.tres" id="g_roots"]
+[ext_resource type="Script" uid="uid://bj67wyywtpt3a" path="res://scripts/systems/board/board_style.gd" id="5_xapco"]
+[ext_resource type="Texture2D" uid="uid://1dqdm5ewi5po" path="res://assets/images/board/noise.png" id="9_noise"]
+[ext_resource type="Texture2D" uid="uid://b1as351rfe83v" path="res://assets/icons/map/forest.svg" id="10_forest"]
+[ext_resource type="Texture2D" uid="uid://c44rb07lpoorq" path="res://assets/icons/map/rock.svg" id="11_rock"]
+
+[resource]
+script = ExtResource("5_xapco")
+grass_material = ExtResource("g_sand")
+forest_material = ExtResource("g_grass_07")
+dirt_material = ExtResource("g_ground_08")
+rock_material = ExtResource("g_grey_stone")
+field_material = ExtResource("g_brushed_field")
+sand_material = ExtResource("g_sand")
+cliff_material = ExtResource("g_grey_stone")
+earth_material = ExtResource("g_earth")
+roots_material = ExtResource("g_roots")
+noise_tex = ExtResource("9_noise")
+grass_a = Color(0.71, 0.55, 0.39, 1)
+grass_b = Color(0.78, 0.64, 0.47, 1)
+grass_high = Color(0.76, 0.53, 0.37, 1)
+forest_floor = Color(0.5, 0.56, 0.27, 1)
+dirt = Color(0.6, 0.46, 0.34, 1)
+rock = Color(0.68, 0.42, 0.29, 1)
+sand = Color(0.82, 0.71, 0.53, 1)
+earth_side = Color(0.58, 0.39, 0.27, 1)
+cliff_side = Color(0.66, 0.37, 0.25, 1)
+strata = 0.8
+deep = Color(0.03, 0.3, 0.45, 1)
+mid = Color(0.07, 0.46, 0.56, 1)
+shallow = Color(0.3, 0.72, 0.68, 1)
+map_low = Color(0.9, 0.8, 0.58, 1)
+map_high = Color(0.86, 0.62, 0.42, 1)
+map_rock = Color(0.74, 0.5, 0.37, 1)
+forest_icon = ExtResource("10_forest")
+rock_icon = ExtResource("11_rock")

@@ -51,7 +51,8 @@ const FIELD_REACH := 3
 	preload("res://resources/features/lightning_pylon.tres"),
 	preload("res://resources/features/watchtower.tres"),
 	preload("res://resources/features/camp_spot.tres"),
-	preload("res://resources/features/crystal.tres")
+	preload("res://resources/features/crystal.tres"),
+	preload("res://resources/features/giant_bones.tres")
 ]
 @export_category("Regions")
 @export var regions: Array[HexFeature] = []

@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://resources/features/water.tres" id="water"]
 [ext_resource type="Resource" path="res://resources/features/solid_rock.tres" id="solid"]
 [ext_resource type="Resource" path="res://resources/features/ice.tres" id="ice"]
+[ext_resource type="Resource" path="res://resources/features/riverbed.tres" id="riverbed"]
 [ext_resource type="Script" path="res://scripts/systems/life/life_kind.gd" id="life_kind"]
 [ext_resource type="Resource" path="res://resources/life/bats.tres" id="life_bats"]
 [ext_resource type="Resource" path="res://resources/life/lake_fish.tres" id="life_lake_fish"]
@@ -23,7 +24,7 @@
 [resource]
 script = ExtResource("look")
 board = ExtResource("board")
-regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid"), ExtResource("ice")])
+regions = Array[ExtResource("feature")]([ExtResource("forest"), ExtResource("rocks"), ExtResource("farm"), ExtResource("deep"), ExtResource("lava"), ExtResource("sand"), ExtResource("water"), ExtResource("solid"), ExtResource("ice"), ExtResource("riverbed")])
 open_ground = ExtResource("open")
 farmland = ExtResource("farm")
 road_style = ExtResource("road")
